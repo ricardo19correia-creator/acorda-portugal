@@ -43,7 +43,8 @@ const frame=getFrameById(frameId);const ref=useRef<HTMLCanvasElement>(null);
 const [ready,setReady]=React.useState(false);
 useEffect(()=>{
 setReady(false);const canvas=ref.current;if(!canvas||!frame||!showOrnaments)return;
-const gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false});if(!gl)return;
+let gl: WebGLRenderingContext|null; try { gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:false,antialias:false}); } catch { return; } if(!gl)return;
+const lost=(e:Event)=>{e.preventDefault();setReady(false);};canvas.addEventListener('webglcontextlost',lost,{once:true});
 const compile=(type:number,source:string)=>{const s=gl.createShader(type);if(!s)return null;gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){gl.deleteShader(s);return null;}return s;};
 const vs=compile(gl.VERTEX_SHADER,vertex),fs=compile(gl.FRAGMENT_SHADER,fragment);if(!vs||!fs){if(vs)gl.deleteShader(vs);if(fs)gl.deleteShader(fs);return;}
 const prog=gl.createProgram();if(!prog)return;gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){gl.deleteProgram(prog);gl.deleteShader(vs);gl.deleteShader(fs);return;}
@@ -52,14 +53,17 @@ const u=(s:string)=>gl.getUniformLocation(prog,s);
 gl.uniform3fv(u('a'),rgb(frame.accentColor));gl.uniform3fv(u('b'),rgb(frame.secondaryColor||'#ffffff'));gl.uniform1f(u('tier'),['Raro','Épico','Lendário','Mítico'].indexOf(frame.rarity)+1);
 const types=[['fire','magma','solar'],['ice','crystal','rock'],['lightning','plasma'],['water','storm']];const k=types.findIndex(x=>x.includes(frame.type));gl.uniform1f(u('kind'),k<0?5:k+1);
 let raf=0,visible=true,last=0;const start=performance.now();const timeLoc=u('time'),resLoc=u('res');const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
-const draw=(now:number)=>{raf=0;if(!visible||document.hidden)return;if(now-last>=30||last===0){last=now;const side=Math.max(32,Math.min(384,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,1.5))));if(canvas.width!==side||canvas.height!==side){canvas.width=side;canvas.height=side;}gl.viewport(0,0,side,side);gl.uniform2f(resLoc,side,side);gl.uniform1f(timeLoc,reduced.matches?0:(now-start)/1000);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);setReady(true);}if(!reduced.matches)raf=requestAnimationFrame(draw);};
+const draw=(now:number)=>{raf=0;if(!visible||document.hidden||gl.isContextLost())return;if(now-last>=30||last===0){last=now;const side=Math.max(32,Math.min(384,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,1.5))));if(canvas.width!==side||canvas.height!==side){canvas.width=side;canvas.height=side;}gl.viewport(0,0,side,side);gl.uniform2f(resLoc,side,side);gl.uniform1f(timeLoc,reduced.matches?0:(now-start)/1000);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);if(gl.getError()===gl.NO_ERROR&&!gl.isContextLost())setReady(true);else setReady(false);}if(!reduced.matches)raf=requestAnimationFrame(draw);};
 const wake=()=>{if(!raf&&visible&&!document.hidden)raf=requestAnimationFrame(draw);};const observer=new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible)wake();else if(raf){cancelAnimationFrame(raf);raf=0;}});observer.observe(canvas);document.addEventListener('visibilitychange',wake);reduced.addEventListener('change',wake);wake();
-return()=>{cancelAnimationFrame(raf);observer.disconnect();document.removeEventListener('visibilitychange',wake);reduced.removeEventListener('change',wake);gl.deleteBuffer(buf);gl.deleteProgram(prog);gl.deleteShader(vs);gl.deleteShader(fs);};
+return()=>{cancelAnimationFrame(raf);observer.disconnect();canvas.removeEventListener('webglcontextlost',lost);document.removeEventListener('visibilitychange',wake);reduced.removeEventListener('change',wake);gl.deleteBuffer(buf);gl.deleteProgram(prog);gl.deleteShader(vs);gl.deleteShader(fs);};
 },[frame,showOrnaments]);
 if(!frame)return <div className={cn('relative w-full h-full rounded-[inherit] overflow-hidden',className)}>{children}</div>;
 return <div className={cn('relative isolate flex aspect-square w-full h-full items-center justify-center overflow-visible',className)} style={{padding:'13%'}}>
-<div aria-hidden="true" className="absolute inset-[3%] rounded-[30%]" style={{border:'3px solid '+frame.accentColor,boxShadow:'0 0 10px '+frame.accentColor,opacity:ready?0:1}}/>
-<canvas ref={ref} aria-hidden="true" className="pointer-events-none absolute max-w-none" style={{width:'150%',height:'150%',left:'-25%',top:'-25%',opacity:ready?1:0}}/>
+<div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[30%]" style={{border:'4px solid '+frame.accentColor,boxShadow:'0 0 12px '+frame.accentColor,overflow:'hidden'}}>
+<div style={{position:'absolute',inset:'-50%',background:'conic-gradient(transparent,'+frame.accentColor+',transparent,'+(frame.secondaryColor||'#fff')+',transparent)',animation:'frameSafeOrbit 3s linear infinite'}}/>
+<div style={{position:'absolute',inset:'8%',background:'#101522',borderRadius:'30%'}}/>
+</div><style>{'@keyframes frameSafeOrbit{to{transform:rotate(360deg)}} @media(prefers-reduced-motion:reduce){[style*="frameSafeOrbit"]{animation:none!important}}'}</style>
+<canvas ref={ref} aria-hidden="true" className="pointer-events-none absolute max-w-none" style={{width:'150%',height:'150%',left:'-25%',top:'-25%',visibility:ready?'visible':'hidden'}}/>
 <div className="relative z-10 w-full h-full rounded-[22%] overflow-hidden">{children}</div></div>;
 }
 export default LivingFrameRenderer;
