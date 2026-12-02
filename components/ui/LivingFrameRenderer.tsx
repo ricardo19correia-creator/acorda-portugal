@@ -1,46 +1,65 @@
 'use client';
-import React, { useId } from 'react';
-import { getFrameById } from '@/data/frames';
-import { cn } from '@/lib/utils';
-export interface LivingFrameRendererProps {
- frameId?: string | null; children: React.ReactNode; className?: string;
- size?: 'xs'|'sm'|'md'|'lg'|'xl'; showOrnaments?: boolean;
-}
+import React,{useEffect,useRef} from 'react';
+import {getFrameById} from '@/data/frames';
+import {cn} from '@/lib/utils';
+export interface LivingFrameRendererProps {frameId?:string|null;children:React.ReactNode;className?:string;size?:'xs'|'sm'|'md'|'lg'|'xl';showOrnaments?:boolean}
+const vertex='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+const fragment=`
+precision mediump float;
+uniform vec2 res; uniform float time,tier,kind; uniform vec3 a,b;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float fb(vec2 p){return noise(p)*.55+noise(p*2.03)*.28+noise(p*4.07)*.12;}
+void main(){
+vec2 p=(gl_FragCoord.xy/res-.5)*2.; float r=length(p),ang=atan(p.y,p.x);
+float t=time; float n=fb(vec2(cos(ang)*5.,sin(ang)*5.)+vec2(t*.4,-t*.7));
+float wave=sin(ang*9.-t*3.+n*5.);
+float rad=.57+.018*wave;
+float d=r-rad; float tube=.085;
+float z=sqrt(max(0.,tube*tube-d*d))/tube;
+vec3 normal=normalize(vec3(p/max(r,.001)*d/tube,z));
+vec3 light=normalize(vec3(cos(t*.7),sin(t*.7),1.4));
+float diff=max(0.,dot(normal,light));float spec=pow(max(0.,dot(reflect(-light,normal),vec3(0,0,1))),24.);
+float metal=1.-smoothstep(tube-.012,tube+.006,abs(d));
+vec3 col=mix(a*.18,b,diff*.8)*metal+vec3(spec)*metal;
+float alpha=metal;
+float flow=fb(vec2(ang*5.-t*1.6,r*15.-t*2.));
+float extent=.10+tier*.025;
+float energy=0.;
+if(kind<1.5){float flame=extent*(.35+.85*flow+.25*wave);energy=(1.-smoothstep(flame*.45,flame,max(d-.045,0.)))*smoothstep(.015,.07,d);col+=mix(a,b,pow(flow,3.))*energy*1.6;}
+else if(kind<2.5){float facet=abs(sin(ang*13.+t*.4));float shard=extent*(.25+.75*facet);energy=(1.-smoothstep(shard-.018,shard,d))*smoothstep(.035,.07,d);col+=mix(a,b,step(.6,fract(ang*9.+r*13.)))*energy*(.5+.6*diff);}
+else if(kind<3.5){float bolt=abs(d-.11-.035*sin(ang*19.+t*4.)-.025*(flow-.5));energy=exp(-bolt*95.)*(.55+.45*wave);col+=mix(a,b,.8)*energy*1.8;}
+else if(kind<4.5){float crest=.09+.05*sin(ang*7.-t*3.);energy=exp(-abs(d-crest)*35.)*(.4+.6*flow);col+=mix(a,b,flow)*energy;}
+else {float orbit=.12+.035*sin(ang*5.-t*2.);energy=exp(-abs(d-orbit)*45.)*(.4+.6*flow);col+=mix(a,b,flow)*energy*1.3;}
+alpha=max(alpha,energy);
+float glow=exp(-abs(d)*13.)*.25;col+=a*glow;alpha=max(alpha,glow);
+for(int i=0;i<3;i++){float k=float(i);if(k<tier-1.){float rr=.77+k*.065+.025*sin(ang*3.+t*(1.+k*.3));float arc=exp(-abs(r-rr)*100.)*pow(.5+.5*cos(ang*(3.+k)+t*(2.+k)),5.);col+=mix(a,b,.65)*arc;alpha=max(alpha,arc);}}
+float sector=floor((ang+t*.35)*18.);float seed=hash(vec2(sector,kind));float pa=fract((ang+t*.35)*18.)-.5;float pr=r-(.72+seed*.19+.035*sin(t*2.+seed*20.));float spark=exp(-length(vec2(pa*.11,pr))*150.)*step(.28,seed);col+=b*spark;alpha=max(alpha,spark);
+gl_FragColor=vec4(clamp(col,0.,1.),clamp(alpha,0.,1.));
+}`;
+function rgb(s:string){const n=parseInt(s.replace('#',''),16);return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];}
 export function LivingFrameRenderer({frameId,children,className='',size='md',showOrnaments=true}:LivingFrameRendererProps){
- const uid=useId().replace(/[^a-zA-Z0-9_-]/g,'');
- const f=getFrameById(frameId);
- if(!f)return <div className={cn('relative w-full h-full rounded-[inherit] overflow-hidden',className)}>{children}</div>;
- const a=f.accentColor,b=f.secondaryColor||'#ffffff', t=f.type;
- const compact=size==='xs'||size==='sm';
- const tier=['Raro','Épico','Lendário','Mítico'].indexOf(f.rarity)+1;
- const n=compact?6:8+tier*4;
- const shape='M25 10 H75 L90 25 V75 L75 90 H25 L10 75 V25 Z';
- return <div className={cn('relative isolate flex aspect-square w-full h-full items-center justify-center overflow-visible',className)} style={{padding:'13%'}}>
- <svg aria-hidden="true" viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 w-full h-full overflow-visible" style={{filter:compact?undefined:'drop-shadow(0 0 5px '+a+'88)'}}>
- <defs>
- <linearGradient id={uid+'metal'} x1="0" y1="0" x2="1" y2="1"><stop stopColor={b}/><stop offset=".22" stopColor="#111827"/><stop offset=".48" stopColor={a}/><stop offset=".68" stopColor="#080b12"/><stop offset="1" stopColor={b}/></linearGradient>
- <linearGradient id={uid+'energy'} x1="0" y1="1" x2="0" y2="0"><stop stopColor={a}/><stop offset=".55" stopColor={b}/><stop offset="1" stopColor={b} stopOpacity="0"/></linearGradient>
- </defs>
- <ellipse cx="50" cy="51" rx="48" ry="48" fill="none" stroke={a} strokeWidth={tier*2} opacity=".22" className="motion-safe:animate-[livingFrameHalo_3s_ease-in-out_infinite]"/>
- {tier>=3 && !compact && <g className="motion-safe:animate-[livingFrameOrbit_12s_linear_infinite]" style={{transformOrigin:'50px 50px'}}><ellipse cx="50" cy="50" rx="58" ry="43" fill="none" stroke={a} strokeWidth="1.5" strokeDasharray="22 8 3 8"/><circle cx="108" cy="50" r="3" fill={b}/><circle cx="-8" cy="50" r="2" fill={b}/></g>}
- {tier===4 && !compact && <g className="motion-safe:animate-[livingFrameOrbit_18s_linear_infinite_reverse]" style={{transformOrigin:'50px 50px'}}><ellipse cx="50" cy="50" rx="47" ry="61" fill="none" stroke={b} strokeWidth="2" strokeDasharray="4 12 30 12"/><path d="M50 -16 L55 -10 50 -4 45 -10Z M50 104 L55 110 50 116 45 110Z" fill={b}/></g>}
- <path d={shape} fill="none" stroke="#05080e" strokeWidth="19" strokeLinejoin="round"/>
- <path d={shape} fill="none" stroke={'url(#'+uid+'metal)'} strokeWidth="14" strokeLinejoin="bevel"/>
- <path d={shape} transform="translate(2 3)" fill="none" stroke="#000" strokeWidth="5" opacity=".55"/>
- <path d={shape} transform="translate(-1 -2)" fill="none" stroke={b} strokeWidth="2" opacity=".65"/>
- <path d={shape} fill="none" stroke={a} strokeWidth="1.5" strokeLinejoin="bevel"/>
- <path d="M27 17 H73 L83 27 V73 L73 83 H27 L17 73 V27 Z" fill="none" stroke={b} strokeWidth="1.5"/>
- <path d={shape} fill="none" stroke={b} strokeWidth="3" strokeDasharray="9 21" className="motion-safe:animate-[livingFrameFlow_5s_linear_infinite]"/>
- {showOrnaments && Array.from({length:n},(_,i)=>{
- const angle=i*360/n; const delay=-(i%7)*.47;
- return <g key={i} transform={'translate(50 50) rotate('+angle+') translate(0 -45)'}>
- <g style={{animationDelay:delay+'s',animationDuration:(1.8+(i%5)*.45)+'s',transformBox:'fill-box',transformOrigin:'center'}} className="motion-safe:animate-[livingFrameFloat_3s_ease-in-out_infinite]">
- {t==='fire'||t==='magma'||t==='solar'?<><path d="M-5 5 Q-9 -3 -2 -12 Q-3 -4 1 -6 Q5 -12 3 -18 Q12 -6 6 5 Z" fill={'url(#'+uid+'energy)'}/>{t==='magma'&&<path d="M-7 4 L-5 -3 2 -6 7 0 4 6Z" fill="#25252b" stroke={a} strokeWidth="1.5"/>}</>:t==='ice'||t==='crystal'||t==='rock'?<><path d="M-7 5 L-5 -5 0 -15 7 -3 5 5Z" fill={t==='rock'?'#383b43':a} stroke={b} strokeWidth="1"/><path d="M0 -15 L0 4 7 -3" fill={b} opacity=".55"/></>:t==='lightning'||t==='plasma'?<path d="M-6 6 L3 -2 -1 -4 7 -14 2 -3 6 -1 -2 6" fill="none" stroke={b} strokeWidth="2" strokeLinejoin="round"/>:t==='water'||t==='storm'?<path d="M-9 5 Q-8 -9 5 -10 Q-1 -5 6 -2 Q10 0 8 5 Q0 0 -9 5Z" fill={a} stroke={b} strokeWidth="1.2"/>:t==='nature'?<><path d="M0 6 Q-12 -4 -5 -12 Q6 -10 0 6 Q10 -8 12 -5 Q12 4 0 6" fill={a} stroke={b}/></>:t==='royal'||t==='armillary'||t==='azulejo'||t==='dragon'?<><path d="M-8 5 L-7 -5 -2 -2 0 -13 3 -2 8 -5 8 5Z" fill={'url(#'+uid+'metal)'} stroke={b}/><circle cy="1" r="2" fill={a}/></>:t==='cyber'||t==='toxic'?<><path d="M-7 5 V-4 H-2 V-10 H5 V-3 H8 V5" fill="#101722" stroke={a} strokeWidth="2"/><rect x="-2" y="-3" width="4" height="4" fill={b}/></>:<><path d="M-6 5 Q-9 -8 0 -12 Q9 -8 6 5" fill="none" stroke={a} strokeWidth="2"/><circle cy="-7" r="2.5" fill={b}/></>}
- </g></g>})}
- {!compact && showOrnaments && Array.from({length:6+tier*4},(_,i)=><g key={'p'+i} transform={'translate(50 50) rotate('+i*360/(6+tier*4)+') translate(0 -55)'}><circle r={1+tier*.3} fill={b} className="motion-safe:animate-[livingFrameFloat_4s_ease-in-out_infinite]" style={{animationDelay:-i*.4+'s'}}/></g>)}
- </svg>
- <div className="relative z-10 w-full h-full overflow-hidden rounded-[22%] bg-slate-950 shadow-inner">{children}</div>
- <style>{'@keyframes livingFrameOrbit{to{transform:rotate(360deg)}} @keyframes livingFrameHalo{0%,100%{opacity:.12;stroke-width:2}50%{opacity:.45;stroke-width:6}} @keyframes livingFrameFlow{to{stroke-dashoffset:-120}} @keyframes livingFrameFloat{0%,100%{transform:translateY(0) scale(.85);opacity:.75}50%{transform:translateY(-3px) scale(1.08);opacity:1}}'}</style>
- </div>;
+const frame=getFrameById(frameId);const ref=useRef<HTMLCanvasElement>(null);
+const [ready,setReady]=React.useState(false);
+useEffect(()=>{
+setReady(false);const canvas=ref.current;if(!canvas||!frame||!showOrnaments)return;
+const gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false});if(!gl)return;
+const compile=(type:number,source:string)=>{const s=gl.createShader(type);if(!s)return null;gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){gl.deleteShader(s);return null;}return s;};
+const vs=compile(gl.VERTEX_SHADER,vertex),fs=compile(gl.FRAGMENT_SHADER,fragment);if(!vs||!fs){if(vs)gl.deleteShader(vs);if(fs)gl.deleteShader(fs);return;}
+const prog=gl.createProgram();if(!prog)return;gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){gl.deleteProgram(prog);gl.deleteShader(vs);gl.deleteShader(fs);return;}
+gl.useProgram(prog);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const loc=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+const u=(s:string)=>gl.getUniformLocation(prog,s);
+gl.uniform3fv(u('a'),rgb(frame.accentColor));gl.uniform3fv(u('b'),rgb(frame.secondaryColor||'#ffffff'));gl.uniform1f(u('tier'),['Raro','Épico','Lendário','Mítico'].indexOf(frame.rarity)+1);
+const types=[['fire','magma','solar'],['ice','crystal','rock'],['lightning','plasma'],['water','storm']];const k=types.findIndex(x=>x.includes(frame.type));gl.uniform1f(u('kind'),k<0?5:k+1);
+let raf=0,visible=true,last=0;const start=performance.now();const timeLoc=u('time'),resLoc=u('res');const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+const draw=(now:number)=>{raf=0;if(!visible||document.hidden)return;if(now-last>=30||last===0){last=now;const side=Math.max(32,Math.min(384,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,1.5))));if(canvas.width!==side||canvas.height!==side){canvas.width=side;canvas.height=side;}gl.viewport(0,0,side,side);gl.uniform2f(resLoc,side,side);gl.uniform1f(timeLoc,reduced.matches?0:(now-start)/1000);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);setReady(true);}if(!reduced.matches)raf=requestAnimationFrame(draw);};
+const wake=()=>{if(!raf&&visible&&!document.hidden)raf=requestAnimationFrame(draw);};const observer=new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible)wake();else if(raf){cancelAnimationFrame(raf);raf=0;}});observer.observe(canvas);document.addEventListener('visibilitychange',wake);reduced.addEventListener('change',wake);wake();
+return()=>{cancelAnimationFrame(raf);observer.disconnect();document.removeEventListener('visibilitychange',wake);reduced.removeEventListener('change',wake);gl.deleteBuffer(buf);gl.deleteProgram(prog);gl.deleteShader(vs);gl.deleteShader(fs);};
+},[frame,showOrnaments]);
+if(!frame)return <div className={cn('relative w-full h-full rounded-[inherit] overflow-hidden',className)}>{children}</div>;
+return <div className={cn('relative isolate flex aspect-square w-full h-full items-center justify-center overflow-visible',className)} style={{padding:'13%'}}>
+<div aria-hidden="true" className="absolute inset-[3%] rounded-[30%]" style={{border:'3px solid '+frame.accentColor,boxShadow:'0 0 10px '+frame.accentColor,opacity:ready?0:1}}/>
+<canvas ref={ref} aria-hidden="true" className="pointer-events-none absolute max-w-none" style={{width:'150%',height:'150%',left:'-25%',top:'-25%',opacity:ready?1:0}}/>
+<div className="relative z-10 w-full h-full rounded-[22%] overflow-hidden">{children}</div></div>;
 }
 export default LivingFrameRenderer;
