@@ -1,33 +1,26 @@
 'use client'
-
-interface HomeHeroProps {
-  onStartGame: (route: string) => void
-  isAuthenticated: boolean
-}
-
+import { Play, Swords, ChevronRight } from 'lucide-react'
+interface HomeHeroProps { onStartGame: (route: string) => void; isAuthenticated: boolean }
 export function HomeHero({ onStartGame, isAuthenticated }: HomeHeroProps) {
-  return (
-    <section aria-label="Menu principal" className="relative isolate w-full max-w-5xl mx-auto overflow-hidden rounded-[2rem] border border-amber-300/25 bg-gradient-to-br from-[#063b27] via-[#101510] to-[#510d1a] px-5 py-12 text-center shadow-2xl sm:py-20">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-        <div className="absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full border border-amber-300/20 motion-safe:animate-[spin_30s_linear_infinite]">
-          <div className="absolute inset-5 rounded-full border border-dashed border-amber-300/30" />
-          <div className="absolute inset-12 rounded-full border border-amber-300/20" />
-          <div className="absolute inset-x-0 top-1/2 h-px bg-amber-300/20" />
-          <div className="absolute inset-y-0 left-1/2 w-px bg-amber-300/20" />
-        </div>
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20" />
-      </div>
-      <p className="mb-6 text-[11px] font-bold uppercase tracking-[.28em] text-amber-200">O jogo nacional · Portugal</p>
-      <h1 className="font-display text-[clamp(2.5rem,10vw,6rem)] font-black uppercase leading-[.9] tracking-tight text-white">
-        <span className="block">Acorda</span>
-        <span className="block bg-gradient-to-b from-[#fff4c4] via-[#e5ba60] to-[#a8792d] bg-clip-text text-transparent">Portugal</span>
-        <span className="mt-4 block text-xs tracking-[.28em] text-amber-100 sm:text-base">Desafio Nacional</span>
-      </h1>
-      <p className="mt-6 text-lg font-semibold text-white">Portugal está em jogo.</p>
-      <button type="button" onClick={() => onStartGame('/jogar')} className="mt-8 min-h-14 w-full max-w-xs rounded-xl border border-amber-200 bg-gradient-to-b from-[#ffe5a0] to-[#c59235] px-6 py-4 font-display text-lg font-black uppercase tracking-wider text-[#191306] shadow-lg shadow-black/40 transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-200">
-        {isAuthenticated ? 'Entrar na arena' : 'Jogar agora'}
-      </button>
-      <p className="mt-4 text-xs text-white/75">Beta pública · Em desenvolvimento</p>
-    </section>
-  )
+ return (
+ <section aria-label="Menu principal" className="relative isolate w-full max-w-6xl mx-auto min-h-[350px] sm:min-h-[440px] flex items-center overflow-hidden px-3 sm:px-10 py-8">
+  <div aria-hidden="true" className="absolute inset-0 -z-10 pointer-events-none">
+   <div className="absolute inset-0 bg-gradient-to-r from-[#020b08]/95 via-[#020b08]/65 to-transparent" style={{maskImage:'linear-gradient(to bottom,transparent,black 12%,black 85%,transparent)'}} />
+   <div className="absolute right-[5%] top-[8%] hidden md:block w-[340px] h-[340px] rounded-full border border-amber-300/30 motion-safe:animate-[spin_35s_linear_infinite]"><div className="absolute inset-4 rounded-full border border-dashed border-amber-300/40"/><div className="absolute inset-10 rounded-full border border-emerald-300/30"/><div className="absolute inset-x-0 top-1/2 h-px bg-amber-200/30"/><div className="absolute inset-y-0 left-1/2 w-px bg-amber-200/30"/></div>
+   {Array.from({length:18},(_,i)=><span key={i} className="absolute h-1 w-1 rounded-full bg-amber-200 shadow-[0_0_12px_#fbbf24] motion-safe:animate-pulse" style={{left:((i*37+11)%100)+'%',top:((i*23+7)%100)+'%',animationDelay:(i%7)*0.4+'s'}} />)}
+  </div>
+  <div className="w-full md:w-[65%] relative">
+   <div className="flex items-center gap-3 mb-5"><span className="flex h-1.5 w-12"><span className="w-2/5 bg-emerald-500"/><span className="w-3/5 bg-red-600"/></span><span className="text-[10px] sm:text-xs font-black uppercase tracking-[.25em] text-amber-200">O desafio de uma nação</span></div>
+   <h1 className="font-display font-black uppercase leading-[.85] tracking-[-.045em] text-[clamp(3rem,9vw,7.5rem)]" style={{filter:'drop-shadow(0 5px 12px #000)'}}><span className="block text-white">ACORDA</span><span className="block bg-gradient-to-b from-[#fff8d8] via-[#f2c56b] to-[#9c641e] bg-clip-text text-transparent">PORTUGAL</span></h1>
+   <div className="mt-5 flex items-center gap-3 text-amber-100 font-black uppercase tracking-[.25em] text-xs sm:text-lg"><span className="h-px w-8 bg-amber-400"/>Desafio Nacional</div>
+   <p className="mt-5 text-white/90 text-sm sm:text-lg font-semibold">O teu conhecimento. A tua terra. A tua conquista.</p>
+   <div className="mt-7 flex flex-wrap gap-3">
+    <button type="button" onClick={()=>onStartGame('/jogar')} className="group relative overflow-hidden flex items-center justify-center gap-3 min-h-14 px-8 sm:px-12 bg-gradient-to-b from-[#fff0b0] via-[#e5b750] to-[#a76d20] text-black font-display font-black text-xl uppercase tracking-wider shadow-[0_0_35px_rgba(234,179,8,.35)] hover:brightness-125 transition active:scale-95 focus-visible:outline-2 focus-visible:outline-white" style={{clipPath:'polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)'}}><Play className="fill-current" size={22}/>{isAuthenticated?'Jogar agora':'Entrar na arena'}<ChevronRight size={20}/></button>
+    <button type="button" onClick={()=>onStartGame('/jogar/duelo')} className="flex items-center justify-center gap-2 min-h-14 px-5 border border-rose-400/60 bg-black/60 text-rose-100 font-black uppercase tracking-wider hover:bg-rose-900/70 transition focus-visible:outline-2 focus-visible:outline-white"><Swords size={20}/> Duelo 1v1</button>
+   </div>
+   <p className="mt-4 text-[10px] uppercase tracking-widest text-white/70">Beta pública · Em desenvolvimento</p>
+  </div>
+  <div aria-hidden="true" className="hidden md:flex absolute right-[7%] top-1/2 -translate-y-1/2 flex-col items-center text-center pointer-events-none"><span className="text-6xl font-black text-amber-200/90 drop-shadow-lg">PT</span><span className="mt-2 text-[10px] tracking-[.4em] text-white/80 font-bold">PORTUGAL ESTÁ EM JOGO</span></div>
+ </section>
+ )
 }
