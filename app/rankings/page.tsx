@@ -200,56 +200,6 @@ export default function RankingsPage() {
           if (!isMounted) return
           let allList = [...data]
 
-          // Integrar o utilizador autenticado se ainda não existir
-          if (user?.uid && profile) {
-            const userXp = typeof profile.xp === 'number' && !isNaN(profile.xp) ? Math.max(0, profile.xp) : 0
-            const userWins = userGameStats.wins1v1
-            const userLosses = userGameStats.losses1v1
-            const userLevel = calculateLevelProgress(userXp).currentLevel.level
-            const userTitle = getPlayerDisplayTitle(profile, calculateLevelProgress(userXp).currentLevel.title)
-            const userDistrict = (profile.district || 'Portugal').trim()
-            const currentIndex = allList.findIndex((p) => p.uid === user.uid)
-            if (currentIndex >= 0) {
-              allList[currentIndex] = {
-                ...allList[currentIndex],
-                xp: userXp,
-                level: userLevel,
-                title: userTitle,
-                equippedTitle: userTitle,
-                district: userDistrict,
-                displayName: profile.displayName || allList[currentIndex].displayName,
-                photoURL: profile.photoURL || allList[currentIndex].photoURL,
-                wins1v1: userWins,
-                losses1v1: userLosses,
-                gamesPlayed: userGameStats.gamesPlayed,
-                accuracyRate: userGameStats.accuracy,
-              }
-            } else {
-              const rating = Math.max(500, Math.round(1000 + (userWins * 25) - (userLosses * 15) + (userXp / 100)))
-              allList.push({
-                uid: user.uid,
-                displayName: profile.displayName || user.displayName || 'Jogador',
-                photoURL: profile.photoURL || userDisplayAvatar || DEFAULT_AVATAR.image,
-                level: userLevel,
-                xp: userXp,
-                district: userDistrict,
-                title: userTitle,
-                equippedTitle: userTitle,
-                equippedFrame: (profile as any)?.equippedFrame || (profile as any)?.equipped?.frameId,
-                wins1v1: userWins,
-                losses1v1: userLosses,
-                gamesPlayed: userGameStats.gamesPlayed,
-                accuracyRate: userGameStats.accuracy,
-                rating,
-                division: calculateCompetitiveDivision(rating),
-                streak: typeof profile.streak === 'number' ? profile.streak : 0,
-                weeklyMovement: (profile as any)?.posVariation ?? 0,
-                isFounder: Boolean((profile as any)?.isFounder),
-                virtualMoney: (profile as any)?.virtualMoney ?? profile.coins ?? profile.euros ?? 0,
-              })
-            }
-          }
-
           // Ordenação Canónica por XP
           allList.sort((a, b) => {
             if (b.xp !== a.xp) return b.xp - a.xp
@@ -302,48 +252,6 @@ export default function RankingsPage() {
         (data) => {
           if (!isMounted) return
           let list = [...data]
-
-          // Integrar o utilizador autenticado
-          if (user?.uid && profile) {
-            const userXp = typeof profile.xp === 'number' && !isNaN(profile.xp) ? Math.max(0, profile.xp) : 0
-            const userWins = userGameStats.wins1v1
-            const userLosses = userGameStats.losses1v1
-            const userLevel = calculateLevelProgress(userXp).currentLevel.level
-            const userTitle = getPlayerDisplayTitle(profile, calculateLevelProgress(userXp).currentLevel.title)
-            const userDistrict = (profile.district || 'Portugal').trim()
-            const rating = Math.max(500, Math.round(1000 + (userWins * 25) - (userLosses * 15) + (userXp / 100)))
-
-            const matchesDistrict =
-              activeTab !== 'distrito' ||
-              userDistrict.toLowerCase() === selectedDistrict.toLowerCase()
-
-            if (matchesDistrict) {
-              const hasCurrentUser = list.some((p) => p.uid === user.uid)
-              if (!hasCurrentUser) {
-                list.push({
-                  uid: user.uid,
-                  displayName: profile.displayName || user.displayName || 'Jogador',
-                  photoURL: profile.photoURL || userDisplayAvatar || DEFAULT_AVATAR.image,
-                  level: userLevel,
-                  xp: userXp,
-                  district: userDistrict,
-                  title: userTitle,
-                  equippedTitle: userTitle,
-                  equippedFrame: (profile as any)?.equippedFrame || (profile as any)?.equipped?.frameId,
-                  wins1v1: userWins,
-                  losses1v1: userLosses,
-                  gamesPlayed: userGameStats.gamesPlayed,
-                  accuracyRate: userGameStats.accuracy,
-                  rating,
-                  division: calculateCompetitiveDivision(rating),
-                  streak: typeof profile.streak === 'number' ? profile.streak : 0,
-                  weeklyMovement: (profile as any)?.posVariation ?? 0,
-                  isFounder: Boolean((profile as any)?.isFounder),
-                  virtualMoney: (profile as any)?.virtualMoney ?? profile.coins ?? profile.euros ?? 0,
-                })
-              }
-            }
-          }
 
           // Ordenação específica do modo
           list.sort((a, b) => {
