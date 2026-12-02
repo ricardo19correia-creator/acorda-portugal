@@ -524,8 +524,15 @@ export function DuelMatchmakingModal({ isOpen, onClose, onMatchStart }: DuelMatc
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-xl animate-fade-in">
-      <div className="card-game-purple relative w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl sm:rounded-4xl p-5 sm:p-8 landscape:p-4 shadow-2xl animate-scale-in text-center border border-purple-500/50">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overflow-x-hidden p-2 sm:p-4 bg-[#050b10] animate-fade-in">
+      {activeView === 'matchmaking' && (
+        <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_left,#064e3b_0%,transparent_65%),radial-gradient(ellipse_at_right,#7f1d1d_0%,transparent_65%)] animate-pulse" />
+          <div className="absolute left-1/2 top-1/2 h-[min(85vw,80vh)] w-[min(85vw,80vh)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-amber-400/30 shadow-[0_0_80px_#d4af3733]" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/30" />
+        </div>
+      )}
+      <div className="relative z-10 w-full min-w-0 max-w-2xl max-h-[calc(100dvh-1rem)] overflow-y-auto overflow-x-hidden rounded-2xl sm:rounded-3xl p-3 sm:p-6 shadow-2xl animate-scale-in text-center border border-amber-400/40 bg-slate-950/85 backdrop-blur-md">
         {/* Luminous Glow Ambient Effects */}
         <div className="pointer-events-none absolute -top-20 -right-20 h-56 w-56 rounded-full bg-purple-500/25 blur-3xl animate-pulse" />
         <div className="pointer-events-none absolute -bottom-20 -left-20 h-56 w-56 rounded-full bg-emerald-500/20 blur-3xl" />
