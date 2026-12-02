@@ -1,74 +1,97 @@
 'use client'
 
-import React, { useEffect } from 'react'
+import React, { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { SiteHeader } from '@/components/site-header'
-import { SiteFooter } from '@/components/site-footer'
-import { PortugueseBackground } from '@/components/institutional/PortugueseBackground'
-import { InstitutionalHero } from '@/components/institutional/InstitutionalHero'
-import { InstitutionalNews } from '@/components/institutional/InstitutionalNews'
-import { InstitutionalCitizens } from '@/components/institutional/InstitutionalCitizens'
-import { InstitutionalLive } from '@/components/institutional/InstitutionalLive'
-import { InstitutionalVerification } from '@/components/institutional/InstitutionalVerification'
-import { InstitutionalRadar } from '@/components/institutional/InstitutionalRadar'
-import { InstitutionalDesafio } from '@/components/institutional/InstitutionalDesafio'
+import { useAuth } from '@/components/auth-provider'
+import { AuthWallModal } from '@/components/auth-wall-modal'
+import { logGameFlow } from '@/lib/game-session'
 import { resetGlobalArenaState } from '@/lib/game-active-state'
 
+// Módulos Oficiais do Menu Principal Vivo do Acorda Portugal
+import { HomeHero } from '@/components/home/HomeHero'
+import { PlayerStatusHud } from '@/components/home/PlayerStatusHud'
+import { LobbyVaultObject } from '@/components/vault/LobbyVaultObject'
+import { ThreeChallengePaths } from '@/components/home/ThreeChallengePaths'
+import { SiteFooter } from '@/components/site-footer'
+
 export default function HomePage() {
-  // Garantir que a Home institucional nunca retém resíduos de arena de jogo
+  const router = useRouter()
+  const { user, profile } = useAuth()
+  const [authWallOpen, setAuthWallOpen] = useState(false)
+  const [authWallTarget, setAuthWallTarget] = useState('/jogar')
+
+  // Garantir que a Home nunca retém resíduos visuais de uma partida anterior
   useEffect(() => {
     resetGlobalArenaState()
   }, [])
 
-  return (
-    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#040e08] text-foreground flex flex-col justify-between selection:bg-[#10B981] selection:text-black">
-      {/* 
-        🇵🇹 ACORDA PORTUGAL — IDENTIDADE VISUAL NACIONAL DE RAIZ
-        Fundo cinematográfico inspirado no território de Portugal.
-        Paleta de cores estritamente nacional: verde, vermelho e branco com apontamentos de dourado.
-        Zero estética gaming. Zero azul escuro.
-      */}
-      <PortugueseBackground />
+  const handleStartGame = (gameRoute: string) => {
+    logGameFlow('JOGAR_CLICK', {
+      from: 'HomePage_MainMenu',
+      route: gameRoute,
+      hasUser: Boolean(user),
+    })
 
-      <div className="relative z-10 flex-1 flex flex-col justify-between">
-        {/* Cabeçalho Institucional Oficial */}
+    // Se o jogador não estiver autenticado e a ação exigir conta (jogar partidas, 1v1 ou aceder a perfil)
+    if (!user && (gameRoute.startsWith('/jogar') || gameRoute.startsWith('/perfil'))) {
+      setAuthWallTarget(gameRoute)
+      setAuthWallOpen(true)
+      return
+    }
+
+    router.push(gameRoute)
+  }
+
+  const handleOpenAuth = () => {
+    setAuthWallTarget('/jogar')
+    setAuthWallOpen(true)
+  }
+
+  return (
+    <div className="relative min-h-screen w-full overflow-x-hidden bg-transparent text-foreground flex flex-col justify-between selection:bg-emerald-500 selection:text-black">
+      {/* Camada z-10 com transparência estrita para o GlobalBackgroundVideo (z:0) respirar */}
+      <div className="relative z-10 flex-1 flex flex-col justify-between bg-transparent">
+        {/* Barra Superior Global */}
         <SiteHeader />
 
-        {/* 
-          Conteúdo Institucional Oficial — Organizado exclusivamente nestas 7 secções em ordem estrita:
-          1. ACORDA PORTUGAL
-          2. INFORMAÇÃO E NOTÍCIAS
-          3. A VOZ DOS CIDADÃOS
-          4. DIRETOS E ACONTECIMENTOS
-          5. VERIFICAÇÃO DE INFORMAÇÃO
-          6. RADAR NACIONAL
-          7. DESAFIO NACIONAL
-        */}
-        <main className="flex-1 flex flex-col items-center w-full">
-          {/* 1. ACORDA PORTUGAL */}
-          <InstitutionalHero />
+        {/* Menu Principal de Jogo — Hierarquia e Foco Absoluto */}
+        <main className="flex-1 flex flex-col items-center w-full bg-transparent px-4 py-4 sm:py-6">
+          <div className="w-full flex flex-col items-center">
+            {/* 1. HERO PRINCIPAL — "ACORDA PORTUGAL" / "Portugal está em jogo." / "JOGAR AGORA" */}
+            <HomeHero
+              onStartGame={handleStartGame}
+              isAuthenticated={Boolean(user)}
+            />
 
-          {/* 2. INFORMAÇÃO E NOTÍCIAS */}
-          <InstitutionalNews />
+            {/* 2. ESTADO DO JOGADOR — HUD Compacto ou Cartão Elegante de Entrada */}
+            <PlayerStatusHud
+              user={user}
+              profile={profile}
+              onOpenAuth={handleOpenAuth}
+            />
 
-          {/* 3. A VOZ DOS CIDADÃOS */}
-          <InstitutionalCitizens />
-
-          {/* 4. DIRETOS E ACONTECIMENTOS */}
-          <InstitutionalLive />
-
-          {/* 5. VERIFICAÇÃO DE INFORMAÇÃO */}
-          <InstitutionalVerification />
-
-          {/* 6. RADAR NACIONAL */}
-          <InstitutionalRadar />
-
-          {/* 7. DESAFIO NACIONAL */}
-          <InstitutionalDesafio />
+            {/* 3. TRÊS CAMINHOS PRINCIPAIS — ⚔️ JOGAR · 🥊 1V1 · 🏆 RANKINGS */}
+            <ThreeChallengePaths onStartGame={handleStartGame} />
+          </div>
         </main>
 
-        {/* Rodapé Institucional Oficial */}
+        {/* 4. RODAPÉ DE NAVEGAÇÃO COMPLETO DA PÁGINA INICIAL */}
         <SiteFooter />
       </div>
+
+      {/* 🔐 COFRE DIÁRIO SECRETO PREMIUM (APENAS O COFRE, NO CANTO DA HOME) */}
+      <LobbyVaultObject
+        onOpenAuth={handleOpenAuth}
+        isAuthenticated={Boolean(user)}
+      />
+
+      {/* 🔒 Modal de Bloqueio de Convidado / Login Obrigatório */}
+      <AuthWallModal
+        isOpen={authWallOpen}
+        onClose={() => setAuthWallOpen(false)}
+        targetUrl={authWallTarget}
+      />
     </div>
   )
 }

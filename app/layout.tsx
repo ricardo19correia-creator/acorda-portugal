@@ -26,9 +26,9 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://acordaportugal.pt'),
-  title: 'Acorda Portugal — Plataforma Nacional de Informação e Cidadania',
+  title: 'Acorda Portugal — Desafio Nacional',
   description:
-    'Acorda Portugal: plataforma nacional e independente de informação, participação cívica e comunicação em tempo real. A informação começa nas pessoas.',
+    'Acorda Portugal — Desafio Nacional. Joga, compete, participa e descobre uma nova experiência nacional portuguesa.',
   alternates: {
     canonical: 'https://acordaportugal.pt/',
   },
@@ -56,24 +56,24 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'pt_PT',
     url: 'https://acordaportugal.pt/',
-    siteName: 'Acorda Portugal',
-    title: 'Acorda Portugal — Plataforma Nacional de Informação e Cidadania',
+    siteName: 'Acorda Portugal — Desafio Nacional',
+    title: 'Acorda Portugal — Desafio Nacional',
     description:
-      'Acorda Portugal: plataforma nacional e independente de informação, participação cívica e comunicação em tempo real. A informação começa nas pessoas.',
+      'Acorda Portugal — Desafio Nacional. Joga, compete, participa e descobre uma nova experiência nacional portuguesa.',
     images: [
       {
         url: 'https://acordaportugal.pt/logo-oficial.png',
         width: 512,
         height: 512,
-        alt: 'Acorda Portugal',
+        alt: 'Acorda Portugal — Desafio Nacional',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Acorda Portugal — Plataforma Nacional de Informação e Cidadania',
+    title: 'Acorda Portugal — Desafio Nacional',
     description:
-      'Acorda Portugal: plataforma nacional e independente de informação, participação cívica e comunicação em tempo real. A informação começa nas pessoas.',
+      'Acorda Portugal — Desafio Nacional. Joga, compete, participa e descobre uma nova experiência nacional portuguesa.',
     images: ['https://acordaportugal.pt/logo-oficial.png'],
   },
 }
@@ -120,7 +120,12 @@ export default function RootLayout({
             }),
           }}
         />
-
+        <link
+          rel="preload"
+          href="/images/desafio-nacional-background.jpg"
+          as="image"
+          type="image/jpeg"
+        />
         <script
           dangerouslySetInnerHTML={{
             __html: `
