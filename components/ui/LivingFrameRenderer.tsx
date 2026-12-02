@@ -3,67 +3,52 @@ import React,{useEffect,useRef} from 'react';
 import {getFrameById} from '@/data/frames';
 import {cn} from '@/lib/utils';
 export interface LivingFrameRendererProps {frameId?:string|null;children:React.ReactNode;className?:string;size?:'xs'|'sm'|'md'|'lg'|'xl';showOrnaments?:boolean}
-const vertex='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
-const fragment=`
-precision mediump float;
-uniform vec2 res; uniform float time,tier,kind; uniform vec3 a,b;
-float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
-float fb(vec2 p){return noise(p)*.55+noise(p*2.03)*.28+noise(p*4.07)*.12;}
-void main(){
-vec2 p=(gl_FragCoord.xy/res-.5)*2.; float r=length(p),ang=atan(p.y,p.x);
-float t=time; float n=fb(vec2(cos(ang)*5.,sin(ang)*5.)+vec2(t*.4,-t*.7));
-float wave=sin(ang*9.-t*3.+n*5.);
-float rad=.57+.018*wave;
-float d=r-rad; float tube=.085;
-float z=sqrt(max(0.,tube*tube-d*d))/tube;
-vec3 normal=normalize(vec3(p/max(r,.001)*d/tube,z));
-vec3 light=normalize(vec3(cos(t*.7),sin(t*.7),1.4));
-float diff=max(0.,dot(normal,light));float spec=pow(max(0.,dot(reflect(-light,normal),vec3(0,0,1))),24.);
-float metal=1.-smoothstep(tube-.012,tube+.006,abs(d));
-vec3 col=mix(a*.18,b,diff*.8)*metal+vec3(spec)*metal;
-float alpha=metal;
-float flow=fb(vec2(ang*5.-t*1.6,r*15.-t*2.));
-float extent=.10+tier*.025;
-float energy=0.;
-if(kind<1.5){float flame=extent*(.35+.85*flow+.25*wave);energy=(1.-smoothstep(flame*.45,flame,max(d-.045,0.)))*smoothstep(.015,.07,d);col+=mix(a,b,pow(flow,3.))*energy*1.6;}
-else if(kind<2.5){float facet=abs(sin(ang*13.+t*.4));float shard=extent*(.25+.75*facet);energy=(1.-smoothstep(shard-.018,shard,d))*smoothstep(.035,.07,d);col+=mix(a,b,step(.6,fract(ang*9.+r*13.)))*energy*(.5+.6*diff);}
-else if(kind<3.5){float bolt=abs(d-.11-.035*sin(ang*19.+t*4.)-.025*(flow-.5));energy=exp(-bolt*95.)*(.55+.45*wave);col+=mix(a,b,.8)*energy*1.8;}
-else if(kind<4.5){float crest=.09+.05*sin(ang*7.-t*3.);energy=exp(-abs(d-crest)*35.)*(.4+.6*flow);col+=mix(a,b,flow)*energy;}
-else {float orbit=.12+.035*sin(ang*5.-t*2.);energy=exp(-abs(d-orbit)*45.)*(.4+.6*flow);col+=mix(a,b,flow)*energy*1.3;}
-alpha=max(alpha,energy);
-float glow=exp(-abs(d)*13.)*.25;col+=a*glow;alpha=max(alpha,glow);
-for(int i=0;i<3;i++){float k=float(i);if(k<tier-1.){float rr=.77+k*.065+.025*sin(ang*3.+t*(1.+k*.3));float arc=exp(-abs(r-rr)*100.)*pow(.5+.5*cos(ang*(3.+k)+t*(2.+k)),5.);col+=mix(a,b,.65)*arc;alpha=max(alpha,arc);}}
-float sector=floor((ang+t*.35)*18.);float seed=hash(vec2(sector,kind));float pa=fract((ang+t*.35)*18.)-.5;float pr=r-(.72+seed*.19+.035*sin(t*2.+seed*20.));float spark=exp(-length(vec2(pa*.11,pr))*150.)*step(.28,seed);col+=b*spark;alpha=max(alpha,spark);
-gl_FragColor=vec4(clamp(col,0.,1.),clamp(alpha,0.,1.));
-}`;
-function rgb(s:string){const n=parseInt(s.replace('#',''),16);return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];}
+const TAU=Math.PI*2;
+const modes=['inferno_solar','ondas_atlantico','furia_trovao','zero_absoluto','fornalha_magma','nebulosa_estelar','floresta_viva','vazio_abissal','ouro_navegadores','granito_titan','cristal_quantico','cyber_lisboa','plasma_rubro','tempestade_acores','veneno_neon','coroa_imperial','azulejo_ancestral','dragao_lusitano','eclipse_total','sol_eterno'];
+function paint(g:CanvasRenderingContext2D,t:number,m:number,a:string,b:string,tier:number,small:boolean){
+g.clearRect(0,0,320,320);g.save();g.translate(160,160);
+const n=small?12:24+tier*8;
+const ring=(r:number,w:number,color:string)=>{g.beginPath();g.arc(0,0,r,0,TAU);g.lineWidth=w;g.strokeStyle=color;g.stroke();};
+const metal=g.createLinearGradient(-90,-100,100,100);metal.addColorStop(0,b);metal.addColorStop(.24,'#10151e');metal.addColorStop(.48,a);metal.addColorStop(.72,'#151820');metal.addColorStop(1,b);
+ring(94,18,'#090d15');ring(94,13,metal);ring(101,2,b);ring(86,2,a);
+const glow=g.createRadialGradient(0,0,88,0,0,145);glow.addColorStop(0,'transparent');glow.addColorStop(.25,a+'55');glow.addColorStop(1,'transparent');g.fillStyle=glow;g.fillRect(-150,-150,300,300);
+function poly(points:number[][],fill:string,stroke=b){g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=fill;g.fill();g.strokeStyle=stroke;g.lineWidth=1;g.stroke();}
+for(let i=0;i<n;i++){
+const q=i*TAU/n;const seed=Math.sin(i*127.1+ m*19)*.5+.5;const w=Math.sin(t*3+i*1.7);const h=12+seed*15+w*5+tier*2;
+g.save();g.rotate(q+(m===7||m===18?-t*.6:m===5?t*.18:0));g.translate(0,-100);
+g.shadowColor=a;g.shadowBlur=small?2:6;
+const grad=g.createLinearGradient(0,4,0,-h);grad.addColorStop(0,a);grad.addColorStop(.5,b);grad.addColorStop(1,a+'00');
+if([0,4,19].includes(m)){
+if(m===4){poly([[-8,4],[-10,-8],[-3,-14],[8,-10],[10,4]],'#24232a',a);}
+g.fillStyle=grad;g.beginPath();g.moveTo(-8,3);g.bezierCurveTo(-15,-h*.5,5+w*6,-h*.55,w*8,-h);g.bezierCurveTo(14,-h*.45,12,-4,8,3);g.fill();
+}else if([1,13].includes(m)){
+g.strokeStyle=grad;g.lineWidth=4+seed*3;g.beginPath();g.moveTo(-12,3);g.quadraticCurveTo(-8,-h,5,-h*.65);g.quadraticCurveTo(15,-h*.5,11,0);g.stroke();g.fillStyle=b;g.beginPath();g.arc(5,-h*.65,2,0,TAU);g.fill();
+}else if([2,12].includes(m)){
+g.strokeStyle=b;g.lineWidth=1.5+seed;g.beginPath();g.moveTo(-8,3);g.lineTo(3,-h*.4);g.lineTo(-2,-h*.55);g.lineTo(9+w*6,-h);g.stroke();g.beginPath();g.moveTo(3,-h*.4);g.lineTo(13,-h*.55);g.stroke();
+}else if([3,9,10].includes(m)){
+g.translate(w*2,-(m===9?5+w*4:0));poly([[-8,4],[-10,-h*.4],[0,-h],[9,-h*.35],[7,4]],m===9?'#414650':a);poly([[0,-h],[0,4],[9,-h*.35]],b);poly([[-10,-h*.4],[0,-h],[0,4]],m===9?'#737982':a);
+}else if(m===6){
+g.strokeStyle='#72503a';g.lineWidth=3;g.beginPath();g.moveTo(0,5);g.quadraticCurveTo(w*8,-h*.4,0,-h);g.stroke();g.fillStyle=a;g.beginPath();g.ellipse(-5,-h*.6,5,11,-.6+w*.2,0,TAU);g.fill();g.fillStyle=b;g.beginPath();g.ellipse(5,-h*.4,4,8,.7,0,TAU);g.fill();
+}else if(m===11||m===16){
+g.rotate(m===16?w*.12:0);poly([[-7,4],[-7,-h*.65],[0,-h*.85],[7,-h*.65],[7,4]],m===16?'#f4eee0':'#172332',a);g.strokeStyle=m===16?a:b;g.lineWidth=2;g.beginPath();g.moveTo(-5,0);g.lineTo(-5,-h*.4);g.lineTo(4,-h*.4);g.lineTo(4,-h*.7);g.stroke();if(m===16){g.beginPath();g.arc(0,-7,4,0,TAU);g.stroke();}
+}else if(m===15||m===8||m===17){
+poly([[-8,4],[-8,-h*.4],[-3,-h*.25],[0,-h],[4,-h*.25],[8,-h*.4],[8,4]],metal,b);poly([[-4,-3],[0,-10],[4,-3],[0,1]],m===17?'#d41636':b,a);
+}else if(m===14){
+g.fillStyle=grad;g.beginPath();g.arc(w*5,-h*.65,4+seed*4,0,TAU);g.fill();g.strokeStyle=b;g.stroke();
+}else{
+g.strokeStyle=grad;g.lineWidth=m===18?5:3;g.beginPath();g.ellipse(w*4,-h*.4,8,h*.5,.5+w*.3,0,TAU);g.stroke();
+}
+g.restore();
+}
+if([5,7,8,10,12,18,19].includes(m)||tier>=3){for(let j=0;j<(tier===4?3:2);j++){g.save();g.rotate(t*(j%2?-.4:.6)+j*1.1);g.strokeStyle=j%2?b:a;g.globalAlpha=.7;g.lineWidth=1.5+j*.5;g.beginPath();g.ellipse(0,0,115+j*8,105-j*10,0,0,Math.PI*1.4);g.stroke();g.restore();}}
+if(m===17){g.save();g.rotate(t*.35);g.strokeStyle=metal;g.lineWidth=13;g.beginPath();g.arc(0,0,116,.2,5.5);g.stroke();g.rotate(5.5);g.translate(116,0);poly([[-12,-8],[8,-15],[22,-5],[12,7],[-8,9]],a,b);g.fillStyle=b;g.fillRect(7,-7,4,3);g.restore();}
+for(let i=0;i<n;i++){const q=i*TAU/n+t*(i%2?.24:-.18);const phase=(t*.35+i*.618)%1;const r=108+phase*38;g.globalAlpha=(1-phase)*.85;g.fillStyle=i%3?b:a;g.beginPath();g.arc(Math.cos(q)*r,Math.sin(q)*r,small?1:1.2+tier*.35,0,TAU);g.fill();}
+g.restore();
+}
 export function LivingFrameRenderer({frameId,children,className='',size='md',showOrnaments=true}:LivingFrameRendererProps){
-const frame=getFrameById(frameId);const ref=useRef<HTMLCanvasElement>(null);
-const [ready,setReady]=React.useState(false);
-useEffect(()=>{
-setReady(false);const canvas=ref.current;if(!canvas||!frame||!showOrnaments)return;
-let gl: WebGLRenderingContext|null; try { gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:false,antialias:false}); } catch { return; } if(!gl)return;
-const lost=(e:Event)=>{e.preventDefault();setReady(false);};canvas.addEventListener('webglcontextlost',lost,{once:true});
-const compile=(type:number,source:string)=>{const s=gl.createShader(type);if(!s)return null;gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){gl.deleteShader(s);return null;}return s;};
-const vs=compile(gl.VERTEX_SHADER,vertex),fs=compile(gl.FRAGMENT_SHADER,fragment);if(!vs||!fs){if(vs)gl.deleteShader(vs);if(fs)gl.deleteShader(fs);return;}
-const prog=gl.createProgram();if(!prog)return;gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){gl.deleteProgram(prog);gl.deleteShader(vs);gl.deleteShader(fs);return;}
-gl.useProgram(prog);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const loc=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
-const u=(s:string)=>gl.getUniformLocation(prog,s);
-gl.uniform3fv(u('a'),rgb(frame.accentColor));gl.uniform3fv(u('b'),rgb(frame.secondaryColor||'#ffffff'));gl.uniform1f(u('tier'),['Raro','Épico','Lendário','Mítico'].indexOf(frame.rarity)+1);
-const types=[['fire','magma','solar'],['ice','crystal','rock'],['lightning','plasma'],['water','storm']];const k=types.findIndex(x=>x.includes(frame.type));gl.uniform1f(u('kind'),k<0?5:k+1);
-let raf=0,visible=true,last=0;const start=performance.now();const timeLoc=u('time'),resLoc=u('res');const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
-const draw=(now:number)=>{raf=0;if(!visible||document.hidden||gl.isContextLost())return;if(now-last>=30||last===0){last=now;const side=Math.max(32,Math.min(384,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,1.5))));if(canvas.width!==side||canvas.height!==side){canvas.width=side;canvas.height=side;}gl.viewport(0,0,side,side);gl.uniform2f(resLoc,side,side);gl.uniform1f(timeLoc,reduced.matches?0:(now-start)/1000);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);if(gl.getError()===gl.NO_ERROR&&!gl.isContextLost())setReady(true);else setReady(false);}if(!reduced.matches)raf=requestAnimationFrame(draw);};
-const wake=()=>{if(!raf&&visible&&!document.hidden)raf=requestAnimationFrame(draw);};const observer=new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible)wake();else if(raf){cancelAnimationFrame(raf);raf=0;}});observer.observe(canvas);document.addEventListener('visibilitychange',wake);reduced.addEventListener('change',wake);wake();
-return()=>{cancelAnimationFrame(raf);observer.disconnect();canvas.removeEventListener('webglcontextlost',lost);document.removeEventListener('visibilitychange',wake);reduced.removeEventListener('change',wake);gl.deleteBuffer(buf);gl.deleteProgram(prog);gl.deleteShader(vs);gl.deleteShader(fs);};
-},[frame,showOrnaments]);
+const frame=getFrameById(frameId);const ref=useRef<HTMLCanvasElement>(null);const small=size==='xs'||size==='sm';
+useEffect(()=>{const canvas=ref.current;if(!canvas||!frame||!showOrnaments)return;const g=canvas.getContext('2d');if(!g)return;const ctx=g;const mode=Math.max(0,modes.indexOf(frame.id.replace(/^frame_/,'')));const tier=Math.max(1,['Raro','Épico','Lendário','Mítico'].indexOf(frame.rarity)+1);let raf=0,last=-100,visible=true;const start=performance.now();const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');const draw=(now:number)=>{raf=0;if(!visible||document.hidden)return;if(now-last>=33){last=now;paint(ctx,reduced.matches?0:(now-start)/1000,mode,frame.accentColor,frame.secondaryColor||'#ffffff',tier,small);}if(!reduced.matches)raf=requestAnimationFrame(draw);};const wake=()=>{if(!raf&&visible&&!document.hidden)raf=requestAnimationFrame(draw);};const obs=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible)wake();else{cancelAnimationFrame(raf);raf=0;}}):null;obs?.observe(canvas);document.addEventListener('visibilitychange',wake);reduced.addEventListener?.('change',wake);wake();return()=>{cancelAnimationFrame(raf);obs?.disconnect();document.removeEventListener('visibilitychange',wake);reduced.removeEventListener?.('change',wake);};},[frame,small,showOrnaments]);
 if(!frame)return <div className={cn('relative w-full h-full rounded-[inherit] overflow-hidden',className)}>{children}</div>;
-return <div className={cn('relative isolate flex aspect-square w-full h-full items-center justify-center overflow-visible',className)} style={{padding:'13%'}}>
-<div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[30%]" style={{border:'4px solid '+frame.accentColor,boxShadow:'0 0 12px '+frame.accentColor,overflow:'hidden'}}>
-<div style={{position:'absolute',inset:'-50%',background:'conic-gradient(transparent,'+frame.accentColor+',transparent,'+(frame.secondaryColor||'#fff')+',transparent)',animation:'frameSafeOrbit 3s linear infinite'}}/>
-<div style={{position:'absolute',inset:'8%',background:'#101522',borderRadius:'30%'}}/>
-</div><style>{'@keyframes frameSafeOrbit{to{transform:rotate(360deg)}} @media(prefers-reduced-motion:reduce){[style*="frameSafeOrbit"]{animation:none!important}}'}</style>
-<canvas ref={ref} aria-hidden="true" className="pointer-events-none absolute max-w-none" style={{width:'150%',height:'150%',left:'-25%',top:'-25%',visibility:ready?'visible':'hidden'}}/>
-<div className="relative z-10 w-full h-full rounded-[22%] overflow-hidden">{children}</div></div>;
+return <div className={cn('relative isolate flex aspect-square w-full h-full items-center justify-center overflow-visible',className)} style={{padding:'17%'}}><div aria-hidden="true" style={{position:'absolute',inset:'9%',border:'2px solid '+frame.accentColor,borderRadius:'30%',boxShadow:'0 0 8px '+frame.accentColor}}/><canvas ref={ref} width={320} height={320} aria-hidden="true" style={{position:'absolute',width:'155%',height:'155%',left:'-27.5%',top:'-27.5%',pointerEvents:'none',background:'transparent',maxWidth:'none'}}/><div className="relative z-10 w-full h-full rounded-[22%] overflow-hidden">{children}</div></div>;
 }
 export default LivingFrameRenderer;
