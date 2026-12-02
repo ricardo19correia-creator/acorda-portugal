@@ -25,6 +25,31 @@ export interface AudioContextType {
   setTrack: (index: number) => void
 }
 
+function MusicControl() {
+  const { isMuted, volume, isPlaying, toggleMute, togglePlay, setVolume } = useAudio()
+  const [open, setOpen] = useState(false)
+  return (
+    <aside className="fixed right-[max(.5rem,env(safe-area-inset-right))] top-[calc(env(safe-area-inset-top,0px)+4rem)] z-[70] flex flex-col items-end gap-2">
+      <button type="button" aria-label="Controlar música" aria-expanded={open} onClick={() => setOpen(v => !v)} className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/70 text-white shadow-md focus-visible:outline-2 focus-visible:outline-amber-300">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 9h4l5-4v14l-5-4H3z" />
+          {isMuted || !isPlaying || volume === 0 ? <path d="m16 9 6 6m0-6-6 6" /> : <path d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />}
+        </svg>
+      </button>
+      {open && <div className="w-52 rounded-xl border border-amber-300/25 bg-zinc-950 p-3 text-white shadow-xl" onKeyDown={e => { if (e.key === 'Escape') setOpen(false) }}>
+        <div className="mb-3 flex items-center justify-between"><span className="text-xs font-bold uppercase">Música do jogo</span><button type="button" aria-label="Fechar controlos" onClick={() => setOpen(false)} className="h-8 w-8 rounded-md text-lg">×</button></div>
+        <div className="flex gap-2">
+          <button type="button" onClick={toggleMute} aria-pressed={isMuted} className="min-h-11 flex-1 rounded-lg bg-white/10 text-xs">{isMuted ? 'Ativar som' : 'Silenciar'}</button>
+          <button type="button" onClick={togglePlay} className="min-h-11 flex-1 rounded-lg bg-white/10 text-xs">{isPlaying ? 'Pausar' : 'Reproduzir'}</button>
+        </div>
+        <label className="mt-3 block text-xs">Volume: {Math.round(volume * 100)}%
+          <input type="range" min={0} max={100} value={Math.round(volume * 100)} onChange={e => setVolume(Number(e.target.value) / 100)} className="mt-2 block w-full accent-amber-400" />
+        </label>
+      </div>}
+    </aside>
+  )
+}
+
 const AudioContext = createContext<AudioContextType | null>(null)
 
 const DEFAULT_VOLUME = 0.35
@@ -526,6 +551,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         style={{ display: 'none' }}
       />
       {children}
+      <MusicControl />
     </AudioContext.Provider>
   )
 }
