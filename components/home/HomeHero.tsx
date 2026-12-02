@@ -1,8 +1,7 @@
 'use client'
 import { useEffect, useRef } from 'react'
-import { Play, Swords, ChevronRight } from 'lucide-react'
 interface HomeHeroProps { onStartGame: (route: string) => void; isAuthenticated: boolean }
-export function HomeHero({ onStartGame, isAuthenticated }: HomeHeroProps) {
+export function HomeHero(_props: HomeHeroProps) {
  const canvas=useRef<HTMLCanvasElement>(null)
  useEffect(()=>{
   const el=canvas.current,ctx=el?.getContext('2d');if(!el||!ctx)return
@@ -28,10 +27,6 @@ export function HomeHero({ onStartGame, isAuthenticated }: HomeHeroProps) {
    <h1 className="font-display font-black uppercase leading-[.85] tracking-[-.045em] text-[clamp(3rem,9vw,7.5rem)]" style={{filter:'drop-shadow(0 5px 12px #000)'}}><span className="block text-white">ACORDA</span><span className="block bg-gradient-to-b from-[#fff8d8] via-[#f2c56b] to-[#9c641e] bg-clip-text text-transparent">PORTUGAL</span></h1>
    <div className="mt-5 flex items-center gap-3 text-amber-100 font-black uppercase tracking-[.25em] text-xs sm:text-lg"><span className="h-px w-8 bg-amber-400"/>Desafio Nacional</div>
    <p className="mt-5 text-white/90 text-sm sm:text-lg font-semibold">O teu conhecimento. A tua terra. A tua conquista.</p>
-   <div className="mt-7 flex flex-wrap gap-3">
-    <button type="button" onClick={()=>onStartGame('/jogar')} className="group relative overflow-hidden flex items-center justify-center gap-3 min-h-14 px-8 sm:px-12 bg-gradient-to-b from-[#fff0b0] via-[#e5b750] to-[#a76d20] text-black font-display font-black text-xl uppercase tracking-wider shadow-[0_0_35px_rgba(234,179,8,.35)] hover:brightness-125 transition active:scale-95 focus-visible:outline-2 focus-visible:outline-white" style={{clipPath:'polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)'}}><Play className="fill-current" size={22}/>{isAuthenticated?'Jogar agora':'Entrar na arena'}<ChevronRight size={20}/></button>
-    <button type="button" onClick={()=>onStartGame('/jogar/duelo')} className="flex items-center justify-center gap-2 min-h-14 px-5 border border-rose-400/60 bg-black/60 text-rose-100 font-black uppercase tracking-wider hover:bg-rose-900/70 transition focus-visible:outline-2 focus-visible:outline-white"><Swords size={20}/> Duelo 1v1</button>
-   </div>
    <p className="mt-4 text-[10px] uppercase tracking-widest text-white/70">Beta pública · Em desenvolvimento</p>
   </div>
   <div aria-hidden="true" className="relative w-full md:absolute md:right-0 md:top-0 md:w-[48%] md:h-full h-[230px] pointer-events-none">
