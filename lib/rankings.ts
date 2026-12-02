@@ -19,6 +19,7 @@ export interface RankingPlayer {
   displayName: string
   photoURL?: string
   district: string
+  city?: string
   region?: string
   xp: number
   level: number
@@ -107,7 +108,8 @@ export function mapDocToRankingPlayer(id: string, data: any): RankingPlayer {
   const level = levelInfo.currentLevel.level
   const rawName = (data.displayName || data.name || data.username || data.email?.split('@')[0] || '').trim()
   const displayName = rawName || 'Jogador'
-  const district = (data.district || data.region || 'Portugal').trim()
+  const district = (data.district || data.region || '').trim()
+  const city = typeof data.city === 'string' && data.city.trim() && data.city.trim().toLowerCase() !== 'portugal' ? data.city.trim() : undefined
   const photoURL = getAvatarImage(data.photoURL || data.avatar || data.avatarId || (data.equipped?.avatar) || null)
   const resolvedTitle = resolvePlayerEquippedTitle(data, xp)
   const title = resolvedTitle.cleanName || levelInfo.currentLevel.cleanTitle || 'Jogador Nacional'
@@ -134,6 +136,7 @@ export function mapDocToRankingPlayer(id: string, data: any): RankingPlayer {
     displayName,
     photoURL,
     district,
+    city,
     region: district,
     xp,
     level,
