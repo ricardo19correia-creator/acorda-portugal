@@ -338,7 +338,7 @@ export function InteractiveDailyVault({
               {coins.map((c) => (
                 <span
                   key={c.id}
-                  className="absolute text-2xl sm:text-3xl select-none"
+                  className="absolute w-5 h-5 sm:w-7 sm:h-7 rounded-full border-2 border-yellow-200 select-none"
                   style={
                     {
                       '--tx': `${c.tx}px`,
@@ -346,10 +346,12 @@ export function InteractiveDailyVault({
                       '--rot': `${c.rot}deg`,
                       animation: `coin-float-burst 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards`,
                       animationDelay: `${c.delay}s`,
+                      background: 'radial-gradient(circle at 30% 25%,#fff5b0,#d69a27 55%,#795019)',
+                      boxShadow: '0 0 12px #fbbf24',
                     } as React.CSSProperties
                   }
                 >
-                  🪙
+                  
                 </span>
               ))}
             </div>
@@ -376,89 +378,33 @@ export function InteractiveDailyVault({
                 )}
               />
 
-              {/* COFRE EM TAMANHO HERO (Proporções exatas 538x407) */}
-              <div className="relative w-[290px] h-[219px] sm:w-[380px] sm:h-[287px] md:w-[450px] md:h-[340px]">
-                {/* 1. CHASSIS DO COFRE ISOLADO (100% TRANSPARENTE, SEM FUNDO NEM TEXTOS) */}
-                <div className="absolute inset-0 z-10 pointer-events-none">
-                  <Image
-                    src="/images/vault/daily-vault-isolated.png"
-                    alt="Cofre Diário Secreto"
-                    fill
-                    priority
-                    className="object-contain drop-shadow-[0_25px_45px_rgba(0,0,0,0.95)]"
-                    sizes="(max-width: 640px) 290px, (max-width: 768px) 380px, 450px"
-                  />
-
-                  {/* Conduítes Neon a energizar no Rumble */}
-                  {(animStage === 'RUMBLE' || animStage === 'LOCK_SEQUENCE') && (
-                    <div className="absolute inset-0 pointer-events-none filter drop-shadow-[0_0_20px_#10b981] brightness-150 animate-pulse">
-                      <Image
-                        src="/images/vault/daily-vault-isolated.png"
-                        alt="Cofre Neon"
-                        fill
-                        className="object-contain opacity-40 mix-blend-screen"
-                        sizes="450px"
-                      />
+              <div className="relative w-[min(82vw,360px)] aspect-[1.3] sm:w-[420px]" style={{perspective:900}}>
+                <svg viewBox="0 0 400 310" className="absolute inset-0 w-full h-full overflow-visible" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="vaultSteel" x2="1" y2="1"><stop stopColor="#b5c8cb"/><stop offset=".18" stopColor="#43565d"/><stop offset=".5" stopColor="#14252d"/><stop offset=".82" stopColor="#667d80"/><stop offset="1" stopColor="#101a20"/></linearGradient>
+                    <linearGradient id="vaultGold" x2="1" y2="1"><stop stopColor="#fff3bc"/><stop offset=".4" stopColor="#a77a31"/><stop offset=".7" stopColor="#e9c66d"/><stop offset="1" stopColor="#604019"/></linearGradient>
+                    <radialGradient id="vaultInside"><stop stopColor="#e7bc55"/><stop offset=".35" stopColor="#625022"/><stop offset="1" stopColor="#071016"/></radialGradient>
+                  </defs>
+                  <path d="M22 66 L87 19 H320 L365 58 V255 L300 289 H52 L22 260Z" fill="url(#vaultSteel)" stroke="#101b20" strokeWidth="7"/>
+                  <path d="M22 66 L87 19 V253 L52 289 L22 260Z" fill="#263c43" stroke="#71888a" strokeWidth="3"/>
+                  <path d="M87 19 H320 L365 58 H111Z" fill="#8ca1a1" stroke="#34474d" strokeWidth="3"/>
+                  <path d="M111 58 H365 V255 L300 289 H87 V83Z" fill="url(#vaultSteel)" stroke="#b3c4c0" strokeWidth="4"/>
+                  <rect x="112" y="71" width="237" height="196" rx="13" fill="#071015" stroke="url(#vaultGold)" strokeWidth="5"/>
+                  <rect x="126" y="85" width="209" height="168" rx="8" fill="url(#vaultInside)"/>
+                  <path d="M126 85 L156 112 H306 L335 85 M126 253 L156 222 H306 L335 253 M156 112 V222 M306 112 V222" fill="none" stroke="#a78b50" strokeWidth="2" opacity=".8"/>
+                  {Array.from({length:18},(_,i)=><g key={i} transform={'translate('+(160+(i%6)*25)+' '+(230-Math.floor(i/6)*10)+')'}><ellipse rx="13" ry="5" fill="#9b651b" stroke="#eec66a"/><ellipse cy="-3" rx="13" ry="5" fill="url(#vaultGold)" stroke="#fff0a0"/></g>)}
+                  {[40,55,70].map((x,i)=><path key={x} d={'M'+x+' 100 v100'} stroke="#45ffc0" strokeWidth="3" opacity={.5+i*.15}/>)}
+                </svg>
+                <div className="absolute" style={{left:'28%',top:'23%',width:'59.25%',height:'63.2%',transformOrigin:'right center',transformStyle:'preserve-3d',transform:isDoorOpen?'rotateY(-112deg)':'rotateY(0deg)',transition:reducedMotion?'none':'transform 1.05s cubic-bezier(.22,.7,.2,1)'}}>
+                  <div className="absolute inset-0 rounded-xl border-4 border-slate-400" style={{background:'linear-gradient(135deg,#a4b8bb,#25383e 25%,#101e25 55%,#6a8083 90%)',boxShadow:'inset 0 0 0 4px #17272c,inset 0 0 0 6px #b58b43, 7px 3px 0 #263b40',backfaceVisibility:'visible'}}>
+                    <div className="absolute inset-[12%] rounded-lg border border-amber-400/60"/>
+                    <div className="absolute left-1/2 top-1/2 w-[53%] aspect-square" style={{transform:'translate(-50%,-50%) rotate('+activeLock*40+'deg)',transition:'transform 380ms ease-out',borderRadius:'50%',background:'repeating-conic-gradient(#d5b369 0deg 8deg,#35464b 8deg 18deg)',border:'5px solid #718a8e',boxShadow:'0 0 0 3px #16282d,0 0 15px #10b98177'}}>
+                      <div className="absolute inset-[22%] rounded-full border-4 border-amber-300 bg-slate-900 flex items-center justify-center text-emerald-300 font-black">✦</div>
                     </div>
-                  )}
+                    {[0,1,2].map(i=><div key={i} className="absolute right-0 w-[8%] h-[13%] rounded-sm border border-slate-300" style={{top:(15+i*30)+'%',background:activeLock>i?'#e7bd60':'#52676b',transform:activeLock>i?'translateX(55%)':'none',transition:'all 300ms'}}/>)}
+                  </div>
                 </div>
-
-                {/* 2. CÂMARA INTERIOR ILUMINADA COM GOD RAYS QUANDO A PORTA ABRE */}
-                <div
-                  className={cn(
-                    'absolute z-15 left-[31.6%] top-[9.3%] w-[66.9%] h-[84.7%] rounded-2xl overflow-hidden bg-gradient-to-br from-slate-950 via-slate-900 to-black transition-opacity duration-500 flex items-center justify-center',
-                    isDoorOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
-                  )}
-                >
-                  {/* Feixes Volumétricos de Luz (God Rays) a rodar */}
-                  <div
-                    className={cn(
-                      'absolute -inset-32 opacity-90 pointer-events-none',
-                      !reducedMotion && 'animate-god-rays'
-                    )}
-                    style={{
-                      background:
-                        'conic-gradient(from 0deg at 50% 50%, rgba(234,179,8,0) 0deg, rgba(234,179,8,0.75) 20deg, rgba(234,179,8,0) 40deg, rgba(16,185,129,0.85) 75deg, rgba(16,185,129,0) 105deg, rgba(234,179,8,0.75) 140deg, rgba(234,179,8,0) 180deg, rgba(16,185,129,0.85) 225deg, rgba(16,185,129,0) 265deg, rgba(234,179,8,0.75) 310deg, rgba(234,179,8,0) 360deg)',
-                    }}
-                  />
-
-                  {/* Núcleo Central de Luz Brilhante */}
-                  <div className="absolute w-28 h-28 rounded-full bg-yellow-100 blur-xl opacity-95 animate-pulse" />
-                  <div className="absolute w-20 h-20 rounded-full bg-amber-400 blur-md opacity-100" />
-                  <div className="absolute inset-2 rounded-xl border border-amber-400/50 shadow-inner" />
-                </div>
-
-                {/* 3. PORTA BLINDADA 3D QUE RODA SOBRE AS DOBRADIÇAS DA DIREITA */}
-                <div
-                  className={cn(
-                    'absolute z-20 left-[31.6%] top-[9.3%] w-[66.9%] h-[84.7%] transition-transform duration-700 pointer-events-none',
-                    isDoorOpen && 'duration-1000'
-                  )}
-                  style={{
-                    transformOrigin: '98% 50%',
-                    transformStyle: 'preserve-3d',
-                    transform: isDoorOpen
-                      ? 'perspective(1400px) rotateY(-85deg) translateZ(15px)'
-                      : 'perspective(1400px) rotateY(0deg)',
-                  }}
-                >
-                  <Image
-                    src="/images/vault/daily-vault-door-clean.png"
-                    alt="Porta do Cofre"
-                    fill
-                    priority
-                    className="object-contain"
-                    sizes="350px"
-                  />
-
-                  {/* Ondas de Choque das Trancas ao Desbloquear */}
-                  {activeLock > 0 && (
-                    <div
-                      key={activeLock}
-                      className="absolute top-[38%] left-[44%] w-[32%] h-[36%] rounded-full border-2 border-emerald-300 shadow-[0_0_25px_#10b981] animate-lock-shockwave pointer-events-none"
-                    />
-                  )}
-                </div>
+                {isDoorOpen && <div className="absolute pointer-events-none" style={{left:'30%',top:'26%',width:'54%',height:'58%',background:'radial-gradient(ellipse at 50% 80%,#ffe8a966,transparent 70%)',mixBlendMode:'screen'}}/>}
               </div>
 
               {/* Sombra de Chão */}
