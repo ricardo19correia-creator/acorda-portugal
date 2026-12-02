@@ -184,6 +184,8 @@ export const FRAME_CATEGORIES_LIST = [
   { key: 'elemental', title: 'Elementais & Natureza', icon: '🔥' },
   { key: 'cosmico', title: 'Cosmo & Vazio', icon: '🌌' },
   { key: 'real', title: 'Realeza & Ouro Real', icon: '👑' },
+  { key: 'lusitano', title: 'Identidade Portuguesa', icon: '🇵🇹' },
+  { key: 'especial', title: 'Tecnologia & Energia', icon: '⚡' },
 ]
 
 export const FRAME_RARITIES: (FrameRarity | 'todas')[] = ['todas', 'Raro', 'Épico', 'Lendário', 'Mítico']
