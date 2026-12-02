@@ -180,7 +180,7 @@ const TAUNT_SHOP_ITEMS: ShopItem[] = OFFICIAL_EMOTES.map((e) => ({
 }))
 
 export const FRAME_CATEGORIES_LIST = [
-  { key: 'todas', title: 'Todas as Molduras (9)', icon: '✨' },
+  { key: 'todas', title: `Todas as Molduras (${ANIMATED_FRAMES.length})`, icon: '✨' },
   { key: 'elemental', title: 'Elementais & Natureza', icon: '🔥' },
   { key: 'cosmico', title: 'Cosmo & Vazio', icon: '🌌' },
   { key: 'real', title: 'Realeza & Ouro Real', icon: '👑' },
