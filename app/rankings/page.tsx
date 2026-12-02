@@ -380,7 +380,7 @@ export default function RankingsPage() {
       equippedFrame: p.equippedFrame,
       level: p.level || 1,
       xp: p.xp || 0,
-      district: p.district || 'Portugal',
+      district: p.city || 'Cidade por confirmar',
       rankPosition: p.pos || 1,
       districtRankPosition: distPos,
       virtualMoney: p.virtualMoney ?? (p as any)?.coins ?? (p as any)?.euros ?? 0,
@@ -396,7 +396,7 @@ export default function RankingsPage() {
         streak: p.streak,
       },
       badges: [
-        { icon: '🇵🇹', name: p.district || 'Portugal' },
+        { icon: '🇵🇹', name: p.city || 'Cidade por confirmar' },
         { icon: '🏆', name: `Top #${p.pos || 1}` },
         { icon: '⚡', name: `Nível ${p.level || 1}` },
       ],
@@ -815,7 +815,7 @@ export default function RankingsPage() {
                             {p.displayName}
                           </span>
                           <span className="text-[11px] text-slate-400 block truncate">
-                            📍 {p.district} • Nível {p.level}
+                            📍 {p.city || 'Cidade por confirmar'} • Nível {p.level}
                           </span>
                         </div>
                       </div>
@@ -958,7 +958,7 @@ export default function RankingsPage() {
                                     )}
                                   </div>
                                   <span className="text-[11px] text-slate-400 block truncate">
-                                    📍 {p.district} • Nível {p.level}
+                                    📍 {p.city || 'Cidade por confirmar'} • Nível {p.level}
                                   </span>
                                 </div>
                               </div>
@@ -1185,7 +1185,7 @@ export default function RankingsPage() {
                                         )}
                                       </div>
                                       <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
-                                        <span>📍 {p.district}</span>
+                                        <span>📍 {p.city || 'Cidade por confirmar'}</span>
                                         <span className="sm:hidden">• Nível {p.level}</span>
                                       </div>
                                     </div>
@@ -1661,7 +1661,7 @@ export default function RankingsPage() {
                                   </span>
                                 </div>
                                 <span className="text-[11px] text-slate-400 block">
-                                  📍 {p.district} • Elo {p.rating}
+                                  📍 {p.city || 'Cidade por confirmar'} • Elo {p.rating}
                                 </span>
                               </div>
                             </div>
