@@ -19,9 +19,9 @@ android {
         release {
             if (file('acorda-portugal-release.keystore').exists()) {
                 storeFile file('acorda-portugal-release.keystore')
-                storePassword 'acordaPortugal2026!'
+                storePassword System.getenv('ANDROID_STORE_PASSWORD')
                 keyAlias 'acordaportugal'
-                keyPassword 'acordaPortugal2026!'
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
             }
         }
     }
