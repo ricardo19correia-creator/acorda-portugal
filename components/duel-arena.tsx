@@ -734,55 +734,37 @@ export function DuelArena({
     }
   }
 
-  // Sair / Desistir da Partida 1v1 Definitivo
+  useEffect(() => {
+    if (!currentPlayer.uid || !duelId || !['playing','matched'].includes(duel?.status || '')) return
+    let busy=false
+    const heartbeat=async()=>{
+      if(busy)return
+      busy=true
+      try {
+        const token=await auth.currentUser?.getIdToken()
+        if(token) await fetch('/api/duel/cancel',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({duelId,action:'heartbeat'})})
+      } catch {} finally {busy=false}
+    }
+    void heartbeat()
+    const timer=setInterval(heartbeat,3000)
+    return ()=>clearInterval(timer)
+  },[duelId,currentPlayer.uid,duel?.status])
+
   const handleConfirmSurrender = async () => {
     if (isSurrendering) return
     setIsSurrendering(true)
-
-    if (typeof window !== 'undefined' && window.speechSynthesis) {
-      window.speechSynthesis.cancel()
-    }
-
-    if (duelId && currentPlayer.uid) {
-      try {
-        // 1. Notificar Firebase via surrenderDuel
-        await surrenderDuel(duelId, currentPlayer.uid)
-
-        // 2. Persistir atomicamente a derrota na conta Firebase antes de sair
-        await claimDuelRewards(duelId, currentPlayer.uid).catch((cErr) => {
-          console.warn('[DUEL] Registo atómico de desistência:', cErr)
-        })
-
-        // 3. Broadcast local e notificação de cancelamento com token de autenticação
-        const surrenderPayload = {
-          event: 'player_surrendered',
-          type: 'PLAYER_SURRENDERED',
-          senderId: currentPlayer.uid,
-          duelId,
-          surrenderedBy: currentPlayer.uid,
-          winnerUid: opponent?.uid,
-        }
-        window.dispatchEvent(new CustomEvent('player_surrendered', { detail: surrenderPayload }))
-
-        const idToken = await (auth?.currentUser as any)?.getIdToken?.().catch(() => null)
-        if (idToken) {
-          fetch('/api/duel/cancel', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${idToken}`,
-            },
-            body: JSON.stringify({ duelId }),
-          }).catch(() => {})
-        }
-      } catch (e) {
-        console.error('Erro ao desistir:', e)
-      }
-    }
-
-    setIsSurrenderModalOpen(false)
-    setGlobalArenaMatchActive(false)
-    router.push('/jogar')
+    try {
+      const token=await auth.currentUser?.getIdToken()
+      if(!token)throw new Error('Sessão inválida')
+      const response=await fetch('/api/duel/cancel',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({duelId,action:'surrender'})})
+      if(!response.ok || !(await response.json()).ok)throw new Error('Não foi possível registar a desistência')
+      await claimDuelRewards(duelId,currentPlayer.uid).catch(()=>{})
+      window.speechSynthesis?.cancel()
+      setIsSurrenderModalOpen(false)
+      setGlobalArenaMatchActive(false)
+      router.push('/jogar')
+    } catch(e) { alert('Não foi possível confirmar a desistência. Tenta novamente.') }
+    finally {setIsSurrendering(false)}
   }
 
   // Prevenção de saída/fecho de janela acidental durante duelo ativo
