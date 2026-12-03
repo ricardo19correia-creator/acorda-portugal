@@ -96,9 +96,6 @@ export function SiteFooter() {
             </span>
           </p>
         </div>
-        <p className="mt-4 text-center text-xs font-bold leading-relaxed text-foreground sm:text-sm">
-          O PESSOAL DE FONTARÉCHE É DA MÁFIA TUGA MEU CHAPA ✌️
-        </p>
       </div>
     </footer>
   )
