@@ -236,6 +236,14 @@ const SHOP_ITEMS: ShopItem[] = [...AVATAR_SHOP_ITEMS, ...FRAME_SHOP_ITEMS, ...AR
 const AVATAR_CATEGORIES = AVATAR_18_CATEGORIES
 const AVATAR_RARITIES: (AvatarRarity | 'todas')[] = ['todas', 'Comum', 'Raro', 'Épico', 'Lendário', 'Exclusivo']
 
+const ACORDAS_CHEST_IMAGES: Record<string, string> = {
+  acordas_500: '/assets/shop/acordas/acordas_500.webp',
+  acordas_1200: '/assets/shop/acordas/acordas_1200.webp',
+  acordas_3000: '/assets/shop/acordas/acordas_3000.webp',
+  acordas_7000: '/assets/shop/acordas/acordas_7000.webp',
+  acordas_15000: '/assets/shop/acordas/acordas_15000.webp',
+}
+
 function LojaContent() {
   const { coins: userBalance, formattedCoins, deductCoins, isBalancePulsing } = useEconomy()
   const { user } = useAuth()
@@ -1867,8 +1875,19 @@ function LojaContent() {
                     <div>
                       {/* Ícone e Quantidade de Acordas */}
                       <div className="text-center pt-2 pb-4">
-                        <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mx-auto mb-3 text-3xl shadow-inner group-hover:scale-110 transition-transform">
-                          {prod.icon || '🟡'}
+                        <div className="relative mx-auto mb-3 flex h-36 sm:h-40 w-full items-center justify-center">
+                          {ACORDAS_CHEST_IMAGES[prod.productId] ? (
+                            <img
+                              src={ACORDAS_CHEST_IMAGES[prod.productId]}
+                              alt={`Cofre de ${prod.name}`}
+                              width={512}
+                              height={512}
+                              decoding="async"
+                              className="h-full w-full object-contain drop-shadow-[0_8px_15px_rgba(0,0,0,0.5)] transition-transform duration-300 group-hover:scale-105"
+                            />
+                          ) : (
+                            <span className="text-4xl">{prod.icon || '🟡'}</span>
+                          )}
                         </div>
                         <div className="text-3xl font-black text-amber-300 tracking-tight flex items-center justify-center gap-1">
                           <span>{prod.acordas.toLocaleString('pt-PT')}</span>
