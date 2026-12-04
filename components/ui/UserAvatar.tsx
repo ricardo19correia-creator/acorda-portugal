@@ -8,9 +8,11 @@ import { getFrameById } from '@/data/frames';
 import { AnimatedFrameWrapper } from '@/components/ui/AnimatedFrameWrapper';
 import { cn } from '@/lib/utils';
 import { useAvatarPreview } from '@/components/ui/AvatarPreview';
+import { useAuth } from '@/components/auth-provider';
 
 export interface UserAvatarProps {
   profile?: Partial<UserProfile> | null;
+  playerId?: string | null;
   src?: string | null;
   avatarUrl?: string | null;
   avatarImage?: string | null;
@@ -48,6 +50,7 @@ const SIZE_CLASSES = {
  */
 export function UserAvatar({
   profile,
+  playerId,
   src,
   avatarUrl,
   avatarImage,
@@ -69,6 +72,9 @@ export function UserAvatar({
   onClick,
 }: UserAvatarProps) {
   const openPreview = useAvatarPreview();
+  const { user, profile: signedInProfile } = useAuth();
+  const ownerId = playerId || profile?.uid || (isCurrentUser ? user?.uid : null);
+  const ownAvatar = Boolean(user?.uid && ownerId === user.uid);
   const [localAvatar, setLocalAvatar] = useState<string | null>(null);
   const [localFrame, setLocalFrame] = useState<string | null>(null);
 
@@ -105,6 +111,7 @@ export function UserAvatar({
 
   // Resolução resiliente da imagem do avatar
   const rawCandidate =
+    (ownAvatar && signedInProfile?.uid === ownerId ? signedInProfile?.photoURL : null) ??
     avatarImage ??
     src ??
     avatarUrl ??
@@ -144,7 +151,7 @@ export function UserAvatar({
     event.preventDefault();
     event.stopPropagation();
     const visibleSrc = event.currentTarget.querySelector('img')?.getAttribute('src') || imageSrc;
-    openPreview({ src: visibleSrc, name: effectiveName });
+    openPreview({ src: visibleSrc, name: effectiveName, ownerId });
   };
 
   const interactionProps = {

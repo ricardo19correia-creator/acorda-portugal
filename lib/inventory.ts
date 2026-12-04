@@ -7,6 +7,7 @@ import {
   DEFAULT_AVATAR,
   STARTER_AVATAR_ID,
 } from './avatars';
+import { isPersonalAvatarUrl } from './personal-avatar';
 
 export interface InventoryState {
   ownedItems: string[];
@@ -97,7 +98,12 @@ export const saveInventory = (state: InventoryState) => {
     );
     
     const av = getAvatarById(state.equippedAvatar);
-    localStorage.setItem('user_equipped_avatar', av.image);
+    const previousPhoto = localStorage.getItem('user_equipped_avatar');
+    const previousId = localStorage.getItem('user_equipped_avatar_id');
+    const cachedUid = localStorage.getItem('cached_uid');
+    // Saving a theme or inventory item must not replace the player's personal photo.
+    const retainPhoto = !!cachedUid && previousId === av.id && isPersonalAvatarUrl(previousPhoto, cachedUid);
+    localStorage.setItem('user_equipped_avatar', retainPhoto ? previousPhoto! : av.image);
     localStorage.setItem('user_equipped_avatar_id', av.id);
     localStorage.setItem('equipped_avatar_id', av.id);
     localStorage.setItem('user_equipped_avatar_glow', av.glowColor || '');

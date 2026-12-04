@@ -16,6 +16,7 @@ import {
 } from '@/lib/avatars'
 
 import { registerUserSession } from '@/lib/session-manager'
+import { isPersonalAvatarUrl } from '@/lib/personal-avatar'
 
 import {
   VALID_DISTRICTS,
@@ -97,6 +98,8 @@ function getCachedInitialProfile(uid: string, fallbackName: string, fallbackEmai
 
     const coinsVal = savedCoins && !isNaN(Number(savedCoins)) ? Number(savedCoins) : ECONOMY_CONFIG.INITIAL_BONUS_COINS
     const resolvedAvatar = getAvatarById(savedAvatarId)
+    const storedPhoto = localStorage.getItem('user_equipped_avatar')
+    const cachedPhoto = isPersonalAvatarUrl(storedPhoto, uid) ? storedPhoto : resolvedAvatar.image
 
     return {
       uid,
@@ -118,7 +121,7 @@ function getCachedInitialProfile(uid: string, fallbackName: string, fallbackEmai
       xp: savedXp,
       coins: coinsVal,
       euros: coinsVal,
-      photoURL: resolvedAvatar.image,
+      photoURL: cachedPhoto,
       streak: savedStreak,
       gamesPlayed: 0,
       wins: 0,
@@ -143,7 +146,7 @@ function getCachedInitialProfile(uid: string, fallbackName: string, fallbackEmai
         utilities: { fiftyFifty: 0, freezeTime: 0, publicVote: 0, hints: 0 },
       },
       equipped: {
-        avatar: resolvedAvatar.image,
+        avatar: cachedPhoto,
         avatarId: resolvedAvatar.id || STARTER_AVATAR_ID,
         frameId: savedFrame || 'default',
         title: savedTitleId,
@@ -470,6 +473,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               resolvedAvatar = DEFAULT_AVATAR
               avatarVal = DEFAULT_AVATAR.image
               avatarIdVal = STARTER_AVATAR_ID
+            }
+
+            // A personal photo is a separate, free display choice; it does not grant catalog ownership.
+            if (isPersonalAvatarUrl(data.photoURL, currentUser.uid)) {
+              avatarVal = data.photoURL
             }
 
             // Preservar SEMPRE todos os avatares já adquiridos / desbloqueados

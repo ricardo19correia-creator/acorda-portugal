@@ -807,6 +807,7 @@ export default function RankingsPage() {
                         </span>
                         <UserAvatar
                           src={p.photoURL}
+                          playerId={p.uid}
                           name={p.displayName}
                           activeFrame={p.equippedFrame}
                           equippedFrame={p.equippedFrame}
@@ -942,6 +943,7 @@ export default function RankingsPage() {
 
                                 <UserAvatar
                                   src={isCurrentUser ? userDisplayAvatar : p.photoURL}
+                                  playerId={p.uid}
                                   name={p.displayName}
                                   activeFrame={p.equippedFrame}
                                   equippedFrame={p.equippedFrame}
@@ -1053,6 +1055,7 @@ export default function RankingsPage() {
 
                                   <UserAvatar
                                     src={isCurrent ? userDisplayAvatar : slotPlayer.photoURL}
+                                    playerId={slotPlayer.uid}
                                     name={slotPlayer.displayName}
                                     activeFrame={slotPlayer.equippedFrame}
                                     equippedFrame={slotPlayer.equippedFrame}
@@ -1165,6 +1168,7 @@ export default function RankingsPage() {
                                     <div className="shrink-0">
                                       <UserAvatar
                                         src={isCurrent ? userDisplayAvatar : p.photoURL}
+                                        playerId={p.uid}
                                         name={p.displayName}
                                         activeFrame={p.equippedFrame}
                                         equippedFrame={p.equippedFrame}
@@ -1487,6 +1491,7 @@ export default function RankingsPage() {
                                 </span>
                                 <UserAvatar
                                   src={isCurrent ? userDisplayAvatar : p.photoURL}
+                                  playerId={p.uid}
                                   name={p.displayName}
                                   activeFrame={p.equippedFrame}
                                   equippedFrame={p.equippedFrame}
@@ -1638,6 +1643,7 @@ export default function RankingsPage() {
                               <div onClick={() => handleSelectPlayer(p)} className="cursor-pointer shrink-0">
                                 <UserAvatar
                                   src={isCurrent ? userDisplayAvatar : p.photoURL}
+                                  playerId={p.uid}
                                   name={p.displayName}
                                   activeFrame={p.equippedFrame}
                                   equippedFrame={p.equippedFrame}

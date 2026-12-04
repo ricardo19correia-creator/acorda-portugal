@@ -1601,6 +1601,7 @@ export function QuizScreen({
               <div className="w-7 h-7 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full p-[1.5px] bg-gradient-to-tr from-cyan-400 via-blue-500 to-amber-300 shadow-[0_0_12px_rgba(34,211,238,0.7)] flex items-center justify-center overflow-hidden">
                 <PlayerAvatar
                   profile={profile || userProfile}
+                  isCurrentUser={Boolean(user?.uid)}
                   src={profile?.avatar || (user as any)?.photoURL || '/images/avatars/avatar_01.png'}
                   size="sm"
                   showBadge={false}

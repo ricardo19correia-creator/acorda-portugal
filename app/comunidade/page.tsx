@@ -607,6 +607,7 @@ export default function ComunidadePage() {
               <div className="flex items-center gap-3">
                 <UserAvatar
                   src={profile?.equipped?.avatar || profile?.avatar || user.photoURL || DEFAULT_AVATAR}
+                  playerId={user.uid}
                   name={profile?.displayName || profile?.username || user.displayName || 'Tu'}
                   size="sm"
                   className="ring-2 ring-emerald-500/30"
@@ -839,6 +840,7 @@ export default function ComunidadePage() {
                     <div className="flex items-center gap-3 min-w-0">
                       <UserAvatar
                         src={post.authorAvatar || DEFAULT_AVATAR}
+                        playerId={post.userId}
                         name={post.authorName}
                         size="sm"
                         className="ring-1 ring-white/10 shrink-0"
@@ -1024,6 +1026,7 @@ export default function ComunidadePage() {
                                   <div className="flex items-center gap-2.5 min-w-0">
                                     <UserAvatar
                                       src={comment.authorAvatar || DEFAULT_AVATAR}
+                                      playerId={comment.userId}
                                       name={comment.authorName}
                                       size="xs"
                                       className="ring-1 ring-white/10 shrink-0"

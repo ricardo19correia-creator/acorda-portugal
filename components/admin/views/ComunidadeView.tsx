@@ -459,6 +459,7 @@ export function ComunidadeView({ getIdToken, adminUser }: ComunidadeViewProps) {
                     <div className="flex items-center gap-3">
                       <UserAvatar
                         src={post.authorAvatar || DEFAULT_AVATAR}
+                        playerId={post.userId}
                         name={post.authorName}
                         size="sm"
                       />
@@ -569,6 +570,7 @@ export function ComunidadeView({ getIdToken, adminUser }: ComunidadeViewProps) {
                     <div className="flex items-center gap-2.5">
                       <UserAvatar
                         src={comment.authorAvatar || DEFAULT_AVATAR}
+                        playerId={comment.userId}
                         name={comment.authorName}
                         size="xs"
                       />

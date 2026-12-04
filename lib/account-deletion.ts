@@ -167,6 +167,7 @@ export async function deleteUserCompletely(uid: string, requesterEmail?: string)
     'xp_transactions',
     'coin_transactions',
     'inventory',
+    'avatarPhotos',
   ]
 
   for (const subcol of userSubcollections) {

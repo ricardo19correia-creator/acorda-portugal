@@ -739,6 +739,7 @@ export function PortoLisboaEvent({ embedded = false }: { embedded?: boolean } = 
             {portoLeader && (
               <div className="p-4 rounded-2xl bg-blue-950/70 border border-blue-400/50 flex items-center gap-3">
                 <PlayerAvatar
+                  playerId={portoLeader.userId}
                   photoURL={portoLeader.photoURL || null}
                   name={portoLeader.displayName || 'Porto Leader'}
                   className="h-12 w-12 rounded-xl border border-blue-400"
@@ -760,6 +761,7 @@ export function PortoLisboaEvent({ embedded = false }: { embedded?: boolean } = 
             {lisboaLeader && (
               <div className="p-4 rounded-2xl bg-rose-950/70 border border-rose-400/50 flex items-center gap-3">
                 <PlayerAvatar
+                  playerId={lisboaLeader.userId}
                   photoURL={lisboaLeader.photoURL || null}
                   name={lisboaLeader.displayName || 'Lisboa Leader'}
                   className="h-12 w-12 rounded-xl border border-rose-400"
@@ -1555,6 +1557,7 @@ export function PortoLisboaEvent({ embedded = false }: { embedded?: boolean } = 
                       2.º Lugar
                     </p>
                     <PlayerAvatar
+                      playerId={filteredRanking[1].userId}
                       photoURL={filteredRanking[1].photoURL || null}
                       name={filteredRanking[1].displayName || 'Jogador'}
                       className="h-10 w-10 mx-auto rounded-xl border border-slate-400/40"
@@ -1587,6 +1590,7 @@ export function PortoLisboaEvent({ embedded = false }: { embedded?: boolean } = 
                         : 'Líder do Duelo'}
                     </p>
                     <PlayerAvatar
+                      playerId={filteredRanking[0].userId}
                       photoURL={filteredRanking[0].photoURL || null}
                       name={filteredRanking[0].displayName || 'Jogador'}
                       className="h-12 w-12 mx-auto rounded-xl border border-amber-400/60 shadow"
@@ -1615,6 +1619,7 @@ export function PortoLisboaEvent({ embedded = false }: { embedded?: boolean } = 
                       3.º Lugar
                     </p>
                     <PlayerAvatar
+                      playerId={filteredRanking[2].userId}
                       photoURL={filteredRanking[2].photoURL || null}
                       name={filteredRanking[2].displayName || 'Jogador'}
                       className="h-10 w-10 mx-auto rounded-xl border border-amber-700/40"
@@ -1689,6 +1694,7 @@ export function PortoLisboaEvent({ embedded = false }: { embedded?: boolean } = 
                         <td className="py-3.5 px-3">
                           <div className="flex items-center gap-2.5">
                             <PlayerAvatar
+                              playerId={p.userId}
                               photoURL={p.photoURL || p.avatar || null}
                               name={p.displayName || 'Jogador'}
                               className="h-8 w-8 rounded-xl border border-white/10 shrink-0"

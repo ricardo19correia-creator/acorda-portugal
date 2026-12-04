@@ -556,6 +556,7 @@ export function FeedbackView({ getIdToken, adminUser }: FeedbackViewProps) {
                         <td className="px-4 py-3.5 whitespace-nowrap">
                           <div className="flex items-center gap-2">
                             <UserAvatar
+                              playerId={item.userId}
                               avatarUrl={item.userPhotoURL || DEFAULT_AVATAR.image}
                               size="sm"
                             />
@@ -776,6 +777,7 @@ export function FeedbackView({ getIdToken, adminUser }: FeedbackViewProps) {
                 </span>
                 <div className="flex items-center gap-2 pt-0.5">
                   <UserAvatar
+                    playerId={activeFeedback.userId}
                     avatarUrl={activeFeedback.userPhotoURL || DEFAULT_AVATAR.image}
                     size="sm"
                   />

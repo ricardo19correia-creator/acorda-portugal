@@ -890,6 +890,7 @@ export default function AjudaPage() {
                 {user ? (
                   <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 sm:p-3.5 flex items-center gap-3">
                     <UserAvatar
+                      playerId={user.uid}
                       avatarUrl={profile?.photoURL || user?.photoURL || DEFAULT_AVATAR.image}
                       size="md"
                     />

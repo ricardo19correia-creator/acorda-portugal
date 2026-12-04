@@ -142,7 +142,7 @@ export function DuelArena({
     return {
       uid: user?.uid || profile?.uid || '',
       displayName: profile?.displayName || user?.displayName || 'Jogador',
-      photoURL: user?.photoURL || null,
+      photoURL: profile?.photoURL || user?.photoURL || null,
     }
   }, [user, profile])
 
