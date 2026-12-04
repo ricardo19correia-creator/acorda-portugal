@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { ArrowRight, Play } from 'lucide-react'
+import { MusicControl } from '@/context/AudioContext'
 import styles from './Lobby.module.css'
 
 interface HomeHeroProps {
@@ -20,6 +21,7 @@ export function HomeHero({ onStartGame, children }: HomeHeroProps) {
         <p className={styles.subtitle}>Desafio Nacional</p>
       </div>
       <div className={styles.stage}>
+        <MusicControl lobby />
         {children}
       </div>
       <div className={styles.primaryWrap}>

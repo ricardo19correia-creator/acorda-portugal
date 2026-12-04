@@ -8,6 +8,7 @@ import React, {
   useState,
   useCallback,
 } from 'react'
+import { usePathname } from 'next/navigation'
 
 export interface AudioContextType {
   isPlaying: boolean
@@ -25,11 +26,13 @@ export interface AudioContextType {
   setTrack: (index: number) => void
 }
 
-function MusicControl() {
+export function MusicControl({ lobby = false }: { lobby?: boolean } = {}) {
   const { isMuted, volume, isPlaying, toggleMute, togglePlay, setVolume } = useAudio()
   const [open, setOpen] = useState(false)
+  const pathname = usePathname()
+  if ((pathname === '/') !== lobby) return null
   return (
-    <aside className="fixed right-[max(.5rem,env(safe-area-inset-right))] top-[calc(env(safe-area-inset-top,0px)+4rem)] z-[70] flex flex-col items-end gap-2">
+    <aside className={lobby ? 'absolute bottom-1 left-0 z-[25] flex flex-col-reverse items-start gap-2' : 'fixed right-[max(.5rem,env(safe-area-inset-right))] top-[calc(env(safe-area-inset-top,0px)+4rem)] z-[70] flex flex-col items-end gap-2'}>
       <button type="button" aria-label="Controlar música" aria-expanded={open} onClick={() => setOpen(v => !v)} className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/70 text-white shadow-md focus-visible:outline-2 focus-visible:outline-amber-300">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M3 9h4l5-4v14l-5-4H3z" />
