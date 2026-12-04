@@ -1524,7 +1524,7 @@ function PerfilContent() {
         <div className="flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
           <div className="flex flex-col md:flex-row items-center gap-6 text-center md:text-left">
             <div className="relative">
-              <UserAvatar avatarUrl={avatar} activeFrame={equippedFrame} size="xl" isCurrentUser={true} />
+              <UserAvatar avatarUrl={avatar} name={displayName} activeFrame={equippedFrame} size="xl" isCurrentUser={true} />
               <span className="absolute -bottom-2 -right-2 bg-amber-500 text-slate-950 text-xs font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-lg z-20">
                 NÍVEL {userLevel}
               </span>

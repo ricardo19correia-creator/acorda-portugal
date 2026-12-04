@@ -10,6 +10,7 @@ import { GlobalBackgroundImage } from '@/components/GlobalBackgroundImage'
 import { MobileBottomBar } from '@/components/navigation/MobileBottomBar'
 import { ArenaLayoutSync } from '@/components/navigation/ArenaLayoutSync'
 import { RouteTracker } from '@/components/navigation/RouteTracker'
+import { AvatarPreviewProvider } from '@/components/ui/AvatarPreview'
 import './globals.css'
 
 const spaceGrotesk = Space_Grotesk({
@@ -206,10 +207,12 @@ html.ap-arena-match #mobile-bottom-dock {
             <ArenaLayoutSync />
             <GameThemeProvider>
               <AudioProvider>
-                <div id="app-main-layout" className="relative z-10 min-h-screen flex flex-col pb-[calc(4rem+env(safe-area-inset-bottom,0px))] lg:pb-0">
-                  {children}
-                </div>
-                <MobileBottomBar />
+                <AvatarPreviewProvider>
+                  <div id="app-main-layout" className="relative z-10 min-h-screen flex flex-col pb-[calc(4rem+env(safe-area-inset-bottom,0px))] lg:pb-0">
+                    {children}
+                  </div>
+                  <MobileBottomBar />
+                </AvatarPreviewProvider>
               </AudioProvider>
             </GameThemeProvider>
           </EconomyProvider>
