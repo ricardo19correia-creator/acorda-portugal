@@ -45,7 +45,8 @@ import {
   getLisbonMidnightCountdown,
   type DailyMissionWithProgress,
 } from '@/lib/daily-missions-service'
-import { OFFICIAL_PORTO_LISBOA_ID } from '@/lib/events-service'
+import styles from './JogarHub.module.css'
+import lobby from '@/components/home/Lobby.module.css'
 
 export interface JogarHubProps {
   onStartClassicMatch?: (gameId?: string) => void
@@ -161,15 +162,15 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
   }
 
   return (
-    <div className="relative w-full max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-24 lg:pb-12 text-white select-none animate-fadeIn space-y-6 sm:space-y-8">
+    <div className={styles.hub}>
       {/* ========================================================================= */}
       {/* 0. NAVEGAÇÃO SUPERIOR & INDICADOR DE TRANSMISSÃO                          */}
       {/* ========================================================================= */}
-      <div className="flex items-center justify-between gap-3">
+      <div className={styles.nav}>
         <GlobalBackButton showAlways={true} fallbackUrl="/" />
 
         <div className="flex items-center gap-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/90 border border-emerald-500/30 text-[11px] font-mono shadow-sm">
+          <div className={styles.live}>
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
@@ -191,10 +192,63 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
         </div>
       </div>
 
+      {/* A mesma arena cinematográfica e o mesmo comando dourado do menu principal. */}
+      <section aria-label="Arena Principal: Palco Nacional" className={styles.hero}>
+        <div className={cn(lobby.title, styles.title)}>
+          <p className={lobby.eyebrow}><span />Concurso nacional · 10 perguntas<span /></p>
+          <h1 className={cn(lobby.titleText, styles.heroTitle)}><span>ARENA NACIONAL</span></h1>
+          <div className={lobby.flagLine} aria-hidden="true" />
+          <p className={lobby.subtitle}>Escolhe o teu desafio</p>
+        </div>
+        <div className={styles.stage} aria-hidden="true" />
+        <div className={styles.feature}>
+          <div className={styles.matchMeta}>
+            <span><Clock aria-hidden="true" />60s por pergunta</span>
+            <span><Trophy aria-hidden="true" />Ranking oficial</span>
+          </div>
+          <p className={styles.tagline}>Conquista XP, ganha Acordas e representa o teu distrito.</p>
+          <button type="button" disabled={loadingAction === 'classic'} onClick={handleStartClassic} className={cn(lobby.primary, styles.primary)}>
+            <span className={lobby.primaryFill} aria-hidden="true" />
+            {loadingAction === 'classic' ? (
+              <><Loader2 className={cn(lobby.playIcon, 'animate-spin')} aria-hidden="true" /><span>A INICIAR...</span></>
+            ) : (
+              <><Play className={lobby.playIcon} fill="currentColor" aria-hidden="true" /><span>ENTRAR NO PALCO</span><ArrowRight className={lobby.arrowIcon} aria-hidden="true" /></>
+            )}
+          </button>
+        </div>
+      </section>
+
+      <section aria-label="Modos de Jogo Oficiais" className={styles.section}>
+        <div className={styles.sectionHeading}>
+          <h2>MODOS DE JOGO</h2>
+          <span>Arenas principais</span>
+        </div>
+        <div className={styles.modeGrid}>
+          <button type="button" disabled={loadingAction === 'classic'} onClick={handleStartClassic} className={cn(lobby.tile, lobby.green, styles.mode)}>
+            <span className={lobby.tileSurface} aria-hidden="true" />
+            <Target className={styles.modeIcon} aria-hidden="true" />
+            <span className={styles.modeTitle}>CLÁSSICO</span>
+            <span className={styles.modeSub}>10 perguntas · 60s</span>
+          </button>
+          <button type="button" onClick={() => handleAction('/jogar/duelo', false, 'duelo')} className={cn(lobby.tile, lobby.red, styles.mode)}>
+            <span className={lobby.tileSurface} aria-hidden="true" />
+            <Swords className={styles.modeIcon} aria-hidden="true" />
+            <span className={styles.modeTitle}>MULTIPLAYER</span>
+            <span className={styles.modeSub}>Duelo em direto · 1v1</span>
+          </button>
+          <button type="button" onClick={() => handleAction('/meu-distrito', false, 'distrito')} className={cn(lobby.tile, lobby.gold, styles.mode)}>
+            <span className={lobby.tileSurface} aria-hidden="true" />
+            <MapPin className={styles.modeIcon} aria-hidden="true" />
+            <span className={styles.modeTitle}>MEU DISTRITO</span>
+            <span className={styles.modeSub}>{userDistrict || '18 distritos'}</span>
+          </button>
+        </div>
+      </section>
+
       {/* ========================================================================= */}
       {/* 1. CENTRO DE COMANDO DO JOGADOR (HERO DE IDENTIDADE E PROGRESSO)           */}
       {/* ========================================================================= */}
-      <header className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900/90 via-slate-900/75 to-blue-950/40 backdrop-blur-2xl p-4 sm:p-6 shadow-2xl transition-all">
+      <header className={cn(styles.panel, styles.hud)}>
         {/* Glows de iluminação de estúdio */}
         <div className="pointer-events-none absolute -top-20 -left-20 h-48 w-48 rounded-full bg-emerald-500/10 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-20 -right-20 h-48 w-48 rounded-full bg-amber-500/10 blur-3xl" />
@@ -211,7 +265,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
             <div className="h-10 w-24 bg-slate-800 rounded-xl" />
           </div>
         ) : (
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-5">
             {/* Bloco do Jogador: Avatar + Identidade + Nível + Barra de XP */}
             <div className="flex items-center gap-3.5 sm:gap-4 min-w-0 flex-1">
               <div className="relative shrink-0 group">
@@ -267,7 +321,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
 
                 {/* Barra de Progresso de XP Dinâmica e Rigorosa */}
                 <div className="mt-2 space-y-1 max-w-md">
-                  <div className="flex items-center justify-between text-[11px] font-mono font-bold text-slate-300">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[10px] font-mono font-bold text-slate-300">
                     <span className="text-slate-400">Progresso de Nível</span>
                     <span className="text-emerald-400">
                       {levelProgress.isMaxLevel ? (
@@ -294,10 +348,10 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
             </div>
 
             {/* Bloco de Métricas: Sequência + Saldo de Acordas / Iniciar Sessão */}
-            <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-white/5">
+            <div className={styles.metrics}>
               {/* Indicador de Sequência (Streak) */}
               <div
-                className="flex items-center gap-2 px-3 py-2 rounded-2xl bg-rose-500/10 border border-rose-500/25 text-rose-300 shadow-sm"
+                className="flex items-center gap-2 px-2 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-300 shadow-sm"
                 title={`${streakDays} ${streakDays === 1 ? 'dia consecutivo' : 'dias consecutivos'} de jogo`}
               >
                 <div className="w-7 h-7 rounded-xl bg-rose-500/20 flex items-center justify-center text-rose-400">
@@ -316,14 +370,14 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
               {/* Saldo de Acordas */}
               <Link
                 href="/loja"
-                className="group flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 hover:border-amber-400/60 shadow-sm transition-all active:scale-95"
+                className="group flex items-center gap-2 px-2 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 hover:border-amber-400/60 shadow-sm transition-all active:scale-95"
                 title="Loja Oficial de Acordas"
               >
                 <div className="w-7 h-7 rounded-xl bg-amber-500/20 flex items-center justify-center text-amber-400 group-hover:scale-110 transition-transform">
                   <Coins className="w-4 h-4 text-amber-400" />
                 </div>
                 <div className="text-right">
-                  <div className="font-mono font-black text-sm leading-none text-amber-300">
+                  <div className="font-mono font-black text-xs sm:text-sm leading-none text-amber-300">
                     {user ? (formattedCoins || coins.toLocaleString('pt-PT')) : '0'}
                   </div>
                   <div className="text-[9px] font-mono uppercase tracking-wider text-amber-400/80 mt-0.5">
@@ -340,7 +394,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
                     setAuthWallTarget('/jogar')
                     setAuthWallOpen(true)
                   }}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-black text-xs uppercase tracking-wider shadow-lg shadow-emerald-500/25 transition-all active:scale-95 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-black text-xs uppercase tracking-wider shadow-lg shadow-emerald-500/25 transition-all active:scale-95 cursor-pointer"
                 >
                   <LogIn className="w-3.5 h-3.5" />
                   <span>Entrar</span>
@@ -352,83 +406,10 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
       </header>
 
       {/* ========================================================================= */}
-      {/* 2. HERO PRINCIPAL — PALCO NACIONAL (ARENA DE COMPETIÇÃO TELEVISIVA)       */}
-      {/* ========================================================================= */}
-      <section
-        aria-label="Arena Principal: Palco Nacional"
-        className="relative overflow-hidden rounded-3xl sm:rounded-4xl border-2 border-amber-400/50 bg-gradient-to-b from-slate-950/95 via-blue-950/80 to-slate-950/95 p-6 sm:p-10 backdrop-blur-2xl shadow-[0_25px_60px_rgba(0,0,0,0.85),0_0_40px_rgba(245,158,11,0.2)] hover:border-amber-400/80 transition-all duration-300"
-      >
-        {/* Cantoneiras Heráldicas Douradas de Estúdio */}
-        <span className="pointer-events-none absolute top-3.5 left-3.5 w-4 h-4 border-t-2 border-l-2 border-amber-400 rounded-tl-sm shadow-[0_0_10px_rgba(245,158,11,0.8)]" />
-        <span className="pointer-events-none absolute top-3.5 right-3.5 w-4 h-4 border-t-2 border-r-2 border-amber-400 rounded-tr-sm shadow-[0_0_10px_rgba(245,158,11,0.8)]" />
-        <span className="pointer-events-none absolute bottom-3.5 left-3.5 w-4 h-4 border-b-2 border-l-2 border-amber-400 rounded-bl-sm shadow-[0_0_10px_rgba(245,158,11,0.8)]" />
-        <span className="pointer-events-none absolute bottom-3.5 right-3.5 w-4 h-4 border-b-2 border-r-2 border-amber-400 rounded-br-sm shadow-[0_0_10px_rgba(245,158,11,0.8)]" />
-
-        {/* Holofotes de Estúdio Televisivo */}
-        <div className="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-amber-500/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-cyan-500/15 blur-3xl" />
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-3 max-w-xl">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-[10px] sm:text-xs font-mono font-black uppercase tracking-widest bg-gradient-to-r from-amber-500/20 via-cyan-500/15 to-amber-500/20 text-amber-300 border border-amber-400/50 shadow-[0_0_15px_rgba(245,158,11,0.3)]">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500" />
-              </span>
-              <span>CONCURSO NACIONAL • 10 PERGUNTAS</span>
-            </div>
-
-            <h1 className="font-display font-black text-3xl sm:text-5xl lg:text-6xl uppercase tracking-tight text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)]">
-              ARENA NACIONAL
-            </h1>
-
-            <p className="text-sm sm:text-base text-slate-200 font-medium leading-relaxed drop-shadow-sm">
-              Entra no grande palco televisivo e responde às 10 perguntas cronometradas. Conquista XP, ganha Acordas e leva o teu distrito ao topo de Portugal!
-            </p>
-
-            <div className="flex items-center gap-3 pt-1 text-xs font-mono text-slate-300">
-              <span className="inline-flex items-center gap-1.5 bg-black/40 px-2.5 py-1 rounded-lg border border-white/10">
-                <Clock className="w-3.5 h-3.5 text-amber-400" />
-                <span>60s por pergunta</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5 bg-black/40 px-2.5 py-1 rounded-lg border border-white/10">
-                <Trophy className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Ranking Oficial</span>
-              </span>
-            </div>
-          </div>
-
-          <div className="shrink-0 flex items-center">
-            <button
-              type="button"
-              disabled={loadingAction === 'classic'}
-              onClick={handleStartClassic}
-              className="group relative w-full md:w-auto inline-flex items-center justify-center gap-3 px-8 sm:px-12 py-4 sm:py-5 rounded-2xl sm:rounded-3xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 font-display font-black text-base sm:text-xl uppercase tracking-wider shadow-[0_0_35px_rgba(245,158,11,0.6)] hover:shadow-[0_0_55px_rgba(245,158,11,0.9)] active:scale-95 transition-all duration-300 cursor-pointer disabled:opacity-75"
-            >
-              {loadingAction === 'classic' ? (
-                <>
-                  <Loader2 className="w-6 h-6 animate-spin text-slate-950" />
-                  <span>A INICIAR PALCO...</span>
-                </>
-              ) : (
-                <>
-                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-950/20 flex items-center justify-center text-slate-950 group-hover:scale-110 transition-transform">
-                    <Play className="w-5 h-5 sm:w-6 sm:h-6 fill-current ml-0.5" />
-                  </div>
-                  <span>ENTRAR NO PALCO</span>
-                  <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================================= */}
       {/* 3. MISSÕES DIÁRIAS (TOTALMENTE FUNCIONAIS E DINÂMICAS)                    */}
       {/* ========================================================================= */}
-      <section aria-label="Missões Diárias" className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <section aria-label="Missões Diárias" className={styles.section}>
+        <div className={cn(styles.sectionHeading, "flex-wrap")}>
           <div className="flex items-center gap-2.5">
             <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
             <h2 className="font-display font-black text-lg sm:text-2xl uppercase tracking-tight text-white">
@@ -479,7 +460,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
               <div
                 key={mission.id}
                 className={cn(
-                  'relative overflow-hidden rounded-2xl sm:rounded-3xl border p-4 sm:p-5 backdrop-blur-xl transition-all duration-300 flex flex-col justify-between',
+                  styles.panel, 'relative overflow-hidden p-4 flex flex-col justify-between',
                   mission.isClaimed
                     ? 'border-white/10 bg-slate-900/50 opacity-80'
                     : mission.isComplete
@@ -591,124 +572,11 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
       </section>
 
       {/* ========================================================================= */}
-      {/* 4. MODOS DE JOGO OFICIAIS                                                 */}
-      {/* ========================================================================= */}
-      <section aria-label="Modos de Jogo Oficiais" className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-2.5 h-2.5 rounded-full bg-cyan-400" />
-            <h2 className="font-display font-black text-lg sm:text-2xl uppercase tracking-tight text-white">
-              MODOS DE JOGO
-            </h2>
-          </div>
-          <span className="text-xs font-mono text-slate-400">Arenas Principais</span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
-          {/* Card 1: 🎯 CLÁSSICO */}
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={handleStartClassic}
-            onKeyDown={(e) => e.key === 'Enter' && handleStartClassic()}
-            className="group relative overflow-hidden rounded-2xl sm:rounded-3xl border border-emerald-500/30 bg-slate-900/70 hover:bg-slate-900/90 hover:border-emerald-400/70 p-5 backdrop-blur-xl shadow-lg hover:shadow-[0_0_30px_rgba(16,185,129,0.3)] transition-all duration-300 hover:-translate-y-1 cursor-pointer flex flex-col justify-between"
-          >
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                  Principal • Solo
-                </span>
-                <span className="text-2xl">🎯</span>
-              </div>
-              <h3 className="font-display font-black text-xl uppercase text-white group-hover:text-emerald-300 transition-colors">
-                CLÁSSICO
-              </h3>
-              <p className="text-xs text-slate-300 font-medium leading-relaxed">
-                A experiência central do Acorda Portugal. 10 perguntas cronometradas para pontuar na tabela nacional.
-              </p>
-            </div>
-            <div className="mt-5 pt-3.5 border-t border-white/5 flex items-center justify-between text-xs font-bold text-emerald-400">
-              <span className="font-mono text-[11px] text-slate-400">10 Perguntas • 60s</span>
-              <span className="inline-flex items-center gap-1 group-hover:translate-x-1.5 transition-transform font-display uppercase tracking-wider">
-                Entrar →
-              </span>
-            </div>
-          </div>
-
-          {/* Card 2: ⚔️ MULTIPLAYER (DUELO 1v1) */}
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={() => handleAction('/jogar/duelo', false, 'duelo')}
-            onKeyDown={(e) => e.key === 'Enter' && handleAction('/jogar/duelo', false, 'duelo')}
-            className="group relative overflow-hidden rounded-2xl sm:rounded-3xl border border-amber-500/30 bg-slate-900/70 hover:bg-slate-900/90 hover:border-amber-400/70 p-5 backdrop-blur-xl shadow-lg hover:shadow-[0_0_30px_rgba(245,158,11,0.3)] transition-all duration-300 hover:-translate-y-1 cursor-pointer flex flex-col justify-between"
-          >
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                  Competitivo • 1v1
-                </span>
-                <span className="text-2xl">⚔️</span>
-              </div>
-              <h3 className="font-display font-black text-xl uppercase text-white group-hover:text-amber-300 transition-colors">
-                MULTIPLAYER
-              </h3>
-              <p className="text-xs text-slate-300 font-medium leading-relaxed">
-                Enfrenta outros jogadores em tempo real através do matchmaking nacional. Duelo de rapidez e precisão.
-              </p>
-            </div>
-            <div className="mt-5 pt-3.5 border-t border-white/5 flex items-center justify-between text-xs font-bold text-amber-300">
-              <span className="font-mono text-[11px] text-slate-400">Matchmaking em Direto</span>
-              <span className="inline-flex items-center gap-1 group-hover:translate-x-1.5 transition-transform font-display uppercase tracking-wider">
-                Desafiar →
-              </span>
-            </div>
-          </div>
-
-          {/* Card 3: 🇵🇹 MEU DISTRITO */}
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={() => handleAction('/meu-distrito', false, 'distrito')}
-            onKeyDown={(e) => e.key === 'Enter' && handleAction('/meu-distrito', false, 'distrito')}
-            className="group relative overflow-hidden rounded-2xl sm:rounded-3xl border border-cyan-500/30 bg-slate-900/70 hover:bg-slate-900/90 hover:border-cyan-400/70 p-5 backdrop-blur-xl shadow-lg hover:shadow-[0_0_30px_rgba(6,182,212,0.3)] transition-all duration-300 hover:-translate-y-1 cursor-pointer flex flex-col justify-between"
-          >
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
-                  Territorial • 18 Distritos
-                </span>
-                <span className="text-2xl">🇵🇹</span>
-              </div>
-              <h3 className="font-display font-black text-xl uppercase text-white group-hover:text-cyan-300 transition-colors">
-                MEU DISTRITO
-              </h3>
-              <p className="text-xs text-slate-300 font-medium leading-relaxed">
-                {userDistrict ? (
-                  <>A representar com orgulho o distrito de <strong className="text-cyan-300">{userDistrict}</strong>. Conquista pontos para a liderança distrital.</>
-                ) : (
-                  'Escolhe o teu distrito oficial e conquista pontos vitais para a Guerra dos 18 Distritos.'
-                )}
-              </p>
-            </div>
-            <div className="mt-5 pt-3.5 border-t border-white/5 flex items-center justify-between text-xs font-bold text-cyan-300">
-              <span className="font-mono text-[11px] text-slate-400">
-                {userDistrict ? userDistrict : 'Selecionar'}
-              </span>
-              <span className="inline-flex items-center gap-1 group-hover:translate-x-1.5 transition-transform font-display uppercase tracking-wider">
-                {userDistrict ? 'Defender →' : 'Escolher →'}
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================================= */}
       {/* 5. EXPERIÊNCIAS ESPECIAIS (MODO MALUCO & DESAFIO VISUAL)                 */}
       {/* ========================================================================= */}
-      <section aria-label="Experiências Especiais" className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
+      <section aria-label="Experiências Especiais" className={styles.section}>
+        <div className={styles.sectionHeading}>
+          <div className="flex items-center gap-2 min-w-0">
             <Sparkles className="w-4 h-4 text-rose-400" />
             <h2 className="font-display font-black text-lg sm:text-2xl uppercase tracking-tight text-white">
               EXPERIÊNCIAS ESPECIAIS
@@ -724,14 +592,14 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
             tabIndex={0}
             onClick={() => handleAction('/jogar?cat=modo-maluco', true, 'maluco')}
             onKeyDown={(e) => e.key === 'Enter' && handleAction('/jogar?cat=modo-maluco', true, 'maluco')}
-            className="group relative overflow-hidden rounded-2xl sm:rounded-3xl border border-rose-500/30 bg-gradient-to-br from-rose-950/40 via-slate-900/80 to-slate-900/90 hover:border-rose-400/70 p-5 backdrop-blur-xl shadow-lg hover:shadow-[0_0_25px_rgba(244,63,94,0.3)] transition-all duration-300 hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between"
+            className={cn(styles.panel, styles.redPanel, "group relative overflow-hidden rounded-2xl sm:rounded-3xl border border-rose-500/30 bg-gradient-to-br from-rose-950/40 via-slate-900/80 to-slate-900/90 hover:border-rose-400/70 p-5 backdrop-blur-xl shadow-lg hover:shadow-[0_0_25px_rgba(244,63,94,0.3)] transition-all duration-300 hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between")}
           >
             <div className="flex items-start gap-4">
               <div className="w-12 h-12 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
                 <Laugh className="w-6 h-6" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <span className="font-display font-black text-base uppercase text-white group-hover:text-rose-300 transition-colors">
                     Modo Maluco
                   </span>
@@ -758,14 +626,14 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
             tabIndex={0}
             onClick={() => handleAction('/jogar?cat=desafio-visual', true, 'visual')}
             onKeyDown={(e) => e.key === 'Enter' && handleAction('/jogar?cat=desafio-visual', true, 'visual')}
-            className="group relative overflow-hidden rounded-2xl sm:rounded-3xl border border-blue-500/30 bg-gradient-to-br from-blue-950/40 via-slate-900/80 to-slate-900/90 hover:border-blue-400/70 p-5 backdrop-blur-xl shadow-lg hover:shadow-[0_0_25px_rgba(59,130,246,0.3)] transition-all duration-300 hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between"
+            className={cn(styles.panel, styles.greenPanel, "group relative overflow-hidden rounded-2xl sm:rounded-3xl border border-blue-500/30 bg-gradient-to-br from-blue-950/40 via-slate-900/80 to-slate-900/90 hover:border-blue-400/70 p-5 backdrop-blur-xl shadow-lg hover:shadow-[0_0_25px_rgba(59,130,246,0.3)] transition-all duration-300 hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between")}
           >
             <div className="flex items-start gap-4">
               <div className="w-12 h-12 rounded-2xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
                 <Eye className="w-6 h-6" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <span className="font-display font-black text-base uppercase text-white group-hover:text-blue-300 transition-colors">
                     Desafio Visual
                   </span>
@@ -791,9 +659,9 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
       {/* ========================================================================= */}
       {/* 6. GRANDE EVENTO OFICIAL ATIVO (PORTO ⚔️ LISBOA — O GRANDE DUELO)          */}
       {/* ========================================================================= */}
-      <section aria-label="Grande Evento Ativo" className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
+      <section aria-label="Grande Evento Ativo" className={styles.section}>
+        <div className={styles.sectionHeading}>
+          <div className="flex items-center gap-2 min-w-0">
             <Radio className="w-4 h-4 text-amber-400 animate-pulse" />
             <h2 className="font-display font-black text-lg sm:text-2xl uppercase tracking-tight text-white">
               GRANDE EVENTO EM CURSO
@@ -802,7 +670,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
           <span className="text-xs font-mono text-amber-400 font-bold">Torneio Ativo</span>
         </div>
 
-        <div className="relative overflow-hidden rounded-3xl border-2 border-amber-500/40 bg-gradient-to-r from-blue-950/90 via-slate-900/90 to-red-950/90 p-5 sm:p-7 backdrop-blur-2xl shadow-2xl">
+        <div className={cn(styles.panel, styles.goldPanel, "relative overflow-hidden rounded-3xl border-2 border-amber-500/40 bg-gradient-to-r from-blue-950/90 via-slate-900/90 to-red-950/90 p-5 sm:p-7 backdrop-blur-2xl shadow-2xl")}>
           <div className="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-red-500/15 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-16 -left-16 h-48 w-48 rounded-full bg-blue-500/15 blur-3xl" />
 
@@ -846,9 +714,9 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
       {/* ========================================================================= */}
       {/* 7. CATEGORIAS DE CONTEÚDO (EXPLORAÇÃO POR TEMA)                           */}
       {/* ========================================================================= */}
-      <section aria-label="Categorias de Conteúdo" className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
+      <section aria-label="Categorias de Conteúdo" className={styles.section}>
+        <div className={styles.sectionHeading}>
+          <div className="flex items-center gap-2 min-w-0">
             <LayoutGrid className="w-4 h-4 text-emerald-400" />
             <h2 className="font-display font-black text-lg sm:text-2xl uppercase tracking-tight text-white">
               CATEGORIAS POR TEMA
@@ -876,7 +744,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
               key={cat.slug}
               type="button"
               onClick={() => handleAction(`/jogar?cat=${cat.slug}`, true, cat.slug)}
-              className="group p-3 sm:p-3.5 rounded-2xl border border-white/10 bg-slate-900/60 hover:bg-slate-900/90 hover:border-emerald-400/50 backdrop-blur-xl transition-all text-left flex flex-col justify-between active:scale-95 cursor-pointer"
+              className={cn(styles.panel, "group p-3 sm:p-3.5 rounded-2xl border border-white/10 bg-slate-900/60 hover:bg-slate-900/90 hover:border-emerald-400/50 backdrop-blur-xl transition-all text-left flex flex-col justify-between active:scale-95 cursor-pointer")}
             >
               <div>
                 <span className="text-xl sm:text-2xl mb-2 block group-hover:scale-110 transition-transform">
@@ -900,8 +768,8 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
       {/* ========================================================================= */}
       {/* 8. CENTRAL DE ACESSOS RÁPIDOS (ATALHOS DA CONTA E COMUNIDADE)              */}
       {/* ========================================================================= */}
-      <section aria-label="Acessos Rápidos da Central" className="space-y-4">
-        <div className="flex items-center justify-between">
+      <section aria-label="Acessos Rápidos da Central" className={styles.section}>
+        <div className={styles.sectionHeading}>
           <h2 className="font-display font-black text-lg sm:text-2xl uppercase tracking-tight text-white">
             CENTRAL DO JOGADOR
           </h2>
@@ -912,7 +780,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
           {/* Ranking */}
           <Link
             href="/rankings"
-            className="group p-3.5 rounded-2xl border border-white/10 bg-slate-900/60 hover:bg-slate-900/90 hover:border-amber-400/50 backdrop-blur-xl transition-all flex flex-col justify-between select-none active:scale-95"
+            className={cn(styles.panel, "group p-3.5 rounded-2xl border border-white/10 bg-slate-900/60 hover:bg-slate-900/90 hover:border-amber-400/50 backdrop-blur-xl transition-all flex flex-col justify-between select-none active:scale-95")}
           >
             <div className="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-300 flex items-center justify-center mb-2.5 group-hover:scale-110 transition-transform">
               <Trophy className="w-4 h-4" />
@@ -930,7 +798,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
           {/* Loja */}
           <Link
             href="/loja"
-            className="group p-3.5 rounded-2xl border border-white/10 bg-slate-900/60 hover:bg-slate-900/90 hover:border-teal-400/50 backdrop-blur-xl transition-all flex flex-col justify-between select-none active:scale-95"
+            className={cn(styles.panel, "group p-3.5 rounded-2xl border border-white/10 bg-slate-900/60 hover:bg-slate-900/90 hover:border-teal-400/50 backdrop-blur-xl transition-all flex flex-col justify-between select-none active:scale-95")}
           >
             <div className="w-8 h-8 rounded-xl bg-teal-500/15 text-teal-400 flex items-center justify-center mb-2.5 group-hover:scale-110 transition-transform">
               <ShoppingBag className="w-4 h-4" />
@@ -948,7 +816,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
           {/* Perfil */}
           <Link
             href={user ? '/perfil' : '/entrar?redirect=/perfil'}
-            className="group p-3.5 rounded-2xl border border-white/10 bg-slate-900/60 hover:bg-slate-900/90 hover:border-blue-400/50 backdrop-blur-xl transition-all flex flex-col justify-between select-none active:scale-95"
+            className={cn(styles.panel, "group p-3.5 rounded-2xl border border-white/10 bg-slate-900/60 hover:bg-slate-900/90 hover:border-blue-400/50 backdrop-blur-xl transition-all flex flex-col justify-between select-none active:scale-95")}
           >
             <div className="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center mb-2.5 group-hover:scale-110 transition-transform">
               <UserIcon className="w-4 h-4" />
@@ -966,7 +834,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
           {/* Conquistas */}
           <Link
             href="/conquistas"
-            className="group p-3.5 rounded-2xl border border-white/10 bg-slate-900/60 hover:bg-slate-900/90 hover:border-indigo-400/50 backdrop-blur-xl transition-all flex flex-col justify-between select-none active:scale-95"
+            className={cn(styles.panel, "group p-3.5 rounded-2xl border border-white/10 bg-slate-900/60 hover:bg-slate-900/90 hover:border-indigo-400/50 backdrop-blur-xl transition-all flex flex-col justify-between select-none active:scale-95")}
           >
             <div className="w-8 h-8 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center mb-2.5 group-hover:scale-110 transition-transform">
               <Award className="w-4 h-4" />
@@ -984,7 +852,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
           {/* Definições */}
           <Link
             href="/definicoes"
-            className="group p-3.5 rounded-2xl border border-white/10 bg-slate-900/60 hover:bg-slate-900/90 hover:border-slate-400/50 backdrop-blur-xl transition-all flex flex-col justify-between select-none active:scale-95 col-span-2 sm:col-span-1"
+            className={cn(styles.panel, "group p-3.5 rounded-2xl border border-white/10 bg-slate-900/60 hover:bg-slate-900/90 hover:border-slate-400/50 backdrop-blur-xl transition-all flex flex-col justify-between select-none active:scale-95 col-span-2 sm:col-span-1")}
           >
             <div className="w-8 h-8 rounded-xl bg-slate-700/30 text-slate-300 flex items-center justify-center mb-2.5 group-hover:scale-110 transition-transform">
               <Settings className="w-4 h-4" />
