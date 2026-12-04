@@ -90,6 +90,7 @@ export function LiveOnlineCard() {
                       onClick={() => setIsModalOpen(true)}
                     >
                       <UserAvatar
+                        playerId={player.userId}
                         src={player.photoURL}
                         alt={player.displayName}
                         activeFrame={player.equippedFrame}

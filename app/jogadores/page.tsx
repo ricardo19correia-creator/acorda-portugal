@@ -74,6 +74,7 @@ export default function JogadoresPage() {
                   >
                     <div className="flex items-center gap-3">
                       <UserAvatar
+                        playerId={p.userId}
                         src={p.photoURL}
                         alt={p.displayName}
                         activeFrame={p.equippedFrame}

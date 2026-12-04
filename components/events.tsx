@@ -1128,6 +1128,7 @@ export function Events() {
                             avatar: participant.photoURL || participant.avatar || '/images/avatars/avatar_01.png',
                             displayName: participant.displayName,
                           }}
+                          playerId={participant.userId}
                           src={participant.photoURL || participant.avatar || '/images/avatars/avatar_01.png'}
                           size="sm"
                           showBadge={false}

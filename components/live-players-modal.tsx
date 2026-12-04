@@ -100,6 +100,7 @@ export function LivePlayersModal({
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="relative shrink-0">
                       <UserAvatar
+                        playerId={player.userId}
                         src={player.photoURL}
                         alt={player.displayName}
                         activeFrame={player.equippedFrame}

@@ -1,5 +1,7 @@
 'use client'
 
+import { isPersonalAvatarUrl } from '@/lib/personal-avatar'
+
 import React, { useState, useEffect, useMemo, Suspense } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -1079,7 +1081,7 @@ function PerfilContent() {
       let newAvatarId = normalizeAvatarId(editAvatarId || equippedAvatarId || rawAvatar)
 
       const isFree = newAvatarId === STARTER_AVATAR_ID || newAvatarId === DEFAULT_AVATAR_ID
-      const isOwned = isFree || inventory.avatars.includes(newAvatarId) || unlockedItems.includes(newAvatarId)
+      const isOwned = isFree || inventory.avatars.includes(newAvatarId) || unlockedItems.includes(newAvatarId) || (Boolean(auth.currentUser?.uid) && rawAvatar === avatar && isPersonalAvatarUrl(rawAvatar, auth.currentUser?.uid))
       if (!isOwned) {
         newAvatarId = equippedAvatarId || STARTER_AVATAR_ID
         newAvatar = getAvatarImage(newAvatarId)
@@ -2216,7 +2218,7 @@ function PerfilContent() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {unlockedCosmetics.map((item) => {
                     const isEquipped = 
-                      (item.category === 'avatars' && (avatar === item.image || equippedAvatarId === item.id || normalizeAvatarId(avatar) === normalizeAvatarId(item.id))) ||
+                      (item.category === 'avatars' && !isPersonalAvatarUrl(avatar) && (avatar === item.image || equippedAvatarId === item.id || normalizeAvatarId(avatar) === normalizeAvatarId(item.id))) ||
                       (item.category === 'molduras' && (equippedFrame === item.id || (equippedFrame ? FRAME_ALIASES[equippedFrame] === item.id : false))) ||
                       (item.category === 'arenas' && arena === item.id) ||
                       (item.category === 'titulos' && (

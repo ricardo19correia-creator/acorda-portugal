@@ -104,6 +104,7 @@ export default function PlayerProfileModal({
         <div className="relative flex flex-col items-center text-center mt-2 mb-5">
           <div className="relative mb-3">
             <UserAvatar
+              playerId={player.id}
               src={player.avatarUrl}
               name={player.username}
               activeFrame={player.equippedFrame}

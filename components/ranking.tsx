@@ -416,6 +416,7 @@ export function Ranking() {
                       </span>
 
                       <PlayerAvatar
+                        playerId={row.uid}
                         name={row.name}
                         photoURL={isCurrentUser ? userDisplayAvatar : row.photoURL}
                         avatarImage={isCurrentUser ? userDisplayAvatar : undefined}
@@ -478,6 +479,7 @@ export function Ranking() {
                   </span>
 
                   <PlayerAvatar
+                    playerId={currentUserEntry.uid}
                     name={currentUserEntry.name}
                     photoURL={userDisplayAvatar}
                     avatarImage={userDisplayAvatar}
@@ -599,6 +601,7 @@ function PodiumCard({
 
       <div className="relative">
         <PlayerAvatar
+          playerId={player.uid}
           name={player.name}
           photoURL={isCurrentUser ? userDisplayAvatar : player.photoURL}
           avatarImage={isCurrentUser ? userDisplayAvatar : undefined}
