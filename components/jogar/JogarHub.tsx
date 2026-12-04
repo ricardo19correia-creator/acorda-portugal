@@ -214,11 +214,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
             {/* Bloco do Jogador: Avatar + Identidade + Nível + Barra de XP */}
             <div className="flex items-center gap-3.5 sm:gap-4 min-w-0 flex-1">
-              <Link
-                href={user ? '/perfil' : '/entrar?redirect=/jogar'}
-                className="relative shrink-0 group active:scale-95 transition-transform"
-                title={user ? 'Ver Perfil Oficial' : 'Iniciar Sessão'}
-              >
+              <div className="relative shrink-0 group">
                 <div className="relative">
                   <UserAvatar
                     profile={profile}
@@ -229,14 +225,18 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
                     NV.{levelProgress.currentLevel.level}
                   </span>
                 </div>
-              </Link>
+              </div>
 
               <div className="min-w-0 flex-1">
                 {/* Nome + Patente + Distrito */}
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-display font-black text-base sm:text-lg text-white truncate drop-shadow-sm">
+                  <Link
+                    href={user ? '/perfil' : '/entrar?redirect=/jogar'}
+                    title={user ? 'Ver Perfil Oficial' : 'Iniciar Sessão'}
+                    className="font-display font-black text-base sm:text-lg text-white truncate drop-shadow-sm hover:text-emerald-300"
+                  >
                     {user ? (profile?.displayName || user.displayName || 'Jogador') : 'Jogador Convidado'}
-                  </span>
+                  </Link>
 
                   {user && (
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">

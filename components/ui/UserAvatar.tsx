@@ -7,6 +7,7 @@ import { getEquippedAvatarImage } from '@/lib/inventory';
 import { getFrameById } from '@/data/frames';
 import { AnimatedFrameWrapper } from '@/components/ui/AnimatedFrameWrapper';
 import { cn } from '@/lib/utils';
+import { useAvatarPreview } from '@/components/ui/AvatarPreview';
 
 export interface UserAvatarProps {
   profile?: Partial<UserProfile> | null;
@@ -67,6 +68,7 @@ export function UserAvatar({
   equippedFrame,
   onClick,
 }: UserAvatarProps) {
+  const openPreview = useAvatarPreview();
   const [localAvatar, setLocalAvatar] = useState<string | null>(null);
   const [localFrame, setLocalFrame] = useState<string | null>(null);
 
@@ -133,15 +135,40 @@ export function UserAvatar({
 
   const sizeClass = SIZE_CLASSES[size] || SIZE_CLASSES.md;
 
+  const activateAvatar = (event: React.MouseEvent<HTMLDivElement> | React.KeyboardEvent<HTMLDivElement>) => {
+    if (!openPreview) {
+      onClick?.();
+      return;
+    }
+    // A tap on an avatar only opens the image; surrounding cards and links still work.
+    event.preventDefault();
+    event.stopPropagation();
+    const visibleSrc = event.currentTarget.querySelector('img')?.getAttribute('src') || imageSrc;
+    openPreview({ src: visibleSrc, name: effectiveName });
+  };
+
+  const interactionProps = {
+    role: 'button',
+    tabIndex: 0,
+    'aria-haspopup': 'dialog' as const,
+    'aria-label': `Ampliar avatar: ${effectiveName}`,
+    title: 'Ampliar avatar',
+    onClick: activateAvatar,
+    onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (event.key === 'Enter' || event.key === ' ') activateAvatar(event);
+    },
+  };
+  const zoomClass = 'cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400';
+
   // CASO 1: COM MOLDURA VIVA ATIVA
   if (frameConfig) {
     return (
       <div
-        onClick={onClick}
+        {...interactionProps}
         className={cn(
           'relative inline-flex shrink-0 aspect-square select-none items-center justify-center group/avatar overflow-visible',
           sizeClass,
-          onClick && 'cursor-pointer',
+          zoomClass,
           className
         )}
       >
@@ -159,7 +186,7 @@ export function UserAvatar({
             className="w-full h-full object-cover object-center rounded-[inherit] pointer-events-none"
             onError={(e) => {
               const target = e.currentTarget;
-              if (target.src !== DEFAULT_AVATAR.image) {
+              if (target.getAttribute('src') !== DEFAULT_AVATAR.image) {
                 target.src = DEFAULT_AVATAR.image;
               }
             }}
@@ -190,11 +217,11 @@ export function UserAvatar({
 
   return (
     <div
-      onClick={onClick}
+      {...interactionProps}
       className={cn(
         'relative inline-flex shrink-0 aspect-square select-none items-center justify-center group/avatar',
         sizeClass,
-        onClick && 'cursor-pointer',
+        zoomClass,
         className
       )}
     >
@@ -218,7 +245,7 @@ export function UserAvatar({
           className="w-full h-full object-cover object-center rounded-[inherit] pointer-events-none"
           onError={(e) => {
             const target = e.currentTarget;
-            if (target.src !== DEFAULT_AVATAR.image) {
+            if (target.getAttribute('src') !== DEFAULT_AVATAR.image) {
               target.src = DEFAULT_AVATAR.image;
             }
           }}

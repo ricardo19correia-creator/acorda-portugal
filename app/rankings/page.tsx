@@ -562,6 +562,7 @@ export default function RankingsPage() {
                       <div className="flex items-center gap-3">
                         <UserAvatar
                           src={userDisplayAvatar}
+                          name={profile?.displayName || user?.displayName || "Jogador"}
                           activeFrame={(profile as any)?.equippedFrame || (profile as any)?.equipped?.frameId}
                           size="md"
                           isCurrentUser
@@ -806,6 +807,7 @@ export default function RankingsPage() {
                         </span>
                         <UserAvatar
                           src={p.photoURL}
+                          name={p.displayName}
                           activeFrame={p.equippedFrame}
                           equippedFrame={p.equippedFrame}
                           size="sm"
@@ -940,6 +942,7 @@ export default function RankingsPage() {
 
                                 <UserAvatar
                                   src={isCurrentUser ? userDisplayAvatar : p.photoURL}
+                                  name={p.displayName}
                                   activeFrame={p.equippedFrame}
                                   equippedFrame={p.equippedFrame}
                                   size="sm"
@@ -1050,6 +1053,7 @@ export default function RankingsPage() {
 
                                   <UserAvatar
                                     src={isCurrent ? userDisplayAvatar : slotPlayer.photoURL}
+                                    name={slotPlayer.displayName}
                                     activeFrame={slotPlayer.equippedFrame}
                                     equippedFrame={slotPlayer.equippedFrame}
                                     size={avatarSize}
@@ -1161,6 +1165,7 @@ export default function RankingsPage() {
                                     <div className="shrink-0">
                                       <UserAvatar
                                         src={isCurrent ? userDisplayAvatar : p.photoURL}
+                                        name={p.displayName}
                                         activeFrame={p.equippedFrame}
                                         equippedFrame={p.equippedFrame}
                                         size="sm"
@@ -1482,6 +1487,7 @@ export default function RankingsPage() {
                                 </span>
                                 <UserAvatar
                                   src={isCurrent ? userDisplayAvatar : p.photoURL}
+                                  name={p.displayName}
                                   activeFrame={p.equippedFrame}
                                   equippedFrame={p.equippedFrame}
                                   size="sm"
@@ -1632,6 +1638,7 @@ export default function RankingsPage() {
                               <div onClick={() => handleSelectPlayer(p)} className="cursor-pointer shrink-0">
                                 <UserAvatar
                                   src={isCurrent ? userDisplayAvatar : p.photoURL}
+                                  name={p.displayName}
                                   activeFrame={p.equippedFrame}
                                   equippedFrame={p.equippedFrame}
                                   size="sm"
@@ -1734,6 +1741,7 @@ export default function RankingsPage() {
                         <div className="flex items-center gap-3">
                           <UserAvatar
                             src={userDisplayAvatar}
+                            name={profile?.displayName || user?.displayName || "Jogador"}
                             activeFrame={(profile as any)?.equippedFrame || (profile as any)?.equipped?.frameId}
                             size="md"
                             isCurrentUser
@@ -1801,6 +1809,7 @@ export default function RankingsPage() {
               <div className="flex items-center gap-3 min-w-0">
                 <UserAvatar
                   src={userDisplayAvatar}
+                  name={profile?.displayName || user?.displayName || "Jogador"}
                   activeFrame={(profile as any)?.equippedFrame || (profile as any)?.equipped?.frameId}
                   size="sm"
                   isCurrentUser

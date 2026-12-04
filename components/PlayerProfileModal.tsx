@@ -105,6 +105,7 @@ export default function PlayerProfileModal({
           <div className="relative mb-3">
             <UserAvatar
               src={player.avatarUrl}
+              name={player.username}
               activeFrame={player.equippedFrame}
               equippedFrame={player.equippedFrame}
               size="xl"
