@@ -10,14 +10,15 @@ function notFound() {
 
 export async function GET(req: Request, { params }: { params: Promise<{ uid: string }> }) {
   const { uid } = await params
-  if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid) || !/^[a-f0-9]{24}$/.test(new URL(req.url).searchParams.get('v') || '')) return notFound()
+  const version = new URL(req.url).searchParams.get('v') || ''
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid) || !/^[a-f0-9]{24}$/.test(version)) return notFound()
   try {
     const db = getAdminFirestore()
     const userRef = db.collection('users').doc(uid)
     const [user, photo] = await Promise.all([userRef.get(), userRef.collection('avatarPhotos').doc('current').get()])
     const data = photo.data()
     // Only serve the current, publicly selected photo. A removed/replaced avatar is not retained here.
-    if (!user.exists || !data?.image || !isPersonalAvatarUrl(user.data()?.photoURL, uid) ||
+    if (!user.exists || !data?.image || data.version !== version || !isPersonalAvatarUrl(user.data()?.photoURL, uid) ||
         user.data()?.photoURL !== personalAvatarUrl(uid, data.version)) return notFound()
     return new Response(new Uint8Array(data.image), {
       headers: {
