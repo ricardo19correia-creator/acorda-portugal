@@ -1,39 +1,71 @@
 'use client'
-import { useEffect, useRef } from 'react'
-interface HomeHeroProps { onStartGame: (route: string) => void; isAuthenticated: boolean }
-export function HomeHero(_props: HomeHeroProps) {
- const canvas=useRef<HTMLCanvasElement>(null)
- useEffect(()=>{
-  const el=canvas.current,ctx=el?.getContext('2d');if(!el||!ctx)return
-  let frame=0,w=0,h=0;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-  const resize=()=>{const b=el.getBoundingClientRect(),d=Math.min(devicePixelRatio,1.5);w=b.width;h=b.height;el.width=w*d;el.height=h*d;ctx.setTransform(d,0,0,d,0,0)}
-  const ro=new ResizeObserver(resize);ro.observe(el);resize()
-  const draw=(ms:number)=>{const t=ms/1000;ctx.clearRect(0,0,w,h);const x=w*.5,y=h*.49,R=Math.min(w,h)*.34
-   const glow=ctx.createRadialGradient(x,y,0,x,y,R*1.6);glow.addColorStop(0,'#e7b54a30');glow.addColorStop(.55,'#00dba522');glow.addColorStop(1,'#0000');ctx.fillStyle=glow;ctx.fillRect(0,0,w,h)
-   for(let j=0;j<5;j++){ctx.save();ctx.translate(x,y);ctx.rotate(t*(j%2?-.21:.17)+j*.65);ctx.scale(1,.35+j*.13);const r=R*(.76+j*.13);ctx.lineWidth=2+j%2;ctx.strokeStyle=j%2?'#f4c66b':'#37ffc5';ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=12;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*1.65);ctx.stroke();ctx.shadowBlur=0;for(let k=0;k<24;k++){const a=k*Math.PI/12;ctx.beginPath();ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r);ctx.lineTo(Math.cos(a)*(r+7),Math.sin(a)*(r+7));ctx.stroke()}ctx.restore()}
-   for(let i=0;i<70;i++){const a=i*2.399+t*(.15+i%5*.04),r=R*(.6+(i%17)/17);const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r*.85;ctx.fillStyle=i%3?'#ffe1a0':'#3affbf';ctx.globalAlpha=.25+.65*(.5+.5*Math.sin(t*2+i));ctx.fillRect(px,py,2+i%3,2+i%3)}ctx.globalAlpha=1
-   if(!reduced)frame=requestAnimationFrame(draw)
-  };frame=requestAnimationFrame(draw);return()=>{cancelAnimationFrame(frame);ro.disconnect()}
- },[])
- return (
- <section aria-label="Menu principal" className="relative isolate w-full max-w-6xl mx-auto min-h-[350px] sm:min-h-[440px] flex flex-col md:flex-row items-center overflow-hidden px-3 sm:px-10 py-8">
-  <div aria-hidden="true" className="absolute inset-0 -z-10 pointer-events-none">
-   <div className="absolute inset-0 bg-gradient-to-r from-[#020b08]/95 via-[#020b08]/65 to-transparent" style={{maskImage:'linear-gradient(to bottom,transparent,black 12%,black 85%,transparent)'}} />
-   <div className="absolute right-[5%] top-[8%] hidden md:block w-[340px] h-[340px] rounded-full border border-amber-300/30 motion-safe:animate-[spin_35s_linear_infinite]"><div className="absolute inset-4 rounded-full border border-dashed border-amber-300/40"/><div className="absolute inset-10 rounded-full border border-emerald-300/30"/><div className="absolute inset-x-0 top-1/2 h-px bg-amber-200/30"/><div className="absolute inset-y-0 left-1/2 w-px bg-amber-200/30"/></div>
-   {Array.from({length:18},(_,i)=><span key={i} className="absolute h-1 w-1 rounded-full bg-amber-200 shadow-[0_0_12px_#fbbf24] motion-safe:animate-pulse" style={{left:((i*37+11)%100)+'%',top:((i*23+7)%100)+'%',animationDelay:(i%7)*0.4+'s'}} />)}
-  </div>
-  <div className="w-full md:w-[65%] relative z-10">
-   <div className="flex items-center gap-3 mb-5"><span className="flex h-1.5 w-12"><span className="w-2/5 bg-emerald-500"/><span className="w-3/5 bg-red-600"/></span><span className="text-[10px] sm:text-xs font-black uppercase tracking-[.25em] text-amber-200">O desafio de uma nação</span></div>
-   <h1 className="font-display font-black uppercase leading-[.85] tracking-[-.045em] text-[clamp(3rem,9vw,7.5rem)]" style={{filter:'drop-shadow(0 5px 12px #000)'}}><span className="block text-white">ACORDA</span><span className="block bg-gradient-to-b from-[#fff8d8] via-[#f2c56b] to-[#9c641e] bg-clip-text text-transparent">PORTUGAL</span></h1>
-   <div className="mt-5 flex items-center gap-3 text-amber-100 font-black uppercase tracking-[.25em] text-xs sm:text-lg"><span className="h-px w-8 bg-amber-400"/>Desafio Nacional</div>
-   <p className="mt-5 text-white/90 text-sm sm:text-lg font-semibold">O teu conhecimento. A tua terra. A tua conquista.</p>
-   <p className="mt-4 text-[10px] uppercase tracking-widest text-white/70">Beta pública · Em desenvolvimento</p>
-  </div>
-  <div aria-hidden="true" className="relative w-full md:absolute md:right-0 md:top-0 md:w-[48%] md:h-full h-[230px] pointer-events-none">
-   <canvas ref={canvas} className="absolute inset-0 w-full h-full"/>
-   <div className="absolute inset-0 flex items-center justify-center" style={{perspective:700}}><div className="ap-core"><svg viewBox="0 0 180 210" className="w-32 sm:w-44 drop-shadow-[0_0_24px_#e8bc65]"><defs><linearGradient id="apMetal" x2="1" y2="1"><stop stopColor="#fff5c9"/><stop offset=".45" stopColor="#a77525"/><stop offset=".7" stopColor="#f9d984"/><stop offset="1" stopColor="#5c3810"/></linearGradient></defs><path d="M90 5L171 32V111Q166 167 90 205Q14 167 9 111V32Z" fill="#081d19" stroke="url(#apMetal)" strokeWidth="9"/><path d="M90 22L151 43V111Q146 151 90 184Q34 151 29 111V43Z" fill="#102c26" stroke="#b48b45" strokeWidth="2"/><path d="M90 22L151 43V111Q146 151 90 184Z" fill="#711c24"/><text x="90" y="119" textAnchor="middle" fill="url(#apMetal)" fontSize="66" fontWeight="900">PT</text></svg></div></div>
-  </div>
-  <style>{'.ap-core{animation:apCore 6s ease-in-out infinite;transform-style:preserve-3d}@keyframes apCore{0%,100%{transform:translateY(-8px) rotateY(-18deg)}50%{transform:translateY(8px) rotateY(18deg)}}@media(prefers-reduced-motion:reduce){.ap-core{animation:none}}'}</style>
- </section>
- )
+
+import { ArrowRight } from 'lucide-react'
+
+interface HomeHeroProps {
+  onStartGame: (route: string) => void
+  isAuthenticated: boolean
+}
+
+/** A compact, original four-answer quiz mark instead of another national shield. */
+function QuizMark() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 64 64" fill="none" className="h-12 w-12 shrink-0 sm:h-14 sm:w-14">
+      <rect x="3" y="3" width="26" height="26" rx="8" fill="#0E322B" stroke="#5EC7A2" strokeOpacity=".55" />
+      <rect x="35" y="3" width="26" height="26" rx="8" fill="#EBC675" />
+      <path d="m42 16 4 4 8-9" stroke="#17231F" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="3" y="35" width="26" height="26" rx="8" fill="#122A25" stroke="#5EC7A2" strokeOpacity=".35" />
+      <rect x="35" y="35" width="26" height="26" rx="8" fill="#34212A" stroke="#E88089" strokeOpacity=".55" />
+      <path d="M11 16h10M11 48h10m22 0h10" stroke="#E6F3E9" strokeOpacity=".55" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function HomeHero({ onStartGame }: HomeHeroProps) {
+  return (
+    <section
+      aria-label="Menu principal"
+      className="relative isolate mx-auto w-full max-w-6xl overflow-hidden rounded-[24px] border border-white/10 bg-[#071410]/75 px-4 py-6 shadow-[0_12px_40px_#0005] backdrop-blur-md sm:px-8 sm:py-9 lg:px-11 lg:py-11"
+    >
+      {/* Restrained lighting uses the Portuguese palette without covering the arena. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-emerald-400/80 via-amber-200/50 to-red-500/80" />
+        <div className="absolute -left-20 -top-32 h-64 w-64 rounded-full bg-emerald-500/10 blur-3xl" />
+        <div className="absolute -bottom-36 -right-20 h-64 w-64 rounded-full bg-red-500/10 blur-3xl" />
+      </div>
+
+      <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between md:gap-10">
+        <div className="min-w-0 flex-1">
+          <div className="mb-4 flex items-center gap-2.5">
+            <span aria-hidden="true" className="flex h-1 w-8 shrink-0 overflow-hidden rounded-full">
+              <span className="w-2/5 bg-emerald-400" />
+              <span className="w-3/5 bg-red-500" />
+            </span>
+            <span className="text-[9px] font-bold uppercase tracking-[.18em] text-amber-100 sm:text-xs">O desafio de uma nação</span>
+          </div>
+          <h1 className="font-display text-[clamp(2.35rem,8.5vw,6.1rem)] font-black uppercase leading-[.88] tracking-[-.045em]">
+            <span className="block text-white">ACORDA</span>
+            <span className="block bg-gradient-to-b from-[#fff1c7] via-[#f2ce82] to-[#bc8a3c] bg-clip-text text-transparent">PORTUGAL</span>
+          </h1>
+          <p className="mt-3.5 text-[10px] font-bold uppercase tracking-[.23em] text-amber-100 sm:mt-5 sm:text-sm">Desafio Nacional</p>
+          <p className="mt-3 max-w-lg text-sm font-medium leading-relaxed text-white/85 sm:text-base">O teu conhecimento. A tua terra. A tua conquista.</p>
+          <p className="mt-3 text-[9px] font-medium uppercase tracking-[.14em] text-white/55 sm:text-[10px]">Beta pública · Em desenvolvimento</p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onStartGame('/jogar')}
+          className="group relative flex min-h-[82px] w-full shrink-0 items-center gap-3 overflow-hidden rounded-2xl border border-[#e7c47b]/40 bg-[#0b211c] px-3.5 py-3.5 text-left shadow-[0_8px_24px_#0004] transition-colors hover:border-amber-200 hover:bg-[#10362b] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-200 active:bg-[#143e32] sm:gap-4 sm:px-4 md:min-h-[110px] md:w-[42%] md:max-w-[350px] md:p-5"
+        >
+          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-emerald-400/10 via-transparent to-amber-200/5" />
+          <div className="relative rounded-xl bg-black/15 p-1.5 sm:p-2"><QuizMark /></div>
+          <div className="relative min-w-0 flex-1">
+            <span className="mb-1 block text-[9px] font-semibold uppercase tracking-[.15em] text-emerald-200/80 sm:text-[10px]">Entra na arena</span>
+            <span className="block font-display text-lg font-black uppercase leading-none tracking-tight text-[#f5d992] sm:text-xl">Jogar agora</span>
+          </div>
+          <ArrowRight aria-hidden="true" className="relative h-5 w-5 shrink-0 text-amber-200 transition-transform motion-safe:group-hover:translate-x-1" />
+        </button>
+      </div>
+    </section>
+  )
 }
