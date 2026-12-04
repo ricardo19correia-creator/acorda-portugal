@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "cap:sync": "cap sync android",
     "cap:copy": "cap copy android",
-    "build:apk": "cmd /c \"set JAVA_HOME=C:\\Program Files\\Android\\Android Studio\\jbr& set PATH=C:\\Program Files\\Android\\Android Studio\\jbr\\bin;%PATH%& cd android & gradlew.bat assembleRelease\"",
+    "build:apk": "node scripts/build_release_apk.mjs",
     "build:aab": "cmd /c \"set JAVA_HOME=C:\\Program Files\\Android\\Android Studio\\jbr& set PATH=C:\\Program Files\\Android\\Android Studio\\jbr\\bin;%PATH%& cd android & gradlew.bat bundleRelease\"",
     "audit:release": "npx tsx scripts/master_release_audit.ts",
     "audit:questions": "node scripts/audit_question_inventory.js && node scripts/test_question_integrity.js",

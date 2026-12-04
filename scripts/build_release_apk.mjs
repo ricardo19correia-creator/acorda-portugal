@@ -1,33 +1,77 @@
-import { execSync } from 'child_process'
-import path from 'path'
-import fs from 'fs'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const javaHome = 'C:\\Program Files\\Android\\Android Studio\\jbr'
-const androidDir = path.resolve('android')
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const androidDir = path.join(root, 'android')
+const keyFile = path.join(androidDir, 'app', 'acorda-portugal-release.keystore')
+// Certificado público do APK oficial rc.12; nunca substituir pela chave de debug.
+const officialSigner = 'aac0cae75c0b1cdc570f97190639426383a296c75836a4d8bb05306cfd1463c9'
+const apk = path.join(androidDir, 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk')
+const destinations = [
+  path.join(root, 'downloads', 'acorda-portugal-release.apk'),
+  path.join(root, 'public', 'downloads', 'acorda-portugal-release.apk'),
+]
 
-console.log('A executar assembleRelease no Android...')
+function androidSdkPath() {
+  const local = path.join(androidDir, 'local.properties')
+  const property = fs.existsSync(local)
+    ? fs.readFileSync(local, 'utf8').match(/^sdk\.dir=(.+)$/m)?.[1]?.trim().replace(/\\([\\: ])/g, '$1')
+    : null
+  return process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT || property
+}
+
+function findApksigner() {
+  const sdk = androidSdkPath()
+  if (!sdk) throw new Error('SDK Android não configurado (ANDROID_HOME ou android/local.properties).')
+  const tools = path.join(sdk, 'build-tools')
+  for (const version of fs.readdirSync(tools).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))) {
+    const jar = path.join(tools, version, 'lib', 'apksigner.jar')
+    if (fs.existsSync(jar)) return jar
+  }
+  throw new Error('Instala Android SDK Build-Tools com apksigner.')
+}
 
 try {
-  const result = execSync('gradlew.bat assembleRelease', {
-    cwd: androidDir,
-    env: {
-      ...process.env,
-      JAVA_HOME: javaHome,
-      PATH: `${javaHome}\\bin;${process.env.PATH}`,
-    },
-    encoding: 'utf-8',
-    stdio: 'inherit',
-  })
-  console.log('assembleRelease concluído com sucesso!')
-
-  const apkSource = path.resolve('android/app/build/outputs/apk/release/app-release.apk')
-  const apkDest = path.resolve('downloads/acorda-portugal-release.apk')
-  if (fs.existsSync(apkSource)) {
-    fs.copyFileSync(apkSource, apkDest)
-    const stats = fs.statSync(apkDest)
-    console.log(`Copiado para downloads/acorda-portugal-release.apk (${stats.size} bytes / ${(stats.size / (1024 * 1024)).toFixed(2)} MB)`)
+  if (!fs.existsSync(keyFile)) throw new Error('Falta a chave original de assinatura android/app/acorda-portugal-release.keystore. O APK publicado não foi alterado.')
+  if (!process.env.ANDROID_STORE_PASSWORD || !process.env.ANDROID_KEY_PASSWORD) {
+    throw new Error('Define ANDROID_STORE_PASSWORD e ANDROID_KEY_PASSWORD em ambiente privado.')
   }
-} catch (err) {
-  console.error('Erro no assembleRelease:', err)
-  process.exit(1)
+
+  const studioJava = 'C:\\Program Files\\Android\\Android Studio\\jbr'
+  const javaHome = process.env.JAVA_HOME || (process.platform === 'win32' && fs.existsSync(studioJava) ? studioJava : '')
+  const java = javaHome ? path.join(javaHome, 'bin', process.platform === 'win32' ? 'java.exe' : 'java') : 'java'
+  const env = { ...process.env, ...(javaHome ? { JAVA_HOME: javaHome } : {}) }
+  const signer = findApksigner()
+
+  execFileSync(process.execPath, [path.join(root, 'node_modules', '@capacitor', 'cli', 'bin', 'capacitor'), 'sync', 'android'], { cwd: root, env, stdio: 'inherit' })
+  fs.rmSync(apk, { force: true })
+  execFileSync(java, ['-classpath', path.join(androidDir, 'gradle', 'wrapper', 'gradle-wrapper.jar'), 'org.gradle.wrapper.GradleWrapperMain', 'assembleRelease'], {
+    cwd: androidDir, env, stdio: 'inherit',
+  })
+
+  if (!fs.existsSync(apk)) throw new Error('APK release assinado não foi gerado.')
+  const verification = execFileSync(java, ['-jar', signer, 'verify', '--print-certs', apk], { env, encoding: 'utf8' })
+  const fingerprints = [...verification.matchAll(/^Signer #\d+ certificate SHA-256 digest:\s*([a-f0-9]+)\s*$/gim)].map(match => match[1].toLowerCase())
+  if (fingerprints.length !== 1 || fingerprints[0] !== officialSigner) {
+    throw new Error('Assinatura diferente do APK oficial. O ficheiro de download foi preservado.')
+  }
+  const bytes = fs.readFileSync(apk)
+  if (bytes.length > 100 * 1024 * 1024) throw new Error('APK excede o limite de 100 MiB do repositório.')
+  const hash = createHash('sha256').update(bytes).digest('hex')
+
+  for (const destination of destinations) {
+    fs.mkdirSync(path.dirname(destination), { recursive: true })
+    const temporary = destination + '.tmp'
+    fs.writeFileSync(temporary, bytes)
+    fs.renameSync(temporary, destination)
+    console.log('APK verificado e copiado:', path.relative(root, destination))
+  }
+  console.log('SHA-256:', hash)
+  console.log('APK pronto para publicação no GitHub — envia os dois ficheiros de download no mesmo commit.')
+} catch (error) {
+  console.error('Lançamento interrompido:', error.message)
+  process.exitCode = 1
 }
