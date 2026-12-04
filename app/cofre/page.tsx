@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { SiteHeader } from '@/components/site-header'
 import { SiteFooter } from '@/components/site-footer'
@@ -16,6 +16,7 @@ export default function CofrePage() {
   const auth = useAuth()
   const { authResolved, profile } = auth
   const hasSession = hasVaultSession(auth)
+  const [vaultOpening, setVaultOpening] = useState(false)
 
   useEffect(() => {
     if (!authResolved) return
@@ -23,13 +24,13 @@ export default function CofrePage() {
       router.replace('/')
       return
     }
-    if (profile?.lastVaultOpenedAt) {
+    if (!vaultOpening && profile?.lastVaultOpenedAt) {
       const elapsed = Date.now() - profile.lastVaultOpenedAt
       if (elapsed < 24 * 60 * 60 * 1000) {
         router.replace('/')
       }
     }
-  }, [authResolved, hasSession, profile, router])
+  }, [authResolved, hasSession, profile, router, vaultOpening])
 
   if (!hasSession) return null
 
@@ -49,7 +50,7 @@ export default function CofrePage() {
           </div>
 
           {/* Experiência Principal do Cofre Diário */}
-          <DailyVaultView />
+          <DailyVaultView onOpeningChange={setVaultOpening} />
 
           {/* Secção Explicativa / Regras Canónicas de Segurança */}
           <section className="w-full mt-10 p-6 rounded-3xl bg-slate-950/70 border border-slate-800 shadow-xl backdrop-blur-xl">

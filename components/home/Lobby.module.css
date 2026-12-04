@@ -170,7 +170,6 @@
   .home .tile { min-height: 66px; padding: 5px 2px; gap: 3px; }
   .home .tileIcon { width: 19px; height: 19px; }
   .home .tileLabel { font-size: 10px; }
-  .home .stage [data-lobby-vault-art] { width: 64px; }
   .footer { min-height: 25px; }
 }
 
