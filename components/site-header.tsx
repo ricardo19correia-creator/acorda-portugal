@@ -31,6 +31,7 @@ import { PlayButton } from '@/components/play-button'
 import { PlayerAvatar } from '@/components/player-avatar'
 import { UserAvatar } from '@/components/user-avatar'
 import { useAuth } from '@/components/auth-provider'
+import { hasVaultSession } from '@/components/vault/VaultSessionOnly'
 import { auth } from '@/lib/firebase'
 import { performLogout } from '@/lib/auth-helpers'
 import { calculateLevelProgress } from '@/lib/progression'
@@ -46,6 +47,7 @@ export function SiteHeader() {
   const pathname = usePathname()
   const isHome = !pathname || pathname === '/' || pathname === ''
   const { user, profile, authResolved } = useAuth()
+  const canSeeVault = hasVaultSession({ user, authResolved })
   const { formattedCoins, isBalancePulsing, isLoaded: isEconomyLoaded } = useEconomy()
   const [open, setOpen] = useState(false)
 
@@ -70,7 +72,7 @@ export function SiteHeader() {
 
   const NAV = [
     { label: 'Jogar', href: '/jogar', icon: Gamepad2 },
-    { label: 'Cofre', href: '/cofre', icon: Lock },
+    ...(canSeeVault ? [{ label: 'Cofre', href: '/cofre', icon: Lock }] : []),
     { label: 'Rankings', href: '/rankings', icon: Trophy },
     { label: 'Eventos', href: '/eventos', icon: Calendar },
     { label: 'Loja', href: '/loja', icon: ShoppingBag },
@@ -82,7 +84,7 @@ export function SiteHeader() {
 
   const MOBILE_NAV = [
     { label: 'Jogar', href: '/jogar', icon: Gamepad2 },
-    { label: 'Cofre Diário', href: '/cofre', icon: Lock },
+    ...(canSeeVault ? [{ label: 'Cofre Diário', href: '/cofre', icon: Lock }] : []),
     { label: 'Meu Distrito', href: '/meu-distrito', icon: Flag },
     { label: 'Rankings', href: '/rankings', icon: Trophy },
     { label: 'Eventos', href: '/eventos', icon: Calendar },

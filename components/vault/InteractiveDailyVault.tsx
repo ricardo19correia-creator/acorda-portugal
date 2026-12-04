@@ -1,14 +1,14 @@
 'use client'
 
-import React, { useState, useEffect, useRef, useCallback } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import Image from 'next/image'
-import { useRouter } from 'next/navigation'
 import {
   Flame,
   ArrowRight,
   Sparkles,
 } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
+import { hasVaultSession } from './VaultSessionOnly'
 import {
   claimDailyVault,
   fetchVaultStatus,
@@ -42,13 +42,20 @@ interface InteractiveDailyVaultProps {
   variant?: 'home' | 'page'
 }
 
-export function InteractiveDailyVault({
-  onOpenAuth,
-  isAuthenticated = true,
+export function InteractiveDailyVault(props: InteractiveDailyVaultProps) {
+  const auth = useAuth()
+
+  // Never mount the vault, request its status or retain its animations for visitors.
+  // Key the experience by UID so changing accounts cannot reuse another user's status.
+  if (!hasVaultSession(auth) || !auth.user || props.isAuthenticated === false) return null
+
+  return <AuthenticatedDailyVault key={auth.user.uid} {...props} />
+}
+
+function AuthenticatedDailyVault({
   onRewardClaimed,
   variant = 'home',
 }: InteractiveDailyVaultProps) {
-  const router = useRouter()
   const { user, profile } = useAuth()
   const [status, setStatus] = useState<VaultStatusResponse | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -73,29 +80,7 @@ export function InteractiveDailyVault({
 
   // 2. Carregar Status Autoritativo do Servidor / Firestore (SSOT)
   const loadStatus = useCallback(async () => {
-    if (!user && !isAuthenticated) {
-      // Visitante não autenticado: visualiza o cofre na Home; ao clicar é convidado a registar/entrar
-      setIsLoading(false)
-      setStatus({
-        ok: true,
-        success: true,
-        vaultEnabled: true,
-        canClaim: true,
-        cooldownRemainingMs: 0,
-        nextAvailableAt: 0,
-        currentStreak: 0,
-        displayedStreak: 0,
-        bestStreak: 0,
-        totalOpened: 0,
-        totalAcordasWon: 0,
-        totalAidsWon: 0,
-        lastReward: null,
-        lastOpenedAt: null,
-        isDay7Special: false,
-        serverTime: Date.now(),
-      })
-      return
-    }
+    if (!user || user.isAnonymous) return
 
     setIsLoading(true)
     const data = await fetchVaultStatus()
@@ -108,7 +93,7 @@ export function InteractiveDailyVault({
       // Se a chamada de rede falhar temporariamente, manter estado anterior ou não permitir flash
       setStatus((prev) => prev || null)
     }
-  }, [user, isAuthenticated])
+  }, [user])
 
   useEffect(() => {
     loadStatus()
@@ -173,15 +158,8 @@ export function InteractiveDailyVault({
     // Anti-Spam / Anti-Duplicação: Se já estiver a abrir ou em animação, ignorar imediatamente
     if (animStage !== 'IDLE' || isOpening || isLoading) return
 
-    // Se o jogador não estiver autenticado, abrir fluxo de login oficial
-    if (!isAuthenticated || !user) {
-      if (onOpenAuth) {
-        onOpenAuth()
-      } else {
-        router.push('/entrar')
-      }
-      return
-    }
+    // Não iniciar nenhuma abertura sem uma sessão de conta.
+    if (!user || user.isAnonymous) return
 
     // FASE 1: Bloqueio Síncrono Imediato, Reação ao Toque & Foco Cinematográfico
     setIsOpening(true)
@@ -302,7 +280,7 @@ export function InteractiveDailyVault({
   const isCurrentlyAvailable =
     !hasClaimedNow &&
     !isProfileInCooldown &&
-    (status ? status.canClaim : !user ? true : false)
+    Boolean(status?.canClaim)
 
   if (!isCurrentlyAvailable && animStage === 'IDLE') {
     return null

@@ -8,20 +8,30 @@ import { AppBackground } from '@/components/AppBackground'
 import { DailyVaultView } from '@/components/vault/DailyVaultView'
 import { GlobalBackButton } from '@/components/navigation/GlobalBackButton'
 import { useAuth } from '@/components/auth-provider'
+import { hasVaultSession } from '@/components/vault/VaultSessionOnly'
 import { ShieldCheck, Flame, Gift, Clock, Sparkles } from 'lucide-react'
 
 export default function CofrePage() {
   const router = useRouter()
-  const { user, profile } = useAuth()
+  const auth = useAuth()
+  const { authResolved, profile } = auth
+  const hasSession = hasVaultSession(auth)
 
   useEffect(() => {
-    if (user && profile?.lastVaultOpenedAt) {
+    if (!authResolved) return
+    if (!hasSession) {
+      router.replace('/')
+      return
+    }
+    if (profile?.lastVaultOpenedAt) {
       const elapsed = Date.now() - profile.lastVaultOpenedAt
       if (elapsed < 24 * 60 * 60 * 1000) {
         router.replace('/')
       }
     }
-  }, [user, profile, router])
+  }, [authResolved, hasSession, profile, router])
+
+  if (!hasSession) return null
 
   return (
     <div className="relative min-h-screen w-full overflow-x-hidden bg-transparent text-foreground flex flex-col justify-between selection:bg-emerald-500 selection:text-black">

@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { SiteHeader } from '@/components/site-header'
 import { SiteFooter } from '@/components/site-footer'
+import { VaultSessionOnly } from '@/components/vault/VaultSessionOnly'
 import {
   Gamepad2,
   Trophy,
@@ -135,12 +136,12 @@ export default function DesafioNacionalPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {MODES.map((mode, i) => {
+            {MODES.map((mode) => {
               const Icon = mode.icon
               const isEmerald = mode.accent === 'emerald'
-              return (
+              const card = (
                 <div
-                  key={i}
+                  key={mode.link}
                   className="rounded-3xl border border-white/15 bg-slate-900/80 p-6 sm:p-8 backdrop-blur-xl flex flex-col justify-between space-y-6 hover:border-emerald-500/40 transition-all shadow-xl"
                 >
                   <div className="space-y-3">
@@ -179,6 +180,9 @@ export default function DesafioNacionalPage() {
                   </div>
                 </div>
               )
+              return mode.link === '/cofre'
+                ? <VaultSessionOnly key={mode.link}>{card}</VaultSessionOnly>
+                : card
             })}
           </div>
         </div>

@@ -26,6 +26,7 @@ import {
 } from 'firebase/auth'
 import { db, auth } from '@/lib/firebase'
 import { useAuth } from '@/components/auth-provider'
+import { VaultSessionOnly } from '@/components/vault/VaultSessionOnly'
 import { performLogout, handleGoogleLogin } from '@/lib/auth-helpers'
 import { UserAvatar } from '@/components/user-avatar'
 import { avatarShopList, type AvatarItem } from '@/data/shopAvatars'
@@ -1755,6 +1756,7 @@ function PerfilContent() {
             {/* Grid de Streak & Saldo de Acordas */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Dias Seguidos (Streak) & Cofre Diário */}
+              <VaultSessionOnly>
               <div className="p-6 rounded-3xl bg-slate-900/80 border border-orange-500/30 shadow-xl relative overflow-hidden backdrop-blur-md flex flex-col justify-between">
                 <div className="absolute top-0 right-0 w-40 h-40 bg-orange-500/10 rounded-full blur-2xl pointer-events-none" />
                 <div>
@@ -1814,6 +1816,7 @@ function PerfilContent() {
                   </div>
                 </div>
               </div>
+              </VaultSessionOnly>
 
               {/* Saldo de Acordas */}
               <div className="p-6 rounded-3xl bg-slate-900/80 border border-amber-500/30 shadow-xl relative overflow-hidden backdrop-blur-md flex flex-col justify-between">
