@@ -445,7 +445,7 @@ function AuthenticatedDailyVault({
           className={cn(
             'cursor-pointer select-none group',
             variant === 'home'
-              ? 'fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] right-3.5 sm:bottom-20 sm:right-6 lg:bottom-8 lg:right-8 z-35 transition-transform duration-300 hover:scale-105 active:scale-95'
+              ? 'absolute bottom-1 right-0 z-20 transition-transform duration-300 hover:scale-105 active:scale-95'
               : 'relative my-6 flex flex-col items-center justify-center transition-transform duration-300 hover:scale-105 active:scale-95',
             animStage === 'DISSOLVE_EXIT' && 'animate-vault-dissolve pointer-events-none'
           )}
@@ -492,7 +492,7 @@ function AuthenticatedDailyVault({
             className={cn(
               'relative transition-transform duration-300 aspect-[538/407]',
               variant === 'home'
-                ? 'w-24 sm:w-28 md:w-32 lg:w-36'
+                ? 'w-16 sm:w-20 md:w-24 lg:w-28'
                 : 'w-48 sm:w-60 md:w-72',
               !reducedMotion && 'animate-vault-breathing'
             )}

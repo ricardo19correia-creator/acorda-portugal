@@ -14,6 +14,7 @@ import { PlayerStatusHud } from '@/components/home/PlayerStatusHud'
 import { LobbyVaultObject } from '@/components/vault/LobbyVaultObject'
 import { ThreeChallengePaths } from '@/components/home/ThreeChallengePaths'
 import { SiteFooter } from '@/components/site-footer'
+import styles from '@/components/home/Lobby.module.css'
 
 export default function HomePage() {
   const router = useRouter()
@@ -49,42 +50,21 @@ export default function HomePage() {
   }
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-hidden bg-transparent text-foreground flex flex-col justify-between selection:bg-emerald-500 selection:text-black">
+    <div className="relative min-h-0 flex-1 w-full overflow-x-hidden bg-transparent text-foreground flex flex-col justify-between selection:bg-emerald-500 selection:text-black">
       {/* Camada z-10 com transparência estrita para o GlobalBackgroundVideo (z:0) respirar */}
-      <div className="relative z-10 flex-1 flex flex-col justify-between bg-transparent">
+      <div className="relative z-10 flex-1 flex flex-col bg-transparent">
         {/* Barra Superior Global */}
         <SiteHeader />
 
-        {/* Menu Principal de Jogo — Hierarquia e Foco Absoluto */}
-        <main className="flex-1 flex flex-col items-center w-full bg-transparent px-4 py-4 sm:py-6">
-          <div className="w-full flex flex-col items-center">
-            {/* 1. HERO PRINCIPAL — "ACORDA PORTUGAL" / "Portugal está em jogo." / "JOGAR AGORA" */}
-            <HomeHero
-              onStartGame={handleStartGame}
-              isAuthenticated={Boolean(user)}
-            />
-
-            {/* 2. ESTADO DO JOGADOR — HUD Compacto ou Cartão Elegante de Entrada */}
-            <PlayerStatusHud
-              user={user}
-              profile={profile}
-              onOpenAuth={handleOpenAuth}
-            />
-
-            {/* 3. TRÊS CAMINHOS PRINCIPAIS — ⚔️ JOGAR · 🥊 1V1 · 🏆 RANKINGS */}
-            <ThreeChallengePaths onStartGame={handleStartGame} />
-          </div>
+        <main className={styles.lobby}>
+          <PlayerStatusHud user={user} profile={profile} onOpenAuth={handleOpenAuth} />
+          <HomeHero onStartGame={handleStartGame} isAuthenticated={Boolean(user)}>
+            <LobbyVaultObject onOpenAuth={handleOpenAuth} isAuthenticated={Boolean(user)} />
+          </HomeHero>
+          <ThreeChallengePaths onStartGame={handleStartGame} />
         </main>
-
-        {/* 4. RODAPÉ DE NAVEGAÇÃO COMPLETO DA PÁGINA INICIAL */}
         <SiteFooter />
       </div>
-
-      {/* 🔐 COFRE DIÁRIO SECRETO PREMIUM (APENAS O COFRE, NO CANTO DA HOME) */}
-      <LobbyVaultObject
-        onOpenAuth={handleOpenAuth}
-        isAuthenticated={Boolean(user)}
-      />
 
       {/* 🔒 Modal de Bloqueio de Convidado / Login Obrigatório */}
       <AuthWallModal
