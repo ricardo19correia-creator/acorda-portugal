@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { Home, Gamepad2, Trophy, Calendar, MessageSquare } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { isMatchActiveFromRoute } from '@/lib/game-active-state'
+import styles from './MobileBottomBar.module.css'
 
 export function MobileBottomBar() {
   const pathname = usePathname()
@@ -69,12 +70,9 @@ export function MobileBottomBar() {
     <nav
       id="mobile-bottom-dock"
       aria-label="Navegação rápida móvel"
-      className="fixed bottom-0 left-0 right-0 z-40 block lg:hidden bg-slate-950/90 backdrop-blur-xl border-t border-slate-800/80 shadow-[0_-4px_20px_rgba(0,0,0,0.5)] transition-all duration-300"
-      style={{
-        paddingBottom: 'env(safe-area-inset-bottom, 0px)',
-      }}
+      className={styles.dock}
     >
-      <div className="flex items-center justify-around h-14 max-w-lg mx-auto px-1 sm:px-2">
+      <div className={styles.frame}>
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon
           const isActive =
@@ -87,26 +85,11 @@ export function MobileBottomBar() {
             <Link
               key={item.href}
               href={item.href}
-              className={cn(
-                'flex flex-col items-center justify-center flex-1 h-full py-1 text-center transition-all cursor-pointer select-none active:scale-90',
-                isActive
-                  ? 'text-emerald-400 font-black'
-                  : 'text-slate-400 hover:text-slate-200'
-              )}
+              aria-current={isActive ? 'page' : undefined}
+              className={cn(styles.tab, isActive && styles.active)}
             >
-              <div
-                className={cn(
-                  'relative flex items-center justify-center w-8 h-8 rounded-xl transition-all',
-                  isActive
-                    ? 'bg-emerald-500/20 text-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.4)] ring-1 ring-emerald-500/40'
-                    : 'text-slate-400'
-                )}
-              >
-                <Icon className="w-4 h-4" />
-              </div>
-              <span className="text-[10px] sm:text-[10.5px] tracking-tight mt-0.5 font-semibold leading-none">
-                {item.label}
-              </span>
+              <Icon className={styles.icon} aria-hidden="true" />
+              <span className={styles.label}>{item.label}</span>
             </Link>
           )
         })}
