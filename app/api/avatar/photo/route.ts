@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
-import { getAuth } from 'firebase-admin/auth'
 import { FieldValue, type Firestore } from 'firebase-admin/firestore'
-import { getAdminApp, getAdminFirestore } from '@/lib/firebase-admin'
+import { getAdminFirestore } from '@/lib/firebase-admin'
+import { verifyPersonalAvatarSession } from '@/lib/personal-avatar-auth'
 import { PERSONAL_AVATAR_MAX_BYTES, personalAvatarUrl } from '@/lib/personal-avatar'
 import { sanitizePersonalAvatar } from '@/lib/personal-avatar-image'
 
@@ -34,19 +34,14 @@ async function readBoundedBody(req: Request): Promise<Buffer> {
 }
 
 export async function POST(req: Request) {
-  // Strict Firebase Admin verification. No mock tokens, unsigned JWTs, request UIDs or fallbacks.
+  // Strict Firebase verification. No mock tokens, unsigned JWTs, request UIDs or fallbacks.
   const token = req.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1]
   if (!token) return failure('Inicia sessão para alterar o teu avatar.', 401)
 
-  let uid: string
-  try {
-    const decoded = await getAuth(getAdminApp()).verifyIdToken(token, true)
-    if (decoded.firebase.sign_in_provider === 'anonymous') return failure('Cria uma conta para alterar o avatar.', 403)
-    uid = decoded.uid
-    if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) return failure('Conta inválida.', 403)
-  } catch {
-    return failure('Sessão inválida ou expirada.', 401)
-  }
+  const session = await verifyPersonalAvatarSession(token)
+  if (!session) return failure('Sessão inválida ou expirada.', 401)
+  if (session.anonymous) return failure('Cria uma conta para alterar o avatar.', 403)
+  const { uid } = session
 
   if (req.headers.get('content-type')?.split(';')[0].trim() !== 'image/jpeg') {
     return failure('Seleciona uma imagem válida.', 415)
@@ -86,8 +81,6 @@ export async function POST(req: Request) {
       if (publicProfile.exists) tx.set(publicRef, fields, { merge: true })
       if (presence.exists) tx.set(presenceRef, { avatar: photoURL, photoURL, updatedAt: now }, { merge: true })
     })
-    // Firestore is authoritative; synchronize the Auth fallback where possible.
-    await getAuth(getAdminApp()).updateUser(uid, { photoURL }).catch(() => undefined)
     return Response.json({ ok: true, photoURL }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
     const reason = error instanceof Error ? error.message : ''
