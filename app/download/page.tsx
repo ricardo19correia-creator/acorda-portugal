@@ -23,10 +23,11 @@ import {
 } from 'lucide-react'
 import { SiteHeader } from '@/components/site-header'
 import { AppBackground } from '@/components/AppBackground'
-import { BUILD_INFO } from '@/lib/build-info'
+import ANDROID_RELEASE from '@/lib/android-release.json'
 
-const APK_DOWNLOAD_URL = '/downloads/acorda-portugal-release.apk'
-const APK_FILE_NAME = 'acorda-portugal-release.apk'
+const APK_DOWNLOAD_URL = `/downloads/acorda-portugal-release.apk?v=${ANDROID_RELEASE.versionCode}`
+const APK_FILE_NAME = ANDROID_RELEASE.fileName
+const APK_FILE_SIZE = `${(ANDROID_RELEASE.sizeBytes / 1_000_000).toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MB`
 
 const FEATURE_CARDS = [
   {
@@ -238,9 +239,9 @@ export default function DownloadPage() {
             <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-slate-300 font-bold">
               <span>Android</span>
               <span>•</span>
-              <span className="text-emerald-400 font-black">v{BUILD_INFO.version}</span>
+              <span className="text-emerald-400 font-black">v{ANDROID_RELEASE.versionName}</span>
               <span>•</span>
-              <span>124,41 MB</span>
+              <span>{APK_FILE_SIZE}</span>
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-slate-400 font-medium pt-1">
@@ -251,6 +252,8 @@ export default function DownloadPage() {
                 <CheckCircle2 className="w-3.5 h-3.5" /> Acorda Portugal — Desafio Nacional
               </span>
             </div>
+
+            <p className="text-xs text-amber-300/90 max-w-md text-center">Se já instalaste uma versão anterior à rc.13, desinstala-a antes de instalar esta versão devido à nova assinatura Android. Volta a iniciar sessão na tua conta para recuperar o progresso guardado online.</p>
 
             {/* CTA Secundário para Jogar na Web */}
             <div className="pt-3 w-full">
@@ -412,7 +415,7 @@ export default function DownloadPage() {
           </div>
 
           <div className="text-xs text-slate-400 pt-2 relative z-10">
-            Acorda Portugal — Desafio Nacional • Android • Versão 1.0.0 • 124,41 MB
+            Acorda Portugal — Desafio Nacional • Android • Versão {ANDROID_RELEASE.versionName} • {APK_FILE_SIZE}
           </div>
         </section>
 

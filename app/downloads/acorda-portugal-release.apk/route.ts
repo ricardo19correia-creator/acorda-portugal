@@ -1,13 +1,20 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
+import ANDROID_RELEASE from '@/lib/android-release.json'
 
 export const dynamic = 'force-dynamic'
 
-const UPSTREAM_APK_URL = 'https://github.com/ricardo19correia-creator/acorda-portugal/raw/main/downloads/acorda-portugal-release.apk'
+const UPSTREAM_APK_URL = `https://github.com/ricardo19correia-creator/acorda-portugal/raw/main/downloads/${ANDROID_RELEASE.fileName}`
 
-export async function GET(request: NextRequest) {
-  return NextResponse.redirect(UPSTREAM_APK_URL, 307)
+function redirectToOfficialApk() {
+  const response = NextResponse.redirect(UPSTREAM_APK_URL, 307)
+  response.headers.set('Cache-Control', 'no-store, max-age=0, must-revalidate')
+  return response
 }
 
-export async function HEAD(request: NextRequest) {
-  return NextResponse.redirect(UPSTREAM_APK_URL, 307)
+export async function GET() {
+  return redirectToOfficialApk()
+}
+
+export async function HEAD() {
+  return redirectToOfficialApk()
 }

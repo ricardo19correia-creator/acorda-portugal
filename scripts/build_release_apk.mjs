@@ -7,13 +7,9 @@ import { fileURLToPath } from 'node:url'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const androidDir = path.join(root, 'android')
 const keyFile = path.join(androidDir, 'app', 'acorda-portugal-release.keystore')
-// Certificado público do APK oficial rc.12; nunca substituir pela chave de debug.
-const officialSigner = 'aac0cae75c0b1cdc570f97190639426383a296c75836a4d8bb05306cfd1463c9'
+// Certificado público da nova assinatura oficial rc.13; nunca substituir pela chave de debug.
+const officialSigner = 'b8ad1fccf49ec4e232e5774448cf7e39af4caecf9445074a1b02a7b58924f4a4'
 const apk = path.join(androidDir, 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk')
-const destinations = [
-  path.join(root, 'downloads', 'acorda-portugal-release.apk'),
-  path.join(root, 'public', 'downloads', 'acorda-portugal-release.apk'),
-]
 
 function androidSdkPath() {
   const local = path.join(androidDir, 'local.properties')
@@ -61,6 +57,16 @@ try {
   const bytes = fs.readFileSync(apk)
   if (bytes.length > 100 * 1024 * 1024) throw new Error('APK excede o limite de 100 MiB do repositório.')
   const hash = createHash('sha256').update(bytes).digest('hex')
+  const gradle = fs.readFileSync(path.join(androidDir, 'app', 'build.gradle'), 'utf8')
+  const versionCode = Number(gradle.match(/\bversionCode\s+(\d+)/)?.[1])
+  const versionName = gradle.match(/\bversionName\s+["']([^"']+)["']/)?.[1]
+  if (!Number.isSafeInteger(versionCode) || versionCode < 13 || !versionName) throw new Error('Versão Android inválida.')
+  const fileName = `acorda-portugal-release-rc${versionCode}.apk`
+  const destinations = [
+    path.join(root, 'downloads', 'acorda-portugal-release.apk'),
+    path.join(root, 'public', 'downloads', 'acorda-portugal-release.apk'),
+    path.join(root, 'downloads', fileName),
+  ]
 
   for (const destination of destinations) {
     fs.mkdirSync(path.dirname(destination), { recursive: true })
@@ -69,8 +75,12 @@ try {
     fs.renameSync(temporary, destination)
     console.log('APK verificado e copiado:', path.relative(root, destination))
   }
+  const metadata = { versionCode, versionName, fileName, sizeBytes: bytes.length, sha256: hash }
+  const metadataPath = path.join(root, 'lib', 'android-release.json')
+  fs.writeFileSync(metadataPath + '.tmp', JSON.stringify(metadata, null, 2) + '\n')
+  fs.renameSync(metadataPath + '.tmp', metadataPath)
   console.log('SHA-256:', hash)
-  console.log('APK pronto para publicação no GitHub — envia os dois ficheiros de download no mesmo commit.')
+  console.log('APK pronto para publicação no GitHub — envia os ficheiros APK e lib/android-release.json no mesmo commit.')
 } catch (error) {
   console.error('Lançamento interrompido:', error.message)
   process.exitCode = 1
