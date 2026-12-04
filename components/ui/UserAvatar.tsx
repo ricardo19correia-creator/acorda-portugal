@@ -35,11 +35,11 @@ export interface UserAvatarProps {
 }
 
 const SIZE_CLASSES = {
-  xs: 'w-7 h-7 rounded-lg',
-  sm: 'w-10 h-10 rounded-xl',
-  md: 'w-16 h-16 rounded-2xl',
-  lg: 'w-24 h-24 rounded-3xl',
-  xl: 'w-32 h-32 rounded-[28px]',
+  xs: 'w-7 h-7',
+  sm: 'w-10 h-10',
+  md: 'w-16 h-16',
+  lg: 'w-24 h-24',
+  xl: 'w-32 h-32',
 };
 
 /**
@@ -176,7 +176,8 @@ export function UserAvatar({
           'relative inline-flex shrink-0 aspect-square select-none items-center justify-center group/avatar overflow-visible',
           sizeClass,
           zoomClass,
-          className
+          className,
+          'rounded-full'
         )}
       >
         {/* Aura dourada prestigiosa subtil */}
@@ -190,7 +191,7 @@ export function UserAvatar({
           <img
             src={imageSrc}
             alt={effectiveName}
-            className="w-full h-full object-cover object-center rounded-[inherit] pointer-events-none"
+            className="w-full h-full object-cover object-center rounded-full pointer-events-none"
             onError={(e) => {
               const target = e.currentTarget;
               if (target.getAttribute('src') !== DEFAULT_AVATAR.image) {
@@ -229,7 +230,8 @@ export function UserAvatar({
         'relative inline-flex shrink-0 aspect-square select-none items-center justify-center group/avatar',
         sizeClass,
         zoomClass,
-        className
+        className,
+        'rounded-full'
       )}
     >
       {/* Aura dourada prestigiosa subtil */}
@@ -239,8 +241,9 @@ export function UserAvatar({
 
       {/* Invólucro de borda padrão metálico discreto */}
       <div
+        data-avatar-portrait
         className={cn(
-          'w-full h-full p-[2px] overflow-hidden transition-all duration-300 bg-slate-950 flex items-center justify-center rounded-[inherit]',
+          'w-full h-full overflow-hidden transition-all duration-300 bg-slate-950 flex items-center justify-center rounded-full',
           rankBorderClass
         )}
         style={borderGlowColor ? { borderColor: borderGlowColor } : undefined}
@@ -249,7 +252,7 @@ export function UserAvatar({
         <img
           src={imageSrc}
           alt={effectiveName}
-          className="w-full h-full object-cover object-center rounded-[inherit] pointer-events-none"
+          className="w-full h-full object-cover object-center rounded-full pointer-events-none"
           onError={(e) => {
             const target = e.currentTarget;
             if (target.getAttribute('src') !== DEFAULT_AVATAR.image) {

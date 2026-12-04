@@ -48,7 +48,34 @@ g.restore();
 export function LivingFrameRenderer({frameId,children,className='',size='md',showOrnaments=true}:LivingFrameRendererProps){
 const frame=getFrameById(frameId);const ref=useRef<HTMLCanvasElement>(null);const small=size==='xs'||size==='sm';
 useEffect(()=>{const canvas=ref.current;if(!canvas||!frame||!showOrnaments)return;const g=canvas.getContext('2d');if(!g)return;const ctx=g;const mode=Math.max(0,modes.indexOf(frame.id.replace(/^frame_/,'')));const tier=Math.max(1,['Raro','Épico','Lendário','Mítico'].indexOf(frame.rarity)+1);let raf=0,last=-100,visible=true;const start=performance.now();const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');const draw=(now:number)=>{raf=0;if(!visible||document.hidden)return;if(now-last>=33){last=now;paint(ctx,reduced.matches?0:(now-start)/1000,mode,frame.accentColor,frame.secondaryColor||'#ffffff',tier,small);}if(!reduced.matches)raf=requestAnimationFrame(draw);};const wake=()=>{if(!raf&&visible&&!document.hidden)raf=requestAnimationFrame(draw);};const obs=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible)wake();else{cancelAnimationFrame(raf);raf=0;}}):null;obs?.observe(canvas);document.addEventListener('visibilitychange',wake);reduced.addEventListener?.('change',wake);wake();return()=>{cancelAnimationFrame(raf);obs?.disconnect();document.removeEventListener('visibilitychange',wake);reduced.removeEventListener?.('change',wake);};},[frame,small,showOrnaments]);
-if(!frame)return <div className={cn('relative w-full h-full rounded-[inherit] overflow-hidden',className)}>{children}</div>;
-return <div className={cn('relative isolate flex aspect-square w-full h-full items-center justify-center overflow-visible',className)} style={{padding:'17%'}}><div aria-hidden="true" style={{position:'absolute',inset:'9%',border:'2px solid '+frame.accentColor,borderRadius:'30%',boxShadow:'0 0 8px '+frame.accentColor}}/><canvas ref={ref} width={320} height={320} aria-hidden="true" style={{position:'absolute',width:'155%',height:'155%',left:'-27.5%',top:'-27.5%',pointerEvents:'none',background:'transparent',maxWidth:'none'}}/><div className="relative z-10 w-full h-full rounded-[22%] overflow-hidden">{children}</div></div>;
+if (!frame) {
+  return <div className={cn('relative w-full h-full overflow-hidden', className, 'rounded-full')}>{children}</div>;
+}
+
+// The canvas ring has an inner edge at radius 85 (on a 320px canvas
+// displayed at 155%). Extend the circular portrait to radius 88 behind
+// the metal so its edge overlaps the ring at every avatar size and DPI.
+const portraitInset = `${(100 - (88 * 2 / 320) * 155) / 2}%`;
+return (
+  <div
+    className={cn('relative isolate flex aspect-square w-full h-full items-center justify-center overflow-visible', className, 'rounded-full')}
+  >
+    <div
+      data-avatar-portrait
+      className="absolute z-10 rounded-full overflow-hidden bg-slate-950"
+      style={{ inset: portraitInset, boxShadow: '0 0 0 1px ' + frame.accentColor + ', 0 0 8px ' + frame.accentColor }}
+    >
+      {children}
+    </div>
+    <canvas
+      ref={ref}
+      width={320}
+      height={320}
+      aria-hidden="true"
+      className="absolute z-20 pointer-events-none"
+      style={{ width:'155%', height:'155%', left:'-27.5%', top:'-27.5%', background:'transparent', maxWidth:'none' }}
+    />
+  </div>
+);
 }
 export default LivingFrameRenderer;
