@@ -50,9 +50,9 @@ export default function HomePage() {
   }
 
   return (
-    <div className="relative min-h-0 flex-1 w-full overflow-x-hidden bg-transparent text-foreground flex flex-col justify-between selection:bg-emerald-500 selection:text-black">
+    <div className={styles.home}>
       {/* Camada z-10 com transparência estrita para o GlobalBackgroundVideo (z:0) respirar */}
-      <div className="relative z-10 flex-1 flex flex-col bg-transparent">
+      <div className={styles.homeFrame}>
         {/* Barra Superior Global */}
         <SiteHeader />
 

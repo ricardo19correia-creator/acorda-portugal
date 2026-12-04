@@ -54,3 +54,138 @@
 @media (max-width:380px) { .lobby{padding-inline:9px;} .tile{min-height:67px;} .playerDistrict{max-width:34%;} .primary{min-height:52px;} .hero{min-height:249px;} .tagline{font-size:9px;} }
 @media (max-height:690px) and (max-width:767px) { .hero{min-height:240px;} .stage{min-height:55px;} .titleText{font-size:clamp(2.15rem,9.3vw,3.8rem);margin-top:7px;} .title{padding-top:3px;} .paths{gap:6px;} .tile{min-height:62px;} .hud{padding-block:5px;} }
 @media (prefers-reduced-motion: reduce) { .primary,.tile{transition:none;} }
+
+/* Home only: the app frame includes the real header, footer and fixed mobile dock.
+   Never add another viewport-sized minimum inside that frame. */
+:global(html):has(.home),
+:global(body):has(.home) {
+  height: 100dvh;
+  min-height: 100dvh;
+}
+:global(#app-main-layout):has(.home) {
+  height: 100dvh;
+  min-height: 0;
+}
+.home {
+  position: relative; display: flex; flex-direction: column; flex: 1 1 0;
+  width: 100%; min-height: 0; color: var(--foreground); background: transparent;
+}
+.homeFrame {
+  position: relative; z-index: 10; display: flex; flex-direction: column;
+  flex: 1 1 0; min-height: 0; width: 100%;
+}
+.homeFrame > header { flex: 0 0 auto; }
+.home .lobby {
+  flex: 1 1 0; min-height: 0; gap: clamp(5px,1.05dvh,12px);
+  padding-block: clamp(4px,1.2dvh,14px) 4px;
+}
+.home .hud, .home .paths { flex-shrink: 0; }
+.home .hero { flex: 1 1 0; min-height: min-content; }
+.home .title, .home .primaryWrap { flex-shrink: 0; }
+.home .stage { flex: 1 1 0; min-height: clamp(60px,12dvh,106px); }
+
+/* Opening these menus must not add height to the lobby itself. */
+.home :global(#mobile-menu) {
+  position: absolute; top: 100%; left: 0; right: 0;
+  max-height: calc(100dvh - 8rem - env(safe-area-inset-bottom,0px));
+  overflow-y: auto; overscroll-behavior: contain;
+}
+@media (max-width: 1023px) {
+  .home :global(#mobile-menu) { display: block; }
+}
+.footer {
+  position: relative; z-index: 30; flex: 0 0 auto; display: flex; align-items: center;
+  justify-content: center; gap: 8px; width: 100%; max-width: 760px;
+  margin: 0 auto; padding: 0 10px 3px; min-height: 30px;
+  color: #e3d8c6; font-size: clamp(8px,2.4vw,10px); text-shadow: 0 1px 5px #000;
+}
+.footerBrand { min-width: 0; line-height: 1.15; }
+.footerDetails { flex: 0 0 auto; }
+.footerDetails summary {
+  cursor: pointer; display: list-item; padding: 6px 5px; font-weight: 700;
+  color: #f0d7a1; line-height: 1.2; white-space: nowrap;
+}
+.footerDetails summary:hover, .footerDetails summary:focus-visible { color: #fff; }
+.footerLinks {
+  position: absolute; bottom: calc(100% + 5px); left: 10px; right: 10px;
+  max-height: calc(100dvh - 9rem - env(safe-area-inset-bottom,0px));
+  overflow-y: auto; overscroll-behavior: contain; display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(110px,1fr)); gap: 5px;
+  border: 1px solid #d5b67470; border-radius: 12px; padding: 10px;
+  background: #071511fa; box-shadow: 0 -12px 30px #0008;
+  text-shadow: none; font-size: 11px; color: #f4e8cc;
+}
+.footerLinks a {
+  display: flex; align-items: center; min-height: 38px; padding: 6px;
+  background: #ffffff08; border: 1px solid #d5b67426; border-radius: 6px;
+}
+.footerLinks span { grid-column: 1 / -1; text-align:center; font-size: 10px; padding: 5px; color:#d5c6a9; }
+
+/* Short portrait windows: trade decorative spacing for larger usable controls. */
+@media (max-height: 720px) and (max-width: 767px) {
+  .home .titleText { font-size: clamp(2.05rem,9.3vw,3.8rem); margin-block: 6px 4px; }
+  .home .title { padding-top: 2px; }
+  .home .stage { min-height: 60px; }
+  .home .tile { min-height: 62px; }
+  .home .primary { min-height: 52px; padding-block: 8px; }
+  .home .hud { padding-block: 5px; min-height: 54px; }
+  .home .tagline { margin-bottom: 4px; }
+}
+@media (max-height: 560px) and (max-width: 599px) {
+  .homeFrame > header > div:first-child { height: 48px; }
+  .home .lobby { gap: 4px; padding-block: 4px 2px; }
+  .home .titleText { font-size: clamp(1.7rem,8vw,2.25rem); }
+  .home .titleText span { padding-bottom: 2px; }
+  .home .eyebrow, .home .subtitle { font-size: 8px; }
+  .home .flagLine { margin-block: 2px; }
+  .home .tile { min-height: 56px; padding-block: 4px; }
+  .home .tileIcon { width: 18px; height: 18px; }
+  .home .primary { min-height: 46px; }
+  .home .stage { min-height: 57px; }
+  .home .primaryWrap { padding-block: 0; }
+  .footer { min-height: 25px; padding-bottom: 1px; }
+}
+
+/* Landscape and short desktop windows: put the game controls alongside
+   the title instead of stacking every element vertically. */
+@media (max-height: 700px) and (min-width: 600px) and (min-aspect-ratio: 1/1) {
+  .homeFrame > header > div:first-child { height: 48px; }
+  .home .lobby {
+    display: grid; grid-template-columns: minmax(0,1.05fr) minmax(0,1fr);
+    grid-template-rows: minmax(0,1fr) minmax(0,1fr); align-items: center;
+    max-width: 1050px; gap: 5px 16px; padding: 4px 16px;
+  }
+  .home .hero { grid-row: 1 / 3; grid-column: 1; align-self: stretch; min-height: min-content; }
+  .home .hud { grid-column: 2; grid-row: 1; align-self: end; padding: 5px 8px; }
+  .home .paths { grid-column: 2; grid-row: 2; align-self: start; gap: 5px; }
+  .home .titleText { font-size: clamp(1.9rem, min(5vw,7.3dvh), 3.4rem); margin: 4px auto; }
+  .home .titleText span { padding-bottom: 3px; }
+  .home .title { padding-top: 0; }
+  .home .subtitle { font-size: 10px; }
+  .home .flagLine { margin-block: 2px; }
+  .home .stage { min-height: 60px; }
+  .home .primaryWrap { padding: 0 4px; }
+  .home .primary { min-height: 46px; padding: 7px 10px; font-size: 18px; }
+  .home .tagline { margin-bottom: 3px; font-size: 9px; }
+  .home .tile { min-height: 66px; padding: 5px 2px; gap: 3px; }
+  .home .tileIcon { width: 19px; height: 19px; }
+  .home .tileLabel { font-size: 10px; }
+  .home .stage [data-lobby-vault-art] { width: 64px; }
+  .footer { min-height: 25px; }
+}
+
+@media (max-height: 375px) and (min-width: 600px) and (min-aspect-ratio: 1/1) {
+  .home .titleText { font-size: clamp(1.35rem,4vw,2.1rem); line-height: 1; }
+  .home .titleText span { display: inline-block; padding: 0 2px 3px; }
+  .home .stage { min-height: 57px; }
+  .home .primaryWrap { padding-block: 0; }
+}
+.footerDetails:not([open]) .footerLinks { display: none; }
+
+/* A very small viewport / high text zoom may need real scrolling for access.
+   Avoid trapping or clipping the controls in that exceptional case. */
+@media (max-height: 450px) and (max-width: 599px), (max-height: 315px) and (min-width: 600px) {
+  :global(#app-main-layout):has(.home) { height: auto; min-height: 100dvh; }
+  .home, .homeFrame, .home .lobby { flex: 1 0 auto; }
+  .home .hero { flex: 1 0 auto; }
+}

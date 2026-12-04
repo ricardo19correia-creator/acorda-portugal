@@ -489,6 +489,7 @@ function AuthenticatedDailyVault({
 
           {/* O COFRE ISOLADO (Proporções Canónicas 538x407 — 100% Preservadas e Sem Cortes) */}
           <div
+            data-lobby-vault-art={variant === 'home' ? '' : undefined}
             className={cn(
               'relative transition-transform duration-300 aspect-[538/407]',
               variant === 'home'
