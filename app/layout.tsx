@@ -9,6 +9,7 @@ import DeepLinkHandler from '@/components/DeepLinkHandler'
 import { GlobalBackgroundImage } from '@/components/GlobalBackgroundImage'
 import { MobileBottomBar } from '@/components/navigation/MobileBottomBar'
 import { ArenaLayoutSync } from '@/components/navigation/ArenaLayoutSync'
+import { AndroidImmersiveMode } from '@/components/navigation/AndroidImmersiveMode'
 import { RouteTracker } from '@/components/navigation/RouteTracker'
 import { AvatarPreviewProvider } from '@/components/ui/AvatarPreview'
 import './globals.css'
@@ -196,6 +197,7 @@ html.ap-arena-match #mobile-bottom-dock {
 
         <AuthProvider>
           <EconomyProvider>
+            <AndroidImmersiveMode />
             <DeepLinkHandler />
             <RouteTracker />
             <ArenaLayoutSync />

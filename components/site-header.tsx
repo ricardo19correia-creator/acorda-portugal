@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useRouter, usePathname } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import {
   Menu,
   X,
@@ -13,26 +13,20 @@ import {
   ShoppingBag,
   Sparkles,
   Flag,
-  Flame,
-  HelpCircle,
   LogIn,
   UserPlus,
   LogOut,
   ChevronRight,
-  ShieldCheck,
   Smartphone,
   Calendar,
-  MessageSquarePlus,
   Users,
   Lock,
 } from 'lucide-react'
 import { BrandLogo } from '@/components/brand-logo'
 import { PlayButton } from '@/components/play-button'
-import { PlayerAvatar } from '@/components/player-avatar'
 import { UserAvatar } from '@/components/user-avatar'
 import { useAuth } from '@/components/auth-provider'
 import { hasVaultSession } from '@/components/vault/VaultSessionOnly'
-import { auth } from '@/lib/firebase'
 import { performLogout } from '@/lib/auth-helpers'
 import { calculateLevelProgress } from '@/lib/progression'
 import { getPlayerDisplayTitle } from '@/lib/cosmetics'
@@ -41,9 +35,9 @@ import { HeaderOnlineBadge } from '@/components/header-online-badge'
 import { GlobalBackButton } from '@/components/navigation/GlobalBackButton'
 import { DEFAULT_AVATAR } from '@/lib/avatars'
 import { cn } from '@/lib/utils'
+import styles from './SiteHeader.module.css'
 
 export function SiteHeader() {
-  const router = useRouter()
   const pathname = usePathname()
   const isHome = !pathname || pathname === '/' || pathname === ''
   const { user, profile, authResolved } = useAuth()
@@ -64,11 +58,6 @@ export function SiteHeader() {
   const handleNavClick = (_e: React.MouseEvent, href: string) => {
     setOpen(false)
   }
-
-  const isOwner =
-    user?.email?.toLowerCase() === 'ricardo19correia@gmail.com' ||
-    (profile as any)?.role === 'owner' ||
-    (profile as any)?.role === 'admin'
 
   const NAV = [
     { label: 'Jogar', href: '/jogar', icon: Gamepad2 },
@@ -106,146 +95,114 @@ export function SiteHeader() {
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
+  useEffect(() => {
+    if (!open) return
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('keydown', handleEscape)
+    return () => window.removeEventListener('keydown', handleEscape)
+  }, [open])
+
   const handleLogoClick = () => {
+    setOpen(false)
     if (typeof window !== 'undefined' && window.location.pathname === '/') {
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
   }
 
   return (
-    <header
-      className={cn(
-        'sticky top-0 z-50 transition-all duration-300',
-        scrolled
-          ? 'shadow-lg shadow-black/40'
-          : '',
-      )}
-      style={{
-        background: 'rgba(10, 15, 20, 0.85)',
-        backdropFilter: 'blur(10px)',
-        WebkitBackdropFilter: 'blur(10px)',
-        borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-      }}
-    >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
-        {/* Esquerda: Botão Voltar (apenas em páginas secundárias) + Brand Logo */}
-        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink">
-          {!isHome && <GlobalBackButton variant="header" />}
+    <header className={cn(styles.header, scrolled && styles.scrolled)} data-arena-header="true">
+      <div className={styles.frame}>
+        <div className={cn(styles.identity, !isHome && styles.secondary)}>
+          {!isHome && <GlobalBackButton variant="header" iconOnly className={styles.back} />}
           <Link
             href="/"
             onClick={handleLogoClick}
             aria-label="Acorda Portugal — Desafio Nacional"
-            className="group flex items-center min-w-0"
+            className={styles.brand}
           >
-            <BrandLogo />
+            <BrandLogo markOnly size="md" className={styles.crest} />
+            <span className={styles.brandWordmark} aria-hidden="true">
+              <span>ACORDA</span>
+              <strong>PORTUGAL</strong>
+              <i className={styles.flagLine} />
+            </span>
           </Link>
         </div>
 
-        {/* Desktop Navigation (lg+) */}
-        <nav aria-label="Navegação principal" className="hidden items-center gap-1 lg:flex">
+        <nav aria-label="Navegação principal" className={styles.desktopNav}>
           {NAV.map((item) => {
             const Icon = item.icon
+            const active = pathname === item.href || pathname?.startsWith(item.href + '/')
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={(e) => handleNavClick(e, item.href)}
-                className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold text-muted-foreground transition hover:bg-white/10 hover:text-foreground"
+                aria-current={active ? 'page' : undefined}
+                title={item.label}
+                className={cn(styles.desktopLink, active && styles.desktopActive)}
               >
-                <Icon className="h-4 w-4" />
+                <Icon aria-hidden="true" />
                 <span>{item.label}</span>
               </Link>
             )
           })}
         </nav>
 
-        {/* Desktop Controls (lg+): Online + Moedas discretas + Perfil/Login + Botão Jogar */}
-        <div className="hidden lg:flex items-center gap-3 shrink-0">
+        <div className={styles.controls}>
           <HeaderOnlineBadge />
-
-          {/* Indicador Elegante e Discreto de Saldo */}
           <Link
             href="/loja"
-            title="O teu Saldo de € Acorda - Clica para abrir a Loja"
-            className={cn(
-              'flex items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-bold transition-all cursor-pointer select-none',
-              isBalancePulsing
-                ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
-                : 'border-emerald-500/30 bg-emerald-950/50 text-emerald-400 hover:border-emerald-400 hover:bg-emerald-900/40',
-            )}
+            title="O teu saldo de € Acorda — abrir a loja"
+            aria-label={user && !isEconomyLoaded ? 'A carregar saldo' : `Saldo virtual: € ${formattedCoins}. Abrir loja`}
+            className={cn(styles.balance, styles.control, isBalancePulsing && styles.balancePulse)}
           >
-            <span className="font-extrabold text-emerald-400">€</span>
-            <span className="tabular-nums font-mono">
-              {user && !isEconomyLoaded ? (
-                <span className="inline-block w-8 h-3.5 bg-emerald-500/20 rounded animate-pulse" />
-              ) : (
-                formattedCoins
-              )}
+            <span className={styles.coin} aria-hidden="true">€</span>
+            <span className={styles.balanceDetail}>
+              <span className={styles.caption}>SALDO VIRTUAL</span>
+              <span className={styles.amount}>
+                {user && !isEconomyLoaded ? (
+                  <span className={styles.skeleton} />
+                ) : (
+                  formattedCoins
+                )}
+              </span>
             </span>
           </Link>
-
           {!user && (
-            <Link
-              href="/entrar"
-              className="text-xs font-bold text-slate-300 hover:text-emerald-400 transition-colors px-2 py-1"
-            >
-              Entrar
-            </Link>
+            <Link href="/entrar" className={styles.desktopLogin}>Entrar</Link>
           )}
-
-          <PlayButton href="/jogar" size="md" label="Jogar" />
-        </div>
-
-        {/* Mobile / Tablet Controls (< lg): Online + Moedas discretas + Botão Hambúrguer */}
-        <div className="flex items-center gap-2 shrink-0 lg:hidden">
-          <HeaderOnlineBadge className="px-2 py-1 text-xs" />
-
-          {/* Indicador Discreto no Mobile */}
-          <Link
-            href="/loja"
-            title="O teu Saldo de € Acorda"
-            className="flex items-center gap-1 rounded-xl border border-emerald-500/30 bg-emerald-950/60 px-2 py-1 text-xs font-bold text-emerald-400"
-          >
-            <span className="font-extrabold text-emerald-400">€</span>
-            <span className="tabular-nums font-mono text-[11px]">
-              {user && !isEconomyLoaded ? (
-                <span className="inline-block w-6 h-3 bg-emerald-500/20 rounded animate-pulse" />
-              ) : (
-                formattedCoins
-              )}
-            </span>
-          </Link>
-
-          {/* Botão Hambúrguer (Mobile) */}
+          <div className={styles.desktopPlay}>
+            <PlayButton href="/jogar" size="md" label="Jogar" className={styles.play} />
+          </div>
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-controls="mobile-menu"
             aria-label={open ? 'Fechar menu' : 'Abrir menu'}
-            className="flex items-center justify-center h-9 w-9 sm:h-10 sm:w-10 rounded-xl border border-white/15 bg-slate-900/90 text-white transition-all hover:bg-slate-800 hover:border-white/30 cursor-pointer active:scale-95 shrink-0 shadow-md"
+            className={cn(styles.menuButton, styles.control, open && styles.menuOpen)}
           >
-            {open ? (
-              <X className="h-5 w-5 pointer-events-none text-rose-400" />
-            ) : (
-              <Menu className="h-5 w-5 pointer-events-none text-slate-100" />
-            )}
+            {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+            <span aria-hidden="true">MENU</span>
           </button>
         </div>
       </div>
 
       {/* Mobile menu */}
       {open && (
-        <nav id="mobile-menu" className="border-t border-white/10 bg-background/95 px-4 py-4 md:hidden max-h-[calc(100dvh-4.5rem)] overflow-y-auto safe-area-bottom">
+        <nav id="mobile-menu" className={cn(styles.menuPanel, "px-4 py-4 overflow-y-auto safe-area-bottom")}>
           <div className="mb-3 flex flex-col gap-2">
             <Link
               href="/loja"
               onClick={() => setOpen(false)}
-              className="flex items-center justify-between rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2.5 text-xs font-black text-emerald-300 transition-all hover:bg-emerald-500/25"
+              className={styles.menuBalance}
             >
               <span className="text-muted-foreground uppercase tracking-wider text-[11px]">O Teu Saldo Virtual:</span>
-              <span className="flex items-center gap-1 text-sm text-emerald-300 font-black">
-                <span className="text-emerald-400 font-extrabold">€</span> {formattedCoins}
+              <span className="flex items-center gap-1 text-sm text-amber-200 font-black">
+                <span className="text-amber-300 font-extrabold">€</span> {formattedCoins}
               </span>
             </Link>
           </div>
@@ -324,9 +281,9 @@ export function SiteHeader() {
                 <Link
                   href={item.href}
                   onClick={(e) => handleNavClick(e, item.href)}
-                  className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground"
+                  className={styles.menuLink}
                 >
-                  <item.icon className="h-4 w-4 text-primary pointer-events-none" />
+                  <item.icon className="h-4 w-4 text-amber-200 pointer-events-none" />
                   <span className="pointer-events-none">{item.label}</span>
                 </Link>
               </li>

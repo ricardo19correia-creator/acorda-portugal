@@ -1,0 +1,155 @@
+/* A single polished arena HUD: same brass, emerald and national accents as
+   the bottom dock, with clipped corners instead of separate generic pills. */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  padding-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  background: #070d0b;
+  box-shadow: 0 3px 14px #0008;
+}
+.scrolled { box-shadow: 0 5px 20px #000c; }
+.frame {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(4px, 1.5vw, 14px);
+  height: 64px;
+  max-width: 1680px;
+  margin-inline: auto;
+  padding: 5px max(9px, env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px)) 5px max(9px, env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+}
+/* The bevel is decorative rather than clipping the frame itself: a desktop
+   PlayButton can open an authentication dialog which must escape the HUD. */
+.frame::before, .frame::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 13px, 100% calc(100% - 11px), calc(100% - 11px) 100%, 11px 100%, 0 calc(100% - 11px), 0 13px);
+}
+.frame::before {
+  inset: 0;
+  background: linear-gradient(110deg, #c29747, #fff1bd 5%, #86612c 22%, #d2ae66 48%, #9a7134 74%, #f6db97 96%, #694819);
+}
+.frame::after {
+  inset: 1.2px;
+  background:
+    linear-gradient(90deg, #31eb9b 0, transparent 26%, transparent 74%, #e94d4b 100%) bottom / 100% 1px no-repeat,
+    repeating-linear-gradient(157deg, #ffffff04 0 1px, #0000000a 2px 4px),
+    radial-gradient(ellipse at 12% 0, #20503b 0, transparent 53%),
+    radial-gradient(ellipse at 98% 0, #44221b 0, transparent 37%),
+    linear-gradient(180deg, #111b16, #060c0a);
+  box-shadow: inset 0 0 0 1px #e6ca7930, inset 0 -7px 12px #0009;
+}
+.identity, .brand, .controls { display: flex; align-items: center; min-width: 0; }
+.identity { flex: 0 1 auto; gap: 5px; }
+.brand { gap: 5px; text-decoration: none; flex: 0 1 auto; min-height: 44px; }
+.crest { flex: 0 0 auto; }
+.crest img { height: clamp(29px, 9vw, 40px); width: auto; filter: drop-shadow(0 1px 5px #000a); }
+.brandWordmark { display: flex; flex-direction: column; white-space: nowrap; font-family: var(--font-display), sans-serif; font-size: clamp(10px, 2.8vw, 15px); line-height: 1.05; font-weight: 900; letter-spacing: .045em; color: #fff3cd; text-shadow: 0 1px 4px #000; }
+.brandWordmark strong { color: #f0d18a; font-size: 1.08em; letter-spacing: .015em; }
+.flagLine { display: block; width: 100%; margin-top: 4px; height: 1.5px; background: linear-gradient(90deg,#20c67d 0 40%,#d1a85d 48% 52%,#de4944 60%); }
+.controls { flex: 0 1 auto; justify-content: flex-end; gap: clamp(3px, 1.15vw, 8px); }
+.control, .back {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  flex-shrink: 0;
+  gap: 5px;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(152deg,#be9a52,#604b2c 47%,#bd9b59 76%,#7d5f31);
+  color: #f4d28a;
+  clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: filter .16s ease, color .16s ease;
+}
+.control::before, .back::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  clip-path: inherit;
+  background: linear-gradient(145deg,#172820,#0a120e 75%);
+  box-shadow: inset 0 1px 5px #f4d28a15, inset 0 -5px 8px #0008;
+}
+.control:hover, .back:hover { filter: brightness(1.2); }
+.control:focus-visible, .back:focus-visible, .brand:focus-visible { outline: none; filter: brightness(1.35); text-decoration: underline; }
+.control:active, .back:active { filter: brightness(.92); }
+.balance { padding-inline: 5px 7px; flex: 0 1 auto; min-width: 0; }
+.coin {
+  flex: 0 0 auto; display: grid; place-items: center;
+  width: 25px; height: 25px; border-radius: 50%;
+  border: 1px solid #fff3bb; color: #3a240b;
+  font-size: 15px; font-weight: 900; line-height: 1;
+  background: radial-gradient(circle at 30% 20%, #fff8cc, #ecc572 47%, #b07a32 80%, #f5db88);
+  box-shadow: inset 0 0 0 2px #8f633f70, 0 0 9px #f1c06538, 0 2px 4px #000b;
+  text-shadow: 0 1px #fff1b0;
+}
+.balanceDetail, .onlineDetail { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; min-width: 0; line-height: 1; gap: 4px; }
+.caption { color: #c8b891; font-size: 7px; font-weight: 800; letter-spacing: .07em; white-space: nowrap; text-transform: uppercase; }
+.amount, .onlineCount { font-size: clamp(10px, 3.2vw, 14px); font-weight: 850; font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: -.025em; color: #ffe3a2; text-shadow: 0 1px 3px #000; }
+.amount { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.balancePulse { filter: brightness(1.25) saturate(1.2); }
+.balancePulse .coin { box-shadow: 0 0 13px #ffe2a0a0; }
+.skeleton { display: inline-block; width: 36px; height: 12px; background: #d3a85d33; border-radius: 2px; animation: pulse 1.15s ease infinite alternate; }
+@keyframes pulse { from { opacity: .4; } to { opacity: 1; } }
+.online { padding-inline: 6px; min-width: 44px; }
+.online::before { background: linear-gradient(145deg,#143f2c,#07170f 75%); }
+.online .caption { color: #b6d2bb; }
+.onlineCount { color: #75e9ab; font-size: 13px; }
+.signal { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: #47f6a0; box-shadow: 0 0 7px #48f8a5; }
+.menuButton { flex-direction: column; gap: 2px; width: 44px; }
+.menuButton svg, .back svg { width: 22px; height: 22px; color: #f5d992; stroke-width: 1.9; pointer-events: none; }
+.menuButton span { font-size: 7px; line-height: 1; font-weight: 900; letter-spacing: .11em; }
+.menuOpen { color: #fff2c2; }
+.menuOpen::before { background: linear-gradient(145deg,#51302a,#190e0d 75%); }
+.back { padding: 0; width: 39px; min-height: 44px; }
+.desktopNav, .desktopLogin, .desktopPlay { display: none; }
+.menuPanel {
+  position: absolute; top: 100%; left: 0; right: 0;
+  max-height: calc(100dvh - 64px - env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(135deg,#10251bfa,#050b08fa);
+  border: 1px solid #c5a15e80;
+  border-top: 0; box-shadow: 0 15px 40px #000b;
+  overscroll-behavior: contain;
+}
+.menuBalance { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid #caab6a80; background: #b9984730; color: #fff3cc; font-weight: 800; }
+.menuLink { display: flex; align-items: center; gap: 12px; padding: 11px 12px; color: #f1e7ce; border-bottom: 1px solid #c5a15e24; font-size: 14px; font-weight: 650; }
+.menuLink:hover, .menuLink:focus-visible { background: #d7bc7920; color: #ffebbc; }
+@media (max-width: 480px) { .secondary .brandWordmark { display: none; } }
+@media (max-width: 360px) {
+  .frame { gap: 4px; padding-inline: 6px; }
+  .identity, .brand, .controls { gap: 3px; }
+  .crest img { height: 30px; }
+  .brandWordmark { font-size: 10px; }
+  .control { gap: 3px; }
+  .online { padding-inline: 4px; }
+  .online .caption { font-size: 6px; }
+  .coin { width: 21px; height: 21px; font-size: 13px; }
+  .amount { font-size: 10px; }
+  .balance { padding-inline: 4px; }
+}
+@media (min-width: 1280px) {
+  .frame { padding-inline: 16px; }
+  .identity { flex-shrink: 0; }
+  .desktopNav { display: flex; align-items: center; justify-content: center; flex: 1 1 auto; gap: 2px; min-width: 0; }
+  .desktopLink { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; padding: 4px 6px; color: #e7dcc1; font-size: 11px; font-weight: 700; white-space: nowrap; border-bottom: 2px solid transparent; }
+  .desktopLink svg { width: 16px; height: 16px; color: #e6c981; flex-shrink: 0; }
+  .desktopLink:hover, .desktopActive { color: #fff4d3; border-bottom-color: #45d99b; background: #7b9b5720; }
+  .desktopLogin { display: block; color: #f5d992; font-size: 12px; font-weight: 800; }
+  .desktopPlay { display: block; }
+  .play { border-radius: 5px; padding: 5px 10px; font-size: 12px; letter-spacing: 0; background: linear-gradient(180deg,#f9e4a4,#b68034); color: #1b1509; box-shadow: 0 0 12px #dbad4c33; gap: 4px; }
+  .menuButton, .menuPanel { display: none; }
+}
+@media (min-width: 1280px) and (max-width: 1439px) { .desktopLink span { display: none; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } .control, .back { transition: none; } }
