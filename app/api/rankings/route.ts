@@ -12,6 +12,11 @@ import { ACTIVE_SEASON_01, HISTORICAL_HALL_OF_FAME } from '@/lib/seasons'
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
+function isArenaHuman(uid: string, data: any) {
+  return !/^(bot_|npc_|guest_)/i.test(uid) && !data.isNpc && !data.isBot
+    && (!data.playerType || data.playerType === 'human')
+}
+
 function generateRequestId(): string {
   return `req_rank_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
 }
@@ -33,15 +38,25 @@ export async function GET(req: NextRequest) {
     const pageParam = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1)
 
     let rawPlayers: RankingPlayer[] = []
+    // The Arena view needs a single consistent snapshot for all tabs, rather than
+    // racing separate paginated requests against a second client-side ranking.
+    const isArena = mode === 'arena'
+    let partial = false
+    if (isArena && !hasAdminCredentials()) {
+      return NextResponse.json({ success: false, error: 'Ranking indisponível.' }, { status: 503 })
+    }
 
     if (hasAdminCredentials()) {
       try {
         const db = getAdminFirestore()
         const pubSnap = await db.collection('publicProfiles').limit(300).get()
 
+        if (pubSnap.size >= 300) partial = true
         if (pubSnap && !pubSnap.empty) {
           pubSnap.docs.forEach((d: any) => {
-            const p = mapDocToRankingPlayer(d.id, d.data())
+            const data = d.data()
+            if (isArena && !isArenaHuman(d.id, data)) return
+            const p = mapDocToRankingPlayer(d.id, isArena ? { ...data, email: undefined } : data)
             rawPlayers.push(p)
           })
         }
@@ -50,30 +65,44 @@ export async function GET(req: NextRequest) {
         const seenUids = new Set(rawPlayers.map((p) => p.uid))
         try {
           const usersSnap = await db.collection('users').limit(300).get()
+          if (usersSnap.size >= 300) partial = true
           usersSnap.docs.forEach((d: any) => {
             if (!seenUids.has(d.id)) {
               const uData = d.data()
-              rawPlayers.push(mapDocToRankingPlayer(d.id, uData))
+              if (isArena && !isArenaHuman(d.id, uData)) return
+              rawPlayers.push(mapDocToRankingPlayer(d.id, isArena ? { ...uData, email: undefined } : uData))
               seenUids.add(d.id)
             }
           })
         } catch (uErr) {
+          partial = true
           console.warn('[RANKINGS_API_USERS_FALLBACK_WARN]', uErr)
         }
 
         // HIGIENIZAÇÃO MÁXIMA: Excluir estritamente qualquer UID registado como eliminado
         try {
           const deletedSnap = await db.collection('deleted_accounts').limit(500).get()
+          if (deletedSnap.size >= 500) partial = true
           if (!deletedSnap.empty) {
             const deletedUids = new Set(deletedSnap.docs.map((d: any) => d.id))
             rawPlayers = rawPlayers.filter((p) => !deletedUids.has(p.uid))
           }
         } catch (delErr) {
+          if (isArena) throw delErr
           console.warn('[RANKINGS_API_DELETED_FILTER_WARN]', delErr)
         }
       } catch (dbErr) {
+        if (isArena) throw dbErr
         console.warn('[RANKINGS_API_DB_FETCH_WARN]', dbErr)
       }
+    }
+
+    if (isArena) {
+      // Only public, human leaderboard fields. Never expose a player's balance.
+      const players = rawPlayers.map(({ virtualMoney: _balance, ...p }) => p)
+      return NextResponse.json({
+        success: true, mode: 'arena', players, partial, timestamp: new Date().toISOString(),
+      }, { headers: { 'Cache-Control': 'private, no-store' } })
     }
 
     // Filtragem de Distrito
