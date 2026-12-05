@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
+import { createPortal } from 'react-dom'
 import {
   AlertCircle, ArrowRight, Award, Check, ChevronDown, ChevronRight, Crown, Flag,
   MapPin, Medal, RefreshCw, Search, Share2, Shield, Swords, Target, TrendingDown,
@@ -127,6 +128,12 @@ export default function RankingsPage() {
   const [copied,setCopied]=useState(false)
   const [districtDetails,setDistrictDetails]=useState(false)
   const refreshRef=useRef<()=>void>(()=>{})
+  useEffect(()=>{
+    if(!selected)return
+    const previous=document.body.style.overflow
+    document.body.style.overflow='hidden'
+    return()=>{document.body.style.overflow=previous}
+  },[selected])
   useEffect(()=>{
     if(manualDistrict.current)return
     const saved=profile?.district||localStorage.getItem('user_district')||''
@@ -255,7 +262,7 @@ export default function RankingsPage() {
         </div>}
       <footer className={s.footer}><Shield size={13}/> <span>Classificação baseada nos registos de jogadores.</span>{board&&<time dateTime={board.timestamp} suppressHydrationWarning>Atualizado {new Date(board.timestamp).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Lisbon'})}</time>}</footer>
     </main>
-    <PlayerProfileModal player={selected} isOpen={!!selected} onClose={()=>setSelected(null)}/>
+    {selected&&createPortal(<PlayerProfileModal player={selected} isOpen onClose={()=>setSelected(null)}/>,document.body)}
   </div>
 }
 

@@ -1,5 +1,5 @@
-.shell{position:relative;z-index:20;min-height:100dvh;color:#f3f5ef;background:linear-gradient(180deg,rgba(5,14,16,.55),rgba(4,12,15,.9) 50%,rgba(5,14,16,.96));--gold:#edc875;--mint:#78f3ca;--muted:#a3b6b4;--line:#b6d2c326;--panel:#0c1a20}
-.arena{width:min(1200px,100%);margin:0 auto;padding:12px clamp(10px,2.4vw,25px) calc(var(--ap-dock-height,78px) + 35px + env(safe-area-inset-bottom,0px));font-size:14px;min-width:0}
+.shell{position:relative;z-index:20;min-height:calc(100dvh - var(--ap-dock-height,0px));color:#f3f5ef;background:linear-gradient(180deg,rgba(5,14,16,.55),rgba(4,12,15,.9) 50%,rgba(5,14,16,.96));--gold:#edc875;--mint:#78f3ca;--muted:#a3b6b4;--line:#b6d2c326;--panel:#0c1a20}
+.arena{width:min(1200px,100%);margin:0 auto;padding:12px clamp(10px,2.4vw,25px) 24px;font-size:14px;min-width:0}
 .arena button,.arena a{-webkit-tap-highlight-color:transparent;cursor:pointer}
 .arena button:focus-visible,.arena a:focus-visible,.arena select:focus-visible,.arena input:focus-visible,.territory:focus-visible{outline:2px solid #91ffe0;outline-offset:3px}
 .arena button:disabled{opacity:.45;cursor:default}
