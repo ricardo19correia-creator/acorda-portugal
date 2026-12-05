@@ -2,11 +2,12 @@
 // Suporta Soundpacks de Vozes Tugas, Efeitos Eletroacústicos e Síntese Web Audio sem dependências externas.
 
 import type { SoundpackId } from '@/lib/cosmetics'
+import { getGamePreference } from '@/lib/game-preferences'
 
 let audioCtx: AudioContext | null = null
 
 function getAudioContext(): AudioContext | null {
-  if (typeof window === 'undefined') return null
+  if (typeof window === 'undefined' || !isSfxAllowed()) return null
   try {
     if (!audioCtx) {
       const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext
@@ -25,7 +26,7 @@ function getAudioContext(): AudioContext | null {
 
 // Síntese de Voz Portuguesa nativa para comentários e falas tugas
 export function speakPortuguese(text: string, options: { pitch?: number; rate?: number; volume?: number } = {}) {
-  if (typeof window === 'undefined' || !window.speechSynthesis) return
+  if (typeof window === 'undefined' || !window.speechSynthesis || !getGamePreference('voices')) return
   try {
     window.speechSynthesis.cancel() // Cancel previous queued utterances
     const utterance = new SpeechSynthesisUtterance(text)
@@ -272,6 +273,10 @@ export type SoundEvent =
  */
 export function triggerSoundpackAudio(soundpackId: string | null | undefined, event: SoundEvent) {
   const pack = soundpackId || 'default'
+  // Quiz and duel feedback use the same device preference as the daily vault.
+  if (event === 'correct' || event === 'last_second_correct') triggerVaultHaptic('click')
+  else if (event === 'wrong' || event === 'defeat') triggerVaultHaptic('lock')
+  else if (event === 'victory') triggerVaultHaptic('success')
 
   switch (pack) {
     case 'soundpack_comentador_futebol': {
@@ -400,23 +405,11 @@ export function playSound(soundName?: string) {
 // ==========================================
 
 export function isSfxAllowed(): boolean {
-  if (typeof window === 'undefined') return false
-  try {
-    const sfx = localStorage.getItem('ap_sfx_enabled')
-    return sfx !== 'false'
-  } catch {
-    return true
-  }
+  return typeof window !== 'undefined' && getGamePreference('sfx')
 }
 
 export function isHapticsAllowed(): boolean {
-  if (typeof window === 'undefined') return false
-  try {
-    const hap = localStorage.getItem('ap_haptics_enabled')
-    return hap !== 'false'
-  } catch {
-    return true
-  }
+  return typeof window !== 'undefined' && getGamePreference('haptics')
 }
 
 /**

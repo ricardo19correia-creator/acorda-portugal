@@ -1439,3 +1439,15 @@ iframe[title*="chat"],
 
 
 
+
+
+/* User-controlled accessibility preference — does not change quiz timers or
+   rules, only removes decorative CSS motion across game screens. */
+html[data-ap-reduced-motion] *,
+html[data-ap-reduced-motion] *::before,
+html[data-ap-reduced-motion] *::after {
+  animation-duration: .01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important;
+  scroll-behavior: auto !important;
+}

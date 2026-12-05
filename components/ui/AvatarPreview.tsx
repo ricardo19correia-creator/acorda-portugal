@@ -118,13 +118,13 @@ export function AvatarPreviewProvider({ children }: { children: React.ReactNode 
         onClick={(event) => {
           if (event.target === event.currentTarget) closePreview();
         }}
-        className="fixed inset-0 m-auto w-[min(94vw,42rem)] max-w-none max-h-[92dvh] overflow-y-auto rounded-3xl border border-cyan-400/40 bg-slate-950 text-white shadow-[0_0_48px_rgba(34,211,238,0.2)] backdrop:bg-black/85 backdrop:backdrop-blur-sm"
+        className="fixed inset-0 m-auto w-[min(94vw,42rem)] max-w-none max-h-[92dvh] overflow-y-auto rounded-tl-sm rounded-br-sm rounded-tr-2xl rounded-bl-2xl border border-amber-300/50 bg-[#0b1810] text-white shadow-[0_0_48px_rgba(203,168,85,0.2)] backdrop:bg-black/85 backdrop:backdrop-blur-sm"
       >
         {avatar && (
           <div className="p-3 sm:p-5">
             <header className="mb-3 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-cyan-400">
+                <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-amber-300">
                   <ZoomIn className="h-4 w-4" aria-hidden="true" /> Avatar ampliado
                 </p>
                 <h2 id="avatar-preview-title" className="truncate text-base font-black sm:text-lg">{avatar.name}</h2>
@@ -136,7 +136,7 @@ export function AvatarPreviewProvider({ children }: { children: React.ReactNode 
                 title="Fechar"
                 disabled={busy}
                 onClick={closePreview}
-                className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border border-white/15 bg-slate-800 text-white transition-colors hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-cyan-400 disabled:opacity-50"
+                className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-tl-sm rounded-br-sm rounded-tr-xl rounded-bl-xl border border-amber-300/30 bg-[#203b2a] text-white transition-colors hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-amber-300 disabled:opacity-50"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -157,18 +157,18 @@ export function AvatarPreviewProvider({ children }: { children: React.ReactNode 
               <div className="mt-3 space-y-3 rounded-2xl border border-emerald-500/25 bg-emerald-950/20 p-3">
                 <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={selectPhoto} aria-label="Selecionar fotografia do dispositivo" />
                 <div className="flex gap-2 flex-wrap">
-                  <button type="button" disabled={busy} onClick={() => inputRef.current?.click()} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-cyan-400/35 bg-cyan-500/15 px-3 py-2 text-sm font-bold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50">
+                  <button type="button" disabled={busy} onClick={() => inputRef.current?.click()} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-tl-sm rounded-br-sm rounded-tr-xl rounded-bl-xl border border-amber-300/40 bg-[#24462f] px-3 py-2 text-sm font-bold text-amber-100 hover:brightness-110 disabled:opacity-50">
                     <ImagePlus className="h-5 w-5 shrink-0" aria-hidden="true" /> {pending ? 'Escolher outra imagem' : 'Carregar foto do telemóvel'}
                   </button>
                   {pending && (
-                    <button type="button" disabled={busy} onClick={savePhoto} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-emerald-400/50 bg-emerald-500 px-3 py-2 text-sm font-black text-slate-950 hover:bg-emerald-400 disabled:opacity-50">
+                    <button type="button" disabled={busy} onClick={savePhoto} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-tl-sm rounded-br-sm rounded-tr-xl rounded-bl-xl border border-amber-200/60 bg-gradient-to-b from-amber-100 to-amber-600 px-3 py-2 text-sm font-black text-slate-950 hover:brightness-110 disabled:opacity-50">
                       {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Check className="h-5 w-5" aria-hidden="true" />} Guardar como avatar
                     </button>
                   )}
                 </div>
                 {pending && !busy && <button type="button" onClick={() => setPending(null)} className="text-xs font-semibold text-slate-400 underline underline-offset-2">Cancelar alteração</button>}
                 <p className="text-xs text-slate-300">A fotografia que guardares será a tua imagem de perfil pública no jogo, visível a todos. Escolhe uma imagem tua que queiras partilhar.</p>
-                {busy && <p role="status" className="flex items-center gap-2 text-sm text-cyan-300"><Loader2 className="h-4 w-4 animate-spin" /> A processar fotografia…</p>}
+                {busy && <p role="status" className="flex items-center gap-2 text-sm text-amber-200"><Loader2 className="h-4 w-4 animate-spin" /> A processar fotografia…</p>}
                 {error && <p role="alert" className="text-sm font-bold text-rose-300">{error}</p>}
                 {message && <p role="status" className="text-sm font-bold text-emerald-300">{message}</p>}
               </div>

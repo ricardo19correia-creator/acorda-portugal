@@ -10,6 +10,7 @@ import { GlobalBackgroundImage } from '@/components/GlobalBackgroundImage'
 import { MobileBottomBar } from '@/components/navigation/MobileBottomBar'
 import { ArenaLayoutSync } from '@/components/navigation/ArenaLayoutSync'
 import { AndroidImmersiveMode } from '@/components/navigation/AndroidImmersiveMode'
+import { GamePreferenceSync } from '@/components/settings/GamePreferenceSync'
 import { RouteTracker } from '@/components/navigation/RouteTracker'
 import { AvatarPreviewProvider } from '@/components/ui/AvatarPreview'
 import './globals.css'
@@ -198,6 +199,7 @@ html.ap-arena-match #mobile-bottom-dock {
         <AuthProvider>
           <EconomyProvider>
             <AndroidImmersiveMode />
+            <GamePreferenceSync />
             <DeepLinkHandler />
             <RouteTracker />
             <ArenaLayoutSync />

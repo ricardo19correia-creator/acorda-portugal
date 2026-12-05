@@ -1,8 +1,12 @@
 'use client'
 
 import { isPersonalAvatarUrl } from '@/lib/personal-avatar'
+import { savePlayerIdentity, validatePlayerName } from '@/lib/profile-identity'
+import { SiteHeader } from '@/components/site-header'
+import { useAvatarPreview } from '@/components/ui/AvatarPreview'
+import styles from '@/components/settings/PlayerConsole.module.css'
 
-import React, { useState, useEffect, useMemo, Suspense } from 'react'
+import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { 
@@ -11,7 +15,7 @@ import {
   User, UserRound, Edit3, LogOut, Trash2, AlertTriangle, X, MessageSquare, 
   ChevronRight, BarChart3, HelpCircle, Star, Crown, BookOpen, Gift, CheckCheck,
   Mail, Key, RefreshCw, Eye, EyeOff, AlertCircle, ShieldCheck, Coins,
-  Settings, Target, TrendingUp
+  Settings, Target, TrendingUp, Camera
 } from 'lucide-react'
 import { doc, updateDoc, setDoc, deleteDoc, onSnapshot, getDocs, increment, arrayUnion, query, collection, limit, runTransaction } from 'firebase/firestore'
 import { 
@@ -164,7 +168,11 @@ function PerfilContent() {
   const searchParams = useSearchParams()
   const initialTab = searchParams.get('tab') as 'inventario' | 'estatisticas' | 'conquistas' | 'historico' | null
 
-  const { user, profile, profileLoading, authResolved } = useAuth()
+  const { user, profile, profileLoading, profileError, authResolved, updateProfileLocally, retryProfile } = useAuth()
+  const openAvatarPreview = useAvatarPreview()
+  const editDialogRef = useRef<HTMLDialogElement>(null)
+  const handledEditLink = useRef(false)
+  const securityRef = useRef<HTMLElement>(null)
   const [mounted, setMounted] = useState(false)
   const [nationalRank, setNationalRank] = useState<number | null>(null)
   const [districtRank, setDistrictRank] = useState<number | null>(null)
@@ -190,15 +198,15 @@ function PerfilContent() {
   // Redirecionamento de utilizadores não autenticados
   useEffect(() => {
     if (authResolved && !user) {
-      router.push('/entrar?redirect=/perfil')
+      router.push(`/entrar?redirect=${encodeURIComponent('/perfil' + (searchParams.size ? '?' + searchParams.toString() : ''))}`)
     }
-  }, [authResolved, user, router])
+  }, [authResolved, user, router, searchParams])
   
   // Perfil Base (100% Dinâmico do Firestore / Auth)
   const [displayName, setDisplayName] = useState<string>(() => profile?.displayName || user?.displayName || user?.email?.split('@')[0] || '')
   const [district, setDistrict] = useState<string>(() => profile?.district || '')
   const [city, setCity] = useState<string>(() => (profile as any)?.city || '')
-  const [avatar, setAvatar] = useState<string>(() => getAvatarImage((profile as any)?.equipped?.avatar || (profile as any)?.avatar || profile?.photoURL || (typeof window !== 'undefined' ? localStorage.getItem('user_equipped_avatar') : null) || DEFAULT_AVATAR.image))
+  const [avatar, setAvatar] = useState<string>(() => getAvatarImage(profile?.photoURL || (profile as any)?.equipped?.avatar || (profile as any)?.avatar || (typeof window !== 'undefined' ? localStorage.getItem('user_equipped_avatar') : null) || DEFAULT_AVATAR.image))
   const [equippedAvatarId, setEquippedAvatarId] = useState<string>(() => normalizeAvatarId((profile as any)?.equippedAvatar || (profile as any)?.avatarId || (typeof window !== 'undefined' ? localStorage.getItem('equipped_avatar_id') : null)))
   const [equippedFrame, setEquippedFrame] = useState<string | null>(() => {
     if (typeof window !== 'undefined') {
@@ -326,10 +334,12 @@ function PerfilContent() {
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [needsReauth, setNeedsReauth] = useState(false)
   const [isSavingEdit, setIsSavingEdit] = useState(false)
+  const [editError, setEditError] = useState('')
+  const [avatarTouched, setAvatarTouched] = useState(false)
 
   // Identificação do Provedor de Conta (Google vs Email/Password)
   const isGoogleUser = useMemo(() => {
-    return user?.providerData?.some((p) => p.providerId === 'google.com') || false
+    return Boolean(user?.providerData?.some((p) => p.providerId === 'google.com') && !user.providerData.some(p => p.providerId === 'password'))
   }, [user])
 
   // Verificação de Email
@@ -401,6 +411,22 @@ function PerfilContent() {
     } finally {
       setIsSendingVerification(false)
     }
+  }
+
+  const handleRefreshVerification = async () => {
+    const currentUser = auth.currentUser
+    if (!currentUser) return
+    setVerificationError(null)
+    setIsSendingVerification(true)
+    try {
+      await currentUser.reload()
+      if (currentUser.emailVerified) {
+        setVerificationSentMessage('Email confirmado com sucesso.')
+        updateProfileLocally(prev => prev?.uid === currentUser.uid ? { ...prev, email: currentUser.email || prev.email } : prev)
+      } else setVerificationSentMessage('Ainda não confirmado. Abre o link enviado para o teu email.')
+    } catch (error) {
+      setVerificationError(mapAccountError(error))
+    } finally { setIsSendingVerification(false) }
   }
 
   // Alterar Email
@@ -530,7 +556,6 @@ function PerfilContent() {
 
   // Formulário do Modal de Edição
   const [editName, setEditName] = useState('')
-  const [editDistrict, setEditDistrict] = useState('Lisboa')
   const [editAvatar, setEditAvatar] = useState(DEFAULT_AVATAR.image)
   const [editAvatarId, setEditAvatarId] = useState(DEFAULT_AVATAR.id)
 
@@ -552,25 +577,26 @@ function PerfilContent() {
           'xp',
           (players) => {
             const userUid = user.uid
-            const uDist = (profile?.district || district || 'Portugal').toLowerCase()
-            const uCity = ((profile as any)?.city || city || '').toLowerCase()
+            const current = players.find(p => p.uid === userUid)
+            const uDist = (current?.district || '').toLowerCase()
+            const uCity = ((current as any)?.city || '').toLowerCase()
 
             // 1. Posição Nacional
             const natIndex = players.findIndex((p) => p.uid === userUid)
-            setNationalRank(natIndex >= 0 ? natIndex + 1 : 1)
+            setNationalRank(natIndex >= 0 ? natIndex + 1 : null)
 
             // 2. Posição Distrital
             const distPlayers = players.filter((p) => (p.district || '').toLowerCase() === uDist)
             const dIndex = distPlayers.findIndex((p) => p.uid === userUid)
-            setDistrictRank(dIndex >= 0 ? dIndex + 1 : 1)
+            setDistrictRank(dIndex >= 0 ? dIndex + 1 : null)
 
             // 3. Posição na Cidade
             if (uCity) {
               const cityPlayers = players.filter((p) => ((p as any)?.city || '').toLowerCase() === uCity)
               const cIndex = cityPlayers.findIndex((p) => p.uid === userUid)
-              setCityRank(cIndex >= 0 ? cIndex + 1 : 1)
+              setCityRank(cIndex >= 0 ? cIndex + 1 : null)
             } else {
-              setCityRank(1)
+              setCityRank(null)
             }
 
             // 4. Rei do Território Distrital
@@ -592,12 +618,13 @@ function PerfilContent() {
 
         const savedDistrict = profile?.district || (typeof window !== 'undefined' ? localStorage.getItem('user_district') : null) || 'Portugal'
         setDistrict(savedDistrict)
+        setCity(profile?.city || profile?.representedCity || '')
 
-        const rawSavedAvatar = (profile as any)?.equipped?.avatar || (profile as any)?.avatar || profile?.photoURL || (typeof window !== 'undefined' ? localStorage.getItem('user_equipped_avatar') : null) || DEFAULT_AVATAR.image
+        const rawSavedAvatar = profile?.photoURL || (profile as any)?.equipped?.avatar || (profile as any)?.avatar || (typeof window !== 'undefined' ? localStorage.getItem('user_equipped_avatar') : null) || DEFAULT_AVATAR.image
         const resolvedSavedAvatar = getAvatarImage(rawSavedAvatar)
         setAvatar(resolvedSavedAvatar)
 
-        const rawSavedAvatarId = (profile as any)?.equippedAvatar || (profile as any)?.avatarId || (typeof window !== 'undefined' ? localStorage.getItem('equipped_avatar_id') : null) || rawSavedAvatar
+        const rawSavedAvatarId = profile?.equipped?.avatarId || (profile as any)?.equippedAvatar || (profile as any)?.avatarId || (typeof window !== 'undefined' ? localStorage.getItem('equipped_avatar_id') : null) || rawSavedAvatar
         const resolvedSavedAvatarId = normalizeAvatarId(rawSavedAvatarId)
         setEquippedAvatarId(resolvedSavedAvatarId)
 
@@ -683,6 +710,7 @@ function PerfilContent() {
                 setDistrict(data.district)
                 localStorage.setItem('user_district', data.district)
               }
+              setCity(data.city || data.representedCity || '')
               setUserCoins(coinsVal)
               localStorage.setItem('user_coins', String(coinsVal))
               localStorage.setItem('user_euros', String(coinsVal))
@@ -763,30 +791,21 @@ function PerfilContent() {
       }
     }
 
-    window.addEventListener('avatarChanged', syncProfile)
-    window.addEventListener('frameChanged', syncProfile)
-    window.addEventListener('arenaChanged', syncProfile)
-    window.addEventListener('titleChanged', syncProfile)
-    window.addEventListener('consumables_updated', syncProfile)
-    window.addEventListener('inventory_updated', syncProfile)
-    window.addEventListener('balance_updated', syncProfile)
-    window.addEventListener('profile_updated', syncProfile)
-    window.addEventListener('storage', syncProfile)
-
     return () => {
       if (unsubscribeRankings) unsubscribeRankings()
       if (unsubscribeSnapshot) unsubscribeSnapshot()
-      window.removeEventListener('avatarChanged', syncProfile)
-      window.removeEventListener('frameChanged', syncProfile)
-      window.removeEventListener('arenaChanged', syncProfile)
-      window.removeEventListener('titleChanged', syncProfile)
-      window.removeEventListener('consumables_updated', syncProfile)
-      window.removeEventListener('inventory_updated', syncProfile)
-      window.removeEventListener('balance_updated', syncProfile)
-      window.removeEventListener('profile_updated', syncProfile)
-      window.removeEventListener('storage', syncProfile)
     }
   }, [user?.uid])
+
+  useEffect(() => {
+    if (!profile || profile.uid !== user?.uid) return
+    setDisplayName(profile.displayName)
+    setDistrict(profile.district || 'Portugal')
+    setCity(profile.city || profile.representedCity || '')
+    if (profile.photoURL) setAvatar(getAvatarImage(profile.photoURL))
+    if (profile.equipped?.avatarId) setEquippedAvatarId(normalizeAvatarId(profile.equipped.avatarId))
+  }, [user?.uid, profile?.uid, profile?.displayName, profile?.district, profile?.city, profile?.representedCity, profile?.photoURL, profile?.equipped?.avatarId])
+
 
   // Ação de Equipar / Desequipar Provocações nos 4 Atalhos Rápidos 1v1
   const handleEquipEmote = async (emoteId: string) => {
@@ -849,46 +868,21 @@ function PerfilContent() {
   // Ação de Equipar Cosmético Universal
   const handleEquipItem = async (item: InventoryItem) => {
     if (item.category === 'avatars') {
-      const imgToSet = getAvatarImage(item.image || item.id)
-      const idToSet = normalizeAvatarId(item.id)
-
-      const isFree = idToSet === STARTER_AVATAR_ID || idToSet === DEFAULT_AVATAR_ID
-      const isOwned = isFree || inventory.avatars.includes(idToSet) || unlockedItems.includes(idToSet)
-      if (!isOwned) {
-        showToast('Não possuis este avatar no teu inventário!')
+      const currentUser = auth.currentUser
+      if (!currentUser || currentUser.uid !== user?.uid) {
+        showToast('Inicia sessão para equipar um avatar.')
         return
       }
-
-      setAvatar(imgToSet)
-      setEquippedAvatarId(idToSet)
-      localStorage.setItem('user_equipped_avatar', imgToSet)
-      localStorage.setItem('user_equipped_avatar_id', idToSet)
-      localStorage.setItem('equipped_avatar_id', idToSet)
-      if (auth.currentUser) {
-        try {
-          await updateDoc(doc(db, 'users', auth.currentUser.uid), {
-            equippedAvatar: idToSet,
-            avatarId: idToSet,
-            'equipped.avatar': imgToSet,
-            'equipped.avatarId': idToSet,
-            avatar: imgToSet,
-            photoURL: imgToSet,
-          })
-          await setDoc(doc(db, 'publicProfiles', auth.currentUser.uid), {
-            photoURL: imgToSet,
-            avatar: imgToSet,
-            avatarId: idToSet,
-            'equipped.avatar': imgToSet,
-            equippedAvatar: idToSet,
-          }, { merge: true })
-        } catch (e) {
-          console.error(e)
-        }
+      try {
+        const saved = await savePlayerIdentity({ uid: currentUser.uid, avatarId: normalizeAvatarId(item.id) })
+        if (auth.currentUser?.uid !== currentUser.uid) return
+        applySavedIdentity(saved, currentUser.uid)
+        void updateProfile(currentUser, { photoURL: new URL(saved.photoURL, 'https://acordaportugal.pt').href }).catch(() => {})
+        showToast(`Avatar "${item.name}" equipado com sucesso!`)
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : 'Não foi possível equipar o avatar.')
       }
-      window.dispatchEvent(new Event('avatarChanged'))
-      window.dispatchEvent(new Event('inventory_updated'))
-      window.dispatchEvent(new Event('storage'))
-      showToast(`Avatar "${item.name}" equipado com sucesso!`)
+      return
     } else if (item.category === 'molduras') {
       const isCurrentlyEquipped = equippedFrame === item.id || (equippedFrame ? FRAME_ALIASES[equippedFrame] === item.id : false)
       if (isCurrentlyEquipped) {
@@ -1060,87 +1054,99 @@ function PerfilContent() {
     showToast(`🎁 Recompensa Reclamada! +${ach.reward.coins.toLocaleString('pt-PT')} € Acorda adicionados!`)
   }
 
-  // Abrir Modal de Edição de Perfil
   const openEditModal = () => {
     setEditName(displayName)
-    setEditDistrict(district)
     setEditAvatar(avatar)
     setEditAvatarId(equippedAvatarId)
+    setAvatarTouched(false)
+    setEditError('')
     setIsEditModalOpen(true)
   }
 
-  // Guardar Edição de Perfil
-  const handleSaveProfile = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsSavingEdit(true)
+  // Deep links from settings open the actual editor or the security section.
+  useEffect(() => {
+    if (!mounted || !authResolved || !user || !profile || profileLoading) return
+    const wantsEdit = searchParams.get('editar') === '1'
+    if (wantsEdit && !handledEditLink.current) {
+      handledEditLink.current = true
+      setEditName(profile.displayName || user.displayName || 'Jogador')
+      setEditAvatar(profile.photoURL || avatar)
+      setEditAvatarId(equippedAvatarId)
+      setAvatarTouched(false)
+      setEditError('')
+      setIsEditModalOpen(true)
+    } else if (!wantsEdit) {
+      handledEditLink.current = false
+    }
+    if (searchParams.get('secao') === 'seguranca') {
+      const timer = setTimeout(() => securityRef.current?.scrollIntoView({ block: 'start' }), 100)
+      return () => clearTimeout(timer)
+    }
+  }, [mounted, authResolved, user?.uid, profile?.uid, profileLoading, searchParams])
 
+  useEffect(() => {
+    if (!isEditModalOpen) return
+    const dialog = editDialogRef.current
+    if (dialog && !dialog.open) dialog.showModal()
+  }, [isEditModalOpen])
+
+  const closeEditor = () => {
+    if (isSavingEdit) return
+    setIsEditModalOpen(false)
+    setEditError('')
+    if (searchParams.get('editar') === '1') {
+      const params = new URLSearchParams(searchParams.toString())
+      params.delete('editar')
+      router.replace(params.size ? `/perfil?${params}` : '/perfil', { scroll: false })
+    }
+  }
+
+  const applySavedIdentity = (saved: { displayName: string; photoURL: string; avatarId: string }, uid: string) => {
+    setDisplayName(saved.displayName)
+    setAvatar(saved.photoURL)
+    setEquippedAvatarId(saved.avatarId)
+    updateProfileLocally(prev => prev?.uid === uid ? {
+      ...prev, displayName: saved.displayName, photoURL: saved.photoURL,
+      equipped: { ...prev.equipped, avatar: saved.photoURL, avatarId: saved.avatarId },
+    } : prev)
     try {
-      const newName = editName.trim() || displayName
-      const permanentDistrict = district || 'Portugal'
-      const rawAvatar = editAvatar || avatar
-      let newAvatar = getAvatarImage(rawAvatar)
-      let newAvatarId = normalizeAvatarId(editAvatarId || equippedAvatarId || rawAvatar)
-
-      const isFree = newAvatarId === STARTER_AVATAR_ID || newAvatarId === DEFAULT_AVATAR_ID
-      const isOwned = isFree || inventory.avatars.includes(newAvatarId) || unlockedItems.includes(newAvatarId) || (Boolean(auth.currentUser?.uid) && rawAvatar === avatar && isPersonalAvatarUrl(rawAvatar, auth.currentUser?.uid))
-      if (!isOwned) {
-        newAvatarId = equippedAvatarId || STARTER_AVATAR_ID
-        newAvatar = getAvatarImage(newAvatarId)
-      }
-
-      setDisplayName(newName)
-      setDistrict(permanentDistrict)
-      setAvatar(newAvatar)
-      setEquippedAvatarId(newAvatarId)
-
-      localStorage.setItem('user_display_name', newName)
-      localStorage.setItem('user_district', permanentDistrict)
-      localStorage.setItem('user_equipped_avatar', newAvatar)
-      localStorage.setItem('user_equipped_avatar_id', newAvatarId)
-      localStorage.setItem('equipped_avatar_id', newAvatarId)
-
-      if (auth.currentUser) {
-        await updateProfile(auth.currentUser, {
-          displayName: newName,
-          photoURL: newAvatar,
-        })
-
-        await updateDoc(doc(db, 'users', auth.currentUser.uid), {
-          displayName: newName,
-          name: newName,
-          district: permanentDistrict,
-          districtLocked: true,
-          avatar: newAvatar,
-          photoURL: newAvatar,
-          avatarId: newAvatarId,
-          equippedAvatar: newAvatarId,
-          'equipped.avatar': newAvatar,
-          'equipped.avatarId': newAvatarId,
-        })
-
-        await setDoc(doc(db, 'publicProfiles', auth.currentUser.uid), {
-          displayName: newName,
-          name: newName,
-          district: permanentDistrict,
-          avatar: newAvatar,
-          photoURL: newAvatar,
-          avatarId: newAvatarId,
-          equippedAvatar: newAvatarId,
-          'equipped.avatar': newAvatar,
-        }, { merge: true })
-      }
-
+      localStorage.setItem('user_display_name', saved.displayName)
+      localStorage.setItem('user_equipped_avatar', saved.photoURL)
+      localStorage.setItem('user_equipped_avatar_id', saved.avatarId)
+      localStorage.setItem('equipped_avatar_id', saved.avatarId)
       window.dispatchEvent(new Event('avatarChanged'))
       window.dispatchEvent(new Event('inventory_updated'))
-      window.dispatchEvent(new Event('storage'))
-      showToast('Perfil atualizado com sucesso!')
-      setIsEditModalOpen(false)
-    } catch (err) {
-      console.error(err)
-      showToast('Erro ao atualizar o perfil.')
-    } finally {
-      setIsSavingEdit(false)
+      window.dispatchEvent(new CustomEvent('profile_updated', { detail: { uid, displayName: saved.displayName, photoURL: saved.photoURL } }))
+    } catch {}
+  }
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (isSavingEdit) return
+    setEditError('')
+    const currentUser = auth.currentUser
+    if (!currentUser || currentUser.uid !== user?.uid) {
+      setEditError('Sessão expirada. Volta a iniciar sessão.')
+      return
     }
+    setIsSavingEdit(true)
+    try {
+      const name = validatePlayerName(editName)
+      const saved = await savePlayerIdentity({ uid: currentUser.uid, displayName: name, ...(avatarTouched ? { avatarId: editAvatarId } : {}) })
+      if (auth.currentUser?.uid !== currentUser.uid) return
+      applySavedIdentity(saved, currentUser.uid)
+      // Firestore is authoritative. A failed Auth fallback must not undo a committed profile.
+      void updateProfile(currentUser, { displayName: saved.displayName, photoURL: new URL(saved.photoURL, 'https://acordaportugal.pt').href }).catch(() => {})
+      setIsEditModalOpen(false)
+      if (searchParams.get('editar') === '1') {
+        const params = new URLSearchParams(searchParams.toString())
+        params.delete('editar')
+        router.replace(params.size ? `/perfil?${params}` : '/perfil', { scroll: false })
+      }
+      showToast('Perfil guardado e sincronizado no jogo.')
+    } catch (error) {
+      setEditError(error instanceof Error && !('code' in error) ? error.message : 'Não foi possível guardar. Confirma a ligação e tenta novamente.')
+    } finally { setIsSavingEdit(false) }
   }
 
   // Logout de Sessão Definitivo
@@ -1474,233 +1480,81 @@ function PerfilContent() {
   const accuracyRate = gameStats.accuracy
   const avgResponseTime = gameStats.avgResponseTime
 
-  if (!mounted || !authResolved || (profileLoading && !profile) || !user) {
+  if (!mounted || !authResolved || !profile || !user) {
     return (
-      <div className="relative min-h-screen w-full bg-transparent text-white p-4 md:p-8 flex flex-col items-center justify-center overflow-x-hidden">
-        <AppBackground />
-        <div className="absolute top-4 left-4 z-20">
-          <GlobalBackButton showAlways={true} fallbackUrl="/" variant="standalone" />
-        </div>
-        <div className="relative z-10 flex flex-col items-center gap-4 bg-slate-900/80 border border-slate-800 p-8 rounded-3xl backdrop-blur-xl shadow-2xl">
-          <div className="h-12 w-12 rounded-full border-4 border-emerald-500/20 border-t-emerald-400 animate-spin" />
-          <p className="text-sm font-bold text-slate-300 animate-pulse">A carregar o perfil oficial...</p>
-        </div>
-      </div>
+      <main className={styles.screen} data-player-console="profile">
+        <div className={styles.headerWrap}><SiteHeader /></div>
+        <section className={cn(styles.settingsSection, "w-full max-w-md mt-8 text-center space-y-4")} aria-live="polite">
+          {authResolved && !user ? <>
+            <UserRound className="mx-auto h-10 w-10 text-amber-300" />
+            <h1 className="font-bold text-lg">Entra na tua conta</h1>
+            <p className={styles.muted}>O teu perfil e as tuas conquistas estão associados à tua conta.</p>
+            <Link href={`/entrar?redirect=${encodeURIComponent('/perfil' + (searchParams.size ? '?' + searchParams.toString() : ''))}`} className={cn(styles.action, styles.primaryAction)}>Iniciar sessão</Link>
+          </> : profileError ? <>
+            <AlertTriangle className="mx-auto h-10 w-10 text-amber-300" />
+            <h1 className="font-bold text-lg">Não conseguimos carregar o perfil</h1>
+            <p className={styles.muted}>Verifica a ligação. Os teus dados da conta continuam guardados.</p>
+            <button type="button" className={styles.action} onClick={retryProfile}><RefreshCw /> Tentar novamente</button>
+          </> : <>
+            <div className="mx-auto h-12 w-12 rounded-full border-4 border-amber-500/20 border-t-amber-300 animate-spin" />
+            <h1 className="font-bold text-lg">A carregar o perfil oficial…</h1>
+          </>}
+        </section>
+      </main>
     )
   }
 
   return (
-    <div className="relative min-h-screen w-full bg-transparent text-white p-4 md:p-8 flex flex-col items-center overflow-x-hidden">
-      {/* 1. FUNDO OFICIAL: PERFIL */}
-      <AppBackground />
+    <main className={cn(styles.screen, styles.profilePage)} data-player-console="profile">
+      <div className={styles.headerWrap}><SiteHeader /></div>
+      {toastMessage && <div role="status" aria-live="polite" className={styles.profileToast}>{toastMessage}</div>}
 
-      {/* Top Navigation */}
-      <div className="w-full max-w-5xl flex items-center justify-between mb-6">
-        <GlobalBackButton showAlways={true} fallbackUrl="/" variant="standalone" />
-
-        {toastMessage && (
-          <div className="px-4 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 shadow-xl border border-emerald-400 animate-fade-in">
-            {toastMessage}
+      <section className={styles.playerHero} aria-label="Identidade do jogador">
+        <div className={styles.playerBanner}><span>🇵🇹 DOSSIÊ DO JOGADOR</span><span>ID {user.uid.slice(0, 8).toUpperCase()}</span></div>
+        <div className={styles.playerIdentity}>
+          <div className={styles.portrait}>
+            <UserAvatar avatarUrl={avatar} name={displayName} activeFrame={equippedFrame} size="lg" isCurrentUser={true} showBadge={false} />
+            <span className={styles.levelPlate}>NÍVEL {userLevel}</span>
           </div>
-        )}
-
-        <div className="flex items-center gap-3">
-          <div className="px-3.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 font-mono text-xs font-black flex items-center gap-1.5 shadow-inner">
-            <span>🪙</span>
-            <span>{userCoins.toLocaleString('pt-PT')} €</span>
-          </div>
-
-          <Link 
-            href="/loja"
-            className="px-4 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/40 text-sm font-bold transition-all shadow-[0_0_15px_rgba(16,185,129,0.2)]"
-          >
-            Ir para a Loja
-          </Link>
-        </div>
-      </div>
-
-      {/* Profile Header Card */}
-      <div className="w-full max-w-5xl bg-slate-900/80 border border-slate-800 backdrop-blur-xl rounded-3xl p-6 md:p-8 shadow-2xl mb-8 relative overflow-hidden">
-        {/* Subtle decorative background glow */}
-        <div className="absolute top-0 right-0 w-96 h-96 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
-          <div className="flex flex-col md:flex-row items-center gap-6 text-center md:text-left">
-            <div className="relative">
-              <UserAvatar avatarUrl={avatar} name={displayName} activeFrame={equippedFrame} size="xl" isCurrentUser={true} />
-              <span className="absolute -bottom-2 -right-2 bg-amber-500 text-slate-950 text-xs font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-lg z-20">
-                NÍVEL {userLevel}
-              </span>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex flex-col md:flex-row md:items-center gap-2.5">
-                <h1 className="text-2xl md:text-3xl font-black tracking-wide text-white">
-                  {displayName}
-                </h1>
-                <span className="inline-flex items-center justify-center gap-1 text-xs font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-500/40 px-3 py-1 rounded-full w-fit mx-auto md:mx-0 shadow-sm">
-                  <MapPin className="w-3.5 h-3.5 text-emerald-400" /> {district}
-                </span>
-                {title && (
-                  <span className="inline-block px-2.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-xs font-bold text-amber-300 tracking-wide">
-                    « {title.replace(/^Título:\s*«?/, '').replace(/»?$/, '')} »
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center justify-center md:justify-start gap-2 text-xs text-slate-400">
-                <span className="text-emerald-400 font-bold">Membro Fundador</span>
-                <span>•</span>
-                <span>ID: {user?.uid ? user.uid.slice(0, 8).toUpperCase() : '-'}</span>
-              </div>
-
-              {/* Barra de Progresso de Nível */}
-              <div className="w-full bg-slate-800/90 rounded-full h-3 max-w-md mt-2 border border-slate-700/50 overflow-hidden shadow-inner">
-                <div 
-                  className="bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 h-full rounded-full transition-all duration-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]" 
-                  style={{ width: `${progressInfo.progressPercentage}%` }}
-                />
-              </div>
-              <p className="text-[11px] text-slate-400 font-medium">
-                {progressInfo.isMaxLevel
-                  ? 'Nível Máximo Atingido!'
-                  : `${progressInfo.xpIntoLevel.toLocaleString('pt-PT')} / ${progressInfo.xpNeededForLevel.toLocaleString('pt-PT')} XP para Nível ${progressInfo.currentLevel.level + 1}`}
-              </p>
-            </div>
-          </div>
-
-          {/* Botões de Ação Rápida no Perfil */}
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <Link
-              href="/definicoes"
-              className="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs border border-slate-600 transition-all shadow-md active:scale-95"
-            >
-              <Settings className="w-4 h-4 text-cyan-400" />
-              <span>Definições</span>
-            </Link>
-
-            <button
-              onClick={openEditModal}
-              className="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs border border-slate-600 transition-all shadow-md active:scale-95"
-            >
-              <Edit3 className="w-4 h-4 text-emerald-400" />
-              <span>Editar Perfil</span>
-            </button>
-
-            <button
-              onClick={() => setIsLogoutModalOpen(true)}
-              className="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-800/80 hover:bg-rose-950/60 hover:text-rose-300 text-slate-300 font-bold text-xs border border-slate-700 hover:border-rose-500/40 transition-all shadow-md active:scale-95"
-            >
-              <LogOut className="w-4 h-4 text-rose-400" />
-              <span>Sair</span>
-            </button>
+          <div className={styles.playerInfo}>
+            <p className={styles.kicker}>{profile?.isFounder ? 'MEMBRO FUNDADOR' : 'JOGADOR NACIONAL'}</p>
+            <h1>{displayName}</h1>
+            <p className={styles.territory}><MapPin size={14} /> {district || 'Portugal'}{city && city !== district ? ` · ${city}` : ''}</p>
+            {title && <div className={styles.titlePlate}><Crown size={13} aria-hidden="true" /> {sanitizeTitleName(title)}</div>}
           </div>
         </div>
-
-        {/* Stats Grid Rápido */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8 pt-6 border-t border-slate-800/80">
-          <div className="bg-slate-950/60 border border-slate-800/80 rounded-2xl p-4 flex flex-col items-center justify-center text-center">
-            <Trophy className="w-5 h-5 text-amber-400 mb-1" />
-            <span className="text-xl font-black text-white">{userXp.toLocaleString('pt-PT')}</span>
-            <span className="text-xs text-slate-400">XP Total</span>
-          </div>
-          <div className="bg-slate-950/60 border border-slate-800/80 rounded-2xl p-4 flex flex-col items-center justify-center text-center">
-            <Award className="w-5 h-5 text-emerald-400 mb-1" />
-            <span className="text-xl font-black text-emerald-400">
-              {nationalRank ? `#${nationalRank}` : '-'}
-            </span>
-            <span className="text-xs text-slate-400">Posição Nacional</span>
-          </div>
-          <div className="bg-slate-950/60 border border-slate-800/80 rounded-2xl p-4 flex flex-col items-center justify-center text-center">
-            <Zap className="w-5 h-5 text-cyan-400 mb-1" />
-            <span className="text-xl font-black text-white">
-              {accuracyRate}%
-            </span>
-            <span className="text-xs text-slate-400">Taxa de Acerto</span>
-          </div>
-          <div className="bg-slate-950/60 border border-slate-800/80 rounded-2xl p-4 flex flex-col items-center justify-center text-center">
-            <Flame className="w-5 h-5 text-orange-400 mb-1" />
-            <span className="text-xl font-black text-orange-400">
-              {wins}
-            </span>
-            <span className="text-xs text-slate-400">Vitórias em Duelo</span>
-          </div>
+        <div className={styles.xpBlock}>
+          <div><span>PROGRESSÃO NACIONAL</span><strong>{progressInfo.isMaxLevel ? 'Nível máximo' : `Nível ${userLevel + 1}`}</strong></div>
+          <div role="progressbar" aria-label="Progresso de nível" aria-valuemin={0} aria-valuemax={100} aria-valuenow={xpProgressPct} className={styles.xpTrack}><i style={{ width: `${xpProgressPct}%` }} /></div>
+          <div><span>{progressInfo.xpIntoLevel.toLocaleString('pt-PT')} / {progressInfo.xpNeededForLevel.toLocaleString('pt-PT')} XP</span><strong>{xpProgressPct}%</strong></div>
         </div>
-      </div>
+        <div className={styles.quickActions}>
+          <button type="button" onClick={openEditModal} className={cn(styles.action, styles.primaryAction)}><Edit3 /> Editar perfil</button>
+          <Link href="/definicoes" className={styles.action}><Settings /> Definições</Link>
+          <button type="button" onClick={() => setIsLogoutModalOpen(true)} className={cn(styles.action, styles.quitAction)} aria-label="Terminar sessão"><LogOut /><span>Sair</span></button>
+        </div>
+        <div className={styles.statsGrid}>
+          <div className={styles.stat}><Trophy /><strong>{userXp.toLocaleString('pt-PT')}</strong><span>XP TOTAL</span></div>
+          <div className={styles.stat}><Award /><strong>{nationalRank !== null ? `#${nationalRank}` : '—'}</strong><span>RANKING NACIONAL</span></div>
+          <div className={styles.stat}><Target /><strong>{accuracyRate}%</strong><span>TAXA DE ACERTO</span></div>
+          <div className={styles.stat}><Swords /><strong>{wins}</strong><span>VITÓRIAS 1V1</span></div>
+        </div>
+      </section>
 
-      {/* Navegação de Abas Principais (6 Secções Oficiais) */}
-      <div className="w-full max-w-5xl flex gap-2 mb-6 border-b border-slate-800 pb-2 overflow-x-auto">
-        <button
-          onClick={() => setActiveTab('progressao')}
-          className={`cursor-pointer flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition-all whitespace-nowrap ${
-            activeTab === 'progressao'
-              ? 'bg-emerald-500 text-slate-950 shadow-[0_0_15px_rgba(16,185,129,0.4)]'
-              : 'bg-slate-900/60 text-slate-400 hover:text-white border border-slate-800'
-          }`}
-        >
-          <TrendingUp className="w-4 h-4" /> 📈 Progressão
-        </button>
-
-        <button
-          onClick={() => setActiveTab('rankings')}
-          className={`cursor-pointer flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition-all whitespace-nowrap ${
-            activeTab === 'rankings'
-              ? 'bg-emerald-500 text-slate-950 shadow-[0_0_15px_rgba(16,185,129,0.4)]'
-              : 'bg-slate-900/60 text-slate-400 hover:text-white border border-slate-800'
-          }`}
-        >
-          <Trophy className="w-4 h-4" /> 🏆 Rankings
-        </button>
-
-        <button
-          onClick={() => setActiveTab('estatisticas')}
-          className={`cursor-pointer flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition-all whitespace-nowrap ${
-            activeTab === 'estatisticas'
-              ? 'bg-emerald-500 text-slate-950 shadow-[0_0_15px_rgba(16,185,129,0.4)]'
-              : 'bg-slate-900/60 text-slate-400 hover:text-white border border-slate-800'
-          }`}
-        >
-          <BarChart3 className="w-4 h-4" /> 📊 Estatísticas
-        </button>
-
-        <button
-          onClick={() => setActiveTab('conquistas')}
-          className={`cursor-pointer flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition-all whitespace-nowrap relative ${
-            activeTab === 'conquistas'
-              ? 'bg-emerald-500 text-slate-950 shadow-[0_0_15px_rgba(16,185,129,0.4)]'
-              : 'bg-slate-900/60 text-slate-400 hover:text-white border border-slate-800'
-          }`}
-        >
-          <Sparkles className="w-4 h-4" /> 🎖️ Conquistas
-          {claimableCount > 0 && (
-            <span className="ml-1 px-2 py-0.2 rounded-full text-[10px] font-black bg-amber-400 text-slate-950 animate-bounce">
-              {claimableCount}
-            </span>
-          )}
-        </button>
-
-        <button
-          onClick={() => setActiveTab('colecao')}
-          className={`cursor-pointer flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition-all whitespace-nowrap ${
-            activeTab === 'colecao'
-              ? 'bg-emerald-500 text-slate-950 shadow-[0_0_15px_rgba(16,185,129,0.4)]'
-              : 'bg-slate-900/60 text-slate-400 hover:text-white border border-slate-800'
-          }`}
-        >
-          <ShoppingBag className="w-4 h-4" /> 🎒 Coleção
-        </button>
-
-        <button
-          onClick={() => setActiveTab('historico')}
-          className={`cursor-pointer flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition-all whitespace-nowrap ${
-            activeTab === 'historico'
-              ? 'bg-emerald-500 text-slate-950 shadow-[0_0_15px_rgba(16,185,129,0.4)]'
-              : 'bg-slate-900/60 text-slate-400 hover:text-white border border-slate-800'
-          }`}
-        >
-          <Swords className="w-4 h-4" /> ⚔️ Histórico
-        </button>
-      </div>
+      <nav className={styles.tabs} aria-label="Secções do perfil">
+        {([
+          { id: 'progressao', label: 'Progressão', icon: TrendingUp },
+          { id: 'rankings', label: 'Rankings', icon: Trophy },
+          { id: 'estatisticas', label: 'Estatísticas', icon: BarChart3 },
+          { id: 'conquistas', label: 'Conquistas', icon: Sparkles },
+          { id: 'colecao', label: 'Coleção', icon: ShoppingBag },
+          { id: 'historico', label: 'Histórico', icon: Swords },
+        ] as const).map(({ id, label, icon: Icon }) => (
+          <button type="button" key={id} onClick={() => setActiveTab(id)} aria-pressed={activeTab === id} className={styles.tab}>
+            <Icon aria-hidden="true" /><span>{label}</span>{id === 'conquistas' && claimableCount > 0 && <b>{claimableCount}</b>}
+          </button>
+        ))}
+      </nav>
 
       {/* Conteúdo das Abas */}
       <div className="w-full max-w-5xl">
@@ -3011,7 +2865,7 @@ function PerfilContent() {
       {/* ========================================================= */}
       {/* SECÇÃO: SEGURANÇA E CONTA */}
       {/* ========================================================= */}
-      <div className="w-full max-w-5xl mt-12 pt-8 border-t border-slate-800/80">
+      <section id="seguranca" ref={securityRef} className={cn("w-full max-w-5xl mt-8 pt-4 border-t border-slate-800/80", styles.securitySection)}>
         <div className="p-6 sm:p-7 rounded-3xl bg-slate-900/60 border border-slate-800 shadow-xl backdrop-blur-md">
           {/* Cabeçalho da Secção */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800">
@@ -3075,6 +2929,9 @@ function PerfilContent() {
                       <RefreshCw className={cn("w-3 h-3", isSendingVerification && "animate-spin")} />
                       <span>{isSendingVerification ? 'A enviar...' : 'Reenviar email de verificação'}</span>
                     </button>
+                    <button type="button" disabled={isSendingVerification} onClick={handleRefreshVerification} className={styles.photoButton}>
+                      <CheckCircle2 size={14} /> Já confirmei o email
+                    </button>
                     {verificationSentMessage && (
                       <p className="text-[11px] text-emerald-400 font-medium mt-1.5">{verificationSentMessage}</p>
                     )}
@@ -3092,6 +2949,10 @@ function PerfilContent() {
                     onClick={() => {
                       setEmailErrorMessage(null)
                       setEmailSuccessMessage(null)
+                      setNewEmail('')
+                      setConfirmNewEmail('')
+                      setEmailCurrentPassword('')
+                      setEmailRequiresRecentLogin(false)
                       setIsEmailModalOpen(true)
                     }}
                     className="cursor-pointer px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 active:scale-95"
@@ -3130,6 +2991,12 @@ function PerfilContent() {
                     onClick={() => {
                       setPasswordErrorMessage(null)
                       setPasswordSuccessMessage(null)
+                      setCurrentPassword('')
+                      setNewPassword('')
+                      setConfirmNewPassword('')
+                      setShowCurrentPass(false)
+                      setShowNewPass(false)
+                      setShowConfirmPass(false)
                       setIsPasswordModalOpen(true)
                     }}
                     className="cursor-pointer px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 active:scale-95"
@@ -3145,17 +3012,17 @@ function PerfilContent() {
           {/* Zona de Perigo & Ações Globais da Conta */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-800/80">
             <p className="text-xs text-slate-400 text-center sm:text-left">
-              Conectado como <strong>{user?.email || displayName}</strong> • Todos os dados guardados em nuvem.
+              Conectado como <strong className="break-all">{user?.email || displayName}</strong> • Todos os dados guardados em nuvem.
             </p>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap justify-center items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => {
                   setActiveTab('historico')
                   setHistoricoSubTab('compras')
                   if (typeof window !== 'undefined') {
-                    window.scrollTo({ top: 350, behavior: 'smooth' })
+                    document.querySelector('[aria-label="Secções do perfil"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' })
                   }
                 }}
                 className="cursor-pointer px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition-all flex items-center gap-1.5 shadow-sm active:scale-95"
@@ -3183,7 +3050,7 @@ function PerfilContent() {
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* ========================================================= */}
       {/* SECÇÃO: SUPORTE & REPORTE DE PROBLEMAS */}
@@ -3233,7 +3100,7 @@ function PerfilContent() {
       {/* MODAL: ALTERAR EMAIL */}
       {/* ========================================================= */}
       {isEmailModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-fade-in">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-fade-in">
           <div className="relative w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto bg-slate-950 border border-slate-800 rounded-3xl p-5 sm:p-7 landscape:p-4 shadow-2xl text-white">
             <h3 className="text-lg font-black text-white flex items-center gap-2 mb-1">
               <Mail className="w-5 h-5 text-indigo-400" /> Alterar Email da Conta
@@ -3304,7 +3171,8 @@ function PerfilContent() {
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
                 <button
                   type="button"
-                  onClick={() => setIsEmailModalOpen(false)}
+                  disabled={emailLoading}
+                  onClick={() => { setIsEmailModalOpen(false); setEmailCurrentPassword(''); setNewEmail(''); setConfirmNewEmail('') }}
                   className="cursor-pointer px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition-colors"
                 >
                   Fechar
@@ -3326,7 +3194,7 @@ function PerfilContent() {
       {/* MODAL: ALTERAR PALAVRA-PASSE */}
       {/* ========================================================= */}
       {isPasswordModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-fade-in">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-fade-in">
           <div className="relative w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto bg-slate-950 border border-slate-800 rounded-3xl p-5 sm:p-7 landscape:p-4 shadow-2xl text-white">
             <h3 className="text-lg font-black text-white flex items-center gap-2 mb-1">
               <Lock className="w-5 h-5 text-indigo-400" /> Alterar Palavra-passe
@@ -3424,7 +3292,8 @@ function PerfilContent() {
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
                 <button
                   type="button"
-                  onClick={() => setIsPasswordModalOpen(false)}
+                  disabled={passwordLoading}
+                  onClick={() => { setIsPasswordModalOpen(false); setCurrentPassword(''); setNewPassword(''); setConfirmNewPassword('') }}
                   className="cursor-pointer px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition-colors"
                 >
                   Fechar
@@ -3446,173 +3315,58 @@ function PerfilContent() {
       {/* MODAL 1: EDITAR PERFIL */}
       {/* ========================================================= */}
       {isEditModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-          <div className="relative w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto bg-slate-950 border border-slate-800 rounded-3xl p-5 sm:p-7 landscape:p-4 shadow-2xl text-white">
-            <h3 className="text-lg font-black text-white flex items-center gap-2 mb-1">
-              <Edit3 className="w-5 h-5 text-emerald-400" /> Editar Perfil
-            </h3>
-            <p className="text-xs text-slate-400 mb-5">Personaliza o teu nome, distrito de origem e avatar ativo.</p>
-
-            <form onSubmit={handleSaveProfile} className="space-y-4">
-              {/* Nome */}
-              <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5">
-                  Nome de Exibição (Nickname)
-                </label>
-                <input
-                  type="text"
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  maxLength={24}
-                  required
-                  placeholder="O teu nome no jogo"
-                  className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-400 focus:outline-none text-sm text-white font-medium shadow-inner"
-                />
-              </div>
-
-              {/* Distrito e Cidade Permanentes / Imutáveis */}
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1.5">
-                    Distrito de Representação
-                  </label>
-                  <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-sm text-amber-300 font-bold shadow-inner">
-                    <div className="flex items-center gap-2 truncate">
-                      <MapPin className="w-4 h-4 text-amber-400 shrink-0" />
-                      <span className="truncate">{district || profile?.district || 'Portugal'}</span>
-                    </div>
-                    <span className="flex items-center gap-1 text-[10px] font-mono uppercase bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded-lg border border-amber-500/40 shrink-0">
-                      <Lock className="w-3 h-3" />
-                      Imutável
-                    </span>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1.5">
-                    Cidade de Representação
-                  </label>
-                  <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-sm text-cyan-300 font-bold shadow-inner">
-                    <div className="flex items-center gap-2 truncate">
-                      <Building2 className="w-4 h-4 text-cyan-400 shrink-0" />
-                      <span className="truncate">{profile?.city || profile?.representedCity || district || 'Portugal'}</span>
-                    </div>
-                    <span className="flex items-center gap-1 text-[10px] font-mono uppercase bg-cyan-500/20 text-cyan-400 px-2 py-0.5 rounded-lg border border-cyan-500/40 shrink-0">
-                      <Lock className="w-3 h-3" />
-                      Imutável
-                    </span>
-                  </div>
+        <dialog ref={editDialogRef} className={styles.editDialog} aria-labelledby="edit-profile-title"
+          onCancel={event => { event.preventDefault(); closeEditor() }}
+          onClick={event => { if (event.target === event.currentTarget) closeEditor() }}>
+          <div className={styles.dialogInner}>
+            <header className={styles.dialogHeading}>
+              <div><p className={styles.kicker}>IDENTIDADE NACIONAL</p><h2 id="edit-profile-title"><Edit3 size={20} /> Editar perfil</h2></div>
+              <button type="button" onClick={closeEditor} disabled={isSavingEdit} className={styles.closeDialog} aria-label="Fechar editor"><X /></button>
+            </header>
+            <form onSubmit={handleSaveProfile} className={styles.editForm}>
+              <div className={styles.editPortrait}>
+                <img src={avatarTouched ? editAvatar : avatar} alt="Avatar selecionado" onError={e => { if (!e.currentTarget.src.endsWith(DEFAULT_AVATAR.image)) e.currentTarget.src = DEFAULT_AVATAR.image }} />
+                <div><strong>{editName.trim() || displayName}</strong><span>{isPersonalAvatarUrl(avatar, user.uid) && !avatarTouched ? 'Fotografia pessoal' : 'Avatar de jogo'}</span>
+                  {openAvatarPreview && !user.isAnonymous && <button type="button" disabled={isSavingEdit} onClick={() => { setAvatarTouched(false); openAvatarPreview({ src: avatar, name: displayName, ownerId: user.uid }) }} className={styles.photoButton}><Camera size={15} /> Alterar fotografia</button>}
+                  <small>A fotografia pessoal é guardada separadamente no visualizador.</small>
                 </div>
               </div>
 
-              <p className="text-[10px] text-slate-400">
-                * A tua afiliação territorial (distrito e cidade) é definitiva e intransferível para garantir a integridade dos rankings nacionais e regionais.
-              </p>
+              <label className={styles.formLabel} htmlFor="edit-player-name">Nome público <span>{editName.length}/24</span></label>
+              <input id="edit-player-name" type="text" value={editName} onChange={event => setEditName(event.target.value)} maxLength={24} required autoComplete="nickname" disabled={isSavingEdit} placeholder="O teu nome no jogo" className={styles.editInput} />
 
-              {/* Seletor de Avatar Ativo */}
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <label className="block text-xs font-bold text-slate-300">
-                    Escolher Avatar Ativo
-                  </label>
-                  <Link
-                    href="/loja"
-                    className="text-[11px] font-bold text-cyan-400 hover:text-cyan-300 transition-colors flex items-center gap-1"
-                  >
-                    <ShoppingBag className="w-3 h-3" /> Obter Mais na Loja
-                  </Link>
-                </div>
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 max-h-56 overflow-y-auto p-2.5 bg-slate-900/60 rounded-2xl border border-slate-800">
-                  {REAL_AVATARS.map((avatarItem) => {
-                    const isFree = avatarItem.id === STARTER_AVATAR_ID || avatarItem.id === DEFAULT_AVATAR_ID
-                    const isOwned = isFree || inventory.avatars.includes(avatarItem.id) || unlockedItems.includes(avatarItem.id)
-                    const isSelected = editAvatar === avatarItem.image || editAvatarId === avatarItem.id
-
-                    return (
-                      <div key={avatarItem.id} className="relative group">
-                        <button
-                          type="button"
-                          disabled={!isOwned}
-                          onClick={() => {
-                            if (isOwned) {
-                              if (avatarItem.image) setEditAvatar(avatarItem.image)
-                              setEditAvatarId(avatarItem.id)
-                            }
-                          }}
-                          className={cn(
-                            'w-full relative aspect-square p-1.5 rounded-2xl border-2 flex flex-col items-center justify-between transition-all select-none',
-                            isOwned
-                              ? isSelected
-                                ? 'border-cyan-400 bg-cyan-950/40 ring-2 ring-cyan-500/50 cursor-pointer shadow-md'
-                                : 'border-slate-800 bg-slate-950/80 hover:border-slate-600 cursor-pointer'
-                              : 'border-red-900/60 bg-slate-950/90 cursor-not-allowed'
-                          )}
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={avatarItem.image}
-                            alt={avatarItem.name}
-                            className={cn(
-                              'w-12 h-12 rounded-xl object-cover transition-all',
-                              !isOwned && 'opacity-30 grayscale'
-                            )}
-                            onError={(e) => {
-                              e.currentTarget.src = DEFAULT_AVATAR.image
-                            }}
-                          />
-
-                          <span className="text-[10px] font-bold text-slate-300 truncate w-full text-center mt-1" title={avatarItem.name}>
-                            {avatarItem.name}
-                          </span>
-
-                          {/* Marcador de Seleção Ativa */}
-                          {isSelected && isOwned && (
-                            <div className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-cyan-400 text-slate-950 text-[10px] font-black flex items-center justify-center shadow-md">
-                              ✓
-                            </div>
-                          )}
-
-                          {/* Máscara e ícone de Cadeado para itens não comprados */}
-                          {!isOwned && (
-                            <div className="absolute inset-0 bg-black/60 rounded-xl flex flex-col items-center justify-center p-1 backdrop-blur-[0.5px]">
-                              <Lock className="w-5 h-5 text-red-400 animate-pulse" />
-                              <span className="text-[10px] text-red-400 font-bold uppercase mt-1">Loja</span>
-                            </div>
-                          )}
-                        </button>
-                      </div>
-                    )
-                  })}
-                </div>
+              <div className={styles.lockedTerritories}>
+                <div><span><MapPin size={13} /> DISTRITO</span><strong>{district || 'Portugal'}</strong><small><Lock size={11} /> Fixo</small></div>
+                <div><span><Building2 size={13} /> CIDADE</span><strong>{city || profile?.city || 'Não definida'}</strong><small><Lock size={11} /> Fixa</small></div>
               </div>
+              <p className={styles.formHint}>A representação territorial é permanente para proteger a integridade dos rankings.</p>
 
-              {/* Botões do Modal */}
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setIsEditModalOpen(false)}
-                  className="cursor-pointer px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition-colors"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSavingEdit}
-                  className="cursor-pointer px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg transition-all active:scale-95"
-                >
-                  {isSavingEdit ? 'A guardar...' : 'Guardar Alterações'}
-                </button>
+              <div className={styles.avatarHeading}><strong>Os teus avatares</strong><Link href="/loja" className={styles.shopLink}><ShoppingBag size={14} /> Mais na loja</Link></div>
+              <div className={styles.avatarChoices}>
+                {REAL_AVATARS.filter(item => item.id === STARTER_AVATAR_ID || inventory.avatars.includes(item.id) || unlockedItems.includes(item.id)).map(item => {
+                  const currentImage = avatarTouched ? editAvatar : avatar
+                  const isSelected = currentImage === item.image || (!isPersonalAvatarUrl(currentImage, user.uid) && (avatarTouched ? editAvatarId : equippedAvatarId) === item.id)
+                  return <button type="button" key={item.id} disabled={isSavingEdit} aria-pressed={isSelected} title={item.name} className={styles.avatarChoice} onClick={() => { setEditAvatar(item.image); setEditAvatarId(item.id); setAvatarTouched(true) }}>
+                    <img src={item.image} alt="" onError={event => { if (!event.currentTarget.src.endsWith(DEFAULT_AVATAR.image)) event.currentTarget.src = DEFAULT_AVATAR.image }} />
+                    <span>{item.name}</span>{isSelected && <Check size={14} className={styles.selectedCheck} aria-hidden="true" />}
+                  </button>
+                })}
               </div>
+              {editError && <p role="alert" className={styles.editError}><AlertTriangle size={16} /> {editError}</p>}
+              <footer className={styles.editFooter}>
+                <button type="button" disabled={isSavingEdit} onClick={closeEditor} className={styles.action}>Cancelar</button>
+                <button type="submit" disabled={isSavingEdit} className={cn(styles.action, styles.primaryAction)}><Check size={17} /> {isSavingEdit ? 'A guardar…' : 'Guardar alterações'}</button>
+              </footer>
             </form>
           </div>
-        </div>
+        </dialog>
       )}
 
       {/* ========================================================= */}
       {/* MODAL 2: CONFIRMAÇÃO DE LOGOUT */}
       {/* ========================================================= */}
       {isLogoutModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-fade-in">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-fade-in">
           <div className="relative w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto bg-slate-950 border border-slate-800 rounded-3xl p-5 sm:p-6 landscape:p-4 shadow-2xl text-center">
             <div className="w-12 h-12 rounded-2xl bg-slate-900 border border-slate-700 text-rose-400 flex items-center justify-center mx-auto mb-4">
               <LogOut className="w-6 h-6" />
@@ -3747,7 +3501,7 @@ function PerfilContent() {
           </div>
         </div>
       )}
-    </div>
+    </main>
   )
 }
 
