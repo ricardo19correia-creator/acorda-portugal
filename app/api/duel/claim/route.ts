@@ -1,3 +1,5 @@
+import { missionMatch, countSelectedAnswers } from '@/lib/daily-missions-core'
+import { recordDailyMissionMatch } from '@/lib/daily-mission-receipts'
 import { readCategoryStats, longestCorrectStreak, count } from '@/lib/achievement-progress'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminFirestore, getAdminAuth } from '@/lib/firebase-admin'
@@ -396,6 +398,11 @@ export async function POST(request: NextRequest) {
           matchId: duelId,
           createdAt: FieldValue.serverTimestamp(),
         })
+
+        const missionAnswers = Array.isArray(player.answers) ? player.answers : []
+        const actuallyAnswered = countSelectedAnswers(missionAnswers)
+        recordDailyMissionMatch(transaction, db, userId, missionMatch(duelId, '1v1', null, actuallyAnswered,
+          missionAnswers.filter(a => a.isCorrect && a.selectedOption).length, longestCorrectStreak(missionAnswers), actuallyAnswered > 0))
 
         // Registar idempotência de recompensa
         transaction.set(matchRewardRef, {

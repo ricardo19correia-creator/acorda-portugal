@@ -1,3 +1,5 @@
+import { missionMatch, countSelectedAnswers, uniqueMissionAnswers } from '@/lib/daily-missions-core'
+import { recordDailyMissionMatch } from '@/lib/daily-mission-receipts'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminFirestore, getAdminAuth } from '@/lib/firebase-admin'
 import { FieldValue } from 'firebase-admin/firestore'
@@ -293,7 +295,7 @@ export async function POST(request: NextRequest) {
           const canonical = registry.getQuestionById(questionId)
           if (!canonical) continue
           const correctIndex = typeof canonical.correctAnswer === 'number' ? canonical.correctAnswer : (canonical as any).respostaCorreta
-          eventAnswers.push({ questionId, categoryId: canonical.category, subcategory: canonical.subcategory, prompt: canonical.question,
+          eventAnswers.push({ questionId, categoryId: canonical.category, subcategory: canonical.subcategory, prompt: canonical.question, selectedOption: answer.selectedOption,
             isCorrect: answer.selectedOption === ['A', 'B', 'C', 'D'][correctIndex] })
         }
       }
@@ -348,6 +350,14 @@ export async function POST(request: NextRequest) {
         { merge: true }
       )
 
+      const selectedAnswers = Array.isArray(body.answers) ? uniqueMissionAnswers<{questionId?:unknown;selectedOption?:unknown}>(body.answers.slice(0, Math.min(60,totalQuestions))) : []
+      const verifiedAnswers = new Map(eventAnswers.map(a=>[a.questionId,a]))
+      const missionSequence = selectedAnswers.map(a=>({isCorrect:verifiedAnswers.get(String(a.questionId))?.isCorrect===true}))
+      const missionAnswered = selectedAnswers.length ? countSelectedAnswers(selectedAnswers) : totalQuestions
+      const missionCorrect = selectedAnswers.length ? missionSequence.filter(a=>a.isCorrect).length : correctAnswers
+      const missionStreak = longestCorrectStreak(missionSequence)
+      recordDailyMissionMatch(transaction, db, userId, missionMatch(matchId, 'event', body.categorySlug, missionAnswered, missionCorrect, missionStreak))
+
       // Registo na subcoleção match_rewards para idempotência
       const rewardRef = userRef.collection('match_rewards').doc(matchId)
       transaction.set(
@@ -357,6 +367,9 @@ export async function POST(request: NextRequest) {
           userId,
           gameType: 'event',
           eventId: targetEventId,
+          categorySlug: body.categorySlug || 'portugal-em-jogo',
+          bestStreak: missionStreak,
+          questionsAnswered: missionAnswered,
           score,
           correctAnswers,
           totalQuestions,

@@ -1,3 +1,4 @@
+import { countSelectedAnswers } from '@/lib/daily-missions-core'
 import { readCategoryStats, longestCorrectStreak, count } from '@/lib/achievement-progress'
 import { doc, runTransaction, serverTimestamp, increment, arrayUnion } from 'firebase/firestore'
 import { db, auth } from '@/lib/firebase'
@@ -401,39 +402,10 @@ export async function awardMatchReward(params: AwardMatchRewardParams): Promise<
         newlyUnlocked.push({ id: 'ach_sequencia_ouro', title: 'Fidelidade de Ouro', icon: '🔥', description: '7 dias consecutivos de jogo!' })
       }
 
-      // G. Sincronização e Verificação de Missões Diárias Reais (Fuso de Portugal Continental)
-      const rawDailyMissions = (userData as any).dailyMissions
-      const isSameLisbonDay = rawDailyMissions?.date === todayStr
-      const prevDailyQuestions = isSameLisbonDay ? (Number(rawDailyMissions?.questionsAnswered) || 0) : 0
-      const prevDailyCorrect = isSameLisbonDay ? (Number(rawDailyMissions?.correctAnswers) || 0) : 0
-      const prevDailyMatches = isSameLisbonDay ? (Number(rawDailyMissions?.matchesPlayed) || 0) : 0
-      const prevDailyStreak = isSameLisbonDay ? (Number(rawDailyMissions?.bestStreak) || 0) : 0
-      const prevDailyClaimed: Record<string, boolean> = isSameLisbonDay && rawDailyMissions?.claimed ? rawDailyMissions.claimed : {}
-
-      const nextDailyQuestions = prevDailyQuestions + totalQuestions
-      const nextDailyCorrect = prevDailyCorrect + correctAnswers
-      const nextDailyMatches = prevDailyMatches + 1
-      const nextDailyStreak = Math.max(prevDailyStreak, bestStreak || 0)
-
-      const updatedDailyMissions = {
-        date: todayStr,
-        questionsAnswered: nextDailyQuestions,
-        correctAnswers: nextDailyCorrect,
-        matchesPlayed: nextDailyMatches,
-        bestStreak: nextDailyStreak,
-        claimed: prevDailyClaimed,
-      }
-
+      // Daily missions are calculated by the server from unique persisted match records.
       const completedMissions: CompletedMissionInfo[] = []
-      if (nextDailyQuestions >= 10 && prevDailyQuestions < 10) {
-        completedMissions.push({ id: 'daily_questions_10', title: 'Responder a 10 Perguntas', reward: '+100 XP • +50 Acordas' })
-      }
-      if (nextDailyStreak >= 5 && prevDailyStreak < 5) {
-        completedMissions.push({ id: 'daily_streak_5', title: 'Acertar 5 Seguidas', reward: '+150 XP • +75 Acordas' })
-      }
-      if (nextDailyMatches >= 3 && prevDailyMatches < 3) {
-        completedMissions.push({ id: 'daily_matches_3', title: 'Jogar 3 Partidas', reward: '+200 XP • +100 Acordas' })
-      }
+      const missionAnswered = Array.isArray(answers) && answers.length ? countSelectedAnswers(answers) : totalQuestions
+      const missionStreak = Array.isArray(answers) && answers.length ? longestCorrectStreak(answers) : 0
 
       const effectiveGameType = gameType || (matchType === 'duel_1v1' ? '1v1' : 'normal')
       const effectiveEventId = effectiveGameType === 'event' && eventId ? eventId : null
@@ -462,6 +434,8 @@ export async function awardMatchReward(params: AwardMatchRewardParams): Promise<
         unlockedAchievements: newlyUnlocked,
         completedMissions,
         categoryBreakdown,
+        questionsAnswered: missionAnswered,
+        bestStreak: missionStreak,
         processedAt: serverTimestamp(),
       })
 
@@ -499,10 +473,6 @@ export async function awardMatchReward(params: AwardMatchRewardParams): Promise<
         'stats.incorrectAnswers': increment(Math.max(0, totalQuestions - correctAnswers)),
         'stats.totalScore': increment(score),
         'stats.totalXp': increment(calculatedXp),
-        dailyMissions: {
-          ...updatedDailyMissions,
-          lastUpdated: serverTimestamp(),
-        },
         lastPlayedAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       }
@@ -623,6 +593,8 @@ export async function awardMatchReward(params: AwardMatchRewardParams): Promise<
           newTotalXp: nextTotalXp,
           newTotalCoins: nextTotalCoins,
           newLevel,
+          questionsAnswered: missionAnswered,
+          bestStreak: missionStreak,
           createdAt: serverTimestamp(),
         },
         { merge: true }
@@ -648,7 +620,6 @@ export async function awardMatchReward(params: AwardMatchRewardParams): Promise<
         unlockedAchievements: newlyUnlocked,
         completedMissions,
         categoryStats: updatedCategoryStatsMap,
-        dailyMissions: updatedDailyMissions,
       } as MatchRewardOutcome
     })
 
@@ -679,7 +650,6 @@ export async function awardMatchReward(params: AwardMatchRewardParams): Promise<
             questionsAnswered: totalQuestions,
             bestStreak,
             categoryStats: outcome.categoryStats,
-            dailyMissions: outcome.dailyMissions,
           },
         })
       )

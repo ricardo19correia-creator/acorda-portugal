@@ -1,3 +1,5 @@
+import { missionMatch, countSelectedAnswers, uniqueMissionAnswers } from '@/lib/daily-missions-core'
+import { recordDailyMissionMatch } from '@/lib/daily-mission-receipts'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminFirestore, getAdminAuth } from '@/lib/firebase-admin'
 import { FieldValue } from 'firebase-admin/firestore'
@@ -305,6 +307,11 @@ export async function POST(request: NextRequest) {
       // Save real nested category values; set(merge) treats dotted keys literally.
       userUpdatePayload.categoryStats = updatedCategoryStatsMap
       const observedBest = enrichedAnswers.length > 0 ? longestCorrectStreak(enrichedAnswers) : 0
+      const missionAnswers = uniqueMissionAnswers(enrichedAnswers)
+      const actuallyAnswered = missionAnswers.length ? countSelectedAnswers(missionAnswers) : finalTotalQuestions
+      const missionCorrect = missionAnswers.length ? missionAnswers.filter(a=>a.isCorrect && a.selectedOption).length : finalCorrectCount
+      const missionBest = longestCorrectStreak(missionAnswers)
+      recordDailyMissionMatch(transaction, db, userId, missionMatch(String(gameId), 'normal', categorySlug, actuallyAnswered, missionCorrect, missionBest))
       userUpdatePayload.bestStreak = Math.max(count(userData.bestStreak), observedBest)
       if (getCanonicalCategory(categorySlug) === 'maluco') {
         userUpdatePayload.malucoGamesPlayed = count(userData.malucoGamesPlayed ?? catStats.maluco?.gamesPlayed) + 1
@@ -401,6 +408,7 @@ export async function POST(request: NextRequest) {
           oldStreak: currentStreak,
           newStreak: nextStreak,
           bestStreak: observedBest,
+          questionsAnswered: actuallyAnswered,
           processed: true,
           processedAt: FieldValue.serverTimestamp(),
         },
@@ -424,6 +432,7 @@ export async function POST(request: NextRequest) {
           newTotalCoins,
           newLevel,
           bestStreak: observedBest,
+          questionsAnswered: actuallyAnswered,
           processed: true,
           processedAt: FieldValue.serverTimestamp(),
         },

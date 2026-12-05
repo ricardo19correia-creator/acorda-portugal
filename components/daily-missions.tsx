@@ -1,49 +1,20 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import { Target, Flame, Brain, CheckCircle2, Sparkles, Loader2 } from 'lucide-react'
-import { useAuth } from '@/components/auth-provider'
-import {
-  resolveDailyMissions,
-  claimDailyMissionReward,
-  getLisbonMidnightCountdown,
-  type DailyMissionWithProgress,
-} from '@/lib/daily-missions-service'
+import { useDailyMissions } from '@/hooks/use-daily-missions'
 import { cn } from '@/lib/utils'
 
 const ICONS = { target: Target, flame: Flame, brain: Brain, award: CheckCircle2, zap: Sparkles }
 
 export function DailyMissions({ className }: { className?: string }) {
-  const { user, profile } = useAuth()
-  const [countdown, setCountdown] = useState<string>('')
-  const [claimingId, setClaimingId] = useState<string | null>(null)
+  const state = useDailyMissions()
+  const { missions, countdown, pending: claimingId, signedIn } = state
   const [feedback, setFeedback] = useState<string | null>(null)
-
-  const missions: DailyMissionWithProgress[] = resolveDailyMissions(profile)
-
-  useEffect(() => {
-    const updateCountdown = () => {
-      setCountdown(getLisbonMidnightCountdown().formatted)
-    }
-    updateCountdown()
-    const timer = setInterval(updateCountdown, 1000)
-    return () => clearInterval(timer)
-  }, [])
-
-  const handleClaim = async (missionId: string) => {
-    if (!user) return
-    setClaimingId(missionId)
+  const handleClaim = async (id:string) => {
     setFeedback(null)
-    try {
-      const res = await claimDailyMissionReward(user.uid, missionId)
-      setFeedback(res.message)
-      setTimeout(() => setFeedback(null), 5000)
-    } catch (err: any) {
-      setFeedback(err?.message || 'Erro ao reclamar a recompensa.')
-      setTimeout(() => setFeedback(null), 4000)
-    } finally {
-      setClaimingId(null)
-    }
+    try {const result=await state.claim(id);if(result)setFeedback(result.message)}
+    catch(e){setFeedback(e instanceof Error?e.message:'Não foi possível reclamar.')}
   }
 
   return (
@@ -54,7 +25,7 @@ export function DailyMissions({ className }: { className?: string }) {
           <p className="text-xs text-slate-400 mt-0.5">Progresso real baseado nas tuas partidas</p>
         </div>
         <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-[11px] font-mono font-bold text-emerald-300">
-          Renova em {countdown || '8h'}
+          Renova em {countdown}
         </span>
       </div>
 
@@ -64,6 +35,8 @@ export function DailyMissions({ className }: { className?: string }) {
         </div>
       )}
 
+      {state.loading && <p role="status" className="mt-4 text-sm text-amber-200">A confirmar o progresso de hoje…</p>}
+      {state.error && <div role="alert" className="mt-3 p-3 rounded-xl border border-red-500/40 text-red-200 text-sm">{state.error} <button type="button" className="underline" onClick={state.refresh}>Tentar novamente</button></div>}
       <ul className="mt-4 space-y-3">
         {missions.map((m) => {
           const Icon = ICONS[m.icon as keyof typeof ICONS] || Target
@@ -102,7 +75,7 @@ export function DailyMissions({ className }: { className?: string }) {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold text-white">{m.title}</p>
                     <p className="text-xs text-slate-400">
-                      {user ? `${m.progress} / ${m.target}` : 'Inicia sessão para registar'}
+                      {signedIn ? `${m.progress} / ${m.target}` : 'Inicia sessão para registar'}
                     </p>
                   </div>
                 </div>
@@ -112,10 +85,10 @@ export function DailyMissions({ className }: { className?: string }) {
                     +{m.xpReward} XP • +{m.coinsReward} €
                   </span>
 
-                  {user && m.isComplete && !m.isClaimed && (
+                  {signedIn && m.isComplete && !m.isClaimed && (
                     <button
                       type="button"
-                      disabled={isClaiming}
+                      disabled={!!claimingId || !!state.error}
                       onClick={() => handleClaim(m.id)}
                       className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display font-black text-xs uppercase tracking-wider shadow-md shadow-amber-400/30 cursor-pointer active:scale-95 transition-all flex items-center gap-1.5"
                     >
@@ -147,7 +120,7 @@ export function DailyMissions({ className }: { className?: string }) {
                       ? 'bg-gradient-to-r from-amber-400 to-yellow-300 shadow-[0_0_10px_rgba(245,158,11,0.5)]'
                       : 'bg-gradient-to-r from-emerald-500 to-teal-400'
                   )}
-                  style={{ width: `${user ? m.percentage : 0}%` }}
+                  style={{ width: `${signedIn ? m.percentage : 0}%` }}
                 />
               </div>
             </li>

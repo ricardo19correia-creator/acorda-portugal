@@ -36,12 +36,7 @@ import { UserAvatar } from '@/components/UserAvatar'
 import { AuthWallModal } from '@/components/auth-wall-modal'
 import { GlobalBackButton } from '@/components/navigation/GlobalBackButton'
 import { safeRandomUUID, cn } from '@/lib/utils'
-import {
-  resolveDailyMissions,
-  claimDailyMissionReward,
-  getLisbonMidnightCountdown,
-  type DailyMissionWithProgress,
-} from '@/lib/daily-missions-service'
+import { useDailyMissions } from '@/hooks/use-daily-missions'
 import styles from './JogarHub.module.css'
 import lobby from '@/components/home/Lobby.module.css'
 
@@ -56,20 +51,10 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
   const [authWallOpen, setAuthWallOpen] = useState(false)
   const [authWallTarget, setAuthWallTarget] = useState('/jogar')
   const [loadingAction, setLoadingAction] = useState<string | null>(null)
-  const [claimingMissionId, setClaimingMissionId] = useState<string | null>(null)
   const [claimFeedback, setClaimFeedback] = useState<{ title: string; message: string } | null>(null)
-  const [countdownText, setCountdownText] = useState<string>('')
-
-  // 1. Contador em tempo real até à renovação da meia-noite em Lisboa
-  useEffect(() => {
-    const updateCountdown = () => {
-      const cd = getLisbonMidnightCountdown()
-      setCountdownText(cd.formatted)
-    }
-    updateCountdown()
-    const interval = setInterval(updateCountdown, 1000)
-    return () => clearInterval(interval)
-  }, [])
+  const missionState = useDailyMissions()
+  const countdownText = missionState.countdown
+  const claimingMissionId = missionState.pending
 
   // 2. Cálculo do nível, patente e progresso de XP do jogador
   const userXp = profile?.xp || 0
@@ -77,11 +62,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
   const streakDays = profile?.streak || 0
   const userDistrict = profile?.district || profile?.representedDistrict || ''
 
-  // 3. Missões diárias reais calculadas a partir das partidas e ações do utilizador
-  const dailyMissions: DailyMissionWithProgress[] = useMemo(() => {
-    return resolveDailyMissions(profile)
-  }, [profile])
-
+  const dailyMissions = missionState.missions
   const completedCount = dailyMissions.filter((m) => m.isComplete).length
   const totalMissions = dailyMissions.length
 
@@ -137,13 +118,13 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
       return
     }
 
-    setClaimingMissionId(missionId)
     setClaimFeedback(null)
 
     try {
-      const res = await claimDailyMissionReward(user.uid, missionId)
+      const res = await missionState.claim(missionId)
+      if (!res) return
       setClaimFeedback({
-        title: 'Recompensa Recebida!',
+        title: res.alreadyClaimed ? 'Prémio já recebido' : 'Recompensa Recebida!',
         message: res.message,
       })
       setTimeout(() => setClaimFeedback(null), 6000)
@@ -153,8 +134,6 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
         message: err?.message || 'Não foi possível reclamar a recompensa.',
       })
       setTimeout(() => setClaimFeedback(null), 5000)
-    } finally {
-      setClaimingMissionId(null)
     }
   }
 
@@ -411,7 +390,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
               MISSÕES DIÁRIAS
             </h2>
             <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-              {completedCount} de {totalMissions} Concluídas
+              {missionState.loading ? 'A sincronizar…' : missionState.error ? 'Por confirmar' : missionState.signedIn ? `${completedCount} de ${totalMissions} Concluídas` : '3 desafios por dia'}
             </span>
           </div>
 
@@ -446,6 +425,8 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
           </div>
         )}
 
+        {missionState.loading && <div role="status" className={cn(styles.panel, 'p-4 text-amber-200 text-sm flex gap-2 items-center')}><Loader2 className="w-4 h-4 animate-spin"/> A sincronizar as missões do dia…</div>}
+        {missionState.error && <div role="alert" className={cn(styles.panel, 'p-4 text-red-200 text-sm flex flex-wrap gap-2 items-center justify-between')}><span>{missionState.error}</span><button type="button" className="text-amber-300 underline" onClick={missionState.refresh}>Tentar novamente</button></div>}
         {/* Grelha de 3 Missões Diárias com Progresso Real */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
           {dailyMissions.map((mission) => {
@@ -497,7 +478,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
                   <div className="flex items-center justify-between text-xs font-mono">
                     <span className="text-slate-400">Progresso</span>
                     <span className="font-bold text-white">
-                      {user ? `${mission.progress} / ${mission.target}` : 'Sessão necessária'}
+                      {missionState.signedIn ? `${mission.progress} / ${mission.target}` : 'Sessão necessária'}
                     </span>
                   </div>
 
@@ -512,15 +493,15 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
                           ? 'bg-gradient-to-r from-amber-400 to-yellow-300 shadow-[0_0_10px_rgba(245,158,11,0.6)]'
                           : 'bg-gradient-to-r from-emerald-500 to-teal-400'
                       )}
-                      style={{ width: `${user ? mission.percentage : 0}%` }}
+                      style={{ width: `${missionState.signedIn ? mission.percentage : 0}%` }}
                     />
                   </div>
 
                   {/* Botão de Ação / Reclamar Recompensa */}
-                  {user && mission.isComplete && !mission.isClaimed ? (
+                  {missionState.signedIn && mission.isComplete && !mission.isClaimed ? (
                     <button
                       type="button"
-                      disabled={isClaiming}
+                      disabled={!!claimingMissionId || !!missionState.error}
                       onClick={() => handleClaimMission(mission.id)}
                       className="w-full mt-2 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-yellow-300 hover:to-amber-400 text-slate-950 font-display font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-400/30 cursor-pointer active:scale-95 transition-all"
                     >
@@ -541,7 +522,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>Recompensa Reclamada</span>
                     </div>
-                  ) : !user ? (
+                  ) : !missionState.signedIn ? (
                     <button
                       type="button"
                       onClick={() => {
