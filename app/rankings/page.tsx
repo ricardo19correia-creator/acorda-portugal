@@ -225,18 +225,21 @@ export default function RankingsPage() {
         <div className={s.layout}>
           <div className={s.competition}>
             {mode==='distrito'&&<section className={s.territories}>
-              <div className={s.sectionHeading}><MapPin size={20}/><h2>DOMÍNIO TERRITORIAL</h2><small>18 + 2</small></div>
+              <div className={s.sectionHeading}><MapPin size={20}/><h2>CONQUISTA TERRITORIAL</h2><small>18 DISTRITOS + 2 REGIÕES</small></div>
+              <div className={s.territoryIntro}><span>O mapa de Portugal é o teu campo de batalha.</span><span>Seleciona um território</span></div>
               <div className={s.mapGrid}><PortugalArenaMap cards={districts} selected={district} onSelect={chooseDistrict}/>
                 <div className={s.districtInfo}>
-                  <span className={s.smallCaps}>Território selecionado</span>
+                  <div className={s.districtCommandTitle}><span><MapPin size={14}/> TERRITÓRIO SELECIONADO</span><strong>{district}</strong></div>
                   <label className={s.selectWrap}><span className="sr-only">Selecionar distrito</span><select value={district} onChange={e=>chooseDistrict(e.target.value)}>{ALL_DISTRICTS_LIST.map(d=><option key={d}>{d}</option>)}</select><ChevronDown size={16}/></label>
-                  <div className={s.districtPosition}><span>POSIÇÃO TERRITORIAL</span><strong>{selectedDistrict?.pos?'#'+selectedDistrict.pos:'—'}</strong></div>
+                  <div className={s.districtPosition}><div><span>CLASSIFICAÇÃO NACIONAL</span><strong>{selectedDistrict?.pos?'#'+selectedDistrict.pos:'—'}</strong></div><div className={s.districtPositionIcon}><Trophy size={26}/></div></div>
                   <div className={s.districtNumbers}><div><Users size={15}/><strong>{amount(selectedDistrict?.totalPlayers||0)}</strong><small>Jogadores</small></div><div><Zap size={15}/><strong>{amount(selectedDistrict?.totalXp||0)}</strong><small>XP conjunto</small></div></div>
-                  <div className={s.districtLeader}><Crown size={16}/><div><small>LÍDER DO TERRITÓRIO</small><strong>{selectedDistrict?.leaderName||'Sem líder ativo'}</strong></div></div>
+                  <div className={s.territoryPower}><div><span>PODER COMPETITIVO</span><strong>{Math.round((selectedDistrict?.totalXp||0)/Math.max(1,...districts.map(d=>d.totalXp))*100)}%</strong></div><div className={s.powerRail}><i style={{width:Math.min(100,(selectedDistrict?.totalXp||0)/Math.max(1,...districts.map(d=>d.totalXp))*100)+'%'}}/></div><small>XP acumulado em relação ao território líder</small></div>
+                  <div className={s.districtLeader}><Crown size={16}/><div><small>LÍDER DO TERRITÓRIO</small>{selectedDistrict?.leader?<button type="button" className={s.territoryLeaderButton} onClick={()=>selectPlayer(selectedDistrict.leader!)}>{selectedDistrict.leaderName}<ChevronRight size={14}/></button>:<strong>Sem líder ativo</strong>}{selectedDistrict?.leader&&<span>{amount(selectedDistrict.leaderXp)} XP</span>}</div>{selectedDistrict?.leader&&<UserAvatar playerId={selectedDistrict.leader.uid} size="sm" src={selectedDistrict.leader.photoURL} name={selectedDistrict.leaderName} equippedFrame={selectedDistrict.leader.equippedFrame} showBadge={false}/>}</div>
                   {profile?.district&&normalize(profile.district)!==normalize(district)&&<button className={s.outlineButton} onClick={()=>{const match=ALL_DISTRICTS_LIST.find(d=>normalize(d)===normalize(profile.district));if(match)chooseDistrict(match)}}>Meu distrito <ArrowRight size={14}/></button>}
                 </div>
               </div>
-              <div className={s.mapLegend}><span><i/> Líder nacional</span><span><i/> Selecionado</span><small>Mapa tático estilizado</small></div>
+              <div className={s.mapLegend}><span><i/> Líder nacional</span><span><i/> Selecionado</span><span><i/> Territórios com XP</span></div>
+              <p className={s.mapCredit}>Fonte dos limites: <a href="https://www.dgterritorio.gov.pt/atividades/cartografia/cartografia-tematica/caop" target="_blank" rel="noreferrer">DGT · CAOP 2025</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> · geometria simplificada e ilhas em escalas próprias.</p>
               <button className={s.disclosure} aria-expanded={districtDetails} onClick={()=>setDistrictDetails(v=>!v)}>Classificação dos territórios <ChevronDown size={16} className={districtDetails?s.chevronUp:''}/></button>
               {districtDetails&&<div className={s.territoryList}>{districts.map(d=><button key={d.name} aria-pressed={district===d.name} onClick={()=>chooseDistrict(d.name)}><strong>{d.pos?'#'+d.pos:'—'}</strong><span>{d.name}<small>{d.totalPlayers} jogadores</small></span><b>{amount(d.totalXp)} <small>XP</small></b></button>)}</div>}
             </section>}
