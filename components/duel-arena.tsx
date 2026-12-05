@@ -88,6 +88,7 @@ import {
   calculateTimePercentage,
 } from '@/config/quiz'
 import { cn } from '@/lib/utils'
+import { DuelResultScreen } from '@/components/quiz/duel-result-screen'
 
 const QUESTION_TIME_LIMIT = QUESTION_TIME_SECONDS
 
@@ -1447,343 +1448,24 @@ export function DuelArena({
     )
   }
 
-  // =========================================================
-  // RENDER 3: FINISHED SCREEN & RESULTADO COMPLETO + REVANCHE
-  // =========================================================
-  const isWinner = duel.winnerUid === currentPlayer.uid
-  const isDraw = duel.winnerUid === null
-  const isLoser = !isWinner && !isDraw
-
-  // Estatísticas detalhadas
-  const myAnswers = me?.answers || []
-  const correctCount = me?.correctCount || 0
-  const wrongCount = myAnswers.filter((a) => a.status === 'WRONG' || (a.selectedOption !== null && !a.isCorrect)).length
-  const timeoutCount = myAnswers.filter((a) => a.status === 'TIMEOUT' || a.selectedOption === null).length + Math.max(0, 10 - myAnswers.length)
-  const accuracy = Math.round((correctCount / 10) * 100)
-  const totalTimeSpent = myAnswers.reduce((acc, curr) => acc + (curr.timeSpentSeconds || 0), 0)
-  const avgTime = myAnswers.length > 0 ? (totalTimeSpent / myAnswers.length).toFixed(1) : '0.0'
-
+  // RENDER 3: resultado do duelo em palco dedicado, preservando as ações reais.
   return (
-    <div className="mx-auto w-full max-w-3xl min-h-screen overflow-y-auto px-3 sm:px-4 py-6 sm:py-10 pb-24 animate-rise">
-      <div className="relative overflow-hidden rounded-4xl border border-white/15 bg-card/90 p-6 sm:p-10 backdrop-blur-2xl shadow-2xl text-center">
-        {/* Glow ambient background */}
-        <div
-          className={cn(
-            'pointer-events-none absolute -top-20 -right-20 h-64 w-64 rounded-full blur-3xl',
-            isWinner ? 'bg-gold/20' : isDraw ? 'bg-primary/20' : 'bg-flag-red/15',
-          )}
-        />
-        <div
-          className={cn(
-            'pointer-events-none absolute -bottom-20 -left-20 h-64 w-64 rounded-full blur-3xl',
-            isWinner ? 'bg-primary/20' : 'bg-white/5',
-          )}
-        />
-
-        {/* 1. TOP OUTCOME BANNER */}
-        <div className="badge-hud mb-3 border-white/20 bg-white/5 shadow-md">
-          {isWinner ? (
-            <span className="text-gold flex items-center gap-1.5 font-black">
-              <Crown className="h-4 w-4 fill-current animate-pulse" /> Partida Multiplayer Concluída
-            </span>
-          ) : isDraw ? (
-            <span className="text-primary flex items-center gap-1.5 font-black">
-              <Shield className="h-4 w-4" /> Partida Multiplayer Concluída
-            </span>
-          ) : (
-            <span className="text-muted-foreground flex items-center gap-1.5 font-black">
-              <Swords className="h-4 w-4" /> Partida Multiplayer Concluída
-            </span>
-          )}
-        </div>
-
-        <h1
-          className={cn(
-            'font-display text-4xl sm:text-7xl font-black uppercase tracking-tight text-balance',
-            isWinner ? 'text-gold text-glow-gold' : isDraw ? 'text-primary text-glow-primary' : 'text-foreground',
-          )}
-        >
-          {isWinner ? '🏆 VITÓRIA!' : isDraw ? '🤝 EMPATE!' : '💪 BOA PARTIDA!'}
-        </h1>
-        <p className="mt-2 text-sm sm:text-base text-muted-foreground max-w-lg mx-auto font-medium">
-          {duel.winnerReason === 'opponent_forfeit' || duel.winnerReason === 'surrender' || duel.abandonedBy
-            ? isWinner
-              ? 'O adversário desistiu da partida! Vitória concedida por abandono.'
-              : 'Abandonaste a partida. Vitória concedida ao adversário.'
-            : isWinner
-              ? 'Dominaste o duelo com conhecimento e rapidez imbatível.'
-              : isDraw
-                ? 'Foi taco a taco até à última pergunta.'
-                : 'Ficaste a um passo da vitória. Pede uma revanche!'}
-        </p>
-
-        {/* 2. HEAD TO HEAD VERSUS CARD */}
-        <div className="card-game mt-8 grid grid-cols-2 gap-4 rounded-3xl p-5 sm:p-8 shadow-2xl border border-white/20">
-          {/* Player A */}
-          <div className="border-r border-white/10 pr-3 sm:pr-6 text-center">
-            <div className="relative inline-block">
-              <PlayerAvatar
-                profile={duel.playerA?.uid === currentPlayer.uid ? (profile ?? undefined) : undefined}
-                photoURL={duel.playerA?.photoURL || (duel.playerA as any)?.avatarUrl || (duel.playerA as any)?.avatar}
-                displayName={duel.playerA?.displayName || 'Jogador'}
-                isCurrentUser={duel.playerA?.uid === currentPlayer.uid}
-                size="xl"
-                activeFrame={duel.playerA?.equippedFrame || (duel.playerA?.uid === currentPlayer.uid ? (profile as any)?.equippedFrame : undefined)}
-                showBadge={false}
-              />
-              {duel.winnerUid === duel.playerA?.uid && (
-                <Crown className="absolute -top-3.5 -right-2.5 h-7 w-7 text-gold fill-current drop-shadow-lg animate-bounce" />
-              )}
-            </div>
-            <p className="mt-3 font-display text-sm sm:text-base font-black text-foreground truncate">
-              {duel.playerA?.displayName || 'Jogador'} {duel.playerA?.uid === currentPlayer.uid && '(Tu)'}
-            </p>
-            <p className="text-[0.68rem] text-muted-foreground font-bold">
-              Nível {duel.playerA?.level || 1} · {duel.playerA?.district || 'Portugal'}
-            </p>
-            <p className="font-display text-3xl sm:text-5xl font-black text-primary text-glow-primary mt-2">
-              {duel.playerA?.score || 0} <span className="text-xs text-muted-foreground font-normal">pts</span>
-            </p>
-            <p className="text-xs text-muted-foreground mt-1 font-semibold">
-              {duel.playerA?.correctCount || 0} / 10 certas
-            </p>
-          </div>
-
-          {/* Player B */}
-          <div className="pl-3 sm:pl-6 text-center">
-            <div className="relative inline-block">
-              <PlayerAvatar
-                profile={duel.playerB?.uid === currentPlayer.uid ? (profile ?? undefined) : undefined}
-                photoURL={duel.playerB?.photoURL || (duel.playerB as any)?.avatarUrl || (duel.playerB as any)?.avatar}
-                displayName={duel.playerB?.displayName || 'Adversário'}
-                isCurrentUser={duel.playerB?.uid === currentPlayer.uid}
-                size="xl"
-                activeFrame={duel.playerB?.equippedFrame || (duel.playerB?.uid === currentPlayer.uid ? (profile as any)?.equippedFrame : undefined)}
-                showBadge={false}
-              />
-              {duel.winnerUid === duel.playerB?.uid && (
-                <Crown className="absolute -top-3.5 -right-2.5 h-7 w-7 text-gold fill-current drop-shadow-lg animate-bounce" />
-              )}
-            </div>
-            <p className="mt-3 font-display text-sm sm:text-base font-black text-foreground truncate">
-              {duel.playerB?.displayName || 'Adversário'} {duel.playerB?.uid === currentPlayer.uid && '(Tu)'}
-            </p>
-            <p className="text-[0.68rem] text-muted-foreground font-bold">
-              Nível {duel.playerB?.level || 1} · {duel.playerB?.district || 'Portugal'}
-            </p>
-            <p className="font-display text-3xl sm:text-5xl font-black text-gold text-glow-gold mt-2">
-              {duel.playerB?.score || 0} <span className="text-xs text-muted-foreground font-normal">pts</span>
-            </p>
-            <p className="text-xs text-muted-foreground mt-1 font-semibold">
-              {duel.playerB?.correctCount || 0} / 10 certas
-            </p>
-          </div>
-        </div>
-
-        {/* 3. REVANCHE EM TEMPO REAL (Se solicitado) */}
-        {duel.rematch?.status === 'pending' && duel.rematch.toUid === currentPlayer.uid && (
-          <div className="card-game-gold mt-6 rounded-3xl p-5 sm:p-6 text-center shadow-2xl border-2 border-gold animate-pulse">
-            <div className="flex items-center justify-center gap-2 text-gold font-display text-base sm:text-lg font-black uppercase tracking-wider">
-              <Swords className="h-6 w-6 text-gold" />
-              <span>⚔️ {duel.rematch.fromName} pediu uma Revanche!</span>
-            </div>
-            <p className="mt-1 text-xs sm:text-sm text-foreground/90 font-medium">
-              Aceitas disputar uma nova partida com 10 perguntas diferentes?
-            </p>
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-              <button
-                onClick={handleAcceptRematch}
-                disabled={rematchLoading}
-                className="button-game-gold inline-flex items-center gap-2 rounded-xl px-6 py-3 font-display text-xs font-black uppercase tracking-wider cursor-pointer shadow-lg"
-              >
-                <Check className="h-4 w-4" />
-                <span>{rematchLoading ? 'A preparar nova arena...' : 'Aceitar Revanche'}</span>
-              </button>
-              <button
-                onClick={handleDeclineRematch}
-                disabled={rematchLoading}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-5 py-3 font-display text-xs font-bold uppercase tracking-wider text-foreground hover:bg-white/20 transition cursor-pointer"
-              >
-                <XCircle className="h-4 w-4 text-flag-red" />
-                <span>Recusar</span>
-              </button>
-            </div>
-          </div>
-        )}
-
-        {duel.rematch?.status === 'pending' && duel.rematch.fromUid === currentPlayer.uid && (
-          <div className="mt-6 rounded-3xl border border-gold/40 bg-gold/10 p-4 text-center">
-            <div className="flex items-center justify-center gap-2 text-gold font-display text-xs sm:text-sm font-black uppercase tracking-wider animate-pulse">
-              <Clock className="h-4 w-4" />
-              <span>A aguardar resposta de {opponent?.displayName || 'adversário'}...</span>
-            </div>
-          </div>
-        )}
-
-        {duel.rematch?.status === 'declined' && duel.rematch.fromUid === currentPlayer.uid && (
-          <div className="mt-6 rounded-3xl border border-flag-red/30 bg-flag-red/10 p-4 text-center">
-            <p className="text-xs sm:text-sm font-bold text-flag-red">
-              ⚠️ O adversário recusou a revanche. Podes procurar outro adversário abaixo!
-            </p>
-          </div>
-        )}
-
-        {/* 4. LEVEL UP CELEBRATION (Se aplicável) */}
-        {claimedReward?.leveledUp && (
-          <div className="card-game-gold mt-6 rounded-3xl p-5 text-center shadow-xl animate-pulse">
-            <div className="flex items-center justify-center gap-2 text-gold font-display text-base sm:text-lg font-black uppercase tracking-wider">
-              <Award className="h-6 w-6 fill-current" />
-              <span>🎉 NOVO NÍVEL ALCANÇADO!</span>
-            </div>
-            <p className="mt-1 text-xs sm:text-sm text-foreground font-bold">
-              Subiste de Nível {claimedReward.oldLevel} ➔ <span className="text-gold font-black">Nível {claimedReward.newLevel} ({claimedReward.levelTitle})</span>
-            </p>
-          </div>
-        )}
-
-        {/* 5. REWARDS CARD */}
-        {!claimedReward && (
-          <div className="card-game mt-6 rounded-3xl p-5 text-center shadow-xl border border-white/10 bg-black/40">
-            {claimRewardError ? (
-              <div className="flex flex-col items-center justify-center gap-3">
-                <p className="text-xs font-bold text-flag-red">
-                  ⚠️ {claimRewardError}
-                </p>
-                <button
-                  type="button"
-                  onClick={handleClaimRewards}
-                  disabled={isClaimingReward}
-                  className="inline-flex items-center gap-2 rounded-xl bg-gold/20 text-gold hover:bg-gold/30 border border-gold/40 px-4 py-2 text-xs font-black uppercase tracking-wider transition cursor-pointer"
-                >
-                  <RefreshCw className={cn('h-3.5 w-3.5', isClaimingReward && 'animate-spin')} />
-                  <span>{isClaimingReward ? 'A sincronizar...' : 'Tentar Novamente'}</span>
-                </button>
-              </div>
-            ) : (
-              <div className="flex items-center justify-center gap-2.5 text-primary font-display text-xs font-bold uppercase tracking-wider animate-pulse">
-                <Sparkles className="h-4 w-4 animate-spin" />
-                <span>A confirmar resultado e recompensas com o Firebase...</span>
-              </div>
-            )}
-          </div>
-        )}
-
-        {claimedReward && (
-          <div className="card-game-gold mt-6 rounded-3xl p-5 sm:p-6 backdrop-blur-md shadow-xl">
-            <p className="text-[0.68rem] font-black uppercase tracking-[0.24em] text-gold mb-3 text-glow-gold">
-              🎁 Recompensas de Partida
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-10">
-              <div className="flex items-center gap-2.5">
-                <div className="grid h-10 w-10 place-items-center rounded-2xl bg-primary/20 text-primary ring-1 ring-primary/30 shadow-md">
-                  <Sparkles className="h-5 w-5 fill-current" />
-                </div>
-                <div className="text-left">
-                  <p className="text-[0.65rem] font-bold text-muted-foreground uppercase">Experiência</p>
-                  <p className="font-display text-lg sm:text-xl font-black text-foreground">
-                    +{claimedReward.xp} XP
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2.5">
-                <div className="grid h-10 w-10 place-items-center rounded-2xl bg-gold/20 text-gold ring-1 ring-gold/40 shadow-md">
-                  <Coins className="h-5 w-5" />
-                </div>
-                <div className="text-left">
-                  <p className="text-[0.65rem] font-bold text-muted-foreground uppercase">€ Acorda Virtual</p>
-                  <p className="font-display text-lg sm:text-xl font-black text-gold text-glow-gold">
-                    +€{claimedReward.euros}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2.5">
-                <div className="grid h-10 w-10 place-items-center rounded-2xl bg-white/10 text-foreground ring-1 ring-white/20 shadow-md">
-                  <Shield className="h-5 w-5 text-accent" />
-                </div>
-                <div className="text-left">
-                  <p className="text-[0.65rem] font-bold text-muted-foreground uppercase">Novo Saldo</p>
-                  <p className="font-display text-lg sm:text-xl font-black text-foreground">
-                    €{claimedReward.newEuros.toLocaleString('pt-PT')}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* 6. ESTATÍSTICAS DO DUELO */}
-        <div className="card-game mt-6 rounded-3xl p-5 sm:p-6 text-left border border-white/15">
-          <p className="text-[0.68rem] font-black uppercase tracking-[0.2em] text-muted-foreground mb-4 text-center sm:text-left">
-            📊 Resumo do Duelo (As Tuas Estatísticas)
-          </p>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
-            <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3 shadow-sm">
-              <CheckCircle2 className="h-4 w-4 text-primary mx-auto mb-1" />
-              <p className="font-display text-xl font-black text-primary">{correctCount} / 10</p>
-              <p className="text-[0.65rem] text-muted-foreground font-bold">Acertos</p>
-            </div>
-            <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3 shadow-sm">
-              <XCircle className="h-4 w-4 text-flag-red mx-auto mb-1" />
-              <p className="font-display text-xl font-black text-flag-red">{wrongCount}</p>
-              <p className="text-[0.65rem] text-muted-foreground font-bold">Erros</p>
-            </div>
-            <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3 shadow-sm">
-              <Clock className="h-4 w-4 text-gold mx-auto mb-1" />
-              <p className="font-display text-xl font-black text-gold">{timeoutCount}</p>
-              <p className="text-[0.65rem] text-muted-foreground font-bold">Tempo Esgotado</p>
-            </div>
-            <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-3">
-              <Target className="h-4 w-4 text-emerald-400 mx-auto mb-1" />
-              <p className="font-display text-xl font-black text-emerald-400">{accuracy}%</p>
-              <p className="text-[0.65rem] text-muted-foreground">Precisão</p>
-            </div>
-            <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-3">
-              <Clock className="h-4 w-4 text-cyan-400 mx-auto mb-1" />
-              <p className="font-display text-xl font-black text-cyan-400">{avgTime}s</p>
-              <p className="text-[0.65rem] text-muted-foreground">Tempo Médio</p>
-            </div>
-          </div>
-        </div>
-
-        {/* 7. BOTÕES DE PÓS-PARTIDA (REVANCHE PRINCIPAL) */}
-        <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-          <button
-            type="button"
-            disabled={rematchLoading || duel.rematch?.status === 'pending'}
-            onClick={handleRequestRematch}
-            className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-gold px-6 py-4 font-display text-sm font-black uppercase tracking-wider text-black hover:scale-102 hover:brightness-110 shadow-lg shadow-gold/30 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Swords className="h-4 w-4" />
-            <span>
-              {duel.rematch?.status === 'pending'
-                ? duel.rematch.fromUid === currentPlayer.uid
-                  ? '⏳ A aguardar resposta...'
-                  : '⚔️ Revanche Pendente'
-                : '⚔️ Revanche'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMatchmakingModalOpen(true)}
-            className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-primary px-6 py-4 font-display text-sm font-black uppercase tracking-wider text-primary-foreground hover:scale-102 hover:brightness-110 shadow-lg shadow-primary/30 transition cursor-pointer"
-          >
-            <RotateCcw className="h-4 w-4" />
-            <span>Outro Adversário</span>
-          </button>
-
-          <Link
-            href="/jogar"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/10 px-5 py-4 font-display text-sm font-bold uppercase tracking-wider text-foreground hover:bg-white/20 transition cursor-pointer"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span>Voltar ao Jogar</span>
-          </Link>
-        </div>
-      </div>
-
+    <DuelResultScreen
+      duel={duel}
+      uid={currentPlayer.uid}
+      profile={profile}
+      me={me}
+      reward={claimedReward}
+      rewardError={claimRewardError}
+      claiming={isClaimingReward}
+      rematchLoading={rematchLoading}
+      onClaim={handleClaimRewards}
+      onRequest={handleRequestRematch}
+      onAccept={handleAcceptRematch}
+      onDecline={handleDeclineRematch}
+      onSearch={() => setMatchmakingModalOpen(true)}
+      arena={duel.arenaImage || currentArenaDef.gameImage || currentArenaDef.imagePath}
+    >
       {/* Modal de Matchmaking para procurar outro adversário */}
       <DuelMatchmakingModal
         isOpen={matchmakingModalOpen}
@@ -1808,6 +1490,6 @@ export function DuelArena({
         cooldown={tauntCooldown}
         equippedEmoteIds={(profile as any)?.equipped?.emotes}
       />
-    </div>
+    </DuelResultScreen>
   )
 }

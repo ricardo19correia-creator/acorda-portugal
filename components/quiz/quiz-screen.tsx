@@ -508,6 +508,7 @@ export function QuizScreen({
   const [rewardOutcome, setRewardOutcome] = useState<MatchRewardOutcome | null>(null)
   const [eventMatchOutcome, setEventMatchOutcome] = useState<any>(null)
   const [savingReward, setSavingReward] = useState<boolean>(false)
+  const [rewardSyncError, setRewardSyncError] = useState<string | null>(null)
   const [isReportModalOpen, setIsReportModalOpen] = useState(false)
   const [isLoadingMatch, setIsLoadingMatch] = useState<boolean>(false)
   const [isRecovering, setIsRecovering] = useState<boolean>(false)
@@ -900,7 +901,7 @@ export function QuizScreen({
 
   const processMatchCompletion = useCallback(
     async (gid: string, finalResult: QuizResult) => {
-      if (rewardOutcome && !rewardOutcome.alreadyProcessed) return
+      if (rewardOutcome && !rewardOutcome.alreadyProcessed && !rewardSyncError) return
 
       // Apenas utilizadores autenticados podem processar partidas e receber recompensas
       if (!user?.uid) {
@@ -908,6 +909,7 @@ export function QuizScreen({
       }
 
       setSavingReward(true)
+      setRewardSyncError(null)
       try {
         const answeredIds = quizQuestions.map((quest) => String(quest.id)).filter(Boolean)
         if (answeredIds.length > 0 && user?.uid) {
@@ -1057,6 +1059,7 @@ export function QuizScreen({
                   setRewardOutcome(fallbackOutcome)
                 } catch (fbErr) {
                   console.warn('[EVENT_FALLBACK_ERR]', fbErr)
+                  setRewardSyncError('Não foi possível guardar a recompensa.')
                 }
               }
             }
@@ -1078,7 +1081,7 @@ export function QuizScreen({
                 bestStreak: finalResult.bestStreak,
               })
               setRewardOutcome(fallbackOutcome)
-            } catch {}
+            } catch { setRewardSyncError('Não foi possível guardar a recompensa.') }
           }
         } else {
           // ===================================================================
@@ -1133,6 +1136,7 @@ export function QuizScreen({
             }
           } catch (rewardErr) {
             console.error('[CRASH /jogar]: Erro na atribuição de recompensa normal:', rewardErr)
+            setRewardSyncError('Não foi possível guardar a recompensa.')
             const fallbackOldXp = typeof profile?.xp === 'number' ? profile.xp : 0
             const fallbackXpEarned = finalResult.xp || 10
             const fallbackNewTotalXp = fallbackOldXp + fallbackXpEarned
@@ -1160,6 +1164,7 @@ export function QuizScreen({
         }
       } catch (err) {
         console.error('[CRASH /jogar]: Erro geral na conclusão da partida:', err)
+        setRewardSyncError('Não foi possível guardar a recompensa.')
       } finally {
         setSavingReward(false)
       }
@@ -1173,6 +1178,7 @@ export function QuizScreen({
       quizQuestions,
       updateProfileLocally,
       rewardOutcome,
+      rewardSyncError,
       effectiveUserId,
       districtParam,
       cityParam,
@@ -1416,6 +1422,7 @@ export function QuizScreen({
     setStreak(0)
     setBestStreak(0)
     setRewardOutcome(null)
+    setRewardSyncError(null)
     setEventMatchOutcome(null)
     setSavingReward(false)
     setPhase('answering')
@@ -1496,29 +1503,28 @@ export function QuizScreen({
     )
   }
 
-  // 3. Fim de jogo: Apresentar ecrã de resultados
+  // 3. Fim de jogo: palco de resultados autónomo, sem scroll nem navegação global.
   if (phase === 'finished') {
     return (
-      <div className="min-h-screen w-full overflow-y-auto px-3 sm:px-4 py-6 sm:py-8 pb-24">
-        <div className="mx-auto max-w-2xl">
-          <ResultScreen
-            result={result}
-            gameId={gameId}
-            onRestart={restart}
-            categoryTitle={category?.name || 'Desafio Nacional'}
-            difficultyLabel={diffLevel >= 4 ? 'DIFÍCIL' : diffLevel === 3 ? 'MÉDIO' : 'NORMAL'}
-            rewardOutcome={rewardOutcome}
-            savingReward={savingReward}
-            levelUpInfo={levelUpInfo}
-            answers={recordedAnswersRef.current}
-            onExit={handleAbandonSolo}
-            gameType={gameType}
-            eventId={eventId}
-            eventSlug={eventSlug}
-            eventOutcome={gameType === 'event' ? eventMatchOutcome : null}
-          />
-        </div>
-      </div>
+      <ResultScreen
+        result={result}
+        gameId={gameId}
+        onRestart={restart}
+        categoryTitle={category?.name || 'Desafio Nacional'}
+        difficultyLabel={diffLevel >= 4 ? 'DIFÍCIL' : diffLevel === 3 ? 'MÉDIO' : 'NORMAL'}
+        rewardOutcome={rewardOutcome}
+        onGameEnd={processMatchCompletion}
+        syncError={rewardSyncError}
+        savingReward={savingReward}
+        levelUpInfo={levelUpInfo}
+        answers={recordedAnswersRef.current}
+        onExit={handleAbandonSolo}
+        gameType={gameType}
+        eventId={eventId}
+        eventSlug={eventSlug}
+        arena={activeArena?.assetPath}
+        eventOutcome={gameType === 'event' ? eventMatchOutcome : null}
+      />
     )
   }
 
