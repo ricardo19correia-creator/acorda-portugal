@@ -3,6 +3,7 @@
 
 import { TITLE_SHOP_CATALOG, type TitleItem, type TitleRarity, type TitleGroup, getTitleRarityBadge } from '@/src/data/shopTitles'
 import { PROGRESSION_LEVELS, calculateLevelProgress } from '@/lib/progression'
+import { ACHIEVEMENTS_LIST } from '@/data/achievements'
 import type { UserProfile } from '@/lib/game-data'
 
 export type { TitleItem, TitleRarity, TitleGroup }
@@ -269,6 +270,18 @@ for (const item of EVENT_EXCLUSIVE_TITLES) {
   if (!MASTER_CATALOG_MAP.has(item.id)) {
     MASTER_CATALOG_MAP.set(item.id, item)
   }
+}
+
+// Exclusive achievement rewards are actual equippable inventory items. Legacy title
+// names remain resolvable by name, and names already present retain their stable ID.
+for (const ach of ACHIEVEMENTS_LIST) {
+  const name = ach.reward.title
+  if (!name || Array.from(MASTER_CATALOG_MAP.values()).some(item => item.name === name)) continue
+  MASTER_CATALOG_MAP.set('title_' + ach.id, {
+    id: 'title_' + ach.id, name, categoryKey: 'conquistas', categoryTitle: 'Conquistas',
+    group: 'exclusivo', price: null, requirement: ach.description,
+    rarity: 'Épico', badgeColor: getTitleRarityBadge('Épico'),
+  })
 }
 
 export const MASTER_TITLE_CATALOG: TitleItem[] = Array.from(MASTER_CATALOG_MAP.values())

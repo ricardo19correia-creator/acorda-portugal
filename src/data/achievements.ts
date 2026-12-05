@@ -68,12 +68,12 @@ export const ACHIEVEMENTS_LIST: AchievementItem[] = [
   {
     id: 'ach_sabio_nacao',
     title: 'Sábio da Nação',
-    description: 'Responde a 100 perguntas com sucesso.',
+    description: 'Acerta 100 perguntas em qualquer modo de jogo.',
     category: 'geral',
     categoryLabel: 'Geral',
     icon: '🧠',
     maxProgress: 100,
-    statKey: 'questionsAnswered',
+    statKey: 'correctAnswers',
     reward: {
       coins: 6000,
       title: 'Enciclopédia Viva',
@@ -88,7 +88,7 @@ export const ACHIEVEMENTS_LIST: AchievementItem[] = [
     categoryLabel: 'Geral',
     icon: '👑',
     maxProgress: 500,
-    statKey: 'questionsAnswered',
+    statKey: 'historyCultureAnswered',
     reward: {
       coins: 25000,
       title: 'Oráculo de Portugal',

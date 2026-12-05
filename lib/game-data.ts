@@ -267,6 +267,8 @@ export type UserProfile = {
   incorrectAnswers: number
   totalQuestions: number
   bestStreak: number
+  malucoGamesPlayed?: number
+  malucoCorrectAnswers?: number
   unlockedAchievements: string[]
   claimedAchievements?: Record<string, boolean>
   categoryStats?: Record<string, any>

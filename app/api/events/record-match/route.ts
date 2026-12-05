@@ -13,6 +13,9 @@ import {
 } from '@/lib/events-service'
 import { calculateLevelProgress } from '@/lib/progression'
 import { calculateMatchCoinReward, calculateLevelUpCoinReward } from '@/lib/economy'
+import { readCategoryStats, longestCorrectStreak, count } from '@/lib/achievement-progress'
+import { computeCategoryBreakdownFromAnswers, type MatchAnswerPayload } from '@/lib/category-registry'
+import { QuestionRegistry } from '@/lib/question-system/registry'
 import { extractUserXp, extractUserCoins } from '@/lib/economy-helpers'
 
 export const dynamic = 'force-dynamic'
@@ -279,7 +282,35 @@ export async function POST(request: NextRequest) {
       const totalAwardedCoins = earnedCoins + levelUpCoins
       const newTotalCoins = currentCoins + totalAwardedCoins
 
+      const eventAnswers: MatchAnswerPayload[] = []
+      if (Array.isArray(body.answers)) {
+        const registry = QuestionRegistry.getInstance()
+        const used = new Set<string>()
+        for (const answer of body.answers.slice(0, Math.min(60, totalQuestions))) {
+          const questionId = String(answer?.questionId || '')
+          if (!questionId || used.has(questionId)) continue
+          used.add(questionId)
+          const canonical = registry.getQuestionById(questionId)
+          if (!canonical) continue
+          const correctIndex = typeof canonical.correctAnswer === 'number' ? canonical.correctAnswer : (canonical as any).respostaCorreta
+          eventAnswers.push({ questionId, categoryId: canonical.category, subcategory: canonical.subcategory, prompt: canonical.question,
+            isCorrect: answer.selectedOption === ['A', 'B', 'C', 'D'][correctIndex] })
+        }
+      }
+      const updatedCategoryStats = readCategoryStats(uData)
+      if (eventAnswers.length) {
+        const breakdown = computeCategoryBreakdownFromAnswers(eventAnswers, body.categorySlug || 'portugal-em-jogo')
+        for (const [key, increment] of Object.entries(breakdown)) {
+          const old = updatedCategoryStats[key] || {}
+          const total = count(old.totalQuestions ?? old.total) + increment.totalQuestions
+          const correct = count(old.correctAnswers ?? old.correct) + increment.correctAnswers
+          updatedCategoryStats[key] = { totalQuestions: total, total, correctAnswers: correct, correct, gamesPlayed: count(old.gamesPlayed) + increment.gamesPlayed,
+            score: count(old.score) + increment.score, accuracy: total ? Math.round(correct / total * 100) : 0 }
+        }
+      }
       const userUpdatePayload: Record<string, any> = {
+        categoryStats: updatedCategoryStats,
+        bestStreak: Math.max(count(uData.bestStreak), longestCorrectStreak(eventAnswers)),
         xp: FieldValue.increment(earnedXp),
         coins: FieldValue.increment(totalAwardedCoins),
         euros: FieldValue.increment(totalAwardedCoins),
@@ -300,7 +331,8 @@ export async function POST(request: NextRequest) {
         updatedAt: FieldValue.serverTimestamp(),
       }
 
-      transaction.set(userRef, userUpdatePayload, { merge: true })
+      if (!uSnap.exists) throw new Error('Perfil ainda não disponível.')
+      transaction.update(userRef, userUpdatePayload)
 
       // Sincronizar Perfil Público
       const publicProfileRef = db.collection('publicProfiles').doc(userId)

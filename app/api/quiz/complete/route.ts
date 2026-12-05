@@ -9,6 +9,7 @@ import {
   getCanonicalCategory,
   type MatchAnswerPayload,
 } from '@/lib/category-registry'
+import { readCategoryStats, longestCorrectStreak, count } from '@/lib/achievement-progress'
 import { extractUserXp, extractUserCoins } from '@/lib/economy-helpers'
 
 export const dynamic = 'force-dynamic'
@@ -226,7 +227,7 @@ export async function POST(request: NextRequest) {
       }
 
       // Estatísticas de Categorias
-      const catStats = userData.categoryStats || {}
+      const catStats = readCategoryStats(userData)
       const categoryBreakdown = computeCategoryBreakdownFromAnswers(
         enrichedAnswers.length > 0
           ? enrichedAnswers
@@ -301,8 +302,13 @@ export async function POST(request: NextRequest) {
         updatedAt: FieldValue.serverTimestamp(),
       }
 
-      for (const [catKey, catData] of Object.entries(updatedCategoryStatsMap)) {
-        userUpdatePayload[`categoryStats.${catKey}`] = catData
+      // Save real nested category values; set(merge) treats dotted keys literally.
+      userUpdatePayload.categoryStats = updatedCategoryStatsMap
+      const observedBest = enrichedAnswers.length > 0 ? longestCorrectStreak(enrichedAnswers) : 0
+      userUpdatePayload.bestStreak = Math.max(count(userData.bestStreak), observedBest)
+      if (getCanonicalCategory(categorySlug) === 'maluco') {
+        userUpdatePayload.malucoGamesPlayed = count(userData.malucoGamesPlayed ?? catStats.maluco?.gamesPlayed) + 1
+        userUpdatePayload.malucoCorrectAnswers = count(userData.malucoCorrectAnswers ?? catStats.maluco?.correctAnswers ?? catStats.maluco?.correct) + finalCorrectCount
       }
 
       if (answeredIds.length > 0) {
@@ -318,7 +324,12 @@ export async function POST(request: NextRequest) {
       }
 
       // Atualizar documento do utilizador (merge: true previne destruição de campos)
-      transaction.set(userRef, userUpdatePayload, { merge: true })
+      if (userSnap.exists) transaction.update(userRef, userUpdatePayload)
+      else {
+        const { ['stats.totalGames']: _g, ['stats.totalQuestions']: _q, ['stats.correctAnswers']: _c,
+          ['stats.incorrectAnswers']: _i, ['stats.totalScore']: _s, ['stats.totalXp']: _x, ...initial } = userUpdatePayload
+        transaction.set(userRef, { ...initial, stats: { totalGames: 1, totalQuestions: finalTotalQuestions, correctAnswers: finalCorrectCount, incorrectAnswers: Math.max(0, finalTotalQuestions - finalCorrectCount), totalScore: finalScore, totalXp: xpReward } })
+      }
 
       // Atualizar Perfil Público (SSOT para Rankings - Atómico para Concorrência)
       transaction.set(
@@ -389,6 +400,7 @@ export async function POST(request: NextRequest) {
           newLevel,
           oldStreak: currentStreak,
           newStreak: nextStreak,
+          bestStreak: observedBest,
           processed: true,
           processedAt: FieldValue.serverTimestamp(),
         },
@@ -411,6 +423,7 @@ export async function POST(request: NextRequest) {
           newTotalXp,
           newTotalCoins,
           newLevel,
+          bestStreak: observedBest,
           processed: true,
           processedAt: FieldValue.serverTimestamp(),
         },

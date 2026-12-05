@@ -519,7 +519,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               wins: typeof data.wins === 'number' ? data.wins : (data.stats?.duelsWon || 0),
               losses: typeof data.stats?.duelsLost === 'number' ? data.stats.duelsLost : (typeof data.losses1v1 === 'number' ? data.losses1v1 : 0),
               draws: typeof data.draws === 'number' ? data.draws : (data.stats?.duelsDrawn || 0),
-              wins1v1: typeof data.stats?.duelsWon === 'number' ? data.stats.duelsWon : (typeof data.wins1v1 === 'number' ? data.wins1v1 : (typeof data.wins === 'number' ? data.wins : 0)),
+              wins1v1: typeof data.stats?.duelsWon === 'number' ? data.stats.duelsWon : (typeof data.wins1v1 === 'number' ? data.wins1v1 : 0),
               losses1v1: typeof data.stats?.duelsLost === 'number' ? data.stats.duelsLost : (typeof data.losses1v1 === 'number' ? data.losses1v1 : 0),
               draws1v1: typeof data.stats?.duelsDrawn === 'number' ? data.stats.duelsDrawn : (typeof data.draws1v1 === 'number' ? data.draws1v1 : (typeof data.draws === 'number' ? data.draws : 0)),
               questionsAnswered: typeof data.questionsAnswered === 'number' ? data.questionsAnswered : (data.totalQuestions || 0),

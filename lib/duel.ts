@@ -1,3 +1,4 @@
+import { readCategoryStats, longestCorrectStreak, count } from '@/lib/achievement-progress'
 // Acorda Portugal — 1v1 Real-Time Duel Engine & Automatic Matchmaker (Firestore Synchronized)
 // Supports multi-device cross-play (PC vs Mobile) with real-time question validation.
 
@@ -1268,6 +1269,8 @@ export async function claimDuelRewards(
       }
 
       const player = isPlayerA ? duel.playerA : duel.playerB!
+      const opponent = isPlayerA ? duel.playerB : duel.playerA
+      if (duel.status !== 'finished' || !opponent?.uid || opponent.uid === userUid || (opponent as any).isNpc === true || (opponent as any).isBot === true || /^(bot_|npc_|guest_)/i.test(opponent.uid)) throw new Error('Duelo real ainda não concluído.')
       const isWinner = duel.winnerUid === userUid
       const isDraw = duel.winnerUid === null
       const isLoser = !isWinner && !isDraw
@@ -1361,7 +1364,7 @@ export async function claimDuelRewards(
         const totalDuelResponseTime = validDuelTimes.reduce((acc, t) => acc + t, 0)
         const validDuelResponseCount = validDuelTimes.length
 
-        const existingCatStats = (userData.categoryStats as Record<string, any>) || {}
+        const existingCatStats = readCategoryStats(userData)
         const categoryBreakdown = computeCategoryBreakdownFromAnswers(duelAnswers, 'desafio-nacional')
         const updatedCategoryStatsMap: Record<string, any> = { ...existingCatStats }
 
@@ -1398,6 +1401,7 @@ export async function claimDuelRewards(
           moedas: increment(totalAwardedEuros),
           level: newLevel,
           gamesPlayed: increment(1),
+          bestStreak: Math.max(count(userData.bestStreak), longestCorrectStreak(Array.isArray(player.answers) ? player.answers : [])),
           wins: increment(isWinner ? 1 : 0),
           losses: increment(isLoser ? 1 : 0),
           draws: increment(isDraw ? 1 : 0),
@@ -1438,11 +1442,9 @@ export async function claimDuelRewards(
           userUpdates['stats.validResponseTimeCount'] = increment(validDuelResponseCount)
         }
 
-        for (const [catKey, catData] of Object.entries(updatedCategoryStatsMap)) {
-          userUpdates[`categoryStats.${catKey}`] = catData
-        }
+        userUpdates.categoryStats = updatedCategoryStatsMap
 
-        transaction.set(userRef, userUpdates, { merge: true })
+        transaction.update(userRef, userUpdates)
 
         transaction.set(
           publicProfileRef,

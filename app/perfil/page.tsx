@@ -17,7 +17,7 @@ import {
   Mail, Key, RefreshCw, Eye, EyeOff, AlertCircle, ShieldCheck, Coins,
   Settings, Target, TrendingUp, Camera
 } from 'lucide-react'
-import { doc, updateDoc, setDoc, deleteDoc, onSnapshot, getDocs, increment, arrayUnion, query, collection, limit, runTransaction } from 'firebase/firestore'
+import { doc, updateDoc, setDoc, deleteDoc, onSnapshot, getDocs, query, collection, limit } from 'firebase/firestore'
 import { 
   signOut, 
   deleteUser, 
@@ -48,6 +48,7 @@ import { OFFICIAL_EMOTES, DEFAULT_EQUIPPED_EMOTES, getEmoteById, getEmoteRarityB
 import { ANIMATED_FRAMES, FRAME_ALIASES, getFrameById, type AnimatedFrame } from '@/data/frames'
 import { playEmoteSound } from '@/lib/sound-engine'
 import { ACHIEVEMENTS_LIST, type AchievementItem, type AchievementCategory } from '@/data/achievements'
+import { useAchievements } from '@/hooks/use-achievements'
 import { ArenaEffectsLayer } from '@/components/ArenaEffectsLayer'
 import { AppBackground } from '@/components/AppBackground'
 import { GlobalBackButton } from '@/components/navigation/GlobalBackButton'
@@ -74,10 +75,6 @@ import {
   extractUserEquipped,
   safeSyncLog,
 } from '@/lib/economy-helpers'
-import {
-  CANONICAL_PROFILE_CATEGORIES,
-  getCanonicalCategoryData,
-} from '@/lib/category-registry'
 import {
   getUserGameStats,
   getUserCategoryStats,
@@ -291,8 +288,7 @@ function PerfilContent() {
     }
   }, [activeTab, historicoSubTab, user?.uid])
 
-  // Conquistas Reclamadas
-  const [claimedAchievements, setClaimedAchievements] = useState<Record<string, boolean>>({})
+  const achievementState = useAchievements(activeTab === 'conquistas')
 
   // Consumíveis & Inventário Reais (Zero por defeito se não adquiridos)
   const [consumables, setConsumables] = useState<{ help5050: number; freezeTime: number; publicVote: number; hints: number }>(() => {
@@ -642,9 +638,6 @@ function PerfilContent() {
         const liveBalance = profile?.coins !== undefined ? profile.coins : profile?.euros !== undefined ? profile.euros : savedCoins
         setUserCoins(liveBalance)
 
-        if (profile?.claimedAchievements) {
-          setClaimedAchievements(profile.claimedAchievements)
-        }
         const invData = extractUserInventory(profile)
         setConsumables({
           help5050: invData.utilities.fiftyFifty,
@@ -719,10 +712,6 @@ function PerfilContent() {
               localStorage.setItem('user_xp', String(liveXp))
               localStorage.setItem('user_level', String(liveLevel))
 
-              if (data.claimedAchievements) {
-                setClaimedAchievements(data.claimedAchievements)
-                localStorage.setItem('user_claimed_achievements', JSON.stringify(data.claimedAchievements))
-              }
               setConsumables({
                 help5050: invData.utilities.fiftyFifty,
                 freezeTime: invData.utilities.freezeTime,
@@ -957,101 +946,15 @@ function PerfilContent() {
     window.dispatchEvent(new Event('inventory_updated'))
   }
 
-  // Ação de Reclamar Recompensa de Conquista
+  // The server verifies eligibility, ownership and idempotence in one transaction.
   const handleClaimAchievement = async (ach: AchievementItem) => {
-    if (claimedAchievements[ach.id]) return
-
-    const updatedClaimed = { ...claimedAchievements, [ach.id]: true }
-    setClaimedAchievements(updatedClaimed)
-    localStorage.setItem('user_claimed_achievements', JSON.stringify(updatedClaimed))
-
-    // 1. Coins
-    if (ach.reward.coins > 0) {
-      setUserCoins((prev) => {
-        const next = prev + ach.reward.coins
-        localStorage.setItem('user_coins', String(next))
-        localStorage.setItem('user_euros', String(next))
-        return next
-      })
+    try {
+      const result = await achievementState.claim(ach.id)
+      if (!result) return
+      showToast(result.alreadyClaimed ? 'Este prémio já estava reclamado.' : `🎁 Prémio confirmado! +${ach.reward.coins.toLocaleString('pt-PT')} Acordas.`)
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Não foi possível reclamar o prémio.')
     }
-
-    // 2. Utilities
-    if (ach.reward.utilities) {
-      const f50 = ach.reward.utilities.fiftyFifty || 0
-      const fz = ach.reward.utilities.freezeTime || 0
-      const pv = (ach.reward.utilities as any).publicVote || 0
-      const ht = (ach.reward.utilities as any).hints || 0
-      setConsumables((prev) => {
-        const next = {
-          help5050: prev.help5050 + f50,
-          freezeTime: prev.freezeTime + fz,
-          publicVote: (prev.publicVote || 0) + pv,
-          hints: (prev.hints || 0) + ht,
-        }
-        localStorage.setItem('user_consumables', JSON.stringify(next))
-        return next
-      })
-    }
-
-    // 3. Titles
-    if (ach.reward.title) {
-      setInventory((prev) => ({
-        ...prev,
-        titles: Array.from(new Set([...prev.titles, ach.reward.title!])),
-      }))
-      setUnlockedItems((prev) => Array.from(new Set([...prev, ach.reward.title!])))
-    }
-
-    // 4. Firestore Sync Atómico e Idempotente via Transação
-    if (auth.currentUser) {
-      try {
-        const userRef = doc(db, 'users', auth.currentUser.uid)
-        await runTransaction(db, async (transaction) => {
-          const userSnap = await transaction.get(userRef)
-          if (!userSnap.exists()) return
-          const uData = userSnap.data()
-          if (uData.claimedAchievements?.[ach.id]) {
-            console.log('[PERFIL] Conquista já reclamada no Firestore:', ach.id)
-            return
-          }
-
-          const updatePayload: any = {
-            [`claimedAchievements.${ach.id}`]: true,
-            coins: increment(ach.reward.coins),
-            acordas: increment(ach.reward.coins),
-            euros: increment(ach.reward.coins),
-            moedas: increment(ach.reward.coins),
-          }
-          if (ach.reward.utilities?.fiftyFifty) {
-            updatePayload['inventory.utilities.fiftyFifty'] = increment(ach.reward.utilities.fiftyFifty)
-            updatePayload['consumables.help5050'] = increment(ach.reward.utilities.fiftyFifty)
-          }
-          if (ach.reward.utilities?.freezeTime) {
-            updatePayload['inventory.utilities.freezeTime'] = increment(ach.reward.utilities.freezeTime)
-            updatePayload['consumables.freezeTime'] = increment(ach.reward.utilities.freezeTime)
-          }
-          if ((ach.reward.utilities as any)?.publicVote) {
-            updatePayload['inventory.utilities.publicVote'] = increment((ach.reward.utilities as any).publicVote)
-            updatePayload['consumables.publicVote'] = increment((ach.reward.utilities as any).publicVote)
-          }
-          if ((ach.reward.utilities as any)?.hints) {
-            updatePayload['inventory.utilities.hints'] = increment((ach.reward.utilities as any).hints)
-            updatePayload['consumables.hints'] = increment((ach.reward.utilities as any).hints)
-          }
-          if (ach.reward.title) {
-            updatePayload['inventory.titles'] = arrayUnion(ach.reward.title)
-          }
-          transaction.set(userRef, updatePayload, { merge: true })
-        })
-      } catch (e) {
-        console.error('[PERFIL] Erro ao sincronizar conquista:', e)
-      }
-    }
-
-    window.dispatchEvent(new Event('balance_updated'))
-    window.dispatchEvent(new Event('consumables_updated'))
-    window.dispatchEvent(new Event('inventory_updated'))
-    showToast(`🎁 Recompensa Reclamada! +${ach.reward.coins.toLocaleString('pt-PT')} € Acorda adicionados!`)
   }
 
   const openEditModal = () => {
@@ -1354,88 +1257,14 @@ function PerfilContent() {
     })
   }, [inventory, unlockedItems, inventoryFilter, profile])
 
-  // Estatísticas de Conquistas Calculadas Dinamicamente
-  const userAchievements = useMemo(() => {
-    return ACHIEVEMENTS_LIST.map((ach) => {
-      let progress = 0
-      switch (ach.statKey) {
-        case 'gamesPlayed':
-          progress = profile?.gamesPlayed ?? 0
-          break
-        case 'questionsAnswered':
-          progress = profile?.questionsAnswered ?? (profile?.totalQuestions ?? 0)
-          break
-        case 'level':
-          progress = userLevel
-          break
-        case 'duelsWon':
-          progress = (profile as any)?.stats?.duelsWon ?? (profile?.wins ?? 0)
-          break
-        case 'bestStreak':
-          progress = profile?.bestStreak ?? 0
-          break
-        case 'historiaCorrect':
-          progress = getCanonicalCategoryData((profile as any)?.categoryStats, 'historia', ['historia-portugal', 'historia_de_portugal', 'história']).correctAnswers
-          break
-        case 'geografiaCorrect':
-          progress = getCanonicalCategoryData((profile as any)?.categoryStats, 'geografia', ['geografia-territorio', 'distrito', 'o-meu-distrito']).correctAnswers
-          break
-        case 'desportoCorrect':
-          progress = getCanonicalCategoryData((profile as any)?.categoryStats, 'desporto', ['desporto-nacional', 'futebol', 'futebol-portugues']).correctAnswers
-          break
-        case 'culturaCorrect':
-          progress = getCanonicalCategoryData((profile as any)?.categoryStats, 'cultura', ['cultura-tradicoes', 'musica', 'cinema-tv']).correctAnswers
-          break
-        case 'simbolosCorrect':
-          progress = getCanonicalCategoryData((profile as any)?.categoryStats, 'simbolos', ['gastronomia', 'simbolos-gastronomia', 'gastronomia-portuguesa']).correctAnswers
-          break
-        case 'districtGames':
-          progress = getCanonicalCategoryData((profile as any)?.categoryStats, 'geografia', ['distrito', 'o-meu-distrito', 'desafio-cidade']).gamesPlayed
-          break
-        case 'districtsFaced':
-          progress = (profile as any)?.stats?.districtsFaced ?? 0
-          break
-        case 'coins':
-          progress = userCoins
-          break
-        case 'malucoGames':
-          progress = getCanonicalCategoryData((profile as any)?.categoryStats, 'maluco', ['modo-maluco', 'modo_maluco']).gamesPlayed
-          break
-        case 'malucoCorrect':
-          progress = getCanonicalCategoryData((profile as any)?.categoryStats, 'maluco', ['modo-maluco', 'modo_maluco']).correctAnswers
-          break
-        case 'isFounder':
-          progress = (profile as any)?.isFounder ? 1 : 0
-          break
-        case 'isTop10':
-          progress = nationalRank ? (nationalRank <= 10 ? 1 : 0) : 0
-          break
-        case 'isTop1':
-          progress = nationalRank === 1 ? 1 : 0
-          break
-        default:
-          progress = 0
-      }
-
-      const isCompleted = progress >= ach.maxProgress
-      const isClaimed = Boolean(claimedAchievements[ach.id])
-      const canClaim = isCompleted && !isClaimed
-
-      return {
-        ...ach,
-        currentProgress: Math.min(progress, ach.maxProgress),
-        isCompleted,
-        isClaimed,
-        canClaim,
-      }
-    })
-  }, [profile, userLevel, userCoins, claimedAchievements, nationalRank])
+  // Both screens use the same confirmed server snapshot; no local guesses.
+  const userAchievements = achievementState.achievements
 
   // Métricas Globais de Conquistas
-  const totalAchievementsCount = userAchievements.length
+  const totalAchievementsCount = ACHIEVEMENTS_LIST.length
   const completedAchievementsCount = userAchievements.filter((a) => a.isCompleted).length
   const claimableCount = userAchievements.filter((a) => a.canClaim).length
-  const globalProgressPercentage = Math.round((completedAchievementsCount / totalAchievementsCount) * 100)
+  const globalProgressPercentage = totalAchievementsCount ? Math.round((completedAchievementsCount / totalAchievementsCount) * 100) : 0
 
   // Conquistas Filtradas
   const filteredAchievements = useMemo(() => {
@@ -2504,7 +2333,7 @@ function PerfilContent() {
 
                 <div className="text-left sm:text-right shrink-0">
                   <span className="text-sm font-black text-amber-300 font-mono">
-                    {completedAchievementsCount} / {totalAchievementsCount} Desbloqueadas ({globalProgressPercentage}%)
+                    {userAchievements.length ? `${completedAchievementsCount} / ${totalAchievementsCount} Desbloqueadas (${globalProgressPercentage}%)` : 'Progresso por confirmar'}
                   </span>
                   {claimableCount > 0 && (
                     <p className="text-xs font-black text-emerald-400 flex items-center sm:justify-end gap-1 mt-0.5 animate-pulse">
@@ -2551,6 +2380,8 @@ function PerfilContent() {
               </div>
             </div>
 
+            {achievementState.loading && <p role="status" className="p-4 rounded-xl bg-slate-950/90 text-amber-200">A confirmar o teu progresso real…</p>}
+            {achievementState.error && <div role="alert" className="p-4 rounded-xl border border-red-500/50 bg-slate-950 text-red-200 flex flex-wrap items-center justify-between gap-2"><span>{achievementState.error}</span><button type="button" className="underline" onClick={achievementState.refresh}>Tentar novamente</button></div>}
             {/* Grelha de Conquistas */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {filteredAchievements.map((ach) => {
@@ -2656,14 +2487,15 @@ function PerfilContent() {
                           <button
                             type="button"
                             onClick={() => handleClaimAchievement(ach)}
+                            disabled={!!achievementState.pending || !!achievementState.error}
                             className="cursor-pointer px-4 py-1.5 rounded-xl text-xs font-black bg-gradient-to-r from-amber-500 via-yellow-400 to-emerald-500 text-slate-950 shadow-lg shadow-amber-500/30 hover:scale-105 active:scale-95 transition-all flex items-center gap-1.5 animate-pulse"
                           >
                             <Gift className="w-3.5 h-3.5 fill-current" />
-                            <span>Reclamar Prémio</span>
+                            <span>{achievementState.pending === ach.id ? 'A confirmar…' : 'Reclamar Prémio'}</span>
                           </button>
                         ) : ach.isClaimed ? (
                           <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-500/40 px-2.5 py-1 rounded-xl">
-                            <CheckCheck className="w-3.5 h-3.5 text-emerald-400" /> Reclamado
+                            <CheckCheck className="w-3.5 h-3.5 text-emerald-400" /> {ach.isCompleted ? "Reclamado" : "Prémio antigo reclamado"}
                           </span>
                         ) : (
                           <span className="text-[11px] font-bold text-slate-500 bg-slate-950 px-2.5 py-1 rounded-xl border border-slate-800">

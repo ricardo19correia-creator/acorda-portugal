@@ -1,3 +1,4 @@
+import { readCategoryStats, longestCorrectStreak, count } from '@/lib/achievement-progress'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminFirestore, getAdminAuth } from '@/lib/firebase-admin'
 import { FieldValue } from 'firebase-admin/firestore'
@@ -68,6 +69,10 @@ export async function POST(request: NextRequest) {
 
       const player: DuelPlayerData = isPlayerA ? duel.playerA : duel.playerB!
       const opponent: DuelPlayerData | null = isPlayerA ? (duel.playerB || null) : duel.playerA
+
+      if (!opponent?.uid || opponent.uid === userId || (opponent as any).isNpc === true || (opponent as any).isBot === true || /^(bot_|npc_|guest_)/i.test(opponent.uid)) {
+        throw new Error('Duelo sem adversário humano válido.')
+      }
 
       // 2. Resolução defensiva de finalização caso ambos tenham terminado mas status ainda não seja 'finished'
       let winnerUid = duel.winnerUid
@@ -277,7 +282,7 @@ export async function POST(request: NextRequest) {
         const totalDuelResponseTime = validDuelTimes.reduce((acc, t) => acc + t, 0)
         const validDuelResponseCount = validDuelTimes.length
 
-        const existingCatStats = (userData.categoryStats as Record<string, any>) || {}
+        const existingCatStats = readCategoryStats(userData)
         const categoryBreakdown = computeCategoryBreakdownFromAnswers(duelAnswers, 'desafio-nacional')
         const updatedCategoryStatsMap: Record<string, any> = { ...existingCatStats }
 
@@ -321,7 +326,7 @@ export async function POST(request: NextRequest) {
           wins1v1: FieldValue.increment(isWinner ? 1 : 0),
           losses1v1: FieldValue.increment(isLoser ? 1 : 0),
           draws1v1: FieldValue.increment(isDraw ? 1 : 0),
-          streak: isWinner ? FieldValue.increment(1) : 0,
+          bestStreak: Math.max(count(userData.bestStreak), longestCorrectStreak(Array.isArray(player.answers) ? player.answers : [])),
           totalQuestions: FieldValue.increment(questionsList.length || 10),
           questionsAnswered: FieldValue.increment(questionsList.length || 10),
           correctAnswers: FieldValue.increment(correctCount),
@@ -356,9 +361,7 @@ export async function POST(request: NextRequest) {
           userUpdates['stats.validResponseTimeCount'] = FieldValue.increment(validDuelResponseCount)
         }
 
-        for (const [catKey, catData] of Object.entries(updatedCategoryStatsMap)) {
-          userUpdates[`categoryStats.${catKey}`] = catData
-        }
+        userUpdates.categoryStats = updatedCategoryStatsMap
 
         transaction.update(userRef, userUpdates)
 

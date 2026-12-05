@@ -1,3 +1,4 @@
+import { readCategoryStats, longestCorrectStreak, count } from '@/lib/achievement-progress'
 import { doc, runTransaction, serverTimestamp, increment, arrayUnion } from 'firebase/firestore'
 import { db, auth } from '@/lib/firebase'
 import { calculateLevelProgress } from '@/lib/progression'
@@ -318,7 +319,7 @@ export async function awardMatchReward(params: AwardMatchRewardParams): Promise<
       }
 
       // E. Atualização estatística de categorias (granular por pergunta com suporte canónico)
-      const existingCategoryStats = (userData as any).categoryStats || {}
+      const existingCategoryStats = readCategoryStats(userData)
       const categoryBreakdown = computeCategoryBreakdownFromAnswers(
         Array.isArray(answers) && answers.length > 0
           ? answers
@@ -527,8 +528,10 @@ export async function awardMatchReward(params: AwardMatchRewardParams): Promise<
         userUpdatePayload['stats.validResponseTimeCount'] = increment(batchResponseCount)
       }
 
-      for (const [catKey, catData] of Object.entries(updatedCategoryStatsMap)) {
-        userUpdatePayload[`categoryStats.${catKey}`] = catData
+      userUpdatePayload.categoryStats = updatedCategoryStatsMap
+      if (getCanonicalCategory(categorySlug) === 'maluco') {
+        userUpdatePayload.malucoGamesPlayed = count(userData.malucoGamesPlayed ?? existingCategoryStats.maluco?.gamesPlayed) + 1
+        userUpdatePayload.malucoCorrectAnswers = count(userData.malucoCorrectAnswers ?? existingCategoryStats.maluco?.correctAnswers ?? existingCategoryStats.maluco?.correct) + correctAnswers
       }
 
       if (newlyUnlocked.length > 0) {
@@ -573,18 +576,17 @@ export async function awardMatchReward(params: AwardMatchRewardParams): Promise<
         userUpdatePayload[`events.${effectiveEventId}.points`] = increment(score)
       }
 
-      if (bestStreak > 0) {
-        const currentBest = typeof userData.bestStreak === 'number' ? userData.bestStreak : 0
-        if (bestStreak > currentBest) {
-          userUpdatePayload.bestStreak = bestStreak
-        }
-      }
+      const observedBest = Array.isArray(answers) && answers.length ? longestCorrectStreak(answers) : 0
+      userUpdatePayload.bestStreak = Math.max(count(userData.bestStreak), observedBest)
 
       if (answeredQuestionIds.length > 0) {
         userUpdatePayload.answeredQuestionIds = arrayUnion(...answeredQuestionIds.slice(0, 50))
       }
 
-      transaction.set(userRef, userUpdatePayload, { merge: true })
+      // Registration creates the user profile; avoid silently writing literal
+      // dotted counters through set(merge) if the account is not ready yet.
+      if (!userSnap.exists()) throw new Error('Perfil ainda não disponível.')
+      transaction.update(userRef, userUpdatePayload)
 
       // J. Atualizar Perfil Público (Atómico para Concorrência Multi-Dispositivo)
       transaction.set(
@@ -677,7 +679,7 @@ export async function awardMatchReward(params: AwardMatchRewardParams): Promise<
             questionsAnswered: totalQuestions,
             bestStreak,
             categoryStats: outcome.categoryStats,
-            dailyMissions: updatedDailyMissions,
+            dailyMissions: outcome.dailyMissions,
           },
         })
       )

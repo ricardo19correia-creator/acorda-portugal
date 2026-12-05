@@ -965,6 +965,7 @@ export function QuizScreen({
                   correctAnswers: finalResult.correct,
                   totalQuestions: finalResult.total,
                   categorySlug: categorySlug || 'portugal-em-jogo',
+                  answers: recordedAnswersRef.current,
                   gameType: 'event',
                 }),
               })
@@ -1055,6 +1056,7 @@ export function QuizScreen({
                     totalQuestions: finalResult.total,
                     score: finalResult.score,
                     bestStreak: finalResult.bestStreak,
+                    answers: recordedAnswersRef.current,
                   })
                   setRewardOutcome(fallbackOutcome)
                 } catch (fbErr) {
@@ -1079,6 +1081,7 @@ export function QuizScreen({
                 totalQuestions: finalResult.total,
                 score: finalResult.score,
                 bestStreak: finalResult.bestStreak,
+                answers: recordedAnswersRef.current,
               })
               setRewardOutcome(fallbackOutcome)
             } catch { setRewardSyncError('Não foi possível guardar a recompensa.') }
