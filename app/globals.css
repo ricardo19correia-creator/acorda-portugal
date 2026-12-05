@@ -1455,10 +1455,11 @@ html[data-ap-reduced-motion] *::after {
 /* Reserve the exact persistent dock footprint only when it is on screen.
    No duplicate bottom spacing; desktop hub also has the same navigation. */
 :root {
-  --ap-dock-height: 56px;
+  --ap-dock-height: clamp(58px, 8.3dvh, 68px);
   --ap-dock-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
 }
 #app-main-layout { padding-bottom: 0; }
+@media (orientation: landscape) and (max-height: 450px) { :root { --ap-dock-height: 52px; } }
 @media (max-width: 1279px) {
   body:has(#mobile-bottom-dock) #app-main-layout { padding-bottom: calc(var(--ap-dock-height) + var(--ap-dock-safe-bottom)); }
 }

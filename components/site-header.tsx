@@ -62,11 +62,11 @@ export function SiteHeader() {
   }
 
   // Desktop uses the same primary destinations as the mobile dock.
-  const primaryIcons = { home: Flag, play: Gamepad2, ranking: Trophy, events: Calendar, community: Users }
+  const primaryIcons = { home: Flag, play: Gamepad2, ranking: Trophy, events: Calendar, shop: ShoppingBag }
   const NAV = [
     ...MAIN_NAVIGATION.filter(item => item.id !== 'home').map(item => ({ label: item.label, href: item.href, icon: primaryIcons[item.id] })),
     ...(canSeeVault ? [{ label: 'Cofre', href: '/cofre', icon: Lock }] : []),
-    { label: 'Loja', href: '/loja', icon: ShoppingBag },
+    { label: 'Comunidade', href: '/comunidade', icon: Users },
     { label: 'Perfil', href: '/perfil', icon: User },
     { label: 'Beta', href: '/beta', icon: Sparkles },
     { label: 'App', href: '/download', icon: Smartphone },
@@ -77,6 +77,7 @@ export function SiteHeader() {
     ...(canSeeVault ? [{ label: 'Cofre Diário', href: '/cofre', icon: Lock }] : []),
     { label: 'Meu Distrito', href: '/meu-distrito', icon: Flag },
     { label: 'Categorias', href: '/categorias', icon: LayoutGrid },
+    { label: 'Comunidade', href: '/comunidade', icon: Users },
     { label: 'Conquistas', href: '/conquistas', icon: Award },
     { label: 'Definições', href: '/definicoes', icon: Settings },
     { label: 'Beta', href: '/beta', icon: Sparkles },

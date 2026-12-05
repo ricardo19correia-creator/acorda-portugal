@@ -3,13 +3,11 @@
 import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Home, Gamepad2, Trophy, Calendar, MessageSquare } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { isMatchActiveFromRoute } from '@/lib/game-active-state'
 import { MAIN_NAVIGATION, currentMainSection, hasStandalonePlayNavigation } from '@/lib/main-navigation'
+import { DockIcon } from './DockIcon'
 import styles from './MobileBottomBar.module.css'
-
-const ICONS = { home: Home, play: Gamepad2, ranking: Trophy, events: Calendar, community: MessageSquare }
 
 export function MobileBottomBar() {
   const pathname = usePathname()
@@ -70,8 +68,9 @@ export function MobileBottomBar() {
       className={styles.dock}
     >
       <div className={styles.frame}>
+        <span className={styles.neonRail} aria-hidden="true" />
+        <span className={styles.bottomRail} aria-hidden="true" />
         {MAIN_NAVIGATION.map((item) => {
-          const Icon = ICONS[item.id]
           const isActive = activeSection === item.id
 
           return (
@@ -79,10 +78,12 @@ export function MobileBottomBar() {
               key={item.href}
               href={item.href}
               aria-current={isActive ? 'page' : undefined}
+              data-section={item.id}
               className={cn(styles.tab, isActive && styles.active)}
             >
-              <Icon className={styles.icon} aria-hidden="true" />
+              <span className={styles.iconWell}><DockIcon kind={item.id} className={styles.icon} /></span>
               <span className={styles.label}>{item.label}</span>
+              <span className={styles.statusMark} aria-hidden="true" />
             </Link>
           )
         })}

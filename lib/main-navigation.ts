@@ -4,7 +4,7 @@ export const MAIN_NAVIGATION = [
   { id: 'play', label: 'Jogar', href: '/jogar', aliases: ['/jogo', '/desafio-nacional', '/desafio-visual', '/modo-maluco', '/categorias', '/meu-distrito'] },
   { id: 'ranking', label: 'Ranking', href: '/rankings', aliases: ['/ranking'] },
   { id: 'events', label: 'Eventos', href: '/eventos', aliases: [] },
-  { id: 'community', label: 'Comunidade', href: '/comunidade', aliases: [] },
+  { id: 'shop', label: 'Loja', href: '/loja', aliases: [] },
 ] as const
 
 export type MainNavId = typeof MAIN_NAVIGATION[number]['id']
