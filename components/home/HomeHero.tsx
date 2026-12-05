@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 import { ArrowRight, Play } from 'lucide-react'
 import { MusicControl } from '@/context/AudioContext'
+import { safeRandomUUID } from '@/lib/utils'
 import styles from './Lobby.module.css'
 
 interface HomeHeroProps {
@@ -25,8 +26,8 @@ export function HomeHero({ onStartGame, children }: HomeHeroProps) {
         {children}
       </div>
       <div className={styles.primaryWrap}>
-        <p className={styles.tagline}>O teu conhecimento. A tua conquista.</p>
-        <button type="button" className={styles.primary} onClick={() => onStartGame('/jogar')}>
+        <p className={styles.tagline}>Partida clássica · 10 perguntas</p>
+        <button type="button" className={styles.primary} onClick={() => onStartGame(`/jogar?cat=desafio-nacional&gameType=normal&game=${safeRandomUUID()}`)}>
           <span className={styles.primaryFill} aria-hidden="true" />
           <Play className={styles.playIcon} aria-hidden="true" fill="currentColor" />
           <span>JOGAR AGORA</span>

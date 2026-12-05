@@ -1,6 +1,6 @@
 .hub {
   position: relative; width: 100%; max-width: 970px; margin: 0 auto;
-  padding: 10px 12px 100px; display: flex; flex-direction: column; gap: 16px;
+  padding: 10px 12px 18px; display: flex; flex-direction: column; gap: 16px;
   color: #fff3da; isolation: isolate;
 }
 .nav { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
@@ -31,7 +31,7 @@
   font-size: clamp(15px, 3.8vw, 21px); letter-spacing: .06em; line-height: 1.2;
 }
 .sectionHeading > span { font-size: 10px; font-weight: 700; color: #d3c9b2; text-align: right; }
-.modeGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.modeGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
 .mode { min-height: 91px; gap: 5px; padding: 10px 3px; text-align: center; }
 .modeIcon { width: 25px; height: 25px; color: #f6d88e; }
 .modeTitle { font-family: var(--font-display), sans-serif; font-size: clamp(10px, 3vw, 17px); font-weight: 900; letter-spacing: -.025em; line-height: 1.05; }
@@ -54,7 +54,7 @@
 .metrics { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding-top: 7px; border-top: 1px solid #d6bb7920; }
 .metrics > * { min-height: 39px; }
 @media (min-width: 768px) {
-  .hub { padding: 16px 24px 70px; gap: 20px; }
+  .hub { padding: 16px 24px 24px; gap: 20px; }
   .heroTitle { font-size: clamp(3.2rem, 6vw, 5.2rem); }
   .stage { min-height: clamp(160px,24vh,255px); }
   .mode { min-height: 103px; gap: 6px; }
@@ -73,3 +73,10 @@
 @media (prefers-reduced-motion: reduce) {
   .panel, .mode, .primary { transition: none; }
 }
+
+/* Account utilities belong to the player HUD instead of a duplicate bottom menu. */
+.profileActions { display:flex; flex-wrap:wrap; align-items:center; gap:7px; padding-top:9px; margin-top:10px; border-top:1px solid #d6bb7920; }
+.profileActions a { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:40px; flex:1 1 105px; border:1px solid #d6bb7936; background:#ffffff08; border-radius:6px; padding:6px 9px; color:#f4dfb1; font-size:11px; font-weight:800; }
+.profileActions a svg { width:15px; height:15px; color:#e7c779; }
+.profileActions a:hover,.profileActions a:focus-visible { background:#e2c36a20; border-color:#e7c779; }
+@media (min-width:768px) { .profileActions { justify-content:flex-end; } .profileActions a { flex:0 1 160px; } }

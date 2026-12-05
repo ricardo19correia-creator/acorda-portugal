@@ -6,7 +6,10 @@ import { usePathname } from 'next/navigation'
 import { Home, Gamepad2, Trophy, Calendar, MessageSquare } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { isMatchActiveFromRoute } from '@/lib/game-active-state'
+import { MAIN_NAVIGATION, currentMainSection, hasStandalonePlayNavigation } from '@/lib/main-navigation'
 import styles from './MobileBottomBar.module.css'
+
+const ICONS = { home: Home, play: Gamepad2, ranking: Trophy, events: Calendar, community: MessageSquare }
 
 export function MobileBottomBar() {
   const pathname = usePathname()
@@ -57,29 +60,19 @@ export function MobileBottomBar() {
     return null
   }
 
-  // Navegação Principal Móvel Oficial: Início → Jogar → Ranking → Eventos → Comunidade
-  const NAV_ITEMS = [
-    { label: 'Início', href: '/', icon: Home },
-    { label: 'Jogar', href: '/jogar', icon: Gamepad2 },
-    { label: 'Ranking', href: '/rankings', icon: Trophy },
-    { label: 'Eventos', href: '/eventos', icon: Calendar },
-    { label: 'Comunidade', href: '/comunidade', icon: MessageSquare },
-  ]
+  const activeSection = currentMainSection(pathname)
 
   return (
     <nav
       id="mobile-bottom-dock"
-      aria-label="Navegação rápida móvel"
+      aria-label="Navegação principal do jogo"
+      data-desktop-lobby={hasStandalonePlayNavigation(pathname) ? 'true' : undefined}
       className={styles.dock}
     >
       <div className={styles.frame}>
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon
-          const isActive =
-            item.href === '/'
-              ? pathname === '/'
-              : pathname === item.href ||
-                (item.href !== '/' && pathname.startsWith(item.href))
+        {MAIN_NAVIGATION.map((item) => {
+          const Icon = ICONS[item.id]
+          const isActive = activeSection === item.id
 
           return (
             <Link

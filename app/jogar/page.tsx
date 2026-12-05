@@ -308,9 +308,9 @@ function JogarContainer() {
 
   // 2. CENTRAL DE JOGO (LOBBY): Interface limpa, rápida e premium
   return (
-    <div className="relative min-h-[100dvh] w-full isolate overflow-x-hidden bg-transparent text-white flex flex-col justify-between">
+    <div className="relative flex-1 min-h-0 w-full isolate overflow-x-hidden bg-transparent text-white flex flex-col justify-between">
       <AppBackground />
-      <main className="relative z-10 w-full min-h-[100dvh] flex flex-col justify-start bg-transparent">
+      <main className="relative z-10 w-full flex-1 min-h-0 flex flex-col justify-start bg-transparent">
         <JogarHub
           onStartClassicMatch={(gameId) => {
             const nextId = gameId || safeRandomUUID()

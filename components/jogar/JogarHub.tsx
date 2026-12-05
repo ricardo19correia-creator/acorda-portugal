@@ -11,11 +11,6 @@ import {
   Sparkles,
   Coins,
   Flame,
-  Target,
-  ShoppingBag,
-  User as UserIcon,
-  Award,
-  Settings,
   LayoutGrid,
   Laugh,
   Eye,
@@ -31,6 +26,8 @@ import {
   Landmark,
   Shield,
   Radio,
+  Award,
+  Settings,
 } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
 import { useEconomy } from '@/context/economy-context'
@@ -212,7 +209,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
             {loadingAction === 'classic' ? (
               <><Loader2 className={cn(lobby.playIcon, 'animate-spin')} aria-hidden="true" /><span>A INICIAR...</span></>
             ) : (
-              <><Play className={lobby.playIcon} fill="currentColor" aria-hidden="true" /><span>ENTRAR NO PALCO</span><ArrowRight className={lobby.arrowIcon} aria-hidden="true" /></>
+              <><Play className={lobby.playIcon} fill="currentColor" aria-hidden="true" /><span>JOGAR CLÁSSICO</span><ArrowRight className={lobby.arrowIcon} aria-hidden="true" /></>
             )}
           </button>
         </div>
@@ -220,16 +217,10 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
 
       <section aria-label="Modos de Jogo Oficiais" className={styles.section}>
         <div className={styles.sectionHeading}>
-          <h2>MODOS DE JOGO</h2>
+          <h2>OUTROS MODOS DE JOGO</h2>
           <span>Arenas principais</span>
         </div>
         <div className={styles.modeGrid}>
-          <button type="button" disabled={loadingAction === 'classic'} onClick={handleStartClassic} className={cn(lobby.tile, lobby.green, styles.mode)}>
-            <span className={lobby.tileSurface} aria-hidden="true" />
-            <Target className={styles.modeIcon} aria-hidden="true" />
-            <span className={styles.modeTitle}>CLÁSSICO</span>
-            <span className={styles.modeSub}>10 perguntas · 60s</span>
-          </button>
           <button type="button" onClick={() => handleAction('/jogar/duelo', false, 'duelo')} className={cn(lobby.tile, lobby.red, styles.mode)}>
             <span className={lobby.tileSurface} aria-hidden="true" />
             <Swords className={styles.modeIcon} aria-hidden="true" />
@@ -403,6 +394,10 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
             </div>
           </div>
         )}
+        <nav className={styles.profileActions} aria-label="Opções da conta do jogador">
+          <Link href="/conquistas"><Award aria-hidden="true" /> Conquistas</Link>
+          <Link href="/definicoes"><Settings aria-hidden="true" /> Definições</Link>
+        </nav>
       </header>
 
       {/* ========================================================================= */}
@@ -762,110 +757,6 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
               </div>
             </button>
           ))}
-        </div>
-      </section>
-
-      {/* ========================================================================= */}
-      {/* 8. CENTRAL DE ACESSOS RÁPIDOS (ATALHOS DA CONTA E COMUNIDADE)              */}
-      {/* ========================================================================= */}
-      <section aria-label="Acessos Rápidos da Central" className={styles.section}>
-        <div className={styles.sectionHeading}>
-          <h2 className="font-display font-black text-lg sm:text-2xl uppercase tracking-tight text-white">
-            CENTRAL DO JOGADOR
-          </h2>
-          <span className="text-xs font-mono text-slate-400">Atalhos Oficiais</span>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3">
-          {/* Ranking */}
-          <Link
-            href="/rankings"
-            className={cn(styles.panel, "group p-3.5 rounded-2xl border border-white/10 bg-slate-900/60 hover:bg-slate-900/90 hover:border-amber-400/50 backdrop-blur-xl transition-all flex flex-col justify-between select-none active:scale-95")}
-          >
-            <div className="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-300 flex items-center justify-center mb-2.5 group-hover:scale-110 transition-transform">
-              <Trophy className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="font-display font-black text-xs uppercase text-white block group-hover:text-amber-300 transition-colors">
-                Ranking
-              </span>
-              <span className="text-[10px] text-slate-400 line-clamp-1">
-                Tabela nacional
-              </span>
-            </div>
-          </Link>
-
-          {/* Loja */}
-          <Link
-            href="/loja"
-            className={cn(styles.panel, "group p-3.5 rounded-2xl border border-white/10 bg-slate-900/60 hover:bg-slate-900/90 hover:border-teal-400/50 backdrop-blur-xl transition-all flex flex-col justify-between select-none active:scale-95")}
-          >
-            <div className="w-8 h-8 rounded-xl bg-teal-500/15 text-teal-400 flex items-center justify-center mb-2.5 group-hover:scale-110 transition-transform">
-              <ShoppingBag className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="font-display font-black text-xs uppercase text-white block group-hover:text-teal-300 transition-colors">
-                Loja
-              </span>
-              <span className="text-[10px] text-slate-400 line-clamp-1">
-                Usa as tuas Acordas
-              </span>
-            </div>
-          </Link>
-
-          {/* Perfil */}
-          <Link
-            href={user ? '/perfil' : '/entrar?redirect=/perfil'}
-            className={cn(styles.panel, "group p-3.5 rounded-2xl border border-white/10 bg-slate-900/60 hover:bg-slate-900/90 hover:border-blue-400/50 backdrop-blur-xl transition-all flex flex-col justify-between select-none active:scale-95")}
-          >
-            <div className="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center mb-2.5 group-hover:scale-110 transition-transform">
-              <UserIcon className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="font-display font-black text-xs uppercase text-white block group-hover:text-blue-300 transition-colors">
-                Perfil
-              </span>
-              <span className="text-[10px] text-slate-400 line-clamp-1">
-                O teu progresso
-              </span>
-            </div>
-          </Link>
-
-          {/* Conquistas */}
-          <Link
-            href="/conquistas"
-            className={cn(styles.panel, "group p-3.5 rounded-2xl border border-white/10 bg-slate-900/60 hover:bg-slate-900/90 hover:border-indigo-400/50 backdrop-blur-xl transition-all flex flex-col justify-between select-none active:scale-95")}
-          >
-            <div className="w-8 h-8 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center mb-2.5 group-hover:scale-110 transition-transform">
-              <Award className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="font-display font-black text-xs uppercase text-white block group-hover:text-indigo-300 transition-colors">
-                Conquistas
-              </span>
-              <span className="text-[10px] text-slate-400 line-clamp-1">
-                Troféus & Medalhas
-              </span>
-            </div>
-          </Link>
-
-          {/* Definições */}
-          <Link
-            href="/definicoes"
-            className={cn(styles.panel, "group p-3.5 rounded-2xl border border-white/10 bg-slate-900/60 hover:bg-slate-900/90 hover:border-slate-400/50 backdrop-blur-xl transition-all flex flex-col justify-between select-none active:scale-95 col-span-2 sm:col-span-1")}
-          >
-            <div className="w-8 h-8 rounded-xl bg-slate-700/30 text-slate-300 flex items-center justify-center mb-2.5 group-hover:scale-110 transition-transform">
-              <Settings className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="font-display font-black text-xs uppercase text-white block group-hover:text-slate-200 transition-colors">
-                Definições
-              </span>
-              <span className="text-[10px] text-slate-400 line-clamp-1">
-                Áudio & Preferências
-              </span>
-            </div>
-          </Link>
         </div>
       </section>
 

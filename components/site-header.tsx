@@ -21,9 +21,10 @@ import {
   Calendar,
   Users,
   Lock,
+  Award,
+  Settings,
 } from 'lucide-react'
 import { BrandLogo } from '@/components/brand-logo'
-import { PlayButton } from '@/components/play-button'
 import { UserAvatar } from '@/components/user-avatar'
 import { useAuth } from '@/components/auth-provider'
 import { hasVaultSession } from '@/components/vault/VaultSessionOnly'
@@ -35,6 +36,7 @@ import { HeaderOnlineBadge } from '@/components/header-online-badge'
 import { GlobalBackButton } from '@/components/navigation/GlobalBackButton'
 import { DEFAULT_AVATAR } from '@/lib/avatars'
 import { cn } from '@/lib/utils'
+import { MAIN_NAVIGATION, currentMainSection } from '@/lib/main-navigation'
 import styles from './SiteHeader.module.css'
 
 export function SiteHeader() {
@@ -59,30 +61,26 @@ export function SiteHeader() {
     setOpen(false)
   }
 
+  // Desktop uses the same primary destinations as the mobile dock.
+  const primaryIcons = { home: Flag, play: Gamepad2, ranking: Trophy, events: Calendar, community: Users }
   const NAV = [
-    { label: 'Jogar', href: '/jogar', icon: Gamepad2 },
+    ...MAIN_NAVIGATION.filter(item => item.id !== 'home').map(item => ({ label: item.label, href: item.href, icon: primaryIcons[item.id] })),
     ...(canSeeVault ? [{ label: 'Cofre', href: '/cofre', icon: Lock }] : []),
-    { label: 'Rankings', href: '/rankings', icon: Trophy },
-    { label: 'Eventos', href: '/eventos', icon: Calendar },
     { label: 'Loja', href: '/loja', icon: ShoppingBag },
-    { label: 'Comunidade', href: '/comunidade', icon: Users },
+    { label: 'Perfil', href: '/perfil', icon: User },
     { label: 'Beta', href: '/beta', icon: Sparkles },
     { label: 'App', href: '/download', icon: Smartphone },
-    { label: 'Perfil', href: '/perfil', icon: User },
   ]
 
+  // The drawer is a secondary menu, not a second version of the dock.
   const MOBILE_NAV = [
-    { label: 'Jogar', href: '/jogar', icon: Gamepad2 },
     ...(canSeeVault ? [{ label: 'Cofre Diário', href: '/cofre', icon: Lock }] : []),
     { label: 'Meu Distrito', href: '/meu-distrito', icon: Flag },
-    { label: 'Rankings', href: '/rankings', icon: Trophy },
-    { label: 'Eventos', href: '/eventos', icon: Calendar },
-    { label: 'Loja', href: '/loja', icon: ShoppingBag },
     { label: 'Categorias', href: '/categorias', icon: LayoutGrid },
-    { label: 'Comunidade', href: '/comunidade', icon: Users },
+    { label: 'Conquistas', href: '/conquistas', icon: Award },
+    { label: 'Definições', href: '/definicoes', icon: Settings },
     { label: 'Beta', href: '/beta', icon: Sparkles },
-    { label: 'App', href: '/download', icon: Smartphone },
-    { label: 'Perfil', href: '/perfil', icon: User },
+    { label: 'App Android', href: '/download', icon: Smartphone },
   ]
 
   const [scrolled, setScrolled] = useState(false)
@@ -134,7 +132,8 @@ export function SiteHeader() {
         <nav aria-label="Navegação principal" className={styles.desktopNav}>
           {NAV.map((item) => {
             const Icon = item.icon
-            const active = pathname === item.href || pathname?.startsWith(item.href + '/')
+            const primary = MAIN_NAVIGATION.find(entry => entry.href === item.href)
+            const active = primary ? currentMainSection(pathname) === primary.id : pathname === item.href || pathname?.startsWith(item.href + '/')
             return (
               <Link
                 key={item.href}
@@ -174,9 +173,6 @@ export function SiteHeader() {
           {!user && (
             <Link href="/entrar" className={styles.desktopLogin}>Entrar</Link>
           )}
-          <div className={styles.desktopPlay}>
-            <PlayButton href="/jogar" size="md" label="Jogar" className={styles.play} />
-          </div>
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
@@ -275,6 +271,7 @@ export function SiteHeader() {
             </div>
           )}
 
+          <p className="mb-1 px-2 text-[10px] font-black uppercase tracking-widest text-amber-200/80">Conta, jogo e aplicação</p>
           <ul className="flex flex-col gap-1">
             {MOBILE_NAV.map((item) => (
               <li key={item.label}>
@@ -289,11 +286,6 @@ export function SiteHeader() {
               </li>
             ))}
           </ul>
-          <PlayButton
-            label="Jogar agora"
-            href="/jogar"
-            className="mt-3 w-full rounded-xl py-4 text-base"
-          />
         </nav>
       )}
     </header>

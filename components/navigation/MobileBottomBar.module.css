@@ -1,12 +1,12 @@
-/* A compact, metallic Portuguese arena HUD. The 56px height is the existing
-   mobile dock, so the one-screen home lobby keeps precisely the same space. */
+/* The canonical five-slot Portuguese arena HUD. The dock height and the
+   content reservation use one shared variable, including the native safe area. */
 .dock {
   position: fixed;
   inset: auto 0 0;
   z-index: 40;
   display: block;
   background: #070b0b;
-  padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  padding: 0 max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px)) var(--ap-dock-safe-bottom) max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
   box-shadow: 0 -3px 18px #0009;
 }
 
@@ -17,7 +17,7 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: stretch;
   width: 100%;
-  height: 56px;
+  height: var(--ap-dock-height);
   padding: 4px 8px;
   background: linear-gradient(118deg, #c29747 0%, #fff0b0 4%, #9a743b 13%, #e8cc8e 45%, #9f7b3d 72%, #f5d992 94%, #694819 100%);
   clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 13px, 100% calc(100% - 13px), calc(100% - 13px) 100%, 13px 100%, 0 calc(100% - 13px), 0 13px);
@@ -79,6 +79,7 @@
   height: 67%;
   width: 1px;
   background: linear-gradient(180deg, transparent, #ddc48d38 25%, #ddc48d38 75%, transparent);
+  pointer-events: none;
 }
 
 .icon {
@@ -104,7 +105,7 @@
   background: linear-gradient(140deg, #80ecbf, #276a4b 40%, #bc9a51 70%, #1a9c5e 100%);
   clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
 }
-.active::before {
+.tab.active::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -138,5 +139,11 @@
   .frame { padding-inline: 18px; }
   .icon { width: 23px; height: 23px; }
 }
-@media (min-width: 1024px) { .dock { display: none; } }
+@media (min-width: 1280px) {
+  .dock { display: none; }
+  .dock[data-desktop-lobby='true'] { display: block; }
+  .dock[data-desktop-lobby='true'] .frame { max-width: 970px; margin-inline: auto; }
+}
+@media (max-width: 320px) { .label { font-size: 8.5px; } .frame { padding-inline: 3px; } }
+
 @media (prefers-reduced-motion: reduce) { .tab { transition: none; } }
