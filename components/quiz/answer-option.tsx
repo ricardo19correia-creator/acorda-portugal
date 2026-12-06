@@ -34,6 +34,7 @@ export function AnswerOption({
       data-state={visualState}
     >
       <StudioFrame answer/>
+      {(['selected','correct','wrong'].includes(visualState)) && <span className={styles.answerEnergy} aria-hidden="true"><i/><i/></span>}
       <span className={styles.answerLetter}>
         <span>{visualState === 'correct' ? <Check aria-hidden="true" /> : visualState === 'wrong' ? <X aria-hidden="true" /> : optionKey}</span>
       </span>

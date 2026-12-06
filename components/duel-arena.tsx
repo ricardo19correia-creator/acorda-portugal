@@ -80,6 +80,7 @@ import { ArenaAtmosphere } from '@/components/quiz/arena-vista'
 import { getArenaPresentation } from '@/lib/arena-presentation'
 import { MusicControl } from '@/context/AudioContext'
 import { StudioFrame } from '@/components/quiz/studio-frame'
+import { RoundSpectacle, LockMeter } from '@/components/quiz/round-spectacle'
 import { useMatchSoundscape } from '@/hooks/use-match-soundscape'
 import { MATCH_LOCK_MS, DUEL_REVEAL_HOLD_MS } from '@/lib/match-presentation'
 import {
@@ -1038,8 +1039,9 @@ export function DuelArena({
           : 'bg-flag-red shadow-[0_0_15px_rgba(244,63,94,0.8)] animate-pulse'
 
     return (
-      <div className={matchStyles.duel} data-match-stage="arena-palco-neon-v5-duelo" data-round-state={roundState} style={getArenaPresentation(duel.arenaImage || currentArenaDef.gameImage || currentArenaDef.image).style}>
+      <div className={matchStyles.duel} data-match-stage="pulso-da-nacao-v2-duelo" data-round-state={roundState} style={getArenaPresentation(duel.arenaImage || currentArenaDef.gameImage || currentArenaDef.image).style}>
         <ArenaAtmosphere path={duel.arenaImage || currentArenaDef.gameImage || currentArenaDef.image}/>
+        <RoundSpectacle state={roundState}/>
         <div className={matchStyles.duelTitle}>
           <img src="/brand/logo.png" alt="Acorda Portugal" />
           <span>Duelo Nacional · 1v1 <small>{currentArenaDef.name}</small></span>
@@ -1280,7 +1282,7 @@ export function DuelArena({
 
               </div>
 
-              {(roundState !== 'idle') && <div className={matchStyles.feedback} data-state={roundState} role="status">{roundState === 'locked' ? <><span className={matchStyles.lockDot}/> Resposta bloqueada · A revelar…</> : roundState === 'correct' ? 'Resposta certa!' : roundState === 'wrong' ? 'Resposta incorreta' : 'Tempo esgotado'}</div>}
+              {(roundState !== 'idle') && <div className={matchStyles.feedback} data-state={roundState} role="status">{roundState === 'locked' ? <><span className={matchStyles.lockDot}/> Resposta bloqueada · A revelar… <LockMeter/></> : roundState === 'correct' ? 'Resposta certa!' : roundState === 'wrong' ? 'Resposta incorreta' : 'Tempo esgotado'}</div>}
               {/* Freeze Banner no Duelo */}
               {isFrozen && (
                 <div className="mt-2 rounded-xl border border-cyan-400/80 bg-cyan-950/80 px-4 py-1.5 text-xs text-cyan-200 flex items-center justify-center gap-2 backdrop-blur-xl animate-pulse shadow-[0_0_15px_rgba(6,182,212,0.4)] shrink-0 w-full">

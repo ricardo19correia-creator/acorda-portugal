@@ -2,9 +2,10 @@
 
 import React, { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Settings, Volume2, VolumeX, Smartphone, Shield, FileText, LogOut, User, Edit3, RefreshCw, Music, Film, Zap, ChevronRight, SkipBack, SkipForward, CheckCircle2 } from 'lucide-react'
+import { Settings, Volume2, VolumeX, Smartphone, Shield, FileText, LogOut, User, Edit3, RefreshCw, Music, Film, Zap, ChevronRight, CheckCircle2 } from 'lucide-react'
 import { Capacitor } from '@capacitor/core'
 import { useAuth } from '@/components/auth-provider'
+import { MATCH_THEME_NAME } from '@/lib/match-presentation'
 import { useAudio } from '@/context/AudioContext'
 import { performLogout } from '@/lib/auth-helpers'
 import { SiteHeader } from '@/components/site-header'
@@ -32,7 +33,7 @@ function Row({ title, description, children }: { title: string; description: str
 
 export default function DefinicoesPage() {
   const { user, profile, authResolved, retryProfile } = useAuth()
-  const { isPlaying, isMuted, volume, currentTrackIndex, playlist, playBgm, pauseBgm, toggleMute, setVolume, nextTrack, prevTrack } = useAudio()
+  const { isPlaying, isMuted, volume, playBgm, pauseBgm, toggleMute, setVolume } = useAudio()
   const reducedMotion = useGamePreference('reducedMotion')
   const sfx = useGamePreference('sfx')
   const voices = useGamePreference('voices')
@@ -92,9 +93,9 @@ export default function DefinicoesPage() {
             <Row title="Reduzir animações" description="Limita movimentos, transições e efeitos decorativos do jogo."><Toggle label="Reduzir animações" checked={reducedMotion} onChange={() => togglePreference('reducedMotion')} /></Row>
           </Section>
           <Section number="02" title="Áudio e efeitos" note="Controlos independentes para música, som e voz." icon={Volume2}>
-            <Row title="Música de fundo" description={`Faixa ${currentTrackIndex + 1} de ${playlist.length}`}><Toggle label="Música de fundo" checked={isPlaying} disabled={audioBusy} onChange={toggleMusic} /></Row>
+            <Row title="Música de fundo" description="Tema original contínuo · Pulso da Nação"><Toggle label="Música de fundo" checked={isPlaying} disabled={audioBusy} onChange={toggleMusic} /></Row>
             <div className={styles.audioConsole}>
-              <div className={styles.audioButtons}><button type="button" aria-label="Faixa anterior" onClick={prevTrack}><SkipBack /></button><button type="button" aria-label={isMuted ? 'Ativar som da música' : 'Silenciar música'} aria-pressed={isMuted} onClick={toggleMute}>{isMuted ? <VolumeX /> : <Volume2 />}</button><button type="button" aria-label="Faixa seguinte" onClick={nextTrack}><SkipForward /></button><span><Music size={14} /> {isMuted ? 'Silêncio' : `Faixa ${currentTrackIndex + 1}`}</span></div>
+              <div className={styles.audioButtons}><button type="button" aria-label={isMuted ? 'Ativar som da música' : 'Silenciar música'} aria-pressed={isMuted} onClick={toggleMute}>{isMuted ? <VolumeX /> : <Volume2 />}</button><span><Music size={14} /> {isMuted ? 'Silêncio' : MATCH_THEME_NAME}</span></div>
               <label className={styles.volume}><span>Volume da música <strong>{isMuted ? '0%' : `${Math.round(volume * 100)}%`}</strong></span><input aria-label="Volume da música" type="range" min={0} max={1} step={0.05} value={isMuted ? 0 : volume} onChange={e => { if (isMuted) toggleMute(); setVolume(Number(e.target.value)) }} /></label>
             </div>
             <Row title="Efeitos sonoros" description="Respostas, recompensas, reações e efeitos da arena."><Toggle label="Efeitos sonoros" checked={sfx} onChange={() => togglePreference('sfx')} /></Row>

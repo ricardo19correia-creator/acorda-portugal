@@ -8,6 +8,7 @@ import { ArenaAtmosphere } from './arena-vista'
 import { getArenaPresentation } from '@/lib/arena-presentation'
 import { MusicControl } from '@/context/AudioContext'
 import { StudioFrame } from './studio-frame'
+import { RoundSpectacle, LockMeter } from './round-spectacle'
 import { useMatchSoundscape } from '@/hooks/use-match-soundscape'
 import { MATCH_LOCK_MS, MATCH_CORRECT_HOLD_MS, MATCH_WRONG_HOLD_MS } from '@/lib/match-presentation'
 import { EMERGENCY_FALLBACK_QUESTIONS } from '@/lib/emergency-questions'
@@ -1471,7 +1472,7 @@ export function QuizScreen({
   const isLongQuestion = qPrompt.length > 120
 
   const questionDifficulty = Number(q.difficulty) || 3
-  const answerFeedback = phase === 'revealed' ? selected === q.correct ? 'correct' : 'wrong' : selected !== null ? 'locked' : 'idle'
+  const answerFeedback = phase === 'revealed' ? selected === null ? 'timeout' : selected === q.correct ? 'correct' : 'wrong' : selected !== null ? 'locked' : 'idle'
   const timerState = selected !== null ? 'locked' : isFrozen ? 'frozen' : seconds <= WARNING_TIME_THRESHOLD ? 'urgent' : seconds <= 15 ? 'warning' : 'normal'
   const timeLabel = selected !== null ? 'Resposta bloqueada' : !visualReady ? 'Imagem a carregar' : isFrozen ? 'Congelado' : 'Tempo'
 
@@ -1488,8 +1489,9 @@ export function QuizScreen({
         />
       )}
 
-      <div className={matchStyles.shell} data-match-stage="arena-palco-neon-v5" data-round-state={answerFeedback} data-visual={isVisualMode} style={getArenaPresentation(activeArena?.assetPath).style}>
+      <div className={matchStyles.shell} data-match-stage="pulso-da-nacao-v2" data-round-state={answerFeedback} data-visual={isVisualMode} style={getArenaPresentation(activeArena?.assetPath).style}>
         <ArenaAtmosphere path={activeArena?.assetPath}/>
+        <RoundSpectacle state={answerFeedback}/>
         <div className={matchStyles.console}>
           <header className={matchStyles.hud}>
             <img className={matchStyles.brand} src="/brand/logo.png" alt="Acorda Portugal" />
@@ -1600,7 +1602,7 @@ export function QuizScreen({
               )}
               <div className={matchStyles.feedback} data-state={answerFeedback} aria-live="polite">
                 {phase === 'revealed' ? selected === q.correct ? <><CheckCircle2 /> Resposta certa!</> : selected === null ? <><Clock /> Tempo esgotado</> : <><XCircle /> Resposta incorreta</>
-                  : !visualReady ? 'A aguardar a imagem' : isFrozen ? <><Snowflake /> Tempo congelado (+15s)</> : selected !== null ? <><span className={matchStyles.lockDot}/> Resposta bloqueada · A revelar…</> : null}
+                  : !visualReady ? 'A aguardar a imagem' : isFrozen ? <><Snowflake /> Tempo congelado (+15s)</> : selected !== null ? <><span className={matchStyles.lockDot}/> Resposta bloqueada · A revelar… <LockMeter/></> : null}
               </div>
             </section>
 

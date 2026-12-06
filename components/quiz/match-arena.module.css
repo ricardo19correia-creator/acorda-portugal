@@ -181,3 +181,82 @@
   .questionBody{padding-block:10px 13px}
   .options,.duel .options{gap:8px 14px}
 }
+
+/* ─── PULSO DA NAÇÃO · cinematic verdicts ───
+   Only the environment and selected answer animate; the question and
+   controls never move out of reach, and the actual purchased arena stays visible. */
+.roundSpectacle{--verdict:#ffcd75;--verdict-soft:#ffde9e;position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;isolation:isolate;contain:strict}
+.roundSpectacle[data-embedded=true]{position:absolute}
+.roundSpectacle[data-state=correct]{--verdict:#46ffae;--verdict-soft:#ffe5a0}
+.roundSpectacle[data-state=wrong],.roundSpectacle[data-state=timeout]{--verdict:#ff526b;--verdict-soft:#ffbdb2}
+.stageWash{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 49%,transparent 23%,color-mix(in srgb,var(--verdict) 16%,transparent) 63%,#030714a8 100%);opacity:0}
+.stageBeams{position:absolute;inset:0;overflow:hidden}
+.stageBeams i{position:absolute;width:72%;height:100%;bottom:-20%;left:-24%;transform-origin:3% 95%;background:conic-gradient(from -10deg at 3% 95%,transparent 0deg,color-mix(in srgb,var(--verdict) 26%,transparent) 13deg,color-mix(in srgb,var(--verdict-soft) 13%,transparent) 24deg,transparent 36deg);opacity:0}
+.stageBeams i:nth-child(2){left:auto;right:-24%;transform:scaleX(-1);transform-origin:97% 95%;background:conic-gradient(from -36deg at 97% 95%,transparent 0deg,color-mix(in srgb,var(--verdict) 26%,transparent) 13deg,transparent 36deg)}
+.stageCorners{position:absolute;inset:clamp(7px,2vw,24px)}
+.stageCorners i{position:absolute;width:clamp(25px,9vw,95px);height:clamp(25px,9vw,95px);border:0 solid var(--verdict);filter:drop-shadow(0 0 7px var(--verdict));opacity:0}
+.stageCorners i:nth-child(1){top:0;left:0;border-top-width:2px;border-left-width:2px;border-top-left-radius:9px}
+.stageCorners i:nth-child(2){top:0;right:0;border-top-width:2px;border-right-width:2px;border-top-right-radius:9px}
+.stageCorners i:nth-child(3){bottom:0;left:0;border-bottom-width:2px;border-left-width:2px;border-bottom-left-radius:9px}
+.stageCorners i:nth-child(4){bottom:0;right:0;border-bottom-width:2px;border-right-width:2px;border-bottom-right-radius:9px}
+.pulseOrigin{position:absolute;left:50%;top:46%;width:clamp(160px,35vw,420px);aspect-ratio:1/0.75;transform:translate(-50%,-50%)}
+.pulseOrigin i{position:absolute;inset:0;border:1px solid color-mix(in srgb,var(--verdict) 75%,transparent);border-radius:50%;box-shadow:0 0 17px color-mix(in srgb,var(--verdict) 60%,transparent),inset 0 0 19px color-mix(in srgb,var(--verdict) 23%,transparent);opacity:0}
+.roundSpectacle[data-state=locked] .stageWash{animation:ap-lock-wash var(--lock-duration) cubic-bezier(.25,.55,.5,1) both}
+.roundSpectacle[data-state=locked] .stageCorners i{animation:ap-corners var(--lock-duration) ease-in-out both}
+.roundSpectacle[data-state=locked] .stageBeams i{animation:ap-beams var(--lock-duration) ease-in-out both}
+.roundSpectacle[data-state=locked] .pulseOrigin i{animation:ap-converge 1.15s ease-in both}
+.roundSpectacle[data-state=locked] .pulseOrigin i:nth-child(2){animation-delay:.23s}
+.roundSpectacle[data-state=locked] .pulseOrigin i:nth-child(3){animation-delay:.43s}
+.roundSpectacle[data-state=correct] .stageWash{animation:ap-reveal-wash 1.65s ease-out both}
+.roundSpectacle[data-state=correct] .stageCorners i{animation:ap-result-corners 1.8s ease-out both}
+.roundSpectacle[data-state=correct] .stageBeams i{animation:ap-victory-beams 1.65s ease-out both}
+.roundSpectacle[data-state=correct] .pulseOrigin i{animation:ap-wave 1.25s cubic-bezier(.13,.63,.24,1) both}
+.roundSpectacle[data-state=correct] .pulseOrigin i:nth-child(2){animation-delay:.12s;border-color:#ffe8a6}
+.roundSpectacle[data-state=correct] .pulseOrigin i:nth-child(3){animation-delay:.25s}
+.roundSpectacle[data-state=wrong] .stageWash,.roundSpectacle[data-state=timeout] .stageWash{animation:ap-reveal-wash 1.5s ease-out both}
+.roundSpectacle[data-state=wrong] .stageCorners i,.roundSpectacle[data-state=timeout] .stageCorners i{animation:ap-result-corners 1.6s ease-out both}
+.roundSpectacle[data-state=wrong] .pulseOrigin i:first-child,.roundSpectacle[data-state=timeout] .pulseOrigin i:first-child{animation:ap-wave 1s ease-out both}
+.verdictSparks{position:absolute;left:50%;top:46%;width:0;height:0}
+.verdictSparks i{position:absolute;width:var(--spark-size);height:calc(var(--spark-size)*2.5);border-radius:2px;background:#d9ffe9;box-shadow:0 0 7px #70ffc4;animation:ap-spark 1.18s var(--delay) ease-out both;opacity:0}
+.verdictSparks i:nth-child(3n){background:#ffe5a0;box-shadow:0 0 8px #f8c56d}
+.lockMeter{position:relative;display:inline-block;width:clamp(36px,11vw,86px);height:3px;margin-left:4px;overflow:hidden;border-radius:4px;background:#ffdd9b28;vertical-align:middle;flex-shrink:0}
+.lockMeter i{position:absolute;inset:0;border-radius:4px;background:linear-gradient(90deg,#d99b35,#fff0bd);transform-origin:left;animation:ap-lock-meter var(--lock-duration) linear both}
+.answerEnergy{position:absolute;inset:3px 4%;z-index:0;pointer-events:none;overflow:hidden;border-radius:18px;opacity:.8}
+.answerEnergy i{position:absolute;inset:0;opacity:0}
+.answerEnergy i:first-child{background:linear-gradient(100deg,transparent 23%,#fff5b845 43%,#fff2c681 48%,transparent 67%);transform:translateX(-130%)}
+.answerEnergy i:last-child{background:radial-gradient(ellipse at 50% 50%,color-mix(in srgb,var(--edge) 24%,transparent),transparent 75%)}
+.answerLetter,.answerText,.answerArrow,.vote{position:relative;z-index:1}
+.answer[data-state=selected] .answerEnergy i:first-child{animation:ap-answer-scan 1.65s ease-in-out both}
+.answer[data-state=selected] .answerEnergy i:last-child{animation:ap-seal-glow 1.65s ease-in-out both}
+.answer[data-state=selected] .frameSignal{stroke-dasharray:13 87;animation:ap-seal-trace 1.65s cubic-bezier(.25,.1,.2,1) both}
+.answer[data-state=correct] .answerEnergy i:first-child{background:linear-gradient(100deg,transparent 28%,#bdffd646 44%,#fff5c69c 50%,transparent 66%);animation:ap-answer-scan .9s ease-out both}
+.answer[data-state=correct] .answerEnergy i:last-child{animation:ap-verdict-glow 1.6s ease-out both}
+.answer[data-state=correct] .frameSignal{stroke:#d9ffe8;stroke-dasharray:29 71;animation:ap-seal-trace .9s ease-out both}
+.answer[data-state=wrong] .answerEnergy i:last-child{animation:ap-verdict-glow 1.3s ease-out both}
+.answer[data-state=wrong] .frameSignal{stroke:#ffb7bf;stroke-dasharray:22 78;animation:ap-seal-trace .75s ease-out both}
+.answer[data-state=wrong]{animation:ap-answer-impact .45s ease-out both}
+.questionCard[data-feedback=timeout],.duelQuestion[data-feedback=timeout]{--panel-edge:#ff8798}
+.feedback[data-state=timeout]{color:#ffb4bc}
+.segments i[data-state=timeout]{background:#f06b77;box-shadow:0 0 7px #f06b7760}
+.feedback[data-state=correct],.feedback[data-state=wrong],.feedback[data-state=timeout]{animation:ap-verdict-label .55s cubic-bezier(.2,.8,.2,1) both}
+[data-round-state=correct] .score b{animation:ap-score-reveal .68s ease-out both}
+@keyframes ap-lock-wash{0%{opacity:.12}40%{opacity:.55}76%{opacity:.84}100%{opacity:1}}
+@keyframes ap-corners{0%{opacity:0;transform:scale(1.11)}35%{opacity:.8}100%{opacity:.95;transform:scale(1)}}
+@keyframes ap-beams{0%{opacity:0}100%{opacity:.85}}
+@keyframes ap-converge{0%{transform:scale(2.35);opacity:0}24%{opacity:.55}82%{opacity:.84}100%{transform:scale(.3);opacity:0}}
+@keyframes ap-reveal-wash{0%{opacity:.85}32%{opacity:.6}100%{opacity:.11}}
+@keyframes ap-result-corners{0%{opacity:1;transform:scale(.98)}100%{opacity:.16;transform:scale(1.02)}}
+@keyframes ap-victory-beams{0%{opacity:.12}20%{opacity:.9}100%{opacity:.08}}
+@keyframes ap-wave{0%{opacity:.75;transform:scale(.24)}100%{opacity:0;transform:scale(3.2)}}
+@keyframes ap-spark{0%{opacity:0;transform:translate(0,0) scale(.5)}17%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--spark-angle)) scale(.35)}}
+@keyframes ap-lock-meter{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes ap-answer-scan{0%{opacity:0;transform:translateX(-120%)}17%{opacity:.8}85%{opacity:.6}100%{opacity:0;transform:translateX(120%)}}
+@keyframes ap-seal-glow{0%{opacity:.05}48%{opacity:.48}90%{opacity:.9}100%{opacity:.6}}
+@keyframes ap-seal-trace{0%{stroke-dashoffset:100;opacity:0}12%{opacity:1}100%{stroke-dashoffset:-100;opacity:.65}}
+@keyframes ap-verdict-glow{0%{opacity:.85}45%{opacity:.35}100%{opacity:.1}}
+@keyframes ap-answer-impact{0%{transform:translateX(0)}28%{transform:translateX(-3px)}55%{transform:translateX(2px)}100%{transform:translateX(0)}}
+@keyframes ap-verdict-label{0%{opacity:0;transform:translateY(4px) scale(.97)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes ap-score-reveal{0%{transform:scale(.94);color:#fff7d2}38%{transform:scale(1.075);color:#a7ffd1}100%{transform:scale(1);color:inherit}}
+@media(prefers-reduced-motion:reduce){.roundSpectacle,.answerEnergy{display:none!important}.lockMeter i,.frameSignal,.feedback,.score b,.answer{animation:none!important;transition:none!important}.lockMeter i{transform:none}}
+:global(html[data-ap-reduced-motion]) .roundSpectacle,:global(html[data-ap-reduced-motion]) .answerEnergy{display:none!important}
+:global(html[data-ap-reduced-motion]) .lockMeter i{animation:none!important;transform:none}

@@ -3,6 +3,8 @@ import React, { useState, useEffect, useRef } from 'react'
 import { ArenaAtmosphere } from './arena-vista'
 import { AnswerOption } from './answer-option'
 import { StudioFrame } from './studio-frame'
+import { RoundSpectacle, LockMeter } from './round-spectacle'
+import { useMatchSoundscape } from '@/hooks/use-match-soundscape'
 import { MATCH_LOCK_MS } from '@/lib/match-presentation'
 import { getArenaPresentation } from '@/lib/arena-presentation'
 import styles from './match-arena.module.css'
@@ -11,12 +13,15 @@ import styles from './match-arena.module.css'
 export function ArenaGamePreview({path,name}:{path?:string;name:string}) {
   const [selected,setSelected]=useState<string|null>(null)
   const [revealed,setRevealed]=useState(false)
+  const state=revealed?selected==='A'?'correct':'wrong':selected?'locked':'idle'
+  const {playCue,stopCue}=useMatchSoundscape(true,revealed?'revealed':selected?'locking':'thinking')
   const timer=useRef<ReturnType<typeof setTimeout>|null>(null)
   useEffect(()=>()=>{if(timer.current)clearTimeout(timer.current)},[])
-  const choose=(key:string)=>{if(timer.current||selected!==null)return;setSelected(key);timer.current=setTimeout(()=>{timer.current=null;setRevealed(true)},MATCH_LOCK_MS)}
+  const choose=(key:string)=>{if(timer.current||selected!==null)return;setSelected(key);playCue('lock');timer.current=setTimeout(()=>{timer.current=null;setRevealed(true);playCue(key==='A'?'correct':'wrong')},MATCH_LOCK_MS)}
   const arena=getArenaPresentation(path)
-  return <section className={styles.previewStage} style={arena.style} aria-label="Simulação da arena, sem pontuação real">
+  return <section className={styles.previewStage} data-round-state={state} data-match-stage="pulso-da-nacao-v2-preview" style={arena.style} aria-label="Simulação da arena, sem pontuação real">
     <ArenaAtmosphere path={path} embedded/>
+    <RoundSpectacle state={state} embedded/>
     <div className={styles.arenaDeck}>
       <div className={styles.arenaTitle}><span className={styles.eyebrow}>Simulação de partida</span><b>{name}</b></div>
       <span className={styles.previewBadge}>TESTE GRATUITO</span>
@@ -35,7 +40,8 @@ export function ArenaGamePreview({path,name}:{path?:string;name:string}) {
     </div>
     <div className={styles.previewNotice}>
       <span aria-live="polite">{selected===null?'Experimenta o cenário antes de escolher.':!revealed?'Resposta bloqueada · A revelar…':selected==='A'?'Resposta certa!':'A resposta correta é Lisboa.'}</span>
-      {revealed && <button type="button" className={styles.action} onClick={()=>{setSelected(null);setRevealed(false)}}>Repetir</button>}
+      {state==='locked'&&<LockMeter/>}
+      {revealed && <button type="button" className={styles.action} onClick={()=>{stopCue();setSelected(null);setRevealed(false)}}>Repetir</button>}
     </div>
   </section>
 }

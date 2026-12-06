@@ -7,7 +7,7 @@ import { MATCH_CUES, type MatchCue, type MatchMusicStage } from '@/lib/match-pre
 import { playDefaultCorrect, playDefaultWrong, playVaultLockClick, triggerVaultHaptic } from '@/lib/sound-engine'
 import { getGamePreference } from '@/lib/game-preferences'
 
-/** Arena-only music and cues. Music returns to the menu on unmount, and no cue
+/** Arena music mix and cues. The single continuous theme returns to menu level on unmount, and no cue
  * competes with the Luna voice call. Equipped paid soundpacks retain their feedback. */
 export function useMatchSoundscape(active: boolean, stage: MatchMusicStage) {
   const { setMatchStage, isMuted, volume } = useAudio()
@@ -75,9 +75,15 @@ export function useMatchSoundscape(active: boolean, stage: MatchMusicStage) {
     else { if (playing.current) playing.current.volume = Math.min(1, volume * 1.15); if(webCue.current)webCue.current.gain.gain.value=Math.min(1,volume*1.15) }
   }, [active, isMuted, volume, stage, sfx, stop])
 
+  useEffect(() => {
+    const visibility = () => { if(document.hidden)stop() }
+    document.addEventListener('visibilitychange',visibility)
+    return () => document.removeEventListener('visibilitychange',visibility)
+  },[stop])
+
   const playCue = useCallback((kind: MatchCue, lastSecond = false) => {
     const p = latest.current
-    if (!p.active || p.stage === 'quiet') return
+    if (!p.active || p.stage === 'quiet' || document.hidden) return
     stop()
     const equipped = p.soundpackId.startsWith('soundpack_')
     const allowed = !p.isMuted && p.volume > 0 && getGamePreference('sfx')
@@ -92,13 +98,13 @@ export function useMatchSoundscape(active: boolean, stage: MatchMusicStage) {
     const token = generation.current
     const fallback = () => {
       const current = latest.current
-      if (!current.active || current.isMuted || current.stage === 'quiet' || current.volume === 0 || !getGamePreference('sfx')) return
+      if (document.hidden || !current.active || current.isMuted || current.stage === 'quiet' || current.volume === 0 || !getGamePreference('sfx')) return
       if (kind === 'correct') playDefaultCorrect()
       else if (kind === 'wrong' || kind === 'timeout') playDefaultWrong()
       else playVaultLockClick(1)
     }
     const playMedia = () => {
-      if (token !== generation.current) return
+      if (token !== generation.current || document.hidden) return
       if (!audio) { fallback(); return }
       try {
         audio.currentTime = 0
@@ -115,7 +121,7 @@ export function useMatchSoundscape(active: boolean, stage: MatchMusicStage) {
       const buffer = buffers.current[kind]
       if(buffer){
         const start = () => {
-          if(token!==generation.current)return
+          if(token!==generation.current || document.hidden)return
           if(ctx.state !== 'running'){playMedia();return}
           try {
             const source=ctx.createBufferSource(), gain=ctx.createGain()
