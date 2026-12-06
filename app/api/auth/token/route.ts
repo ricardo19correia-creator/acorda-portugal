@@ -50,13 +50,13 @@ export async function POST(req: Request) {
       const app = getAdminApp()
       const adminAuth = getAuth(app)
       const customToken = await adminAuth.createCustomToken(uid)
-      return NextResponse.json({ customToken, uid, type: 'custom_token' })
+      return NextResponse.json({ customToken, uid, type: 'custom_token' }, { headers: { 'Cache-Control': 'private, no-store' } })
     } catch (e) {
-      console.warn('[API AUTH TOKEN] Chave privada não disponível para custom token; a devolver id_token:', e)
-      return NextResponse.json({ customToken: null, idToken, uid, type: 'id_token' })
+      console.warn('[API AUTH TOKEN] Serviço indisponível.')
+      return NextResponse.json({ error: 'Serviço de autenticação indisponível.' }, { status: 503 })
     }
   } catch (error: any) {
     console.error('[API AUTH TOKEN ERROR]', error)
-    return NextResponse.json({ error: error.message || 'Internal error generating custom token' }, { status: 500 })
+    return NextResponse.json({ error: 'Não foi possível gerar credencial.' }, { status: 500 })
   }
 }

@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react'
 import { Flag, X, CheckCircle2, AlertCircle, Send } from 'lucide-react'
+import { auth } from '@/lib/firebase'
 import { cleanQuestionPrompt } from '@/src/lib/cleanPrompt'
 
 
@@ -45,9 +46,11 @@ export function QuestionReportModal({
 
     try {
       const reasonObj = REPORT_REASONS.find((r) => r.id === selectedReason)
+      const current = auth.currentUser
+      const token = current && !current.isAnonymous ? await current.getIdToken() : null
       const res = await fetch('/api/report', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
         body: JSON.stringify({
           type: 'pergunta_reportada',
           description: `[PERGUNTA #${questionId}] (${reasonObj?.label || selectedReason}) - ${details.trim() || 'Sem detalhes adicionais.'} | Pergunta: "${questionText.slice(0, 120)}"`,
@@ -55,14 +58,12 @@ export function QuestionReportModal({
           questionText,
           category: categoryName || 'Geral',
           reason: selectedReason,
-          userId: user?.uid || null,
-          userDisplayName: user?.displayName || 'Jogador',
-          userEmail: user?.email || 'anónimo',
           page: typeof window !== 'undefined' ? window.location.pathname : '/jogar',
         }),
       })
 
-      if (!res.ok) {
+      const result = await res.json().catch(() => ({}))
+      if (!(res.ok && result.success) && !result.savedInFirestore) {
         throw new Error('Falha ao enviar o reporte. Tenta novamente.')
       }
 
@@ -117,7 +118,7 @@ export function QuestionReportModal({
               <CheckCircle2 className="h-6 w-6" />
             </div>
             <p className="font-display text-base font-bold text-white">Obrigado pela colaboração!</p>
-            <p className="text-xs text-slate-400">O reporte foi enviado para a equipa editorial.</p>
+            <p className="text-xs text-slate-400">O reporte foi registado para análise pela equipa editorial.</p>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-3.5">

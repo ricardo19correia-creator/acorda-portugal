@@ -269,18 +269,6 @@ export class QuestionRegistry {
   }
 
   /**
-   * Obtém todas as perguntas exclusivas do evento Porto ⚔️ Lisboa
-   */
-  public getPortoLisboaQuestions(): Question[] {
-    return this.questions.filter(
-      (q) =>
-        q.category === 'porto-vs-lisboa' ||
-        String(q.id).startsWith('pld_') ||
-        (q as any).universe !== undefined
-    )
-  }
-
-  /**
    * Seleção para "Tema Completo" — Mistura perguntas de todos os subtemas daquele tema
    */
   public getTemaCompleto(themeSlug: string, difficulty?: number): Question[] {

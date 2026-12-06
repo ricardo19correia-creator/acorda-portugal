@@ -9,6 +9,11 @@ function requireTs(filePath) {
   })
   const m = { exports: {} }
   const customRequire = (id) => {
+    if (id.startsWith('.')) {
+      const resolved = path.resolve(path.dirname(filePath), id)
+      if (fs.existsSync(resolved+'.ts')) return requireTs(resolved+'.ts')
+      if (fs.existsSync(resolved+'.tsx')) return requireTs(resolved+'.tsx')
+    }
     if (id.startsWith('@/')) {
       const resolved = path.join(__dirname, '..', id.replace('@/', ''))
       if (fs.existsSync(resolved + '.ts')) return requireTs(resolved + '.ts')

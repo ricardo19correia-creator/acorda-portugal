@@ -1,4 +1,5 @@
 'use client'
+import { resolveAccountIdentity, type AccountIdentity } from '@/lib/account-identity'
 import { JourneyPocket } from '@/components/journey/JourneyPocket'
 
 import { AidArtwork } from '@/components/aid-artwork'
@@ -327,10 +328,51 @@ function PerfilContent() {
   const [editError, setEditError] = useState('')
   const [avatarTouched, setAvatarTouched] = useState(false)
 
-  // Identificação do Provedor de Conta (Google vs Email/Password)
-  const isGoogleUser = useMemo(() => {
-    return Boolean(user?.providerData?.some((p) => p.providerId === 'google.com') && !user.providerData.some(p => p.providerId === 'password'))
-  }, [user])
+  // Authentication is independent from the editable public player profile.
+  // Never reuse a previous user's identity or equate a missing email with
+  // an unverified email. Confirm the current lease against Firebase's record.
+  const [identityResult, setIdentityResult] = useState<{ uid: string; value: AccountIdentity | null } | null>(null)
+  const [identityRefresh, setIdentityRefresh] = useState(0)
+  useEffect(() => {
+    const uid = user?.uid
+    if (!uid) { setIdentityResult(null); return }
+    let disposed = false
+    let generation = 0
+    const controller = new AbortController()
+    setIdentityResult(null)
+    const refresh = async () => {
+      const current = auth.currentUser
+      if (!current || current.uid !== uid) return
+      const attempt = ++generation
+      try {
+        const token = await current.getIdToken()
+        const res = await fetch('/api/account/identity', {
+          headers: { Authorization: 'Bearer ' + token },
+          credentials: 'same-origin', cache: 'no-store', signal: controller.signal,
+        })
+        if (!res.ok) throw new Error('IDENTITY_UNAVAILABLE')
+        const value: AccountIdentity = await res.json()
+        if (value.uid !== uid || !Array.isArray(value.providerIds)) throw new Error('IDENTITY_MISMATCH')
+        if (!disposed && attempt === generation && auth.currentUser?.uid === uid) setIdentityResult({ uid, value })
+      } catch {
+        if (!disposed && attempt === generation && auth.currentUser?.uid === uid) setIdentityResult({ uid, value: null })
+      }
+    }
+    void refresh()
+    const onFocus = () => { if (document.visibilityState === 'visible') void refresh() }
+    document.addEventListener('visibilitychange', onFocus)
+    return () => { disposed = true; controller.abort(); document.removeEventListener('visibilitychange', onFocus) }
+  }, [user?.uid, identityRefresh])
+  const localIdentity = user ? resolveAccountIdentity(user.uid, user.email, user.emailVerified, user.providerData) : null
+  const confirmedIdentity = identityResult?.uid === user?.uid ? identityResult?.value : null
+  const accountIdentity = confirmedIdentity || localIdentity
+  const identityPending = Boolean(user && identityResult?.uid !== user.uid)
+  const identityUnavailable = Boolean(user && identityResult?.uid === user.uid && !confirmedIdentity)
+  const isGoogleUser = Boolean(accountIdentity?.providerIds.includes('google.com'))
+  const isPasswordUser = Boolean(accountIdentity?.providerIds.includes('password'))
+  const canManagePassword = isPasswordUser && Boolean(localIdentity?.providerIds.includes('password'))
+  const accountEmail = accountIdentity?.email
+  const verificationStatus = confirmedIdentity?.emailVerified ?? null
 
   // Verificação de Email
   const [isSendingVerification, setIsSendingVerification] = useState(false)
@@ -394,6 +436,7 @@ function PerfilContent() {
     setIsSendingVerification(true)
 
     try {
+      if (auth.currentUser.uid !== user?.uid || !auth.currentUser.email) throw new Error('Email da conta indisponível. Volta a entrar.')
       await sendEmailVerification(auth.currentUser)
       setVerificationSentMessage('Email de verificação enviado! Verifica a tua caixa de correio.')
     } catch (err: any) {
@@ -410,6 +453,8 @@ function PerfilContent() {
     setIsSendingVerification(true)
     try {
       await currentUser.reload()
+      if (auth.currentUser?.uid !== currentUser.uid) return
+      setIdentityRefresh(n => n + 1)
       if (currentUser.emailVerified) {
         setVerificationSentMessage('Email confirmado com sucesso.')
         updateProfileLocally(prev => prev?.uid === currentUser.uid ? { ...prev, email: currentUser.email || prev.email } : prev)
@@ -2488,12 +2533,12 @@ function PerfilContent() {
                   <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
                   <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
                 </svg>
-                Conta Google
+                {isPasswordUser ? 'Conta Google e email' : 'Conta Google'}
               </span>
             ) : (
               <span className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold shadow-sm">
                 <Mail className="w-3.5 h-3.5" />
-                Conta Email / Palavra-passe
+                {isPasswordUser ? 'Conta Email / Palavra-passe' : 'Conta autenticada'}
               </span>
             )}
           </div>
@@ -2504,22 +2549,29 @@ function PerfilContent() {
             <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 flex flex-col justify-between">
               <div>
                 <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">Email da Conta</span>
-                <p className="text-sm font-bold text-white truncate">{user?.email || 'Nenhum email associado'}</p>
+                <p className="text-sm font-bold text-white break-all">{accountEmail || (identityPending ? 'A confirmar email…' : 'Email indisponível')}</p>
                 
                 {/* Estado de Verificação */}
                 <div className="mt-2.5 flex items-center gap-2">
-                  {user?.emailVerified ? (
+                  {verificationStatus === true ? (
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold">
                       <CheckCircle2 className="w-3.5 h-3.5" /> Email verificado
                     </span>
-                  ) : (
+                  ) : verificationStatus === false && accountEmail ? (
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[11px] font-bold">
                       <AlertTriangle className="w-3.5 h-3.5" /> Email não verificado
                     </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-[11px] text-slate-400 font-bold">
+                      {identityPending ? 'A confirmar identidade…' : 'Verificação indisponível'}
+                    </span>
                   )}
                 </div>
+                {(identityUnavailable || (!identityPending && verificationStatus === null)) && (
+                  <button type="button" onClick={() => setIdentityRefresh(n => n + 1)} className="mt-2 text-xs text-cyan-300 font-bold">Voltar a confirmar</button>
+                )}
 
-                {!user?.emailVerified && !isGoogleUser && (
+                {verificationStatus === false && accountEmail && canManagePassword && (
                   <div className="mt-3">
                     <button
                       type="button"
@@ -2543,7 +2595,7 @@ function PerfilContent() {
                 )}
               </div>
 
-              {!isGoogleUser && (
+              {canManagePassword && (
                 <div className="mt-4 pt-3 border-t border-slate-800/80">
                   <button
                     type="button"
@@ -2569,7 +2621,7 @@ function PerfilContent() {
             <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 flex flex-col justify-between">
               <div>
                 <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">
-                  {isGoogleUser ? 'Método de Autenticação' : 'Palavra-passe'}
+                  {canManagePassword && !isGoogleUser ? 'Palavra-passe' : 'Método de autenticação'}
                 </span>
 
                 {isGoogleUser ? (
@@ -2577,15 +2629,15 @@ function PerfilContent() {
                     <p className="text-sm font-bold text-slate-200">Esta conta utiliza o Google para autenticação.</p>
                     <p className="text-xs text-slate-400 mt-1">A gestão de credenciais e segurança é assegurada diretamente pela Google.</p>
                   </div>
-                ) : (
+                ) : canManagePassword ? (
                   <div>
                     <p className="text-sm font-mono tracking-widest text-slate-300 font-bold">••••••••••••</p>
-                    <p className="text-[11px] text-slate-400 mt-1">Protegida por cifra padrão Firebase Authentication.</p>
+                    <p className="text-[11px] text-slate-400 mt-1">Gerida pelo Firebase Authentication.</p>
                   </div>
-                )}
+                ) : <p className="text-xs text-slate-400">Método ainda não confirmado.</p>}
               </div>
 
-              {!isGoogleUser && (
+              {canManagePassword && (
                 <div className="mt-4 pt-3 border-t border-slate-800/80">
                   <button
                     type="button"
@@ -2613,7 +2665,7 @@ function PerfilContent() {
           {/* Zona de Perigo & Ações Globais da Conta */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-800/80">
             <p className="text-xs text-slate-400 text-center sm:text-left">
-              Conectado como <strong className="break-all">{user?.email || displayName}</strong> • Todos os dados guardados em nuvem.
+              Conectado como <strong className="break-all">{accountEmail || (profile?.uid === user?.uid ? profile?.displayName : user?.displayName) || 'Conta autenticada'}</strong> • Progresso associado à tua conta.
             </p>
 
             <div className="flex flex-wrap justify-center items-center gap-2.5">

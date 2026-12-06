@@ -1,4 +1,5 @@
 'use client'
+import { beginNativeAuth } from '@/lib/native-auth-handoff'
 import { withExclusiveLogin } from '@/lib/session-manager'
 
 import React, { useState } from 'react'
@@ -49,7 +50,9 @@ export default function GoogleAuthButton({
 
       try {
         const { Browser } = await import('@capacitor/browser')
-        const callbackUrl = `https://acordaportugal.pt/auth/callback?target=${encodeURIComponent(safeTarget)}&auto=true`
+        const attempt = await beginNativeAuth(safeTarget)
+        const params = new URLSearchParams({ target: safeTarget, auto: 'true', state: attempt.state, key: attempt.publicKey })
+        const callbackUrl = `https://acordaportugal.pt/auth/callback?${params}`
         await Browser.open({ url: callbackUrl, windowName: '_system' })
         setTimeout(() => setLoading(false), 3000)
         return

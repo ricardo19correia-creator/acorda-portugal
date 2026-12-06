@@ -1,3 +1,4 @@
+import type { QueryDocumentSnapshot } from 'firebase-admin/firestore'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminFirestore } from '@/lib/firebase-admin'
 import { verifyAdminRequest, recordAdminAuditLog } from '@/lib/admin-auth'
@@ -39,7 +40,7 @@ export async function GET(req: NextRequest) {
     const eventsList: OfficialEventConfig[] = []
 
     if (eventsSnap && !eventsSnap.empty) {
-      eventsSnap.forEach((docSnap) => {
+      eventsSnap.forEach((docSnap: QueryDocumentSnapshot) => {
         const d = docSnap.data() || {}
         eventsList.push({
           id: docSnap.id,
@@ -99,7 +100,7 @@ export async function GET(req: NextRequest) {
 
     const rawParticipants: EventParticipant[] = []
     if (participantsSnap && !participantsSnap.empty) {
-      participantsSnap.forEach((docSnap) => {
+      participantsSnap.forEach((docSnap: QueryDocumentSnapshot) => {
         const d = docSnap.data() || {}
         rawParticipants.push({
           userId: docSnap.id,
@@ -147,7 +148,7 @@ export async function GET(req: NextRequest) {
     const awardedCount = awardsSnap ? awardsSnap.size : 0
     let totalAcordasAwarded = 0
     if (awardsSnap && !awardsSnap.empty) {
-      awardsSnap.forEach((docSnap) => {
+      awardsSnap.forEach((docSnap: QueryDocumentSnapshot) => {
         const d = docSnap.data() || {}
         totalAcordasAwarded += Number(d.reward || d.rewardAcordas || d.amount || 0)
       })

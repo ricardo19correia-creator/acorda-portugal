@@ -64,6 +64,8 @@ export async function POST(req: Request) {
           verifiedUid = verifiedAuth.uid
           verifiedEmailFromToken = verifiedAuth.email || null
           isGuest = false
+        } else {
+          return NextResponse.json({ success: false, error: 'Sessão inválida. Volta a autenticar-te.' }, { status: 401 })
         }
       }
     }
@@ -158,7 +160,7 @@ export async function POST(req: Request) {
     }
 
     // 4. Gerar ou validar ID único para idempotência
-    const feedbackId = (body.feedbackId && typeof body.feedbackId === 'string' && body.feedbackId.trim().length > 5)
+    const feedbackId = (!isGuest && typeof body.feedbackId === 'string' && /^[A-Za-z0-9_-]{6,128}$/.test(body.feedbackId.trim()))
       ? body.feedbackId.trim()
       : db.collection('feedback').doc().id
 
@@ -168,6 +170,9 @@ export async function POST(req: Request) {
     // Idempotência: se o mesmo feedbackId já foi enviado com sucesso por email, não duplicar
     if (existingSnap.exists) {
       const existingData = existingSnap.data() || {}
+      if (isGuest || existingData.userId !== verifiedUid) {
+        return NextResponse.json({ success: false, error: 'Identificador de reporte indisponível.' }, { status: 409 })
+      }
       if (existingData.emailSent === true) {
         return NextResponse.json({
           success: true,

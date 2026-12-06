@@ -22,8 +22,22 @@ const mocked={
   '@/lib/utils':{safeRandomUUID:()=> 'test-game'},
   '@/hooks/use-daily-missions':{useDailyMissions:()=>board},
 }
+const localModules = new Map()
+function load(id, from) {
+  if(Object.hasOwn(mocked,id)) return mocked[id]
+  if(id.endsWith('.module.css'))return styleMock
+  if(!id.startsWith('@/')&&!id.startsWith('.'))return require(id)
+  const base=id.startsWith('@/')?path.join(root,id.slice(2)):path.resolve(path.dirname(from),id)
+  const file=[base,base+'.ts',base+'.tsx',base+'.js',path.join(base,'index.ts'),path.join(base,'index.tsx')].find(f=>fs.existsSync(f)&&fs.statSync(f).isFile())
+  if(!file)throw Error('Missing fixture module '+id)
+  if(localModules.has(file))return localModules.get(file).exports
+  const mod={exports:{}};localModules.set(file,mod)
+  const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText
+  new Function('require','module','exports',code)(next=>load(next,file),mod,mod.exports)
+  return mod.exports
+}
 const mod={exports:{}}
-new Function('require','module','exports',outputText)(id=>Object.hasOwn(mocked,id)?mocked[id]:id.endsWith('.module.css')?styleMock:require(id),mod,mod.exports)
+new Function('require','module','exports',outputText)(id=>load(id,path.join(root,'components/jogar/JogarHub.tsx')),mod,mod.exports)
 const render=()=>renderToStaticMarkup(React.createElement(mod.exports.JogarHub))
 const fixtures=[mission('one','Responder a 10 perguntas',10),mission('two','Acertar perguntas',5),mission('three','Concluir partida',10,true)]
 board=state(fixtures.map(x=>({...x,progress:0,isComplete:false,isClaimed:false,percentage:0})))
@@ -50,7 +64,7 @@ html=render()
 assert.match(html,/data-ready="true"/)
 assert.match(html,/1 prémio por receber/)
 assert.match(html,/2\/3/)
-assert.match(html,/Nível 11/)
+assert.match(html,/Prestígio 11/)
 assert.match(html,/Vila Real/)
 assert.match(html,/Pronta a receber/)
 assert.match(html,/Recebida/)

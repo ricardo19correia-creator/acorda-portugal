@@ -350,7 +350,7 @@ export default function ComunidadePage() {
         postId: docRef.id,
         userId: user.uid,
         authorName: profile?.displayName || profile?.username || user.displayName || 'Explorador',
-        authorAvatar: profile?.equipped?.avatar || profile?.avatar || user.photoURL || DEFAULT_AVATAR,
+        authorAvatar: profile?.equipped?.avatar || profile?.avatar || user.photoURL || DEFAULT_AVATAR.image,
         message: trimmed,
         category: newCategory,
         createdAt: now,
@@ -447,7 +447,7 @@ export default function ComunidadePage() {
         postId,
         userId: user.uid,
         authorName: profile?.displayName || profile?.username || user.displayName || 'Explorador',
-        authorAvatar: profile?.equipped?.avatar || profile?.avatar || user.photoURL || DEFAULT_AVATAR,
+        authorAvatar: profile?.equipped?.avatar || profile?.avatar || user.photoURL || DEFAULT_AVATAR.image,
         message: commentText,
         createdAt: now,
         updatedAt: now,
@@ -606,7 +606,7 @@ export default function ComunidadePage() {
             <form onSubmit={handlePublishPost} className="space-y-4">
               <div className="flex items-center gap-3">
                 <UserAvatar
-                  src={profile?.equipped?.avatar || profile?.avatar || user.photoURL || DEFAULT_AVATAR}
+                  src={profile?.equipped?.avatar || profile?.avatar || user.photoURL || DEFAULT_AVATAR.image}
                   playerId={user.uid}
                   name={profile?.displayName || profile?.username || user.displayName || 'Tu'}
                   size="sm"
@@ -839,7 +839,7 @@ export default function ComunidadePage() {
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <div className="flex items-center gap-3 min-w-0">
                       <UserAvatar
-                        src={post.authorAvatar || DEFAULT_AVATAR}
+                        src={post.authorAvatar || DEFAULT_AVATAR.image}
                         playerId={post.userId}
                         name={post.authorName}
                         size="sm"
@@ -1025,7 +1025,7 @@ export default function ComunidadePage() {
                                 <div className="flex items-center justify-between gap-2">
                                   <div className="flex items-center gap-2.5 min-w-0">
                                     <UserAvatar
-                                      src={comment.authorAvatar || DEFAULT_AVATAR}
+                                      src={comment.authorAvatar || DEFAULT_AVATAR.image}
                                       playerId={comment.userId}
                                       name={comment.authorName}
                                       size="xs"

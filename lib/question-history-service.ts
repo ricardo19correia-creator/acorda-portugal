@@ -121,7 +121,7 @@ function writeLocalCache(userId: string | undefined, ids: string[], recentOrder:
  * Obtém imediatamente o estado do histórico a partir da cache rápida (0ms de latência)
  */
 export function getLocalUserHistory(userId?: string): UserHistoryState {
-  const effectiveId = userId || 'guest'
+  const effectiveId = userId && !userId.startsWith('guest_') && userId.trim() ? userId.trim() : 'guest'
   let inMemSet = memorySeenSets.get(effectiveId)
   let inMemRecent = memoryRecentOrders.get(effectiveId)
   let inMemReserved = memoryReservedSets.get(effectiveId)
@@ -325,6 +325,7 @@ export async function recordQuestionPresentedAndAnswered(
     seenSet = new Set<string>()
     memorySeenSets.set(effectiveUserId, seenSet)
   }
+  const firstSeen = !seenSet.has(cleanQid)
   seenSet.add(cleanQid)
 
   let recentOrder = memoryRecentOrders.get(effectiveUserId) || []
@@ -378,7 +379,7 @@ export async function recordQuestionPresentedAndAnswered(
           historyDocRef,
           {
             userId: effectiveUserId,
-            totalAnswered: increment(1),
+            ...(firstSeen ? { totalAnswered: increment(1) } : {}),
             recentOrder,
             updatedAt: serverTimestamp(),
           },
@@ -408,9 +409,10 @@ export async function recordQuestionBatchAnswered(
   questionIds: string[]
 ): Promise<void> {
   if (!Array.isArray(questionIds) || questionIds.length === 0) return
-  for (const qid of questionIds) {
-    await recordQuestionPresentedAndAnswered(userId, qid)
-  }
+  // Every item updates memory synchronously before any promise is awaited.
+  // A new match started in the same tick must see the complete previous batch.
+  const uniques = [...new Set(questionIds.map(id => String(id).trim()).filter(Boolean))]
+  await Promise.all(uniques.map(qid => recordQuestionPresentedAndAnswered(userId, qid)))
 }
 
 /**

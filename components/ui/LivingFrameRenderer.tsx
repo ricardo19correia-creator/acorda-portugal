@@ -8,11 +8,11 @@ const modes=['inferno_solar','ondas_atlantico','furia_trovao','zero_absoluto','f
 function paint(g:CanvasRenderingContext2D,t:number,m:number,a:string,b:string,tier:number,small:boolean){
 g.clearRect(0,0,320,320);g.save();g.translate(160,160);
 const n=small?12:24+tier*8;
-const ring=(r:number,w:number,color:string)=>{g.beginPath();g.arc(0,0,r,0,TAU);g.lineWidth=w;g.strokeStyle=color;g.stroke();};
+const ring=(r:number,w:number,color:string|CanvasGradient|CanvasPattern)=>{g.beginPath();g.arc(0,0,r,0,TAU);g.lineWidth=w;g.strokeStyle=color;g.stroke();};
 const metal=g.createLinearGradient(-90,-100,100,100);metal.addColorStop(0,b);metal.addColorStop(.24,'#10151e');metal.addColorStop(.48,a);metal.addColorStop(.72,'#151820');metal.addColorStop(1,b);
 ring(94,18,'#090d15');ring(94,13,metal);ring(101,2,b);ring(86,2,a);
 const glow=g.createRadialGradient(0,0,88,0,0,145);glow.addColorStop(0,'transparent');glow.addColorStop(.25,a+'55');glow.addColorStop(1,'transparent');g.fillStyle=glow;g.fillRect(-150,-150,300,300);
-function poly(points:number[][],fill:string,stroke=b){g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=fill;g.fill();g.strokeStyle=stroke;g.lineWidth=1;g.stroke();}
+function poly(points:number[][],fill:string|CanvasGradient|CanvasPattern,stroke=b){g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=fill;g.fill();g.strokeStyle=stroke;g.lineWidth=1;g.stroke();}
 for(let i=0;i<n;i++){
 const q=i*TAU/n;const seed=Math.sin(i*127.1+ m*19)*.5+.5;const w=Math.sin(t*3+i*1.7);const h=12+seed*15+w*5+tier*2;
 g.save();g.rotate(q+(m===7||m===18?-t*.6:m===5?t*.18:0));g.translate(0,-100);
