@@ -189,6 +189,14 @@ export function PortoLisboaEvent({ embedded = false }: { embedded?: boolean } = 
     return getEventStatus(eventConfig, nowDate) || 'active'
   }, [eventConfig, nowDate])
 
+  // A data de fim não prova que o resultado foi apurado.
+  const finalSnapshot = eventConfig.finalSnapshot
+  const finalResultConfirmed = dynamicStatus === 'ended' && Boolean(
+    finalSnapshot && ['frozen', 'closed'].includes(finalSnapshot.status) &&
+    ['porto', 'lisboa', 'draw'].includes(finalSnapshot.winningTeam)
+  )
+  const canSelectTeam = dynamicStatus === 'active'
+
   const dynamicStatusLabel = useMemo(() => {
     return getEventStatusLabel(dynamicStatus)
   }, [dynamicStatus])
@@ -201,9 +209,9 @@ export function PortoLisboaEvent({ embedded = false }: { embedded?: boolean } = 
   const userTeam: EventTeamId | null = (userProgress?.team as EventTeamId) || null
 
   const portoTeamStats =
-    eventConfig.teams?.porto || OFFICIAL_EVENT_CONFIG_PORTO_LISBOA.teams!.porto
+    (finalResultConfirmed ? finalSnapshot?.teamStats?.porto : undefined) || eventConfig.teams?.porto || OFFICIAL_EVENT_CONFIG_PORTO_LISBOA.teams!.porto
   const lisboaTeamStats =
-    eventConfig.teams?.lisboa || OFFICIAL_EVENT_CONFIG_PORTO_LISBOA.teams!.lisboa
+    (finalResultConfirmed ? finalSnapshot?.teamStats?.lisboa : undefined) || eventConfig.teams?.lisboa || OFFICIAL_EVENT_CONFIG_PORTO_LISBOA.teams!.lisboa
 
   const totalTeamPoints = (portoTeamStats.points || 0) + (lisboaTeamStats.points || 0)
   const portoPercentage =
@@ -213,6 +221,7 @@ export function PortoLisboaEvent({ embedded = false }: { embedded?: boolean } = 
   const lisboaPercentage = 100 - portoPercentage
 
   const winningTeam: 'porto' | 'lisboa' | 'draw' =
+    finalResultConfirmed && finalSnapshot ? finalSnapshot.winningTeam :
     portoTeamStats.points > lisboaTeamStats.points
       ? 'porto'
       : lisboaTeamStats.points > portoTeamStats.points
@@ -312,6 +321,7 @@ export function PortoLisboaEvent({ embedded = false }: { embedded?: boolean } = 
 
   // Início oficial da partida do Grande Duelo (com verificação de equipa)
   const handleStartMatch = useCallback(() => {
+    if (!canSelectTeam) return
     if (!user) {
       router.push('/entrar?redirect=/eventos/porto-vs-lisboa')
       return
@@ -331,7 +341,7 @@ export function PortoLisboaEvent({ embedded = false }: { embedded?: boolean } = 
         window.location.href = targetUrl
       }
     }
-  }, [user, userTeam, router])
+  }, [user, userTeam, router, canSelectTeam])
 
   // Callback acionado após confirmar escolha de equipa com sucesso no backend
   const handleTeamSelected = useCallback(
@@ -465,7 +475,7 @@ export function PortoLisboaEvent({ embedded = false }: { embedded?: boolean } = 
               ) : (
                 <div className="inline-flex items-center gap-1.5 rounded-2xl bg-amber-500/15 border border-amber-400/40 px-3 py-1.5 text-xs font-black text-amber-300">
                   <span>⚔️</span>
-                  <span className="uppercase tracking-wider">Escolha do Lado Pendente</span>
+                  <span className="uppercase tracking-wider">{dynamicStatus === 'ended' ? 'Inscrições encerradas' : 'Escolha do lado pendente'}</span>
                 </div>
               )}
             </div>
@@ -684,7 +694,7 @@ export function PortoLisboaEvent({ embedded = false }: { embedded?: boolean } = 
                 ) : (
                   <span className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-black uppercase text-slate-300 border border-white/10">
                     <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                    Classificação Final Consagrada
+                    {finalResultConfirmed ? 'Classificação final consagrada' : 'Classificação final por confirmar'}
                   </span>
                 )}
               </div>
@@ -702,7 +712,13 @@ export function PortoLisboaEvent({ embedded = false }: { embedded?: boolean } = 
         eventStatus={dynamicStatus}
       />
       {/* ========================================================================= */}
-      {dynamicStatus === 'ended' && (
+      {dynamicStatus === 'ended' && !finalResultConfirmed && (
+        <section className="rounded-3xl border border-amber-400/30 bg-slate-950/80 p-6 text-center">
+          <h2 className="font-display text-xl font-black text-white">Resultado final por confirmar</h2>
+          <p className="text-sm text-slate-300 mt-2">O evento terminou. A classificação oficial será apresentada quando estiver apurada.</p>
+        </section>
+      )}
+      {finalResultConfirmed && (
         <section
           aria-label="Vencedor Oficial do Grande Duelo"
           className={cn(
@@ -806,7 +822,7 @@ export function PortoLisboaEvent({ embedded = false }: { embedded?: boolean } = 
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
                 </span>
                 <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400">
-                  Em Direto
+                  {dynamicStatus === 'ended' ? (finalResultConfirmed ? 'Resultado final' : 'Por confirmar') : 'Em direto'}
                 </span>
               </div>
               <p className="text-xs text-slate-400">
@@ -819,7 +835,7 @@ export function PortoLisboaEvent({ embedded = false }: { embedded?: boolean } = 
             <span className="text-[11px] font-bold text-slate-400">
               Total Acumulado:{' '}
               <strong className="text-amber-400 font-mono">
-                {totalTeamPoints.toLocaleString('pt-PT')} pts
+                {loading ? 'A sincronizar…' : `${totalTeamPoints.toLocaleString('pt-PT')} pts`}
               </strong>
             </span>
           </div>
@@ -1001,7 +1017,7 @@ export function PortoLisboaEvent({ embedded = false }: { embedded?: boolean } = 
         </div>
 
         {/* Callout de Ação para o Utilizador */}
-        {!userTeam ? (
+        {!userTeam && canSelectTeam ? (
           <div className="rounded-2xl border border-amber-500/40 bg-gradient-to-r from-blue-950/60 via-amber-950/40 to-rose-950/60 p-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-left">
             <div>
               <p className="font-display text-sm font-black text-amber-300 uppercase">
@@ -1019,7 +1035,7 @@ export function PortoLisboaEvent({ embedded = false }: { embedded?: boolean } = 
               Escolher Equipa Agora ⚔️
             </button>
           </div>
-        ) : (
+        ) : userTeam ? (
           <div
             className={cn(
               'rounded-2xl p-4 flex items-center justify-between gap-3 text-left border',
@@ -1031,16 +1047,16 @@ export function PortoLisboaEvent({ embedded = false }: { embedded?: boolean } = 
             <div className="flex items-center gap-2.5">
               <span className="text-xl">{userTeam === 'porto' ? '🔵' : '🔴'}</span>
               <p className="text-xs">
-                Estás a lutar pela <strong>Equipa {userTeam === 'porto' ? 'Porto' : 'Lisboa'}</strong>
+                {dynamicStatus === 'ended' ? 'Representaste a' : 'Estás a lutar pela'} <strong>Equipa {userTeam === 'porto' ? 'Porto' : 'Lisboa'}</strong>
                 {userTeamRankPosition && (
                   <span className="ml-1 text-amber-300 font-bold">
                     (És o {formatPosition(userTeamRankPosition)} na tua equipa)
                   </span>
-                )}. Cada partida tua soma diretamente para este placar nacional!
+                )}{dynamicStatus === 'ended' ? '.' : '. Cada partida tua soma diretamente para este placar nacional!'}
               </p>
             </div>
           </div>
-        )}
+        ) : null}
       </section>
 
       {/* ========================================================================= */}
@@ -1826,7 +1842,7 @@ export function PortoLisboaEvent({ embedded = false }: { embedded?: boolean } = 
 
       {/* Modal Interativo de Escolha do Lado Oficial (Porto vs Lisboa) */}
       <PortoLisboaTeamSelectModal
-        isOpen={showTeamSelectModal}
+        isOpen={showTeamSelectModal && canSelectTeam}
         onClose={() => setShowTeamSelectModal(false)}
         onSuccess={handleTeamSelected}
         onTeamSelected={handleTeamSelected}
