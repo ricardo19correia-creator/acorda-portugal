@@ -3,7 +3,7 @@ import {
   sanitizePublicDisplayName,
   OFFLINE_TTL_MS,
   type RealPlayerPresence,
-} from '../lib/real-presence'
+} from '../lib/presence-core'
 
 function assert(condition: boolean, msg: string) {
   if (!condition) {
@@ -37,6 +37,8 @@ function runPresenceTests() {
       activity: 'playing',
       lastSeen: now - 15_000, // 15s atrás (ativo)
       online: true,
+      isOnline: true,
+      expiresAt: now + OFFLINE_TTL_MS,
       level: 4,
     },
     {
@@ -46,6 +48,8 @@ function runPresenceTests() {
       activity: 'duel',
       lastSeen: now - 30_000, // 30s atrás (ativo)
       online: true,
+      isOnline: true,
+      expiresAt: now + OFFLINE_TTL_MS,
       level: 6,
     },
     {
@@ -53,8 +57,10 @@ function runPresenceTests() {
       displayName: 'Luís de Camões',
       district: 'Coimbra',
       activity: 'browsing',
-      lastSeen: now - 45_000, // 45s atrás (ativo)
+      lastSeen: now - 35_000, // 35s atrás (ativo)
       online: true,
+      isOnline: true,
+      expiresAt: now + OFFLINE_TTL_MS,
       level: 10,
     },
   ]
@@ -76,10 +82,12 @@ function runPresenceTests() {
       activity: 'playing',
       lastSeen: now - (OFFLINE_TTL_MS + 5_000), // Expirado (80s atrás)
       online: true,
+      isOnline: true,
+      expiresAt: now + OFFLINE_TTL_MS,
     },
   ]
   const stateWithExpired = filterActiveRealPlayers(expiredDocs, undefined, now)
-  assert(stateWithExpired.humanOnline === 3, 'Jogador expirado (>75s) descartado automaticamente')
+  assert(stateWithExpired.humanOnline === 3, 'Jogador expirado (>45s) descartado automaticamente')
   assert(!stateWithExpired.players.some((p) => p.userId === 'user_ghost'), 'Ghost user não incluído na lista')
 
   // TESTE 4: Jogador com online: false é excluído imediatamente (Logout / Unload)
@@ -109,6 +117,8 @@ function runPresenceTests() {
       activity: 'browsing',
       lastSeen: now - 5_000,
       online: true,
+      isOnline: true,
+      expiresAt: now + OFFLINE_TTL_MS,
     },
   ]
   const deduplicatedState = filterActiveRealPlayers(duplicateDocs, undefined, now)
@@ -134,7 +144,7 @@ function runPresenceTests() {
       activity: 'browsing',
       lastSeen: serverNow - 5_000,
       updatedAt: { toMillis: () => serverNow - 5_000 },
-      online: true,
+      online: true, isOnline: true, expiresAt: serverNow + OFFLINE_TTL_MS - 5_000,
     },
     {
       userId: 'user_skewed',
@@ -143,7 +153,7 @@ function runPresenceTests() {
       activity: 'playing',
       lastSeen: serverNow + 10_800_000, // 3h no futuro pelo relógio local
       updatedAt: { toMillis: () => serverNow - 10_000 }, // Mas servidor gravou há 10s
-      online: true,
+      online: true, isOnline: true, expiresAt: serverNow + OFFLINE_TTL_MS - 10_000,
     },
   ]
   const skewState = filterActiveRealPlayers(clockSkewDocs, 'user_local', serverNow)
@@ -160,6 +170,8 @@ function runPresenceTests() {
       activity: 'playing',
       lastSeen: now - 5_000,
       online: true,
+      isOnline: true,
+      expiresAt: now + OFFLINE_TTL_MS,
     },
   ]
   const stateOne = filterActiveRealPlayers(singlePlayerDocs, undefined, now)
@@ -174,6 +186,8 @@ function runPresenceTests() {
       activity: 'duel',
       lastSeen: now - 10_000,
       online: true,
+      isOnline: true,
+      expiresAt: now + OFFLINE_TTL_MS,
     },
   ]
   const stateTwo = filterActiveRealPlayers(twoPlayersDocs, undefined, now)
@@ -192,6 +206,7 @@ function runPresenceTests() {
       lastSeen: now - 8_000,
       online: true,
       isOnline: true,
+      expiresAt: now + OFFLINE_TTL_MS,
     },
   ]
   const metaState = filterActiveRealPlayers(metadataDocs, undefined, now)
@@ -204,6 +219,9 @@ function runPresenceTests() {
   assert(metaPlayer.activity === 'duel', 'activity duel reconhecida')
   assert(metaState.duelCount === 1, 'Contagem de duelos incrementada para 1')
 
+  assert(filterActiveRealPlayers([mockDocs[0]], undefined, now + 90_000).humanOnline === 0, 'O último jogador expira mesmo sem novos heartbeats')
+  assert(filterActiveRealPlayers([{...mockDocs[0], online:undefined}],undefined,now).humanOnline===0,'Sem flag de presença positiva nunca aparece online')
+  assert(filterActiveRealPlayers([{...mockDocs[0], expiresAt:now-1}],undefined,now).humanOnline===0,'Expiração explícita do servidor é respeitada')
   console.log('\n================================================================================')
   console.log('🌟 TODOS OS TESTES DO SISTEMA DE PRESENÇA REAL PASSARAM COM 100% DE SUCESSO!')
   console.log('================================================================================')

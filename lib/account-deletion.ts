@@ -204,6 +204,7 @@ export async function deleteUserCompletely(uid: string, requesterEmail?: string)
   // --------------------------------------------------------------------------
   try {
     await db.collection('publicPresence').doc(uid).delete()
+    await db.collection('verifiedPlayerPresence').doc(uid).delete()
     summary.presenceDeleted = true
   } catch (err) {
     console.warn(`[DELETE] Aviso ao eliminar publicPresence/${uid}:`, err)
@@ -241,6 +242,14 @@ export async function deleteUserCompletely(uid: string, requesterEmail?: string)
     }
   } catch (err) {
     console.warn('[DELETE] Aviso ao limpar aid_purchase_limits:', err)
+  }
+
+  // Remover stock privado e registos de chamadas da Luna da conta eliminada.
+  try {
+    await db.collection('lunaInventory').doc(uid).delete()
+    await deleteQueryBatch(db, db.collection('lunaCalls').where('uid', '==', uid))
+  } catch (err) {
+    console.warn('[DELETE] Aviso ao limpar registos Luna:', err)
   }
 
   // --------------------------------------------------------------------------

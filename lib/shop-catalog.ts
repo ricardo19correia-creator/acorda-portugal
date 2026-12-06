@@ -7,6 +7,7 @@
  * NENHUM preço deve ser hardcoded em componentes React ou rotas do servidor.
  */
 
+import { LUNA_AID_ID, LUNA_PRICE, LUNA_MAX_STOCK, LUNA_DAILY_PURCHASE_LIMIT } from './luna'
 import { VIP_CATALOG } from '../src/data/vipCatalog'
 import { TITLE_SHOP_CATALOG } from '../src/data/shopTitles'
 import { OFFICIAL_EMOTES } from '../src/data/emotes'
@@ -154,6 +155,15 @@ export const AID_SHOP_ITEMS: ShopCatalogItem[] = [
     maxOwned: AID_MAX_OWNED_LIMIT,
     purchaseLimit24h: AID_PURCHASE_DAILY_LIMIT,
     aliases: ['aid_public_vote', 'ajuda_publico', 'HELP_005', 'consumable_public_vote', 'publicVote'],
+  },
+  {
+    id: LUNA_AID_ID, type: 'aid', name: 'Ligação Misteriosa — Luna',
+    description: 'Liga à Luna, a tua assistente virtual. Até 30 segundos, uma vez por partida. Se a IA estiver indisponível, usa resposta e voz do dispositivo.',
+    rarity: 'legendary', currency: 'coins', priceCoins: LUNA_PRICE, consumable: true, quantity: 1,
+    unlockType: 'purchase', asset: '/assets/shop/aids/aid-luna.svg', active: true,
+    category: 'ajudas', categoryTitle: 'Ajudas & Utilidades', badgeText: 'Lendária · 1 chamada',
+    badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/40', icon: '☎',
+    maxOwned: LUNA_MAX_STOCK, purchaseLimit24h: LUNA_DAILY_PURCHASE_LIMIT,
   },
 ]
 

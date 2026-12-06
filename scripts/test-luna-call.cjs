@@ -1,0 +1,95 @@
+/** Isolated route tests: no production credentials, Firestore writes or OpenAI calls. */
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const ts=require('typescript')
+const path=require('node:path')
+function load(file, dependencies={}) {
+  const code=ts.transpileModule(fs.readFileSync(path.resolve(__dirname,'..',file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
+  const module={exports:{}}
+  new Function('require','exports','module',code)(name=>name in dependencies?dependencies[name]:require(name),module.exports,module)
+  return module.exports
+}
+const luna=load('lib/luna.ts')
+const docs=new Map()
+const ref=(p)=>({path:p,collection:(n)=>({doc:(id)=>ref(p+'/'+n+'/'+id)}),async get(){return snap(p)}})
+const snap=p=>({exists:docs.has(p),data:()=>structuredClone(docs.get(p))})
+function patch(p, values) {
+  const obj=structuredClone(docs.get(p)||{})
+  for(const [k,v] of Object.entries(values)){
+    const parts=k.split('.');let cur=obj
+    for(const node of parts.slice(0,-1)){cur[node]??={};cur=cur[node]}
+    cur[parts.at(-1)]=v
+  }
+  docs.set(p,obj)
+}
+let chain=Promise.resolve()
+const db={
+  collection:n=>({doc:id=>ref(n+'/'+id)}),
+  runTransaction(fn){const run=chain.then(async()=>{
+    const writes=[]
+    const tx={get:async r=>snap(r.path),set:(r,v)=>writes.push(()=>patch(r.path,v)),update:(r,v)=>writes.push(()=>patch(r.path,v)),create:(r,v)=>writes.push(()=>{assert(!docs.has(r.path));patch(r.path,v)})}
+    const result=await fn(tx);writes.forEach(write=>write());return result
+  });chain=run.catch(()=>{});return run}
+}
+const auth=req=>req.headers.get('authorization')?{uid:req.headers.get('authorization')}:null
+const route=load('app/api/luna/call/route.ts',{'next/server':{NextResponse:{json:(body,init)=>Response.json(body,init)}},'@/lib/firebase-admin':{getAdminFirestore:()=>db},'@/lib/exclusive-session':{verifyPlayerSession:auth},'@/lib/luna':luna})
+async function request(body,uid='player') {
+  const res=await route.POST(new Request('https://localhost/api/luna/call',{method:'POST',headers:uid?{authorization:uid}:{},body:JSON.stringify(body)}))
+  return {status:res.status,...await res.json()}
+}
+const q={id:'q',question:'Capital de Portugal?',options:[{key:'A',text:'Lisboa'},{key:'B',text:'Porto'},{key:'C',text:'Braga'},{key:'D',text:'Faro'}],correct:'A',explanation:'Lisboa é a capital de Portugal.'}
+async function run(){
+  delete process.env.LUNA_OPENAI_API_KEY
+  docs.set('users/player',{inventory:{AID_009:999}})
+  docs.set('lunaInventory/player',{quantity:2})
+  assert.equal(luna.normalizeLunaQuestion({...q,correct:'E'}),null)
+  assert.equal(luna.normalizeLunaQuestion({...q,options:[q.options[0],q.options[0],q.options[2],q.options[3]]}),null)
+  assert.equal((await request({action:'start'},null)).status,401)
+  const start={action:'start',mode:'solo',matchId:'match-1',index:0,question:q}
+  const [a,b]=await Promise.all([request(start),request(start)])
+  assert.equal(a.status,200);assert.equal(b.callId,a.callId);assert.equal(docs.get('lunaInventory/player').quantity,1)
+  assert.equal(a.ai,false)
+  assert.equal(docs.get('users/player').inventory.AID_009,1)
+  assert.equal((await request({action:'turn',callId:a.callId,text:'Ajuda'},'intruder')).status,409)
+  const answer=await request({action:'turn',callId:a.callId,text:'Qual é a resposta?'})
+  assert.equal(answer.mode,'local');assert.match(answer.text,/Lisboa/);assert.equal(answer.turnsLeft,1)
+  assert.equal((await request({action:'turn',callId:a.callId,text:'Tens a certeza?'})).turnsLeft,0)
+  assert.equal((await request({action:'turn',callId:a.callId,text:'Mais'})).status,409)
+  assert.equal((await request({action:'end',callId:a.callId})).status,200)
+  assert.equal((await request(start)).status,409)
+  const deadline=Date.now()+45000
+  docs.set('duels/duel1',{status:'playing',playerA:{uid:'player',finished:false,currentQuestionIndex:0,questionDeadline:deadline},questions:[q]})
+  const duel=await request({action:'start',mode:'duel',matchId:'duel1',index:0,question:{...q,correct:'B'}})
+  assert.equal(duel.status,200)
+  assert.equal(docs.get('duels/duel1').playerA.questionDeadline,deadline+30000)
+  const duelAnswer=await request({action:'turn',callId:duel.callId,text:'Ajuda'})
+  assert.match(duelAnswer.text,/Lisboa/);assert.equal(docs.get('lunaInventory/player').quantity,0)
+  await request({action:'end',callId:duel.callId})
+  const restored=docs.get('duels/duel1').playerA.questionDeadline
+  assert(restored>=deadline && restored<deadline+1000)
+  await request({action:'end',callId:duel.callId})
+  assert.equal(docs.get('duels/duel1').playerA.questionDeadline,restored)
+  assert.equal((await request({...start,matchId:'match-2'})).status,409)
+  docs.set('lunaInventory/player',{quantity:2})
+  process.env.LUNA_OPENAI_API_KEY='mock-key-test'
+  process.env.LUNA_DAILY_AI_TURNS='1'
+  const originalFetch=global.fetch
+  let upstream=0
+  global.fetch=async (url,options)=>{
+    upstream++
+    assert.equal(url,'https://api.openai.com/v1/chat/completions')
+    const payload=JSON.parse(options.body);assert.equal(payload.store,false)
+    assert.equal(payload.audio.format,'wav');assert(payload.modalities.includes('audio'))
+    return Response.json({choices:[{message:{audio:{transcript:'Eu escolheria Lisboa.',data:'UklGRg=='}}}]})
+  }
+  try {
+    const generative=await request({...start,matchId:'match-3'})
+    assert.equal(generative.ai,true)
+    const voice=await request({action:'turn',callId:generative.callId,text:'Ajuda'})
+    assert.equal(voice.mode,'ai');assert.equal(voice.audio,'UklGRg==')
+    const exhausted=await request({action:'turn',callId:generative.callId,text:'Confirma'})
+    assert.equal(exhausted.mode,'local');assert.equal(upstream,1)
+  } finally {global.fetch=originalFetch;delete process.env.LUNA_OPENAI_API_KEY;delete process.env.LUNA_DAILY_AI_TURNS}
+  console.log('Luna: Verificações aprovadas (autorização, estoque real, idempotência, limite de turnos, resposta local, deadline, isolamento entre jogadores e limite global da IA simulada).')
+}
+run().catch(e=>{console.error(e);process.exitCode=1})

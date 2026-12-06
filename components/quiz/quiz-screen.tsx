@@ -3,6 +3,8 @@
 import { submitXpReward } from '@/lib/pending-xp'
 import { isVisualCategory, isPlayableVisualQuestion, visualQuestionPool } from '@/lib/visual-questions'
 import visualStyles from './visual-quiz.module.css'
+import matchStyles from './match-arena.module.css'
+import { MusicControl } from '@/context/AudioContext'
 import { EMERGENCY_FALLBACK_QUESTIONS } from '@/lib/emergency-questions'
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
@@ -53,6 +55,8 @@ import { calculateMatchCoinReward, getDifficultyMultiplier } from '@/src/data/ec
 import { QuizPowerUpsBar } from '@/components/quiz/quiz-powerups-bar'
 import { AidPreviewModal } from '@/components/quiz/aid-preview-modal'
 import { CANONICAL_AIDS } from '@/lib/aid-service'
+import { useLunaCall } from '@/hooks/use-luna-call'
+import { LunaCallModal } from '@/components/quiz/luna-call-modal'
 import { useGameAids } from '@/hooks/use-game-aids'
 import { GameExitControl } from '@/components/game-exit-modal'
 import { playEmoteSound } from '@/lib/sound-engine'
@@ -761,6 +765,19 @@ export function QuizScreen({
     },
   })
 
+  const luna = useLunaCall(user?.uid, 'solo', gameId, step, q ? {
+    id:q.id, question:q.question || q.pergunta, options:q.options,
+    correct:q.correct || (['A','B','C','D'][q.correctAnswer ?? 0]), explanation:q.explanation || q.explicacao || '',
+  } : null)
+  const lunaPauseStart = useRef<number|null>(null)
+  useEffect(()=>{
+    if (luna.blocked && lunaPauseStart.current===null) lunaPauseStart.current=Date.now()
+    else if (!luna.blocked && lunaPauseStart.current!==null) {
+      questionStartTimeRef.current+=Date.now()-lunaPauseStart.current
+      lunaPauseStart.current=null
+    }
+  },[luna.blocked])
+
   // Prevenção de fecho acidental no meio de uma partida
   useEffect(() => {
     if (phase === 'finished') return
@@ -1248,7 +1265,7 @@ export function QuizScreen({
 
   // Question Countdown Timer
   useEffect(() => {
-    if (phase !== 'answering' || isFrozen || selected !== null || !visualReady) {
+    if (phase !== 'answering' || isFrozen || luna.blocked || selected !== null || !visualReady) {
       return
     }
 
@@ -1267,7 +1284,7 @@ export function QuizScreen({
     }, 1000)
 
     return () => clearTimeout(timer)
-  }, [phase, isFrozen, seconds, selected, handleTimeout, visualReady])
+  }, [phase, isFrozen, luna.blocked, seconds, selected, handleTimeout, visualReady])
 
   const restart = () => {
     try {
@@ -1429,12 +1446,15 @@ export function QuizScreen({
   const safeXp = typeof profile?.xp === 'number' ? profile.xp : (typeof userProfile?.xp === 'number' ? userProfile.xp : 0)
   const levelInfo = calculateLevelProgress(safeXp)
   const playerLevel = profile?.level || userProfile?.level || levelInfo?.currentLevel?.level || 1
-  const playerProgressPercent = Math.min(100, Math.max(10, Math.round(levelInfo?.progressPercentage || 0)))
+  const playerProgressPercent = Math.min(100, Math.max(0, Math.round(levelInfo?.progressPercentage || 0)))
 
   const qPrompt = q?.question || q?.pergunta || ''
   const isLongQuestion = qPrompt.length > 120
 
-  const isMediumQuestion = qPrompt.length > 65
+  const questionDifficulty = Number(q.difficulty) || 3
+  const answerFeedback = phase === 'revealed' ? selected === q.correct ? 'correct' : 'wrong' : 'idle'
+  const timerState = isFrozen ? 'frozen' : seconds <= WARNING_TIME_THRESHOLD ? 'urgent' : seconds <= 15 ? 'warning' : 'normal'
+  const timeLabel = !visualReady ? 'Imagem a carregar' : isFrozen ? 'Congelado' : 'Tempo'
 
   return (
     <>
@@ -1449,124 +1469,70 @@ export function QuizScreen({
         />
       )}
 
-      {/* Cenário Cinematográfico da Partida: Arena Oficial Selecionada pelo Jogador */}
-      <div
-        className="fixed inset-0 pointer-events-none -z-40 bg-cover bg-center bg-no-repeat transition-all duration-700 select-none"
-        style={{
-          backgroundImage: `url('${encodeURI(activeArena?.assetPath || '/arenas/Terreiro Dourado.jpg')}')`,
-          backgroundPosition: 'center center',
-          backgroundSize: 'cover',
-          backgroundRepeat: 'no-repeat',
-        }}
-      >
-        {/* Vinheta e Atmosfera para Legibilidade Perfeita e Foco Absoluto */}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#020614]/80 via-transparent to-[#020614]/90" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,rgba(0,0,0,0.75)_100%)]" />
-      </div>
-
-      {/* Luzes Volumétricas de Grande Estúdio / Game Show e Vinheta Atmosférica */}
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none">
-        <div className="absolute -top-32 -left-24 w-[480px] h-[600px] bg-[radial-gradient(ellipse_at_top_left,rgba(6,182,212,0.18)_0%,transparent_70%)] blur-3xl" />
-        <div className="absolute -top-32 -right-24 w-[480px] h-[600px] bg-[radial-gradient(ellipse_at_top_right,rgba(59,130,246,0.18)_0%,transparent_70%)] blur-3xl" />
-      </div>
-
-      <div className="relative h-[100dvh] max-h-[100dvh] w-full flex flex-col justify-between px-2 sm:px-4 py-1 sm:py-2.5 safe-area-x max-w-md sm:max-w-lg md:max-w-xl mx-auto select-none overflow-hidden match-fullscreen-container">
-        {/* ========================================================= */}
-        {/* 1. BARRA SUPERIOR: LOGO | JOGADOR | PERGUNTA & PONTOS     */}
-        {/* ========================================================= */}
-        <header className="w-full flex items-center justify-between gap-1.5 sm:gap-2 py-0.5 sm:py-1 px-0.5 shrink-0">
-          {/* Esquerda: Logo Acorda Portugal - Desafio Nacional */}
-          <div className="flex items-center gap-1 shrink-0">
-            <img
-              src="/brand/logo.png"
-              alt="Acorda Portugal — Desafio Nacional"
-              className="h-7 sm:h-9 md:h-11 w-auto object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] select-none"
-            />
-          </div>
-
-          {/* Centro: Avatar com Coroa + Nome + Nível + Barra XP */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
-            {/* Avatar com Mini-Coroa Dourada e Anel Neon */}
-            <div className="relative shrink-0 flex items-center justify-center">
-              <Crown className="absolute -top-2 left-1/2 -translate-x-1/2 h-3 w-3 sm:h-3.5 sm:w-3.5 text-amber-400 fill-amber-400 drop-shadow-[0_0_8px_rgba(245,158,11,0.9)] z-10" />
-              <div className="w-7 h-7 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full p-[1.5px] bg-gradient-to-tr from-cyan-400 via-blue-500 to-amber-300 shadow-[0_0_12px_rgba(34,211,238,0.7)] flex items-center justify-center overflow-hidden">
+      <div className={matchStyles.shell} data-match-stage="palco-da-nacao">
+        <div className={matchStyles.backdrop} style={{ backgroundImage: `url('${encodeURI(activeArena?.assetPath || '/arenas/Terreiro Dourado.jpg')}')` }} />
+        <div className={matchStyles.atmosphere} />
+        <div className={matchStyles.rays} />
+        <div className={matchStyles.console}>
+          <header className={matchStyles.hud}>
+            <img className={matchStyles.brand} src="/brand/logo.png" alt="Acorda Portugal" />
+            <div className={matchStyles.player}>
+              <div className={matchStyles.avatar}>
                 <PlayerAvatar
                   profile={profile || userProfile}
                   isCurrentUser={Boolean(user?.uid)}
-                  src={profile?.avatar || (user as any)?.photoURL || '/images/avatars/avatar_01.png'}
+                  photoURL={profile?.photoURL || user?.photoURL || undefined}
                   size="sm"
                   showBadge={false}
                   className="w-full h-full object-cover rounded-full"
                 />
               </div>
-            </div>
-
-            {/* Dados do Jogador */}
-            <div className="flex flex-col min-w-0 text-left">
-              <span className="text-[11px] sm:text-xs md:text-sm font-black text-white truncate drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] leading-tight">
-                {effectiveDisplayName}
-              </span>
-              <span className="text-[9px] sm:text-[10px] font-bold text-sky-300 font-mono leading-tight">
-                Nível {playerLevel}
-              </span>
-              {/* Barra de Progresso / XP em Neon Azul */}
-              <div className="w-14 sm:w-20 h-1 mt-0.5 rounded-full bg-slate-950/90 border border-blue-500/40 overflow-hidden p-[0.5px]">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-blue-600 via-cyan-400 to-sky-300 shadow-[0_0_8px_rgba(56,189,248,0.8)] transition-all duration-500"
-                  style={{
-                    width: `${playerProgressPercent}%`,
-                  }}
-                />
+              <div className={matchStyles.playerData}>
+                <b>{effectiveDisplayName}</b>
+                <small>Nível {playerLevel}</small>
+                <div className={matchStyles.xpTrack} role="progressbar" aria-label="Progresso de nível" aria-valuenow={playerProgressPercent} aria-valuemin={0} aria-valuemax={100}>
+                  <i style={{ width: `${playerProgressPercent}%` }} />
+                </div>
               </div>
+            </div>
+            <div className={matchStyles.score}>
+              <small>Pontuação</small>
+              <b><Star aria-hidden="true" />{score.toLocaleString('pt-PT')}</b>
+            </div>
+            <MusicControl match />
+          </header>
+
+          <div className={matchStyles.progress} aria-label={`Pergunta ${step + 1} de ${total}`}>
+            <span className={matchStyles.progressText}>Pergunta <strong>{String(step + 1).padStart(2, '0')}/{total}</strong></span>
+            <div className={matchStyles.segments} aria-hidden="true">
+              {Array.from({ length: total }, (_, index) => {
+                const previous = recordedAnswersRef.current[index]
+                const state = index < step ? previous ? previous.isCorrect ? 'correct' : 'wrong' : 'past'
+                  : index === step ? phase === 'revealed' ? answerFeedback : 'current' : 'future'
+                return <i key={index} data-state={state} />
+              })}
             </div>
           </div>
 
-          {/* Direita: Indicador Q 1/10 + Pontuação com Estrela */}
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-            {/* Pílula Dourada: Q 1/10 */}
-            <div className="px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-[#06122d]/95 border border-amber-400/90 shadow-[0_0_10px_rgba(245,158,11,0.35)] flex items-center gap-1">
-              <div className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-amber-400 text-slate-950 font-black text-[9px] sm:text-[10px] flex items-center justify-center font-display leading-none">
-                Q
+          <main className={matchStyles.main}>
+            <section className={matchStyles.questionZone} aria-label="Pergunta atual">
+              <div className={cn(matchStyles.arenaHero, isVisualMode && matchStyles.visualHero)}>
+                <div className={matchStyles.arenaTitle}>
+                  <span className={matchStyles.eyebrow}>{gameType === 'event' ? 'Evento oficial' : 'Desafio Nacional'}</span>
+                  <b>{activeArena?.name || 'Arena Nacional'}</b>
+                  <small>{categorySlug === 'porto-vs-lisboa' || eventId === 'porto-lisboa-duelo' ? 'Porto × Lisboa' : category?.name || 'Cultura geral'}</small>
+                </div>
+                <div className={matchStyles.timer} data-state={timerState} role="timer" aria-label={`${timeLabel}: ${seconds} segundos`} style={{ '--progress': `${Math.max(0, Math.min(100, seconds / MAX_SECONDS * 100))}%` } as React.CSSProperties}>
+                  <div className={matchStyles.timerRing}>
+                    <div className={matchStyles.timerCore}>
+                      <strong>{seconds}</strong>
+                      <small>{isFrozen ? 'Gelo' : 'Seg'}</small>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <span className="font-mono text-[10px] sm:text-xs font-black text-white tracking-tight">
-                {step + 1}/{total}
-              </span>
-            </div>
-
-            {/* Pontos e Percentagem */}
-            <div className="flex flex-col items-end leading-none">
-              <div className="flex items-center gap-0.5 sm:gap-1 text-cyan-200 font-display text-[11px] sm:text-xs md:text-sm font-black drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
-                <Star className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 text-amber-400 fill-amber-400" />
-                <span>{score.toLocaleString('pt-PT')} pts</span>
-              </div>
-              <span className="text-[9px] sm:text-[10px] font-mono text-cyan-300/80 font-bold mt-0.5">
-                {Math.round(((step + 1) / total) * 100)}%
-              </span>
-            </div>
-          </div>
-        </header>
-
-        {/* ========================================================= */}
-        {/* 2. PAINEL CENTRAL DA PERGUNTA                             */}
-        {/* ========================================================= */}
-        <div className="w-full flex-1 min-h-0 flex flex-col justify-center items-center py-0.5 sm:py-1">
-          {/* Badge Oficial do Grande Duelo quando for o evento Porto vs Lisboa */}
-          {(eventId === 'porto-lisboa-duelo' || categorySlug === 'porto-vs-lisboa') && (
-            <div className="mb-1 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-slate-950/90 border border-amber-400/60 shadow-[0_0_12px_rgba(245,158,11,0.3)] backdrop-blur-md shrink-0 animate-fade-in">
-              <span className="h-2 w-2 rounded-full bg-blue-500 shrink-0" />
-              <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-amber-300">
-                PORTO ⚔️ LISBOA
-              </span>
-              <span className="h-2 w-2 rounded-full bg-rose-500 shrink-0" />
-              <span className="text-[8px] sm:text-[9px] font-mono font-bold text-slate-300">
-                • {q.difficulty >= 5 ? 'EXPERT 1.5x' : q.difficulty === 4 ? 'MUITO DIFÍCIL 1.25x' : 'DIFÍCIL 1.0x'}
-              </span>
-            </div>
-          )}
-
-          {/* Visual mode: the image is the question, not a thumbnail under the text. */}
-          {isVisualMode ? (
-            <section className={visualStyles.stage} aria-label="Desafio Visual">
+              {isVisualMode ? (
+            <section className={cn(visualStyles.stage, matchStyles.visualQuestion)} aria-label="Desafio Visual">
               <div className={visualStyles.head}>
                 <span>◉ DESAFIO VISUAL · OBSERVA A IMAGEM</span>
                 <a className={visualStyles.credits} href="/visual/creditos.html" target="_blank" rel="noopener noreferrer">Créditos</a>
@@ -1600,189 +1566,78 @@ export function QuizScreen({
               </div>
               <h1 className={visualStyles.prompt}>{qPrompt}</h1>
             </section>
-          ) : (
-          <div className="relative w-full p-[1.5px] sm:p-[2px] bg-gradient-to-b from-amber-400/90 via-blue-500/80 to-cyan-400/90 rounded-xl sm:rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.85),0_0_24px_rgba(30,58,138,0.4)]">
-            <div className="relative w-full min-h-[56px] max-h-[125px] sm:min-h-[85px] sm:max-h-[175px] md:min-h-[110px] md:max-h-[220px] px-3 sm:px-6 py-2 sm:py-4 flex flex-col items-center justify-center text-center bg-gradient-to-b from-[#08183d]/98 via-[#040c24]/98 to-[#061333]/98 backdrop-blur-2xl rounded-xl sm:rounded-2xl overflow-y-auto">
-              {/* Néon azul superior e inferior */}
-              <div className="absolute top-0 inset-x-6 h-[1.5px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_12px_rgba(34,211,238,0.9)]" />
-              <div className="absolute bottom-0 inset-x-6 h-[1.5px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_12px_rgba(34,211,238,0.9)]" />
-
-              {/* Imagem do Desafio Visual quando aplicável */}
-              {q.image && (
-                <div className="mb-1 max-h-20 sm:max-h-32 overflow-hidden rounded-lg border border-amber-400/40 shadow-md shrink-0">
-                  <img src={q.image} alt="Desafio Visual" className="w-full h-full object-contain" />
+              ) : (
+                <div className={matchStyles.questionCard} data-feedback={answerFeedback}>
+                  <div className={matchStyles.questionMeta}>
+                    <span>{category?.name || 'Pergunta do desafio'}</span>
+                    <span>{questionDifficulty >= 5 ? 'Especialista' : questionDifficulty === 4 ? 'Difícil' : questionDifficulty === 3 ? 'Médio' : 'Normal'}{eventId === 'porto-lisboa-duelo' || categorySlug === 'porto-vs-lisboa' ? questionDifficulty >= 5 ? ' · 1,5×' : questionDifficulty === 4 ? ' · 1,25×' : ' · 1×' : ''}</span>
+                  </div>
+                  <div className={matchStyles.questionBody}>
+                    {q.image && <img src={q.image} alt="Imagem da pergunta" />}
+                    <h1 data-long={isLongQuestion}>{qPrompt}</h1>
+                  </div>
                 </div>
               )}
-
-              {/* Foco Absoluto na Pergunta (Texto Branco Grande e Legível) */}
-              <h1
-                className={cn(
-                  'font-black text-center text-white tracking-wide break-words hyphens-auto w-full drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]',
-                  isLongQuestion
-                    ? 'text-xs sm:text-sm md:text-base leading-tight sm:leading-snug'
-                    : isMediumQuestion
-                      ? 'text-xs sm:text-base md:text-lg leading-snug sm:leading-normal'
-                      : 'text-sm sm:text-lg md:text-xl leading-snug sm:leading-relaxed'
-                )}
-              >
-                {qPrompt}
-              </h1>
-            </div>
-
-            {/* Losango Dourado Heráldico Inferior */}
-            <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2.5 h-2.5 bg-gradient-to-br from-amber-300 to-amber-500 rotate-45 border border-amber-200 shadow-[0_0_8px_rgba(245,158,11,0.9)]" />
-          </div>
-
-          )}
-
-          {/* TEMPORIZADOR TV INTEGRADO */}
-          <div className="w-full mt-1 sm:mt-1.5 px-0.5 flex flex-col gap-0.5 sm:gap-1 shrink-0">
-            <div className="flex items-center justify-between text-[9px] sm:text-[10px] font-mono font-bold text-slate-400 leading-none">
-              <span className={cn(isFrozen && 'text-cyan-300 animate-pulse font-black')}>
-                {!visualReady ? 'À espera da imagem' : isFrozen ? '❄️ Tempo Congelado (+15s)' : 'Temporizador'}
-              </span>
-              <span
-                className={cn(
-                  'px-1.5 py-0.5 rounded-full border text-[9px] sm:text-[10px] font-black font-mono leading-none',
-                  isFrozen
-                    ? 'border-cyan-400 bg-cyan-950/90 text-cyan-200 shadow-[0_0_8px_rgba(6,182,212,0.6)] animate-pulse'
-                    : seconds <= WARNING_TIME_THRESHOLD
-                      ? 'border-rose-500 bg-rose-950/90 text-rose-300 animate-pulse shadow-[0_0_8px_rgba(244,63,94,0.7)]'
-                      : 'border-blue-500/40 bg-[#081530]/80 text-sky-300'
-                )}
-              >
-                {seconds}s
-              </span>
-            </div>
-            <div className="h-1 sm:h-1.5 w-full rounded-full bg-slate-950/80 overflow-hidden border border-blue-500/30 p-[1px]">
-              <div
-                className={cn(
-                  'h-full rounded-full transition-all duration-1000 ease-linear',
-                  isFrozen
-                    ? 'bg-cyan-300 shadow-[0_0_12px_rgba(34,211,238,0.9)] animate-pulse'
-                    : seconds > 15
-                      ? 'bg-gradient-to-r from-blue-600 via-blue-500 to-cyan-400 shadow-[0_0_8px_rgba(56,189,248,0.5)]'
-                      : seconds > WARNING_TIME_THRESHOLD
-                        ? 'bg-gradient-to-r from-amber-500 to-yellow-400'
-                        : 'bg-gradient-to-r from-rose-600 to-red-500 animate-pulse shadow-[0_0_10px_rgba(244,63,94,0.9)]'
-                )}
-                style={{ width: `${Math.min(100, (seconds / MAX_SECONDS) * 100)}%` }}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* ========================================================= */}
-        {/* 3. BARRA HORIZONTAL DE POWER-UPS                          */}
-        {/* ========================================================= */}
-        <div className="w-full shrink-0">
-          {phase === 'answering' && (
-            <QuizPowerUpsBar
-              stock5050={aidStocks.stock5050}
-              stockFreeze={aidStocks.stockFreeze}
-              stockPublicVote={aidStocks.stockPublicVote}
-              used5050={eliminatedOptions.length > 0}
-              usedPublicVote={publicVoteResults !== null}
-              isFrozen={isFrozen}
-              freezeTimeLeft={freezeTimeLeft}
-              isProcessing={isHelpProcessing}
-              disabled={phase !== 'answering' || selected !== null || !visualReady}
-              onUse5050={() => executeUseAid('5050')}
-              onUseFreeze={() => executeUseAid('freeze')}
-              onUsePublicVote={() => executeUseAid('publicVote')}
-            />
-          )}
-        </div>
-
-        {/* ========================================================= */}
-        {/* 4. AS QUATRO RESPOSTAS ALINHADAS VERTICALMENTE (A, B, C, D)*/}
-        {/* ========================================================= */}
-        <div className="w-full flex flex-col gap-0.5 sm:gap-1 shrink-0 my-0.5">
-          {/* Toast de Feedback de Ajuda se ativo */}
-          {aidToast && (
-            <div className="flex justify-center mb-0.5 w-full animate-pop">
-              <div className="px-3 py-0.5 rounded-xl bg-cyan-950/90 border border-cyan-400/80 text-cyan-200 text-[11px] font-black shadow-lg shadow-cyan-500/20 flex items-center gap-1.5 backdrop-blur-md">
-                <span>{aidToast}</span>
+              <div className={matchStyles.feedback} data-state={answerFeedback} aria-live="polite">
+                {phase === 'revealed' ? selected === q.correct ? <><CheckCircle2 /> Resposta certa!</> : selected === null ? <><Clock /> Tempo esgotado</> : <><XCircle /> Resposta incorreta</>
+                  : !visualReady ? 'A aguardar a imagem' : isFrozen ? <><Snowflake /> Tempo congelado (+15s)</> : selected !== null ? 'A confirmar resposta…' : 'Seleciona a resposta certa'}
               </div>
+            </section>
+
+            <section className={matchStyles.controlZone} aria-label="Respostas e ajudas">
+              <div className={matchStyles.answerHeading}>
+                <span>Escolhe uma opção</span>
+                {streak > 1 && <span className={matchStyles.streak}><Flame aria-hidden="true" /> {streak} acertos seguidos</span>}
+              </div>
+              <div className={matchStyles.options}>
+                {q.options.map((option, idx) => {
+                  const isEliminated = eliminatedOptions.includes(option.key)
+                  const state = stateFor(option.key)
+                  const optionKey = (['A', 'B', 'C', 'D'][idx] || option.key) as OptionKey
+                  return (
+                    <AnswerOption key={option.key} optionKey={optionKey} text={option.text}
+                      state={state} disabled={phase !== 'answering' || selected !== null || !visualReady || luna.blocked}
+                      eliminated={isEliminated} isSelected={selected === option.key}
+                      publicVotePercent={publicVoteResults?.[idx]} onSelect={() => reveal(option.key)} />
+                  )
+                })}
+              </div>
+              <div className={matchStyles.answerHeading}><span>Artefactos de ajuda</span><span>Inventário</span></div>
+              <div className={matchStyles.aidArea}>
+                {(aidToast || luna.error) && <div className={matchStyles.toast} role="status">{luna.error || aidToast}</div>}
+                <QuizPowerUpsBar
+                  stockLuna={luna.stock} lunaUsed={luna.used} onUseLuna={()=>void luna.start()}
+                  stock5050={aidStocks.stock5050} stockFreeze={aidStocks.stockFreeze} stockPublicVote={aidStocks.stockPublicVote}
+                  used5050={eliminatedOptions.length > 0} usedPublicVote={publicVoteResults !== null}
+                  isFrozen={isFrozen} freezeTimeLeft={freezeTimeLeft} isProcessing={isHelpProcessing || luna.pending}
+                  disabled={phase !== 'answering' || selected !== null || !visualReady || luna.blocked}
+                  onUse5050={() => executeUseAid('5050')} onUseFreeze={() => executeUseAid('freeze')} onUsePublicVote={() => executeUseAid('publicVote')}
+                />
+              </div>
+            </section>
+          </main>
+          <footer className={matchStyles.footer}>
+            <button type="button" className={matchStyles.action} onClick={() => setIsExitModalOpen(true)}>
+              <ArrowLeft aria-hidden="true" /> Desistir
+            </button>
+            <div className={matchStyles.footerBrand}>
+              <img src="/images/portuguese-royal-crest.jpg" alt="" />
+              <span>Desafio<br />Nacional</span>
             </div>
-          )}
-
-          {q.options.map((option, idx) => {
-            const isEliminated = eliminatedOptions.includes(option.key)
-            const state = stateFor(option.key)
-            const optionKey = (['A', 'B', 'C', 'D'][idx] || option.key) as OptionKey
-
-            return (
-              <AnswerOption
-                key={option.key}
-                optionKey={optionKey}
-                text={option.text}
-                state={state}
-                disabled={phase !== 'answering' || selected !== null || !visualReady}
-                eliminated={isEliminated}
-                isSelected={selected === option.key}
-                publicVotePercent={publicVoteResults?.[idx]}
-                onSelect={() => reveal(option.key)}
-              />
-            )
-          })}
+            {phase === 'revealed' ? (
+              <button type="button" className={matchStyles.action} data-primary="true" onClick={next}>
+                {step + 1 >= total ? 'Ver resultados' : 'Próxima pergunta'} <ChevronRight aria-hidden="true" />
+              </button>
+            ) : (
+              <button type="button" className={matchStyles.action} onClick={handleSkipQuestion} disabled={phase !== 'answering' || selected !== null || !visualReady || luna.blocked}>
+                Passar pergunta <FastForward aria-hidden="true" />
+              </button>
+            )}
+          </footer>
+          <p className={matchStyles.beta}>Beta público · Em desenvolvimento</p>
         </div>
 
-        {/* ========================================================= */}
-        {/* 5. RODAPÉ DE NAVEGAÇÃO: DESISTIR | BRASÃO REAL | PULAR / PRÓXIMA */}
-        {/* ========================================================= */}
-        <footer className="w-full flex items-center justify-between pt-0.5 pb-0.5 sm:pb-1.5 shrink-0">
-          {/* Botão Desistir */}
-          <button
-            type="button"
-            onClick={() => setIsExitModalOpen(true)}
-            className="group relative px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl border border-amber-400/60 bg-[#06112d]/95 hover:bg-[#0b1c47] text-slate-200 hover:text-white text-[11px] sm:text-xs font-bold transition-all shadow-[0_0_12px_rgba(30,58,138,0.3)] hover:shadow-[0_0_16px_rgba(245,158,11,0.35)] flex items-center gap-1 sm:gap-1.5 active:scale-95 cursor-pointer"
-          >
-            <ArrowLeft className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-amber-400 group-hover:-translate-x-0.5 transition-transform" />
-            <span>Desistir</span>
-          </button>
-
-          {/* Brasão Real Português Central */}
-          <div className="flex items-center justify-center relative">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 rounded-full p-[1.5px] bg-gradient-to-b from-amber-300 via-amber-500 to-amber-600 shadow-[0_0_16px_rgba(245,158,11,0.5)] flex items-center justify-center overflow-hidden">
-              <img
-                src="/images/portuguese-royal-crest.jpg"
-                alt="Escudo de Portugal"
-                className="w-full h-full object-cover rounded-full"
-              />
-            </div>
-          </div>
-
-          {/* Botão Dinâmico: Pular Pergunta (answering) OU Próxima / Resultados (revealed) */}
-          {phase === 'revealed' ? (
-            <button
-              type="button"
-              onClick={next}
-              className="group relative px-3 sm:px-5 py-1.5 sm:py-2 rounded-xl border border-emerald-400/80 bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-display text-[11px] sm:text-xs font-black uppercase tracking-wider shadow-[0_0_16px_rgba(16,185,129,0.5)] hover:brightness-110 flex items-center gap-1 sm:gap-1.5 active:scale-95 cursor-pointer animate-pulse"
-            >
-              <span>{step + 1 >= total ? 'Ver Resultados' : 'Próxima'}</span>
-              <ChevronRight className="h-3.5 w-3.5 stroke-[3] text-white group-hover:translate-x-0.5 transition-transform" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleSkipQuestion}
-              disabled={phase !== 'answering' || !visualReady}
-              className="group relative px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl border border-amber-400/60 bg-[#06112d]/95 hover:bg-[#0b1c47] text-slate-200 hover:text-white text-[11px] sm:text-xs font-bold transition-all shadow-[0_0_12px_rgba(30,58,138,0.3)] hover:shadow-[0_0_16px_rgba(245,158,11,0.35)] flex items-center gap-1 sm:gap-1.5 active:scale-95 cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
-            >
-              <FastForward className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-amber-400 group-hover:translate-x-0.5 transition-transform" />
-              <span>Pular Pergunta</span>
-            </button>
-          )}
-        </footer>
-
-        {/* Aviso Discreto de Beta (Não sobrepõe perguntas, respostas, cronómetro ou elementos da partida) */}
-        <div className="w-full text-center py-0.5 shrink-0 pointer-events-none select-none">
-          <span className="text-[8px] sm:text-[9px] font-mono tracking-widest text-amber-400/60 uppercase font-semibold">
-            BETA PÚBLICO · EM DESENVOLVIMENTO
-          </span>
-        </div>
-
+        {luna.session && <LunaCallModal session={luna.session} onClose={luna.close}/>}
         {/* MODAL DE CONFIRMAÇÃO DE DESISTÊNCIA */}
         {isExitModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn">

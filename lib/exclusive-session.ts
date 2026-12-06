@@ -1,3 +1,4 @@
+import { VERIFIED_PRESENCE_COLLECTION } from '@/lib/presence-core'
 /** Server-only exclusive account lease. The public session ID is NOT a credential. */
 import { randomBytes, createHash, timingSafeEqual } from 'node:crypto'
 import { getAdminFirestore } from '@/lib/firebase-admin'
@@ -105,6 +106,7 @@ export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret
     if (user.exists) tx.set(userRef, { ...publicMarker(created.record), lastLoginAt: new Date().toISOString() }, {merge:true})
     // Old-device presence is no longer valid. The new session will heartbeat.
     tx.set(db.collection('publicPresence').doc(identity.uid), {userId:identity.uid,online:false,isOnline:false,currentGameId:null,exclusiveSessionId:created.record.sessionId,lastSeen:Date.now()}, {merge:true})
+    tx.set(db.collection(VERIFIED_PRESENCE_COLLECTION).doc(identity.uid), {userId:identity.uid,sessionId:created.record.sessionId,online:false,isOnline:false,currentGameId:null,activity:'browsing',lastSeen:Date.now(),expiresAt:0})
     return { sessionId: created.record.sessionId, secret: created.secret }
   })
 }
@@ -122,6 +124,7 @@ export async function closePlayerSession(identity: VerifiedPlayerIdentity, secre
     tx.update(ref, {isActive:false,closedAt:Date.now()})
     if (user.exists) tx.set(userRef, publicMarker(record!, false), {merge:true})
     tx.set(db.collection('publicPresence').doc(identity.uid), {online:false,isOnline:false,currentGameId:null,lastSeen:Date.now()}, {merge:true})
+    tx.set(db.collection(VERIFIED_PRESENCE_COLLECTION).doc(identity.uid), {userId:identity.uid,sessionId:record!.sessionId,online:false,isOnline:false,currentGameId:null,activity:'browsing',lastSeen:Date.now(),expiresAt:0})
     return true
   })
 }

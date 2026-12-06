@@ -157,7 +157,7 @@ function DuelPageContent() {
       <div className="fixed inset-0 z-[5] bg-black/65 backdrop-blur-[1px] pointer-events-none" />
 
       {/* 2. CONTEÚDO DO DUELO (Cards translúcidos sobre a arena) */}
-      <div className="relative z-10 w-full min-h-[100dvh] flex flex-col justify-between p-2 sm:p-3 pb-8 max-w-lg mx-auto bg-transparent">
+      <div data-duel-stage-container className="relative z-10 w-full min-h-[100dvh] flex flex-col justify-between p-2 sm:p-3 pb-8 max-w-lg mx-auto bg-transparent">
         <DuelArena
           key={effectiveDuelId}
           duelId={effectiveDuelId}

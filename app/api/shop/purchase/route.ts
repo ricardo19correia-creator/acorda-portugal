@@ -1,3 +1,4 @@
+import { LUNA_AID_ID, LUNA_INVENTORY } from '@/lib/luna'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminFirestore, getAdminAuth, hasAdminCredentials } from '@/lib/firebase-admin'
@@ -172,7 +173,7 @@ export async function GET(req: NextRequest) {
       const limit24h = aid.purchaseLimit24h || AID_PURCHASE_DAILY_LIMIT
 
       // 1. Obter Stock Atual
-      const aidDoc = await userRef.collection('aid_inventory').doc(canonicalId).get().catch(() => null)
+      const aidDoc = await (canonicalId === LUNA_AID_ID ? db.collection(LUNA_INVENTORY).doc(userId) : userRef.collection('aid_inventory').doc(canonicalId)).get().catch(() => null)
       let stock = 0
       if (aidDoc && aidDoc.exists) {
         stock = Number(aidDoc.data()?.quantity || 0)
@@ -185,6 +186,7 @@ export async function GET(req: NextRequest) {
         else if (canonicalId === 'AID_005') stock = Number(consumablesData.secondChance || inv.aid_second_chance || 0)
         else if (canonicalId === 'AID_006') stock = Number(consumablesData.tripleElimination || inv.aid_triple_elimination || 0)
         else if (canonicalId === 'AID_007') stock = Number(consumablesData.fastAnswer || inv.aid_fast_answer || 0)
+        else if (canonicalId === LUNA_AID_ID) stock = 0
         else if (canonicalId === 'AID_008') stock = Number(consumablesData.streakProtection || inv.consumable_protecao_streak || 0)
       }
 
@@ -603,7 +605,8 @@ export async function POST(req: NextRequest) {
       const limitDocRef = db.collection('aid_purchase_limits').doc(`${userId}_${canonicalAidId}`)
 
       let currentAidStock = 0
-      const aidRef = userRef.collection('aid_inventory').doc(canonicalAidId)
+      const isLuna = canonicalAidId === LUNA_AID_ID
+      const aidRef = isLuna ? db.collection(LUNA_INVENTORY).doc(userId) : userRef.collection('aid_inventory').doc(canonicalAidId)
 
       if (isConsumable) {
         // 1. Validar limite móvel de 24 horas (máximo 3 compras por produto em 24h móveis)
@@ -686,7 +689,7 @@ export async function POST(req: NextRequest) {
           {
             userId,
             aidId: canonicalAidId,
-            quantity: FieldValue.increment(quantityToAdd),
+            quantity: isLuna ? currentAidStock + quantityToAdd : FieldValue.increment(quantityToAdd),
             updatedAt: FieldValue.serverTimestamp(),
           },
           { merge: true }
@@ -708,7 +711,10 @@ export async function POST(req: NextRequest) {
           { merge: true }
         )
 
-        userUpdatePayload[`inventory.${canonicalAidId}`] = FieldValue.increment(quantityToAdd)
+        userUpdatePayload[`inventory.${canonicalAidId}`] = isLuna ? currentAidStock + quantityToAdd : FieldValue.increment(quantityToAdd)
+        if (isLuna) transaction.set(userRef.collection('aid_inventory').doc(canonicalAidId), {
+          userId, aidId: canonicalAidId, quantity: currentAidStock + quantityToAdd, updatedAt: FieldValue.serverTimestamp(),
+        }, {merge: true})
         if (item.aliases) {
           for (const alias of item.aliases) {
             userUpdatePayload[`inventory.${alias}`] = FieldValue.increment(quantityToAdd)

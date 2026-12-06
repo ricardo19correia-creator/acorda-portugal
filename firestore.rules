@@ -140,6 +140,11 @@ service cloud.firestore {
       allow delete: if isOwner(userId) || isAdmin();
     }
 
+    // Presença verificada: apenas Admin SDK (API autenticada por lease).
+    match /verifiedPlayerPresence/{userId} {
+      allow read, write: if false;
+    }
+
     // Registo Canónico de Contas Eliminadas Definitivamente (Tombstone)
     match /deleted_accounts/{deletedId} {
       allow read: if true;
