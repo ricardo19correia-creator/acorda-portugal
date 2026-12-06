@@ -4,12 +4,12 @@ import { useRouter } from 'next/navigation'
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  sendPasswordResetEmail,
   signOut,
   User,
   updateProfile,
 } from 'firebase/auth'
 import { auth, db } from '@/lib/firebase'
+import { requestPasswordRecovery, PASSWORD_RECOVERY_MESSAGE } from '@/lib/password-recovery'
 import { useAuth } from '@/components/auth-provider'
 import { doc, getDoc, getDocFromServer, setDoc } from 'firebase/firestore'
 import { PlayerCard, type UserProfile } from './player-card'
@@ -468,8 +468,8 @@ export function ProfilePanel({
 
     try {
       setLoading(true)
-      await sendPasswordResetEmail(auth, email)
-      setMessage('Se esse email existir, enviámos um link para repor a palavra-passe.')
+      await requestPasswordRecovery(auth, email)
+      setMessage(PASSWORD_RECOVERY_MESSAGE)
     } catch (err: any) {
       setError(mapAuthError(err, 'reset'))
     } finally {
