@@ -173,7 +173,7 @@ export function Hero() {
             <span className="group-hover:translate-x-0.5 transition">🛒 Loja & VIP</span>
           </Link>
           <span className="text-white/20">•</span>
-          <Link href="/categorias" className="hover:text-cyan-300 transition flex items-center gap-1.5 group">
+          <Link href="/jogar?tab=categorias#categorias" className="hover:text-cyan-300 transition flex items-center gap-1.5 group">
             <span className="group-hover:translate-x-0.5 transition">📚 18 Categorias</span>
           </Link>
           <span className="text-white/20">•</span>

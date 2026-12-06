@@ -61,7 +61,7 @@ export default function ExplorarPage() {
                   <span>Rankings</span>
                 </Link>
                 <Link
-                  href="/categorias"
+                  href="/jogar?tab=categorias#categorias"
                   className="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-xs font-bold text-foreground hover:bg-white/20 transition shadow-md"
                 >
                   <LayoutGrid className="h-4 w-4 text-accent" />

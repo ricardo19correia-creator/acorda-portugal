@@ -204,7 +204,7 @@ export default function DesafioNacionalPage() {
 
           <div className="flex flex-col sm:flex-row gap-3 shrink-0">
             <Link
-              href="/categorias"
+              href="/jogar?tab=categorias#categorias"
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 text-white px-5 py-3 text-xs font-bold transition-all"
             >
               <LayoutGrid className="w-4 h-4 text-emerald-400" />

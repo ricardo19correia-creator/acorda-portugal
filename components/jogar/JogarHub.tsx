@@ -7,7 +7,6 @@ import {
   Play, Swords, Trophy, MapPin, Sparkles, Flame, Laugh, Eye,
   ArrowRight, ChevronRight, LogIn, CheckCircle2, Clock, Brain,
   Loader2, Zap, Award, Settings, Target, Gift, X, CalendarDays,
-  Landmark, Utensils, Globe, Newspaper, Palette, Goal,
 } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
 import { MusicControl } from '@/context/AudioContext'
@@ -17,20 +16,13 @@ import { AuthWallModal } from '@/components/auth-wall-modal'
 import { safeRandomUUID } from '@/lib/utils'
 import { useDailyMissions } from '@/hooks/use-daily-missions'
 import styles from './JogarHub.module.css'
+import { CategoryCatalog } from './CategoryCatalog'
 
 export interface JogarHubProps {
   onStartClassicMatch?: (gameId?: string) => void
 }
 
 const missionIcons = { target: Target, flame: Flame, brain: Brain, award: Award, zap: Zap }
-const categories = [
-  { slug: 'historia', name: 'História', icon: Landmark },
-  { slug: 'futebol-portugues', name: 'Futebol', icon: Goal },
-  { slug: 'gastronomia', name: 'Gastronomia', icon: Utensils },
-  { slug: 'geografia-portuguesa', name: 'Geografia', icon: Globe },
-  { slug: 'atualidade', name: 'Atualidade', icon: Newspaper },
-  { slug: 'artes-e-literatura', name: 'Artes', icon: Palette },
-]
 
 function DailyMissionPocket({ onSignIn }: { onSignIn: () => void }) {
   const missionState = useDailyMissions()
@@ -214,10 +206,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
         </section>
 
         <section className={styles.explore} aria-label="Mais desafios">
-          <div className={styles.sectionHeading}><h2>Explora Portugal</h2><Link href="/categorias">Todas as categorias <ChevronRight size={15}/></Link></div>
-          <div className={styles.categories}>
-            {categories.map(({ slug, name, icon: Icon }) => <button key={slug} type="button" disabled={!!loadingAction} onClick={() => handleAction('/jogar?cat=' + slug, true, slug)}>{loadingAction === slug ? <Loader2 size={19} className={styles.spin}/> : <Icon size={19}/>}<span>{name}</span></button>)}
-          </div>
+          <CategoryCatalog loadingAction={loadingAction} onSelect={slug => handleAction('/jogar?cat=' + slug, true, slug)} />
           <Link href="/eventos?event=porto-lisboa" className={styles.event}>
             <span className={styles.eventIcon}><Swords size={23}/></span>
             <span className={styles.eventCopy}><small>Eventos nacionais</small><b>Porto × Lisboa</b><span>Descobre o grande duelo</span></span>

@@ -153,6 +153,14 @@ export default function DeepLinkHandler() {
         // 3. Tratar botão físico / gestual de voltar (Android Back Button)
         const backHandle = await App.addListener('backButton', ({ canGoBack }) => {
           if (typeof window !== 'undefined') {
+            // A physical Back first dismisses the player drawer (or its avatar
+            // preview) instead of navigating away or minimising the app.
+            const menu = document.querySelector<HTMLDialogElement>('dialog[data-ap-player-menu][open]')
+            if (menu) {
+              const activeDialog = document.activeElement?.closest<HTMLDialogElement>('dialog[open]') || menu
+              if (activeDialog.dispatchEvent(new Event('cancel', { cancelable: true }))) activeDialog.close()
+              return
+            }
             const path = window.location.pathname
             if (path === '/' || path === '') {
               App.minimizeApp().catch(() => App.exitApp())

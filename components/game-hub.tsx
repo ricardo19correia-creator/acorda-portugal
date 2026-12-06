@@ -713,7 +713,7 @@ export function GameHub() {
                 Explorar Categorias
               </h3>
               <Link
-                href="/categorias"
+                href="/jogar?tab=categorias#categorias"
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 rounded-xl hover:bg-emerald-500/20 transition-colors self-start"
               >
                 <span>Ver Catálogo Oficial ➔</span>
