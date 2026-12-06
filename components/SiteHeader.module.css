@@ -153,3 +153,6 @@
 }
 @media (min-width: 1280px) and (max-width: 1439px) { .desktopLink span { display: none; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } .control, .back { transition: none; } }
+
+.guestLogin { padding-inline: 8px; font-size: 10px; font-weight: 900; letter-spacing: .03em; flex-shrink: 0; }
+.guestLogin svg { flex-shrink: 0; }

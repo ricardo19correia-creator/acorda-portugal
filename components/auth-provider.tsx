@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
 import { doc, setDoc, onSnapshot, serverTimestamp, getDoc, getDocFromServer, runTransaction } from 'firebase/firestore'
 import { auth, db } from '@/lib/firebase'
+import { clearForeignAccountCache } from '@/lib/wallet-session'
 import { retryPendingXp } from '@/lib/pending-xp'
 import { performLogout } from '@/lib/auth-helpers'
 import type { UserProfile } from '@/lib/game-data'
@@ -83,7 +84,6 @@ function getCachedInitialProfile(uid: string, fallbackName: string, fallbackEmai
     const savedXpRaw = localStorage.getItem('user_xp')
     if (savedXpRaw === null || isNaN(Number(savedXpRaw))) return null
 
-    const savedCoins = localStorage.getItem('user_coins') || localStorage.getItem('user_euros')
     const savedName = localStorage.getItem('user_display_name') || fallbackName
     const savedDistrict = localStorage.getItem('user_district') || ''
     const savedCity = localStorage.getItem('user_city') || ''
@@ -97,7 +97,8 @@ function getCachedInitialProfile(uid: string, fallbackName: string, fallbackEmai
     const savedXp = Math.max(0, Number(savedXpRaw))
     const savedLevel = calculateLevelProgress(savedXp).currentLevel.level
 
-    const coinsVal = savedCoins && !isNaN(Number(savedCoins)) ? Number(savedCoins) : ECONOMY_CONFIG.INITIAL_BONUS_COINS
+    // The local profile cache never restores wallet balances.
+    const coinsVal = 0
     const resolvedAvatar = getAvatarById(savedAvatarId)
     const storedPhoto = localStorage.getItem('user_equipped_avatar')
     const cachedPhoto = isPersonalAvatarUrl(storedPhoto, uid) ? storedPhoto : resolvedAvatar.image
@@ -224,10 +225,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           if (typeof updated.xp === 'number') localStorage.setItem('user_xp', String(updated.xp))
           if (typeof updated.level === 'number') localStorage.setItem('user_level', String(updated.level))
-          if (typeof updated.coins === 'number') {
-            localStorage.setItem('user_coins', String(updated.coins))
-            localStorage.setItem('user_euros', String(updated.coins))
-          }
           if (typeof updated.streak === 'number') localStorage.setItem('user_streak', String(updated.streak))
         } catch {}
       }
@@ -258,7 +255,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         } catch {}
         setProfile((prev) => {
-          if (!prev) return prev
+          if (!prev || prev.uid !== user.uid || auth.currentUser?.uid !== user.uid) return prev
           return {
             ...prev,
             xp: currentXp,
@@ -302,12 +299,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfile((prev) => {
         if (!prev || prev.uid !== auth.currentUser?.uid) return prev
         const d = customEvt.detail
-        if (d.uid && d.uid !== prev.uid) return prev
+        if (d.uid !== prev.uid) return prev
         const newXp = typeof d.xp === 'number' && Number.isFinite(d.xp) ? Math.max(prev.xp, d.xp) : prev.xp
         const newLevel = calculateLevelProgress(newXp).currentLevel.level
-        const newCoins = typeof d.coins === 'number'
-          ? d.coins
-          : (typeof d.euros === 'number' ? d.euros : (prev.coins ?? prev.euros ?? 0))
+        const newCoins = prev.coins ?? prev.euros ?? 0
         const newStreak = typeof d.streak === 'number' ? d.streak : prev.streak
         const newGamesPlayed = typeof d.gamesPlayed === 'number' ? d.gamesPlayed : prev.gamesPlayed
         const newCorrectAnswers = typeof d.correctAnswers === 'number' ? d.correctAnswers : prev.correctAnswers
@@ -336,8 +331,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           try {
             localStorage.setItem('user_xp', String(newXp))
             localStorage.setItem('user_level', String(newLevel))
-            localStorage.setItem('user_coins', String(newCoins))
-            localStorage.setItem('user_euros', String(newCoins))
             localStorage.setItem('user_streak', String(newStreak))
           } catch {}
         }
@@ -362,35 +355,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
     }
 
-    const handleBalanceUpdated = (e: Event) => {
-      const customEvt = e as CustomEvent<any>
-      if (!customEvt.detail) return
-      if (customEvt.detail._source === 'auth_provider') return
-
-      if (typeof customEvt.detail?.coins === 'number') {
-        const c = customEvt.detail.coins
-        setProfile((prev) => {
-          if (!prev || (prev.coins === c && prev.euros === c)) return prev
-          return { ...prev, coins: c, euros: c }
-        })
-        if (typeof window !== 'undefined') {
-          try {
-            localStorage.setItem('user_coins', String(c))
-            localStorage.setItem('user_euros', String(c))
-          } catch {}
-        }
-      }
-    }
-
     window.addEventListener('online', handleOnline)
     window.addEventListener('offline', handleOffline)
     window.addEventListener('profile_updated', handleProfileUpdated)
-    window.addEventListener('balance_updated', handleBalanceUpdated)
     return () => {
       window.removeEventListener('online', handleOnline)
       window.removeEventListener('offline', handleOffline)
       window.removeEventListener('profile_updated', handleProfileUpdated)
-      window.removeEventListener('balance_updated', handleBalanceUpdated)
     }
   }, [user?.uid])
 
@@ -619,8 +590,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             if (typeof window !== 'undefined') {
               try {
                 localStorage.setItem('cached_uid', currentUser.uid)
-                localStorage.setItem('user_coins', String(coinsVal))
-                localStorage.setItem('user_euros', String(coinsVal))
                 if (!docSnap.metadata.fromCache) {
                   localStorage.setItem('user_xp', String(xpVal))
                   localStorage.setItem('user_level', String(levelVal))
@@ -650,7 +619,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 localStorage.setItem('equipped_title', equippedTitleNameVal)
                 localStorage.setItem('user_equipped_title', equippedTitleNameVal)
 
-                window.dispatchEvent(new CustomEvent('balance_updated', { detail: { coins: coinsVal, _source: 'auth_provider' } }))
+                window.dispatchEvent(new CustomEvent('balance_updated', { detail: { uid: currentUser.uid, coins: coinsVal, _source: 'auth_provider' } }))
                 window.dispatchEvent(new CustomEvent('profile_updated', { detail: { ...loadedProfile, _source: 'auth_provider' } }))
                 window.dispatchEvent(new CustomEvent('inventory_updated'))
                 window.dispatchEvent(new Event('avatarChanged'))
@@ -930,6 +899,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         clearTimeout(safetyTimeout)
         console.log('[AUTH] onAuthStateChanged emitiu estado:', currentAuthUser ? `UID: ${currentAuthUser.uid}` : 'Não autenticado')
 
+        // Remove pre-v2 unowned wallet data on every auth transition, including expiry.
+        if (typeof window !== 'undefined') {
+          try { clearForeignAccountCache(window.localStorage, currentAuthUser?.uid ?? null) } catch {}
+        }
         setUser(currentAuthUser)
 
         if (currentAuthUser) {
@@ -957,6 +930,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         clearTimeout(safetyTimeout)
         console.error('[AUTH] Erro crítico no Firebase Auth:', authErr)
         setAuthInitializationError(authErr?.message || 'Erro de autenticação')
+        setUser(null)
+        setProfile(null)
+        currentUidRef.current = null
+        snapshotUnsubRef.current?.()
+        snapshotUnsubRef.current = null
         setAuthStatus('AUTH_ERROR_REAL')
         setProfileLoading(false)
       }
@@ -1091,7 +1069,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         authResolved,
         authStatus,
         authInitializationError,
-        profile,
+        profile: user?.uid && profile?.uid === user.uid ? profile : null,
         profileLoading,
         profileError,
         needsDistrictSelection,

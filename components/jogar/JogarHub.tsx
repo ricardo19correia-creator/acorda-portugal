@@ -47,7 +47,7 @@ export interface JogarHubProps {
 export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
   const router = useRouter()
   const { user, profile, authResolved } = useAuth()
-  const { coins, formattedCoins } = useEconomy()
+  const { formattedCoins, isLoaded: walletLoaded } = useEconomy()
   const [authWallOpen, setAuthWallOpen] = useState(false)
   const [authWallTarget, setAuthWallTarget] = useState('/jogar')
   const [loadingAction, setLoadingAction] = useState<string | null>(null)
@@ -337,8 +337,8 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
                 </div>
               </div>
 
-              {/* Saldo de Acordas */}
-              <Link
+              {/* Saldo de Acordas: belongs to a verified account only. */}
+              {authResolved && user && !user.isAnonymous && <Link
                 href="/loja"
                 className="group flex items-center gap-2 px-2 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 hover:border-amber-400/60 shadow-sm transition-all active:scale-95"
                 title="Loja Oficial de Acordas"
@@ -348,13 +348,13 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
                 </div>
                 <div className="text-right">
                   <div className="font-mono font-black text-xs sm:text-sm leading-none text-amber-300">
-                    {user ? (formattedCoins || coins.toLocaleString('pt-PT')) : '0'}
+                    {walletLoaded ? formattedCoins : '…'}
                   </div>
                   <div className="text-[9px] font-mono uppercase tracking-wider text-amber-400/80 mt-0.5">
                     Acordas
                   </div>
                 </div>
-              </Link>
+              </Link>}
 
               {/* Botão de Iniciar Sessão para Convidados */}
               {!user && authResolved && (

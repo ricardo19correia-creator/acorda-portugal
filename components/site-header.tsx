@@ -153,7 +153,7 @@ export function SiteHeader() {
 
         <div className={styles.controls}>
           <HeaderOnlineBadge />
-          <Link
+          {canSeeVault && <Link
             href="/loja"
             title="O teu saldo de € Acorda — abrir a loja"
             aria-label={user && !isEconomyLoaded ? 'A carregar saldo' : `Saldo virtual: € ${formattedCoins}. Abrir loja`}
@@ -170,9 +170,12 @@ export function SiteHeader() {
                 )}
               </span>
             </span>
-          </Link>
-          {!user && (
-            <Link href="/entrar" className={styles.desktopLogin}>Entrar</Link>
+          </Link>}
+          {authResolved && !canSeeVault && (
+            <Link href="/entrar" className={cn(styles.control, styles.guestLogin)} aria-label="Iniciar sessão">
+              <LogIn aria-hidden="true" size={17} />
+              <span>ENTRAR</span>
+            </Link>
           )}
           <button
             type="button"
@@ -191,7 +194,7 @@ export function SiteHeader() {
       {/* Mobile menu */}
       {open && (
         <nav id="mobile-menu" className={cn(styles.menuPanel, "px-4 py-4 overflow-y-auto safe-area-bottom")}>
-          <div className="mb-3 flex flex-col gap-2">
+          {canSeeVault && <div className="mb-3 flex flex-col gap-2">
             <Link
               href="/loja"
               onClick={() => setOpen(false)}
@@ -199,10 +202,10 @@ export function SiteHeader() {
             >
               <span className="text-muted-foreground uppercase tracking-wider text-[11px]">O Teu Saldo Virtual:</span>
               <span className="flex items-center gap-1 text-sm text-amber-200 font-black">
-                <span className="text-amber-300 font-extrabold">€</span> {formattedCoins}
+                <span className="text-amber-300 font-extrabold">€</span> {isEconomyLoaded ? formattedCoins : "A carregar…"}
               </span>
             </Link>
-          </div>
+          </div>}
 
           {!authResolved ? (
             <div className="mb-4 flex items-center justify-center gap-2 rounded-xl border border-white/5 bg-white/[0.03] py-3 text-xs text-muted-foreground animate-pulse">

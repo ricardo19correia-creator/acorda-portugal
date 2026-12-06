@@ -103,8 +103,9 @@ export async function fetchVaultStatus(): Promise<VaultStatusResponse | null> {
  * Executa a operação de abertura autoritativa do Cofre Diário
  */
 export async function claimDailyVault(clientClaimId?: string): Promise<VaultClaimResponse> {
+  const ownerUid = auth.currentUser?.uid
   const token = await getIdToken()
-  if (!token) {
+  if (!token || !ownerUid || auth.currentUser?.uid !== ownerUid) {
     return {
       ok: false,
       success: false,
@@ -139,16 +140,11 @@ export async function claimDailyVault(clientClaimId?: string): Promise<VaultClai
     const data: VaultClaimResponse = await res.json()
 
     // Se foi atribuída recompensa com sucesso, sincronizar a interface global
-    if (res.ok && data.success && data.reward) {
+    if (res.ok && data.success && data.reward && auth.currentUser?.uid === ownerUid) {
       if (typeof window !== 'undefined') {
         // 1. Atualizar saldo se for Acordas
         if (data.reward.type === 'acordas' && typeof data.newCoinsTotal === 'number') {
-          try {
-            localStorage.setItem('user_coins', String(data.newCoinsTotal))
-          } catch {}
-          window.dispatchEvent(
-            new CustomEvent('balance_updated', { detail: { coins: data.newCoinsTotal } })
-          )
+          window.dispatchEvent(new CustomEvent('balance_updated', { detail: { uid: ownerUid } }))
         }
 
         // 2. Atualizar inventário se for Ajuda
@@ -161,6 +157,7 @@ export async function claimDailyVault(clientClaimId?: string): Promise<VaultClai
         window.dispatchEvent(
           new CustomEvent('profile_updated', {
             detail: {
+              uid: ownerUid,
               streak: data.streak,
               bestStreak: data.bestStreak,
               ...(typeof data.newCoinsTotal === 'number' ? { coins: data.newCoinsTotal } : {}),

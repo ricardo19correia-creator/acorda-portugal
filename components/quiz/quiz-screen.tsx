@@ -926,14 +926,11 @@ export function QuizScreen({
                     }
 
                     if (typeof window !== 'undefined') {
-                      try {
-                        localStorage.setItem('user_coins', String(evData.newTotalCoins))
-                        localStorage.setItem('user_euros', String(evData.newTotalCoins))
-                      } catch {}
-                      window.dispatchEvent(new CustomEvent('balance_updated', { detail: { coins: evData.newTotalCoins } }))
+                      window.dispatchEvent(new CustomEvent('balance_updated', { detail: { uid: user?.uid || effectiveUserId } }))
                       window.dispatchEvent(
                         new CustomEvent('profile_updated', {
                           detail: {
+                            uid: user?.uid || effectiveUserId,
                             xp: evData.newTotalXp,
                             level: evData.newLevel,
                             coins: evData.newTotalCoins,

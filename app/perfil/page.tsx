@@ -30,6 +30,7 @@ import {
   sendEmailVerification
 } from 'firebase/auth'
 import { db, auth } from '@/lib/firebase'
+import { useEconomy } from '@/context/economy-context'
 import { useAuth } from '@/components/auth-provider'
 import { VaultSessionOnly } from '@/components/vault/VaultSessionOnly'
 import { performLogout, handleGoogleLogin } from '@/lib/auth-helpers'
@@ -223,7 +224,7 @@ function PerfilContent() {
   const [title, setTitle] = useState<string>(() => (profile as any)?.equippedTitle || (profile as any)?.title || (typeof window !== 'undefined' ? localStorage.getItem('equipped_title') || DEFAULT_STARTER_TITLE_NAME : DEFAULT_STARTER_TITLE_NAME))
   const [equippedEmotes, setEquippedEmotes] = useState<string[]>(DEFAULT_EQUIPPED_EMOTES)
   const [testingEmoteId, setTestingEmoteId] = useState<string | null>(null)
-  const [userCoins, setUserCoins] = useState<number>(() => profile?.coins ?? profile?.euros ?? 0)
+  const { coins: userCoins, isLoaded: walletLoaded } = useEconomy()
   // XP e Nível canónicos e globais sincronizados em tempo real a partir do AuthProvider / Firestore
   const userXp = user && profile?.uid === user.uid ? extractUserXp(profile, 0) : 0
   const progressInfo = calculateLevelProgress(userXp)
@@ -624,10 +625,6 @@ function PerfilContent() {
         const savedTitle = (profile as any)?.equippedTitle || profile?.equipped?.title || (profile as any)?.title || (typeof window !== 'undefined' ? localStorage.getItem('equipped_title') : null) || DEFAULT_STARTER_TITLE_NAME
         if (savedTitle) setTitle(savedTitle)
 
-        const savedCoins = typeof window !== 'undefined' ? Number(localStorage.getItem('user_coins') || localStorage.getItem('user_euros') || 0) : 0
-        const liveBalance = profile?.coins !== undefined ? profile.coins : profile?.euros !== undefined ? profile.euros : savedCoins
-        setUserCoins(liveBalance)
-
         const invData = extractUserInventory(profile)
         setConsumables({
           help5050: invData.utilities.fiftyFifty,
@@ -668,6 +665,7 @@ function PerfilContent() {
         unsubscribeSnapshot = onSnapshot(
           userRef,
           (snap) => {
+            if (auth.currentUser?.uid !== targetUid) return
             if (snap.exists()) {
               const data = snap.data()
               const coinsVal = extractUserCoins(data)
@@ -694,9 +692,6 @@ function PerfilContent() {
                 localStorage.setItem('user_district', data.district)
               }
               setCity(data.city || data.representedCity || '')
-              setUserCoins(coinsVal)
-              localStorage.setItem('user_coins', String(coinsVal))
-              localStorage.setItem('user_euros', String(coinsVal))
 
 
               setConsumables({
@@ -1504,7 +1499,7 @@ function PerfilContent() {
                   <div className="bg-slate-950/60 rounded-2xl p-4 border border-slate-800 mb-4 flex items-center justify-between">
                     <span className="text-sm font-bold text-slate-400">Saldo Disponível:</span>
                     <span className="text-2xl font-mono font-black text-amber-300">
-                      {userCoins.toLocaleString('pt-PT')} <span className="text-sm">🪙</span>
+                      {walletLoaded ? userCoins.toLocaleString('pt-PT') : '…'} <span className="text-sm">🪙</span>
                     </span>
                   </div>
                 </div>

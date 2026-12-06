@@ -402,7 +402,10 @@ export function DuelArena({
 
   // Handle buying a taunt pack directly
   const handleBuyTauntPack = async (pack: TauntPack) => {
+    const buyerUid = auth.currentUser?.uid
+    if (!buyerUid) return
     const deductSuccess = await deductCoins(pack.price, `Compra: Pack ${pack.name}`)
+    if (auth.currentUser?.uid !== buyerUid) return
     if (!deductSuccess) {
       alert(`Saldo de € Acorda insuficiente!`)
       return
@@ -412,9 +415,9 @@ export function DuelArena({
     setUnlockedTaunts(newUnlocked)
     localStorage.setItem('user_inventory_taunts', JSON.stringify(newUnlocked))
 
-    if (auth.currentUser) {
+    if (auth.currentUser?.uid === buyerUid) {
       try {
-        await updateDoc(doc(db, 'users', auth.currentUser.uid), {
+        await updateDoc(doc(db, 'users', buyerUid), {
           'inventory.taunts': arrayUnion(pack.id),
         })
       } catch (e) {

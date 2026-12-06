@@ -179,10 +179,8 @@ export function DistrictOnboardingModal({ user, onComplete }: DistrictOnboarding
           localStorage.setItem('equipped_avatar_id', chosenAvatarId)
           localStorage.setItem('user_photo', chosenAvatarUrl)
           localStorage.setItem('user_equipped_avatar', chosenAvatarUrl)
-          localStorage.setItem('user_coins', String(ECONOMY_CONFIG.INITIAL_BONUS_COINS))
-          localStorage.setItem('user_euros', String(ECONOMY_CONFIG.INITIAL_BONUS_COINS))
           localStorage.setItem('user_display_name', cleanName)
-          window.dispatchEvent(new CustomEvent('balance_updated', { detail: { coins: ECONOMY_CONFIG.INITIAL_BONUS_COINS } }))
+          window.dispatchEvent(new CustomEvent('balance_updated', { detail: { uid: user.uid } }))
           window.dispatchEvent(new CustomEvent('avatarChanged', { detail: { avatarId: chosenAvatarId } }))
         }
       }

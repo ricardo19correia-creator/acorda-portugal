@@ -245,8 +245,8 @@ const ACORDAS_CHEST_IMAGES: Record<string, string> = {
 }
 
 function LojaContent() {
-  const { coins: userBalance, formattedCoins, deductCoins, isBalancePulsing } = useEconomy()
-  const { user } = useAuth()
+  const { coins: userBalance, formattedCoins, deductCoins, isBalancePulsing, isLoaded: walletLoaded } = useEconomy()
+  const { user, authResolved } = useAuth()
   const searchParams = useSearchParams()
   const tabParam = searchParams.get('tab') as Category | null
   const [mounted, setMounted] = useState(false)
@@ -589,6 +589,7 @@ function LojaContent() {
       unsubscribeSnapshot = onSnapshot(
         userRef,
         (snap) => {
+          if (auth.currentUser?.uid !== targetUid) return
           if (snap.exists()) {
             const data = snap.data()
             const invData = extractUserInventory(data)
@@ -923,8 +924,9 @@ function LojaContent() {
       }
 
       try {
-        const idToken = await auth.currentUser.getIdToken().catch(() => null)
-        if (!idToken) {
+        const purchaseUser = auth.currentUser
+        const idToken = await purchaseUser?.getIdToken().catch(() => null)
+        if (!idToken || !purchaseUser || auth.currentUser?.uid !== purchaseUser.uid) {
           showToast('Sessão expirada. Inicia sessão novamente.', 'error')
           return
         }
@@ -951,6 +953,7 @@ function LojaContent() {
         })
 
         const json = await res.json().catch(() => ({}))
+        if (auth.currentUser?.uid !== purchaseUser.uid) return
         if (!json.success && !json.ok) {
           const errMsg = formatPurchaseErrorMessage(json, res.status)
           showToast(errMsg, 'error')
@@ -960,11 +963,7 @@ function LojaContent() {
 
         // Sincronizar saldo imediatamente
         if (typeof json.remainingCoins === 'number') {
-          localStorage.setItem('user_coins', String(json.remainingCoins))
-          localStorage.setItem('user_euros', String(json.remainingCoins))
-          window.dispatchEvent(
-            new CustomEvent('balance_updated', { detail: { coins: json.remainingCoins } })
-          )
+          window.dispatchEvent(new CustomEvent('balance_updated', { detail: { uid: purchaseUser.uid } }))
         }
 
         // Atualizar estado da ajuda no client com a resposta do servidor
@@ -1170,8 +1169,9 @@ function LojaContent() {
       }
 
       try {
-        const idToken = await auth.currentUser.getIdToken().catch(() => null)
-        if (!idToken) {
+        const purchaseUser = auth.currentUser
+        const idToken = await purchaseUser?.getIdToken().catch(() => null)
+        if (!idToken || !purchaseUser || auth.currentUser?.uid !== purchaseUser.uid) {
           showToast('Sessão expirada. Inicia sessão novamente.', 'error')
           return
         }
@@ -1197,6 +1197,7 @@ function LojaContent() {
         })
 
         const json = await res.json().catch(() => ({}))
+        if (auth.currentUser?.uid !== purchaseUser.uid) return
         if (!json.success && !json.ok) {
           const errMsg = formatPurchaseErrorMessage(json, res.status)
           showToast(errMsg, 'error')
@@ -1205,11 +1206,7 @@ function LojaContent() {
 
         // Sincronizar saldo imediatamente
         if (typeof json.remainingCoins === 'number') {
-          localStorage.setItem('user_coins', String(json.remainingCoins))
-          localStorage.setItem('user_euros', String(json.remainingCoins))
-          window.dispatchEvent(
-            new CustomEvent('balance_updated', { detail: { coins: json.remainingCoins } })
-          )
+          window.dispatchEvent(new CustomEvent('balance_updated', { detail: { uid: purchaseUser.uid } }))
         }
       } catch (e: any) {
         showToast(e.message || 'Erro de rede ao comprar cosmético.', 'error')
@@ -1409,12 +1406,13 @@ function LojaContent() {
 
           <div className="bg-black/60 border border-amber-500/40 rounded-2xl px-6 py-3 text-right shadow-inner min-w-[220px]">
             <span className="text-[10px] font-black tracking-widest text-amber-400 uppercase block mb-0.5">
-              O TEU SALDO VIRTUAL
+              {authResolved && user && !user.isAnonymous ? 'O TEU SALDO VIRTUAL' : 'CONTA DO JOGADOR'}
             </span>
             <div className="flex items-center justify-end gap-1.5 text-2xl font-black text-amber-300">
               <Coins className="w-5 h-5 text-amber-400 shrink-0" />
-              <span>{userBalance.toLocaleString('pt-PT')}</span>
-              <span className="text-xs text-amber-400 font-bold uppercase tracking-wider ml-1">Acordas</span>
+              {authResolved && user && !user.isAnonymous ? (
+                <><span>{walletLoaded ? userBalance.toLocaleString('pt-PT') : '…'}</span><span className="text-xs text-amber-400 font-bold uppercase tracking-wider ml-1">Acordas</span></>
+              ) : <Link href="/entrar" className="text-sm underline">{authResolved ? 'Inicia sessão' : 'A verificar sessão…'}</Link>}
             </div>
           </div>
         </div>
