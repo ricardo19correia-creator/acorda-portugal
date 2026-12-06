@@ -11,6 +11,7 @@
  * 4. Fallbacks contextualizados por categoria sem travamentos.
  */
 
+import { isVisualCategory, visualQuestionPool } from '@/lib/visual-questions'
 import { resolveArenaForGame, type CanonicalArena } from '@/src/data/arenaCatalog'
 import type { SupremeArenaDefinition } from '@/lib/supreme-arenas'
 import {
@@ -155,6 +156,10 @@ export function resolveCategoryMetadata(
  */
 export function getEmergencyQuestionsForCategory(categorySlug: string): SessionQuestion[] {
   const slug = (categorySlug || '').toLowerCase()
+  if (isVisualCategory(slug)) {
+    const selected = selectBalancedMatchQuestions(visualQuestionPool(), 10)
+    return selected.map((q, i) => formatSessionQuestion(q, i, selected.length))
+  }
   if (slug.includes('historia')) {
     return [
       {

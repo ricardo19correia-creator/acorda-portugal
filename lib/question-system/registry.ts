@@ -8,6 +8,7 @@ import { MAIN_CATEGORIES, getCategoryBySlug, normalizeCategorySlug } from '@/lib
 import type { Question, QuizDifficulty, OfficialQuestion } from '@/src/types/quiz'
 import { validateQuestion } from '@/lib/question-system/validator'
 import { deduplicateQuestions } from '@/lib/question-system/deduplicator'
+import { VISUAL_QUESTIONS, isPlayableVisualQuestion, isVisualCategory } from '@/lib/visual-questions'
 import { PORTO_LISBOA_QUESTIONS } from '@/lib/data/porto-lisboa-questions'
 
 // Importações dos bancos de dados do ecossistema
@@ -153,6 +154,8 @@ export class QuestionRegistry {
       }
     }
 
+    rawList.push(...VISUAL_QUESTIONS)
+
     // Validação e normalização de cada pergunta com deduplicação rigorosa
     const seenIds = new Set<string>()
     const seenPrompts = new Set<string>()
@@ -164,7 +167,9 @@ export class QuestionRegistry {
       const norm = validation.normalizedQuestion
 
       if (norm) {
-        const promptKey = String(norm.pergunta || '')
+        const promptKey = norm.temaSlug === 'desafio-visual' && norm.visual?.imageUrl
+          ? 'visual:' + norm.visual.imageUrl
+          : String(norm.pergunta || '')
           .toLowerCase()
           .replace(/[^\p{L}\p{N}]/gu, '')
           .trim()
@@ -208,8 +213,13 @@ export class QuestionRegistry {
       }
     }
 
-    this.questions = normalizedList
+    // Retire text-only visual questions from all playable indexes. Their IDs remain
+    // resolvable for XP validation of matches started on a previous game version.
+    this.questions = normalizedList.filter(q => !isVisualCategory(q.category) || isPlayableVisualQuestion(q))
     this.buildIndexes()
+    for (const q of normalizedList) {
+      if (isVisualCategory(q.category) && !isPlayableVisualQuestion(q)) this.byId.set(q.id, q)
+    }
     this.initialized = true
   }
 
@@ -285,7 +295,7 @@ export class QuestionRegistry {
   public getJogarTudo(difficulty?: number): Question[] {
     const list = this.questions.filter((q) => {
       const cat = q.category.toLowerCase()
-      return !cat.includes('maluco') && !q.id.startsWith('mm_')
+      return !isVisualCategory(cat) && !cat.includes('maluco') && !q.id.startsWith('mm_')
     })
     return list
   }

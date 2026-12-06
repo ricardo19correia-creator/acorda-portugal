@@ -1,6 +1,8 @@
 'use client'
 
 import { submitXpReward } from '@/lib/pending-xp'
+import { isVisualCategory, isPlayableVisualQuestion, visualQuestionPool } from '@/lib/visual-questions'
+import visualStyles from './visual-quiz.module.css'
 import { EMERGENCY_FALLBACK_QUESTIONS } from '@/lib/emergency-questions'
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
@@ -319,6 +321,10 @@ function createGameQuestions(
     }
   } catch (err) {
     console.error('[CRASH /jogar]: Erro na geração de perguntas:', err)
+  }
+  if (isVisualCategory(categorySlug)) {
+    const selected = selectBalancedMatchQuestions(visualQuestionPool(subcategorySlug), QUESTIONS_PER_GAME)
+    return selected.map((q, i) => formatEngineQuestion(q, i, selected.length))
   }
   return EMERGENCY_FALLBACK_QUESTIONS
 }
@@ -655,7 +661,16 @@ export function QuizScreen({
   const setRecovering = useCallback((_: boolean) => {}, [])
 
   // BLINDAGEM DO BANCO DE PERGUNTAS (DECLARAÇÃO ESTÁVEL PARA EXECUÇÃO SEGURA DOS HOOKS)
-  const questions = quizQuestions && quizQuestions.length > 0 ? quizQuestions : EMERGENCY_FALLBACK_QUESTIONS
+  const isVisualMode = isVisualCategory(categorySlug)
+  const questions = useMemo(() => {
+    if (isVisualMode) {
+      const valid = quizQuestions.filter(isPlayableVisualQuestion)
+      if (valid.length) return valid
+      const fallback = selectBalancedMatchQuestions(visualQuestionPool(subcategorySlug), QUESTIONS_PER_GAME)
+      return fallback.map((q, i) => formatEngineQuestion(q, i, fallback.length))
+    }
+    return quizQuestions.length ? quizQuestions : EMERGENCY_FALLBACK_QUESTIONS
+  }, [quizQuestions, isVisualMode, subcategorySlug])
   const currentIndex = Math.min(Math.max(0, step), Math.max(0, (questions?.length || 1) - 1))
   const rawQ = questions[currentIndex] || questions[0] || EMERGENCY_FALLBACK_QUESTIONS[0]
 
@@ -696,6 +711,21 @@ export function QuizScreen({
   }, [rawQ])
   const q = currentQuestion
   const total = questions?.length || 10
+  // Only award time / accept input once the exact current image is actually visible.
+  const [visualRetry, setVisualRetry] = useState(0)
+  const [visualMedia, setVisualMedia] = useState<{ key: string; status: 'ready' | 'error' } | null>(null)
+  const visualKey = `${gameId}:${step}:${q.id}:${visualRetry}`
+  const visualStatus = visualMedia?.key === visualKey ? visualMedia.status : 'loading'
+  const visualReady = !isVisualMode || (visualStatus === 'ready' && !showCinematicIntro)
+  const visualSrc = q.image && (visualRetry ? `${q.image}?retry=${visualRetry}` : q.image)
+  useEffect(() => {
+    if (isVisualMode && visualReady) questionStartTimeRef.current = Date.now()
+  }, [isVisualMode, visualReady, visualKey])
+  useEffect(() => {
+    if (!isVisualMode || !visualReady || phase === 'finished') return
+    const next = questions[currentIndex + 1]?.image
+    if (next) { const image = new Image(); image.src = next }
+  }, [isVisualMode, visualReady, questions, currentIndex, phase])
 
   // Power-Ups Canónicos Unificados (SSOT: idêntico ao 1v1 Multiplayer)
   const {
@@ -725,7 +755,7 @@ export function QuizScreen({
           category: q.category,
         }
       : null,
-    disabled: phase !== 'answering',
+    disabled: phase !== 'answering' || !visualReady,
     onFreezeApplied: () => {
       // Congela o cronómetro durante 15s sem somar segundos ao relógio
     },
@@ -1066,7 +1096,7 @@ export function QuizScreen({
   }, [step, total, gameId, result, processMatchCompletion, resetQuestionAids])
 
   const handleSkipQuestion = useCallback(() => {
-    if (phase !== 'answering' || !q) return
+    if (phase !== 'answering' || !q || !visualReady) return
     const elapsedSec = Math.max(0.3, Math.min(60, Number(((Date.now() - questionStartTimeRef.current) / 1000).toFixed(1))))
     try {
       recordedAnswersRef.current.push({
@@ -1084,11 +1114,11 @@ export function QuizScreen({
     setStreak(0)
     setCurrentStreak(0)
     advanceToNextOrFinish()
-  }, [phase, q, advanceToNextOrFinish, setCurrentStreak])
+  }, [phase, q, advanceToNextOrFinish, setCurrentStreak, visualReady])
 
   const reveal = useCallback(
     (choice: OptionKey) => {
-      if (phase !== 'answering' || !q || selected !== null || isLockingInRef.current) {
+      if (phase !== 'answering' || !q || !visualReady || selected !== null || isLockingInRef.current) {
         return
       }
 
@@ -1168,7 +1198,7 @@ export function QuizScreen({
         isLockingInRef.current = false
       }, 350)
     },
-    [phase, q, selected, seconds, streak, playSound, setCurrentStreak]
+    [phase, q, selected, seconds, streak, playSound, setCurrentStreak, visualReady]
   )
 
   const next = useCallback(() => {
@@ -1189,7 +1219,7 @@ export function QuizScreen({
   // 7. REGRA ABSOLUTA QUANDO O TEMPO TERMINA:
   // Considerar ERRADA / NÃO RESPONDIDA. NÃO revelar correta. NÃO pintar de verde. NÃO mostrar explicação.
   const handleTimeout = useCallback(() => {
-    if (phase !== 'answering' || !q) {
+    if (phase !== 'answering' || !q || !visualReady) {
       return
     }
 
@@ -1217,11 +1247,11 @@ export function QuizScreen({
 
     // Avanço direto e imediato para a pergunta seguinte de acordo com a lógica existente
     advanceToNextOrFinish()
-  }, [phase, q, playSound, setCurrentStreak, advanceToNextOrFinish, setIsFrozen])
+  }, [phase, q, playSound, setCurrentStreak, advanceToNextOrFinish, setIsFrozen, visualReady])
 
   // Question Countdown Timer
   useEffect(() => {
-    if (phase !== 'answering' || isFrozen || selected !== null) {
+    if (phase !== 'answering' || isFrozen || selected !== null || !visualReady) {
       return
     }
 
@@ -1240,7 +1270,7 @@ export function QuizScreen({
     }, 1000)
 
     return () => clearTimeout(timer)
-  }, [phase, isFrozen, seconds, selected, handleTimeout])
+  }, [phase, isFrozen, seconds, selected, handleTimeout, visualReady])
 
   const restart = () => {
     try {
@@ -1537,7 +1567,43 @@ export function QuizScreen({
             </div>
           )}
 
-          {/* GRANDE PAINEL CENTRAL CHANFRADO */}
+          {/* Visual mode: the image is the question, not a thumbnail under the text. */}
+          {isVisualMode ? (
+            <section className={visualStyles.stage} aria-label="Desafio Visual">
+              <div className={visualStyles.head}>
+                <span>◉ DESAFIO VISUAL · OBSERVA A IMAGEM</span>
+                <a className={visualStyles.credits} href="/visual/creditos.html" target="_blank" rel="noopener noreferrer">Créditos</a>
+              </div>
+              <div className={visualStyles.media}>
+                {visualSrc && (
+                  <img
+                    key={visualKey}
+                    src={visualSrc}
+                    alt="Imagem a observar para responder ao desafio"
+                    className={visualStyles.image}
+                    style={{ visibility: visualStatus === 'ready' ? 'visible' : 'hidden' }}
+                    onLoad={() => setVisualMedia({ key: visualKey, status: 'ready' })}
+                    onError={() => setVisualMedia({ key: visualKey, status: 'error' })}
+                    ref={node => {
+                      if (node?.complete && node.naturalWidth > 0 && visualStatus === 'loading') {
+                        setVisualMedia({ key: visualKey, status: 'ready' })
+                      }
+                    }}
+                    fetchPriority="high"
+                    loading="eager"
+                  />
+                )}
+                {visualStatus !== 'ready' && (
+                  <div className={visualStyles.status} role="status">
+                    {visualStatus === 'error' ? (
+                      <><span>Não foi possível carregar a imagem. O tempo está em pausa.</span><button type="button" className={visualStyles.retry} onClick={() => setVisualRetry(n => n + 1)}>Tentar novamente</button></>
+                    ) : <><span className="h-6 w-6 rounded-full border-2 border-emerald-300 border-t-transparent animate-spin" /><span>A carregar a imagem…</span></>}
+                  </div>
+                )}
+              </div>
+              <h1 className={visualStyles.prompt}>{qPrompt}</h1>
+            </section>
+          ) : (
           <div className="relative w-full p-[1.5px] sm:p-[2px] bg-gradient-to-b from-amber-400/90 via-blue-500/80 to-cyan-400/90 rounded-xl sm:rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.85),0_0_24px_rgba(30,58,138,0.4)]">
             <div className="relative w-full min-h-[56px] max-h-[125px] sm:min-h-[85px] sm:max-h-[175px] md:min-h-[110px] md:max-h-[220px] px-3 sm:px-6 py-2 sm:py-4 flex flex-col items-center justify-center text-center bg-gradient-to-b from-[#08183d]/98 via-[#040c24]/98 to-[#061333]/98 backdrop-blur-2xl rounded-xl sm:rounded-2xl overflow-y-auto">
               {/* Néon azul superior e inferior */}
@@ -1570,11 +1636,13 @@ export function QuizScreen({
             <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2.5 h-2.5 bg-gradient-to-br from-amber-300 to-amber-500 rotate-45 border border-amber-200 shadow-[0_0_8px_rgba(245,158,11,0.9)]" />
           </div>
 
+          )}
+
           {/* TEMPORIZADOR TV INTEGRADO */}
           <div className="w-full mt-1 sm:mt-1.5 px-0.5 flex flex-col gap-0.5 sm:gap-1 shrink-0">
             <div className="flex items-center justify-between text-[9px] sm:text-[10px] font-mono font-bold text-slate-400 leading-none">
               <span className={cn(isFrozen && 'text-cyan-300 animate-pulse font-black')}>
-                {isFrozen ? '❄️ Tempo Congelado (+15s)' : 'Temporizador'}
+                {!visualReady ? 'À espera da imagem' : isFrozen ? '❄️ Tempo Congelado (+15s)' : 'Temporizador'}
               </span>
               <span
                 className={cn(
@@ -1621,7 +1689,7 @@ export function QuizScreen({
               isFrozen={isFrozen}
               freezeTimeLeft={freezeTimeLeft}
               isProcessing={isHelpProcessing}
-              disabled={phase !== 'answering' || selected !== null}
+              disabled={phase !== 'answering' || selected !== null || !visualReady}
               onUse5050={() => executeUseAid('5050')}
               onUseFreeze={() => executeUseAid('freeze')}
               onUsePublicVote={() => executeUseAid('publicVote')}
@@ -1653,7 +1721,7 @@ export function QuizScreen({
                 optionKey={optionKey}
                 text={option.text}
                 state={state}
-                disabled={phase !== 'answering' || selected !== null}
+                disabled={phase !== 'answering' || selected !== null || !visualReady}
                 eliminated={isEliminated}
                 isSelected={selected === option.key}
                 publicVotePercent={publicVoteResults?.[idx]}
@@ -1702,7 +1770,7 @@ export function QuizScreen({
             <button
               type="button"
               onClick={handleSkipQuestion}
-              disabled={phase !== 'answering'}
+              disabled={phase !== 'answering' || !visualReady}
               className="group relative px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl border border-amber-400/60 bg-[#06112d]/95 hover:bg-[#0b1c47] text-slate-200 hover:text-white text-[11px] sm:text-xs font-bold transition-all shadow-[0_0_12px_rgba(30,58,138,0.3)] hover:shadow-[0_0_16px_rgba(245,158,11,0.35)] flex items-center gap-1 sm:gap-1.5 active:scale-95 cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
             >
               <FastForward className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-amber-400 group-hover:translate-x-0.5 transition-transform" />

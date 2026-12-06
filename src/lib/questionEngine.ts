@@ -1,3 +1,4 @@
+import { isVisualCategory, isPlayableVisualQuestion, visualQuestionPool } from '@/lib/visual-questions'
 /**
  * Acorda Portugal — Motor Oficial de Banco de Dados de Perguntas Anti-Repetição Estrita
  * Arquitetura de Seleção Equitativa, Randomização Fisher-Yates e Janela Deslizante de Recentes.
@@ -176,6 +177,7 @@ export function loadQuestionsPool(
   const registry = QuestionRegistry.getInstance()
   const targetDiff = difficultyLevel ? (Math.min(5, Math.max(1, Number(difficultyLevel))) as QuizDifficulty) : undefined
   const catLower = (category || '').toLowerCase().trim()
+  if (isVisualCategory(catLower)) return visualQuestionPool(subcategory, registry.getTemaCompleto('desafio-visual'))
 
   const isNational =
     !catLower ||
@@ -349,6 +351,8 @@ export function loadQuestionsPool(
     filtered = registry.getTemaCompleto(catLower, targetDiff)
   }
 
+  filtered = filtered.filter(q => !isVisualCategory(q.category))
+
   // Fallback seguro se não houver perguntas suficientes na categoria
   if (filtered.length === 0) {
     if (isMaluco) {
@@ -366,7 +370,7 @@ export function loadQuestionsPool(
     }
   }
 
-  return filtered
+  return filtered.filter(q => !isVisualCategory(q.category))
 }
 
 /**
@@ -535,11 +539,12 @@ export function selectBalancedMatchQuestions(
   // PRIORIDADE ABSOLUTA: 100% das perguntas são retiradas das NÃO VISTAS!
   // =========================================================================
   if (unseenPool.length >= targetCount) {
-    if (isNational) {
+    const visualMode = cleanPool.every(isPlayableVisualQuestion)
+    if (isNational || visualMode) {
       // Balanceamento por categorias distintas de Portugal
       const byCategory = new Map<string, Question[]>()
       for (const q of unseenPool) {
-        const catKey = (q.category || 'portugal').toLowerCase()
+        const catKey = (visualMode ? q.subcategory || q.category : q.category || 'portugal').toLowerCase()
         if (!byCategory.has(catKey)) {
           byCategory.set(catKey, [])
         }

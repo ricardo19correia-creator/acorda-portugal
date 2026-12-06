@@ -247,6 +247,9 @@ export function getCanonicalCategory(
   const qId = String(questionId || '').toLowerCase()
   const promptLower = String(prompt || '').toLowerCase()
 
+  // New image-based questions count as Visual, even when the subject is geography or food.
+  if (catSlug === 'desafio-visual' && qId.startsWith('ap-visual-')) return 'desafio-visual'
+
   // 0. Correspondência exata com aliases canónicos de perfil (seja em categoria ou subcategoria)
   for (const profileCat of CANONICAL_PROFILE_CATEGORIES) {
     if (
