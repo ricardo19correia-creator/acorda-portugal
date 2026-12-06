@@ -6,8 +6,30 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  // Firebase Auth's documented transparent reverse proxy for non-Firebase
+  // hosting. Preserve the URL, method and OAuth query string; never redirect
+  // the browser back to the technical firebaseapp.com origin.
+  async rewrites() {
+    return {
+      beforeFiles: [
+        {
+          source: '/__/auth/:path*',
+          destination: 'https://desafio-nacional-5fe71.firebaseapp.com/__/auth/:path*',
+        },
+      ],
+      afterFiles: [],
+      fallback: [],
+    }
+  },
   async headers() {
     return [
+      {
+        source: '/__/auth/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'no-store, max-age=0, must-revalidate' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        ],
+      },
       {
         source: '/downloads/:path*',
         headers: [

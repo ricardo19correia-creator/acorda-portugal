@@ -9,9 +9,16 @@ import {
 } from 'firebase/firestore'
 import { getDatabase, type Database } from 'firebase/database'
 
+// Production auth redirects remain on our verified official domain. On a
+// development or preview host, retain the original project's auth handler.
+const LEGACY_AUTH_DOMAIN = "desafio-nacional-5fe71.firebaseapp.com"
+const OFFICIAL_AUTH_DOMAIN = "acordaportugal.pt"
+const officialHost = typeof window !== 'undefined' &&
+  (window.location.hostname === OFFICIAL_AUTH_DOMAIN || window.location.hostname === "www.acordaportugal.pt")
+
 export const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyAitsm_neLuW95B5spzFIyjzhJWUeF3FzE",
-  authDomain: "desafio-nacional-5fe71.firebaseapp.com",
+  authDomain: officialHost ? OFFICIAL_AUTH_DOMAIN : LEGACY_AUTH_DOMAIN,
   databaseURL: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL || "https://desafio-nacional-5fe71-default-rtdb.firebaseio.com",
   projectId: "desafio-nacional-5fe71",
   storageBucket: "desafio-nacional-5fe71.firebasestorage.app",
