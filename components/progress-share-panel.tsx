@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
-import { ArrowUpRight, Check, Copy, Download, Globe, ImageDown, Loader2, Share2, X } from 'lucide-react'
+import { ArrowUpRight, Check, Copy, Download, Globe, ImageDown, Camera, Loader2, Mail, MessageCircle, Send, Share2, ShieldCheck, X } from 'lucide-react'
 import { browserShareUrl, shareCaption, shareLinks, SHARE_FILE, SHARE_TITLE, SHARE_URL, type ProgressShare } from '@/lib/progress-share'
 import { renderProgressCard } from '@/lib/progress-share-image'
 import styles from './progress-share-panel.module.css'
@@ -26,6 +26,7 @@ export function ProgressSharePanel({progress, shareUrl = SHARE_URL, browserPage 
   const [file,setFile] = useState<File | null>(null)
   const [preview,setPreview] = useState('')
   const [cardFailed,setCardFailed] = useState(false)
+  const [attempt,setAttempt] = useState(0)
   const [busy,setBusy] = useState(false)
   const [notice,setNotice] = useState('')
   const [copied,setCopied] = useState(false)
@@ -42,16 +43,18 @@ export function ProgressSharePanel({progress, shareUrl = SHARE_URL, browserPage 
   const captionRef = useRef<HTMLTextAreaElement>(null)
   const native = typeof window !== 'undefined' && Capacitor.isNativePlatform()
   useEffect(()=>{
+    const controller=new AbortController()
     let cancelled=false, url=''
+    const deadline=setTimeout(()=>controller.abort(),18000)
     setFile(null);setPreview('');setCardFailed(false)
-    if(progress) void renderProgressCard(progress).then(blob=>{
+    if(progress) void renderProgressCard(shareUrl,controller.signal).then(blob=>{
       if(cancelled)return
       url=URL.createObjectURL(blob)
       setPreview(url)
       setFile(new File([blob],SHARE_FILE,{type:'image/png'}))
-    }).catch(()=>{if(!cancelled)setCardFailed(true)})
-    return()=>{cancelled=true;if(url)URL.revokeObjectURL(url)}
-  },[progress])
+    }).catch(()=>{if(!cancelled)setCardFailed(true)}).finally(()=>clearTimeout(deadline))
+    return()=>{cancelled=true;clearTimeout(deadline);controller.abort();if(url)URL.revokeObjectURL(url)}
+  },[progress,shareUrl,attempt])
 
   async function copy() {
     setNotice('');setCopied(false)
@@ -102,8 +105,8 @@ export function ProgressSharePanel({progress, shareUrl = SHARE_URL, browserPage 
     if(native && !browserPage) {
       await openBrowser()
     } else {
-      if(kind==='image' && preview) setNotice('Guarda a imagem e publica-a na aplicação que preferires. Podes também copiar a legenda.')
-      else setNotice('Escolhe uma rede abaixo ou copia a legenda para colar em qualquer aplicação.')
+      if(kind==='image' && preview) saveImage()
+      else await copy()
     }
   }
   function saveImage() {
@@ -117,31 +120,43 @@ export function ProgressSharePanel({progress, shareUrl = SHARE_URL, browserPage 
   return <div className={styles.content}>
     <div className={styles.intro}>
       <span className={styles.kicker}>ACORDA PORTUGAL · DESAFIO NACIONAL</span>
-      <h2>{progress?(isPublic?'Uma história no Hall da Glória':'Partilha a tua história'):'Desafia os teus amigos'}</h2>
-      <p>{progress?(isPublic?'Conhece este progresso guardado no momento da partilha.':'Escolhe onde mostrar o teu progresso. Nada é publicado automaticamente.'):'Partilha o jogo e convida quem quiseres a competir contigo.'}</p>
+      <h2>{progress?(isPublic?'Uma história no Hall da Glória':'Mostra a tua lenda.'): 'Desafia os teus amigos.'}</h2>
+      <p>{progress?(isPublic?'Um registo oficial do percurso deste jogador.':'O teu percurso, numa imagem à altura de Portugal.'):'Convida quem quiseres a competir contigo no desafio nacional.'}</p>
     </div>
-    {progress && <div className={styles.preview}>
-      {preview?<img src={preview} alt={`Cartão de progresso de ${progress.name}: ${progress.xp} XP, nível ${progress.level}`}/>:<div className={styles.placeholder}>{cardFailed?<><ImageDown size={25}/><span>Imagem indisponível. A legenda continua pronta.</span></>:<><Loader2 className={styles.spinner} size={25}/><span>A preparar o cartão...</span></>}</div>}
-      <span className={styles.previewNote}>CARTÃO DE PROGRESSO · 1080 × 1350</span>
-      {!progress.national && <span className={styles.hint}>Posições não confirmadas não são incluídas no cartão.</span>}
-    </div>}
-    <div className={styles.primaryActions}>
-      <button type="button" className={styles.primary} onClick={()=>void share(progress&&file?'image':'text')} disabled={busy || (!!progress&&!file&&!cardFailed)}><Share2 size={19}/><span>{native?'Partilhar noutras aplicações':'Partilhar'}</span><ArrowUpRight size={17}/></button>
-      {progress && <button type="button" className={styles.secondary} disabled={!file||busy} onClick={saveImage}><Download size={18}/>{native?'Guardar imagem no navegador':'Guardar imagem'}</button>}
-      {progress && <button type="button" className={styles.secondary} onClick={()=>void share('text')} disabled={busy}><Share2 size={17}/>Partilhar só texto</button>}
-      {native&&!browserPage&&<button type="button" className={styles.secondary} onClick={()=>void openBrowser()}><Globe size={18}/>Abrir opções no navegador</button>}
+    <div className={progress?styles.studio:styles.guestStudio}>
+      {progress && <div className={styles.preview} data-share-artwork="national-v2">
+        <div className={styles.artFrame}>
+          {preview?<img src={preview} alt={`Cartão de progresso de ${progress.name}: ${progress.xp} XP, prestígio ${progress.level}`}/>:<div className={styles.placeholder}>{cardFailed?<><ImageDown size={29}/><span>Não conseguimos preparar o cartão.</span><button type="button" className={styles.retry} onClick={()=>setAttempt(n=>n+1)}>Tentar novamente</button></>:<><Loader2 className={styles.spinner} size={29}/><span>A preparar o cartão oficial…</span></>}</div>}
+        </div>
+        <div className={styles.previewMeta}><span><ShieldCheck size={14}/> Registo oficial</span><span>1080 × 1350 · PNG HD</span></div>
+        {(!progress.national||!progress.regional||!progress.duels)&&<span className={styles.hint}>As posições sem confirmação são identificadas no cartão.</span>}
+      </div>}
+      <div className={styles.actionRail}>
+        <div className={styles.primaryActions}>
+          <button type="button" className={styles.primary} onClick={()=>void share(progress&&file?'image':'text')} disabled={busy || (!!progress&&!file&&!cardFailed)}>
+            <span className={styles.shareMedal}>{busy?<Loader2 size={26} className={styles.spinner}/>:<Share2 size={26}/>}</span>
+            <span className={styles.primaryText}><strong>{progress&&(!cardFailed)?'Partilhar cartão':'Partilhar ligação'}</strong><small>{progress&&!cardFailed?'Imagem HD + ligação':'Envia a quem quiseres'}</small></span><ArrowUpRight size={22}/>
+          </button>
+          {progress && <button type="button" className={styles.secondary} disabled={!file||busy} onClick={saveImage}><Download size={18}/><span>Guardar imagem</span></button>}
+          {progress && <button type="button" className={styles.secondary} onClick={()=>void share('text')} disabled={busy}><Share2 size={18}/><span>Só texto e ligação</span></button>}
+          {native&&!browserPage&&<button type="button" className={styles.browser} onClick={()=>void openBrowser()}><Globe size={16}/> Abrir no navegador <ArrowUpRight size={15}/></button>}
+        </div>
+        <div className={styles.privacy}><ShieldCheck size={16}/> Nada é publicado sem a tua confirmação.</div>
+        <div className={styles.notice} role="status" aria-live="polite">{notice}</div>
+      </div>
     </div>
-    <div className={styles.networkHeading}><span>ESCOLHER REDE</span><small>ou envia para outra aplicação</small></div>
+    <div className={styles.networkHeading}><span>ESCOLHE A TUA REDE</span><small>Partilha à tua maneira</small></div>
     <div className={styles.networks}>
-      {shareLinks(progress,shareUrl,isPublic).map(link=><a key={link.name} href={link.url} target={link.url.startsWith('mailto:')?undefined:'_blank'} rel="noopener noreferrer" onClick={native?e=>{e.preventDefault();void openShareDestination(link.url).catch(()=>setNotice('Não foi possível abrir essa aplicação. Usa Copiar legenda.'))}:undefined}><b style={{color:link.color,borderColor:link.color+'55'}}>{link.short}</b><span>{link.name}</span><ArrowUpRight size={13}/></a>)}
-      <button type="button" onClick={()=>void share(progress&&file?'image':'text')} disabled={busy || (!!progress&&!file&&!cardFailed)}><b className={styles.socialGradient}>IG</b><span>Instagram</span><ArrowUpRight size={13}/></button>
-      <button type="button" onClick={()=>void share(progress&&file?'image':'text')} disabled={busy || (!!progress&&!file&&!cardFailed)}><b className={styles.tiktok}>♪</b><span>TikTok</span><ArrowUpRight size={13}/></button>
+      {shareLinks(progress,shareUrl,isPublic).map(link=><a key={link.name} href={link.url} target={link.url.startsWith('mailto:')?undefined:'_blank'} rel="noopener noreferrer" onClick={native?e=>{e.preventDefault();void openShareDestination(link.url).catch(()=>setNotice('Não foi possível abrir essa aplicação. Usa Copiar legenda.'))}:undefined}><b style={{color:link.color,borderColor:link.color+'55'}}>{link.name==='WhatsApp'?<MessageCircle size={20}/>:link.name==='Telegram'?<Send size={19}/>:link.name==='E-mail'?<Mail size={19}/>:link.short}</b><span>{link.name}</span><ArrowUpRight size={14}/></a>)}
+      <button type="button" onClick={()=>void share(progress&&file?'image':'text')} disabled={busy || (!!progress&&!file&&!cardFailed)}><b className={styles.socialGradient}><Camera size={21}/></b><span>Instagram</span><ArrowUpRight size={14}/></button>
+      <button type="button" onClick={()=>void share(progress&&file?'image':'text')} disabled={busy || (!!progress&&!file&&!cardFailed)}><b className={styles.tiktok}>♪</b><span>TikTok</span><ArrowUpRight size={14}/></button>
     </div>
-    <p className={styles.hint}>Para Instagram, TikTok, Messenger ou outras apps, usa a partilha do dispositivo ou guarda o cartão e junta-o à publicação. Facebook e LinkedIn mostram a ligação com o cartão; podes também colar a legenda.</p>
-    <label className={styles.captionLabel} htmlFor="progress-share-caption">LEGENDA E LIGAÇÃO</label>
-    <textarea id="progress-share-caption" className={styles.caption} ref={captionRef} readOnly value={text} rows={progress?5:3}/>
-    <button className={styles.secondary} type="button" onClick={()=>void copy()}>{copied?<Check size={18}/>:<Copy size={18}/>} {copied?'Copiado!':'Copiar legenda e ligação'}</button>
-    <div className={styles.notice} role="status" aria-live="polite">{notice}</div>
+    <p className={styles.hint}>Para Instagram, TikTok ou Messenger, usa o menu de partilha do dispositivo ou guarda a imagem e junta-a à publicação. Nas redes com pré-visualização, a ligação contém o cartão oficial.</p>
+    <div className={styles.captionBlock}>
+      <label className={styles.captionLabel} htmlFor="progress-share-caption">LEGENDA E LIGAÇÃO</label>
+      <textarea id="progress-share-caption" className={styles.caption} ref={captionRef} readOnly value={text} rows={progress?5:3}/>
+      <button className={styles.secondary} type="button" onClick={()=>void copy()}>{copied?<Check size={18}/>:<Copy size={18}/>} {copied?'Copiado!':'Copiar legenda e ligação'}</button>
+    </div>
   </div>
 }
 
@@ -156,7 +171,7 @@ export function ShareDialog({children,onClose}: {children:React.ReactNode;onClos
   },[])
   return <dialog ref={ref} className={styles.dialog} aria-label="Partilhar progresso" onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===e.currentTarget)onClose()}}>
     <div className={styles.dialogInner}>
-      <header className={styles.dialogHeader}><div><Share2 size={19}/><span>PARTILHAR PROGRESSO</span></div><button autoFocus type="button" aria-label="Fechar partilha" onClick={onClose}><X size={21}/></button></header>
+      <header className={styles.dialogHeader}><div><span className={styles.headerMedal}><Share2 size={20}/></span><span><small>HALL DA GLÓRIA</small><strong>Estúdio de partilha</strong></span></div><button autoFocus type="button" aria-label="Fechar partilha" onClick={onClose}><X size={21}/></button></header>
       {children}
     </div>
   </dialog>

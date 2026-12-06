@@ -203,7 +203,7 @@ export default function RankingsPage() {
           <div className={s.heroActions}>
             <span className={s.liveState}><span className={board&&!error?s.onlineDot:s.waitDot}/>{error?'Ligação indisponível':board?'Classificação oficial':'A sincronizar'}</span>
             <button type="button" onClick={()=>refreshRef.current()} disabled={refreshing} className={s.iconAction} aria-label="Atualizar ranking" title="Atualizar ranking"><RefreshCw size={15} className={refreshing?s.spin:''}/></button>
-            <button type="button" onClick={()=>setSharing(true)} className={s.iconAction} aria-label="Partilhar o meu progresso" title="Partilhar o meu progresso"><Share2 size={16}/></button>
+            <button type="button" onClick={()=>setSharing(true)} className={s.shareAction} aria-label="Partilhar o meu progresso" title="Partilhar o meu progresso"><Share2 size={18}/><span>Partilhar</span></button>
           </div>
         </div>
         <ChampionshipTrophy/>

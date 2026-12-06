@@ -1,3 +1,4 @@
+import { journeyProgress } from './journey'
 import { formatPosition } from './format-position'
 import { amount, normalize, rankPlayers } from '../app/rankings/arena-data'
 import type { RankingPlayer } from './rankings'
@@ -48,7 +49,7 @@ export function shareCaption(progress?: ProgressShare | null, publicView = false
   const lines = [
     publicView ? '🇵🇹 Progresso no Acorda Portugal — Desafio Nacional!' : '🇵🇹 O meu progresso no Acorda Portugal — Desafio Nacional!',
     [progress.name, progress.district].filter(Boolean).join(' · '),
-    `⚡ ${amount(progress.xp)} XP · Nível ${amount(progress.level)}`,
+    `⚡ ${amount(progress.xp)} XP · Jornada ${journeyProgress(progress.xp).level}/1000 · Prestígio ${amount(progress.level)}`,
     ...(progress.national ? [`🏆 Nacional: ${formatPosition(progress.national)} lugar`] : []),
     ...(progress.regional ? [`🏅 Distrito: ${formatPosition(progress.regional)} lugar`] : []),
     ...(progress.duels ? [`⚔️ Duelos: ${formatPosition(progress.duels)} lugar`] : []),
@@ -62,7 +63,7 @@ export function shareLinks(progress?: ProgressShare | null, shareUrl = SHARE_URL
   const url = encodeURIComponent(shareUrl)
   const caption = encodeURIComponent(shareCaption(progress, publicView))
   const complete = encodeURIComponent(shareCaption(progress, publicView) + '\n' + shareUrl)
-  const shortCaption = encodeURIComponent(progress ? `🇵🇹 ${publicView?'Progresso':'O meu progresso'} no Acorda Portugal: ${amount(progress.xp)} XP · Nível ${amount(progress.level)}${progress.national ? ` · ${formatPosition(progress.national)} lugar nacional` : ''}. ${publicView?'Consegues superar esta marca?':'Consegues superar-me?'}` : shareCaption(null))
+  const shortCaption = encodeURIComponent(progress ? `🇵🇹 ${publicView?'Progresso':'O meu progresso'} no Acorda Portugal: ${amount(progress.xp)} XP · Jornada ${journeyProgress(progress.xp).level}/1000${progress.national ? ` · ${formatPosition(progress.national)} lugar nacional` : ''}. ${publicView?'Consegues superar esta marca?':'Consegues superar-me?'}` : shareCaption(null))
   return [
     { name: 'WhatsApp', url: `https://wa.me/?text=${complete}`, color: '#25d366', short: 'WA' },
     { name: 'Facebook', url: `https://www.facebook.com/sharer/sharer.php?u=${url}`, color: '#1877f2', short: 'f' },
