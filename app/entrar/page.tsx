@@ -8,11 +8,11 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  sendPasswordResetEmail,
   updateProfile,
 } from 'firebase/auth'
 import { ArrowRight, User, LockKeyhole, Mail, MapPin, CheckCircle2, AlertCircle, ShieldCheck, Loader2, Gift, Building2, Eye, EyeOff, ChevronDown } from 'lucide-react'
 import { auth } from '@/lib/firebase'
+import { requestPasswordRecovery, PASSWORD_RECOVERY_MESSAGE } from '@/lib/password-recovery'
 import { useAuth } from '@/components/auth-provider'
 import { GlobalBackButton } from '@/components/navigation/GlobalBackButton'
 import GoogleAuthButton from '@/components/google-auth-button'
@@ -203,8 +203,8 @@ export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'lo
 
     setLoading(true)
     try {
-      await sendPasswordResetEmail(auth, cleanEmail)
-      setSuccessMessage('Email de recuperação enviado com sucesso! Verifica a tua caixa de entrada.')
+      await requestPasswordRecovery(auth, cleanEmail)
+      setSuccessMessage(PASSWORD_RECOVERY_MESSAGE)
       setLoading(false)
     } catch (err: any) {
       setError(mapAuthErrorMessage(err))
