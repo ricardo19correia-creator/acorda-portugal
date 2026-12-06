@@ -29,7 +29,7 @@ async function run(){let browser;try{
   await page.click('#open');await page.waitForSelector('[data-call-chooser]');let m=await measure(page,'[data-call-chooser]');assert(m.bottom<=h+2&&m.y>=0&&m.overflow<=1,JSON.stringify(m))
   const rows=await page.$$('[data-call-chooser] button[aria-pressed][style]');assert.equal(rows.length,3);await rows[index].click()
   if(w===390)await shot(page,'chooser')
-  const cta=await page.evaluateHandle(()=>[...document.querySelectorAll('[data-call-chooser] button')].find(x=>x.textContent.startsWith('Ligar a ')));await cta.asElement().click()
+  const cta=await page.evaluateHandle(()=>[...document.querySelectorAll('[data-call-chooser] button')].find(x=>x.textContent.trim().startsWith('Ligar a ')));await cta.asElement().click()
   await page.waitForSelector('[data-call-design="linha-nacional-v2"]',{timeout:15000})
   const modal=await measure(page,'[data-call-design]');assert(modal.bottom<=h+2&&modal.y>=0&&modal.overflow<=1,JSON.stringify(modal))
   const close=await page.$eval('button[aria-label="Desligar e voltar ao jogo"]',e=>Math.round(e.getBoundingClientRect().bottom))
