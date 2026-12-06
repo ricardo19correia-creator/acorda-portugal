@@ -1520,7 +1520,7 @@ export function QuizScreen({
                 {!isVisualMode && <ArenaVista path={activeArena?.assetPath} name={activeArena?.name || 'Arena Nacional'}/>}
                 <div className={matchStyles.arenaDeck}>
                 <div className={matchStyles.arenaTitle}>
-                  <span className={matchStyles.eyebrow}>{gameType === 'event' ? 'Evento oficial' : 'Desafio Nacional'}</span>
+                  <span className={matchStyles.eyebrow}>{gameType === 'event' ? 'Arena de evento' : `Arena · ${activeArena?.rarity || 'Oficial'}`}</span>
                   <b>{activeArena?.name || 'Arena Nacional'}</b>
                 </div>
                 <div className={matchStyles.timer} data-state={timerState} role="timer" aria-label={`${timeLabel}: ${seconds} segundos`} style={{ '--progress': `${Math.max(0, Math.min(100, seconds / MAX_SECONDS * 100))}%` } as React.CSSProperties}>

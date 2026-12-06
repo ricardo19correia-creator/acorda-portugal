@@ -32,9 +32,11 @@ async function run(){
    })
    console.log('ARENA_QA_METRICS '+arena+' '+width+' '+JSON.stringify(metrics))
    if(!metrics.imageLoaded||metrics.objectFit!=='contain'||metrics.answerCount!==4)throw new Error('Arena layout failed: '+arena)
-   const jpeg=Buffer.from(await page.screenshot({type:'jpeg',quality:75})).toString('base64')
+   if(arena==='Coliseu'&&width===390){
+   const jpeg=Buffer.from(await page.screenshot({type:'jpeg',quality:68})).toString('base64')
    const key=arena+'-'+width
-   for(let i=0,j=0;i<jpeg.length;i+=4000,j++)console.log('ARENA_QA_IMAGE '+key+' '+j+' '+jpeg.slice(i,i+4000))
+   for(let i=0,j=0;i<jpeg.length;i+=1500,j++)console.log('ARENA_QA_IMAGE '+key+' '+j+' '+jpeg.slice(i,i+1500))
+   }
    await page.close()
   }
  }finally{if(browser)await browser.close();server.kill('SIGTERM');fs.rmSync(tmp,{recursive:true,force:true})}

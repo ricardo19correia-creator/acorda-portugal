@@ -22,6 +22,5 @@ export function ArenaVista({path,name,compact=false}: {path?:string;name:string;
       loading="eager" fetchPriority="high" decoding="async" draggable={false}
       onError={e => { if (!e.currentTarget.dataset.fallback) { e.currentTarget.dataset.fallback='true'; e.currentTarget.src=arena.original } }}/>
     <div className={styles.vistaFrame} aria-hidden="true"><i/><i/><i/><i/></div>
-    <div className={styles.vistaSignature} aria-hidden="true"><span/> ARENA OFICIAL <span/></div>
   </figure>
 }
