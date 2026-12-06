@@ -1,3 +1,4 @@
+import { LUNA_AID_ID } from '@/lib/luna'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminFirestore, getAdminAuth } from '@/lib/firebase-admin'
@@ -111,6 +112,7 @@ export async function POST(req: NextRequest) {
 
     // 3. Localização da Regra da Ajuda
     const aidRule = getConsumableAidRule(aidId)
+    if (aidRule?.id === LUNA_AID_ID) return NextResponse.json({success:false, message:'Utiliza a Ligação Misteriosa na partida.'}, {status:400})
     if (!aidRule) {
       return NextResponse.json(
         { success: false, error: `Ajuda «${aidId}» não reconhecida no catálogo oficial.` },

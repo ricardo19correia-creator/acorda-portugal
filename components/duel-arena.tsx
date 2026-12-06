@@ -82,6 +82,8 @@ import {
   CANONICAL_AIDS,
   type AidType,
 } from '@/lib/aid-service'
+import { useLunaCall } from '@/hooks/use-luna-call'
+import { LunaCallModal } from '@/components/quiz/luna-call-modal'
 import { useGameAids } from '@/hooks/use-game-aids'
 import { AidPreviewModal } from '@/components/quiz/aid-preview-modal'
 import {
@@ -533,6 +535,8 @@ export function DuelArena({
     },
   })
 
+  const luna = useLunaCall(user?.uid,'duel',duel?.id,currentQIndex,currentQuestion)
+
   // 2. Transição local quando o jogador avança de pergunta
   useEffect(() => {
     if (isFinishedForMe) return
@@ -565,7 +569,7 @@ export function DuelArena({
 
   useEffect(() => {
     const isPlaying = duel?.status === 'playing' || duel?.status === 'matched'
-    if (!isPlaying || isFinishedForMe || !currentQuestion || feedback !== null || isFrozen) {
+    if (!isPlaying || isFinishedForMe || !currentQuestion || feedback !== null || isFrozen || luna.blocked) {
       if (timerRef.current) {
         clearInterval(timerRef.current)
         timerRef.current = null
@@ -616,12 +620,12 @@ export function DuelArena({
       window.removeEventListener('focus', handleFocus)
       document.removeEventListener('visibilitychange', handleFocus)
     }
-  }, [duel?.status, isFinishedForMe, currentQIndex, feedback, isFrozen, computeTimeLeft])
+  }, [duel?.status, isFinishedForMe, currentQIndex, feedback, isFrozen, luna.blocked, computeTimeLeft])
 
 
   // Submissão automática por Timeout (60s esgotados)
   const handleTimeOut = async () => {
-    if (isSubmitting || !currentPlayer.uid || !duel || !currentQuestion) return
+    if (luna.blocked || isSubmitting || !currentPlayer.uid || !duel || !currentQuestion) return
     setIsSubmitting(true)
     setSelectedOption(null)
 
@@ -652,7 +656,7 @@ export function DuelArena({
 
   // Answer selection handler com lock-in televisivo
   const handleSelectOption = async (optionKey: 'A' | 'B' | 'C' | 'D') => {
-    if (selectedOption !== null || isSubmitting || !currentPlayer.uid || !duel || !currentQuestion) return
+    if (luna.blocked || selectedOption !== null || isSubmitting || !currentPlayer.uid || !duel || !currentQuestion) return
     // 4. QUANDO O JOGADOR SELECIONA UMA RESPOSTA:
     // Destacar imediatamente a opção selecionada
     setSelectedOption(optionKey)
@@ -1338,7 +1342,7 @@ export function DuelArena({
                     optionKey={optionKey}
                     text={opt.text}
                     state={state}
-                    disabled={selectedOption !== null || isSubmitting}
+                    disabled={selectedOption !== null || isSubmitting || luna.blocked}
                     eliminated={isEliminated}
                     isSelected={isSelected}
                     publicVotePercent={publicVoteResults?.[idx]}
@@ -1348,14 +1352,16 @@ export function DuelArena({
               })}
             </div>
 
-            {/* Barra das 3 Ajudas Canónicas (Abaixo das Respostas) */}
+            {luna.error && <p role="status" className="text-xs text-amber-300 text-center">{luna.error}</p>}
+            {/* Barra das Ajudas (Abaixo das Respostas) */}
             <div className="flex justify-center w-full mt-1">
               <QuizPowerUpsBar
+                stockLuna={luna.stock} lunaUsed={luna.used} onUseLuna={()=>void luna.start()}
                 stock5050={aidStocks.stock5050}
                 stockFreeze={aidStocks.stockFreeze}
                 stockPublicVote={aidStocks.stockPublicVote}
-                disabled={feedback !== null || isSubmitting || timeLeft <= 0}
-                isProcessing={isHelpProcessing}
+                disabled={feedback !== null || isSubmitting || timeLeft <= 0 || luna.blocked}
+                isProcessing={isHelpProcessing || luna.pending}
                 used5050={eliminatedOptions.length > 0}
                 usedPublicVote={publicVoteResults !== null}
                 isFrozen={isFrozen}
@@ -1369,6 +1375,7 @@ export function DuelArena({
         </div>
 
         {/* ========================================================= */}
+        {luna.session && <LunaCallModal session={luna.session} onClose={luna.close}/>}
         {/* MODAL DE PRÉ-VISUALIZAÇÃO / CONFIRMAÇÃO DE AJUDA 1V1      */}
         {/* ========================================================= */}
         {selectedPreviewAid && (

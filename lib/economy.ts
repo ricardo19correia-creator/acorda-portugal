@@ -1,3 +1,4 @@
+import { LUNA_AID_ID, LUNA_PRICE } from './luna'
 // Sistema oficial de economia dos € Acorda (Moeda Virtual) do Acorda Portugal
 // Esta moeda é 100% virtual, para uso exclusivo dentro do jogo, sem qualquer valor monetário real.
 
@@ -432,6 +433,8 @@ export const SHOP_CATALOG: ShopItem[] = [
     price: 900,
     icon: 'Timer',
   },
+  { id: LUNA_AID_ID, name: 'Ligação Misteriosa — Luna', description: 'Uma chamada à assistente virtual.',
+    category: 'utilidade', rarity: 'lendario', type: 'consumable', price: LUNA_PRICE, icon: 'Phone' },
 ]
 
 // Fontes de Recompensa Centralizadas
