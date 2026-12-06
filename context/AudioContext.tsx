@@ -9,6 +9,7 @@ import React, {
   useCallback,
 } from 'react'
 import { usePathname } from 'next/navigation'
+import { MATCH_BED, matchMusicScale, type MatchMusicStage } from '@/lib/match-presentation'
 
 export interface AudioContextType {
   isPlaying: boolean
@@ -24,6 +25,7 @@ export interface AudioContextType {
   nextTrack: () => void
   prevTrack: () => void
   setTrack: (index: number) => void
+  setMatchStage: (owner: symbol, stage: MatchMusicStage | null) => void
 }
 
 export function MusicControl({ lobby = false, match = false }: { lobby?: boolean; match?: boolean } = {}) {
@@ -33,14 +35,14 @@ export function MusicControl({ lobby = false, match = false }: { lobby?: boolean
   if (!match && ((pathname === '/') !== lobby || (!lobby && (pathname === '/perfil' || pathname === '/definicoes')))) return null
   return (
     <aside data-match-music-inline={match ? '' : undefined} data-global-music-control={!match && !lobby ? '' : undefined} className={match ? 'relative z-[35] flex shrink-0 items-center' : lobby ? 'absolute bottom-1 left-0 z-[25] flex flex-col-reverse items-start gap-2' : 'fixed right-[max(.5rem,env(safe-area-inset-right))] top-[calc(env(safe-area-inset-top,0px)+4rem)] z-[70] flex flex-col items-end gap-2'}>
-      <button type="button" aria-label="Controlar música" aria-expanded={open} onClick={() => setOpen(v => !v)} className={match ? "flex h-9 w-9 items-center justify-center rounded-lg border border-amber-200/30 bg-black/40 text-amber-100 focus-visible:outline-2 focus-visible:outline-amber-300" : "flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/70 text-white shadow-md focus-visible:outline-2 focus-visible:outline-amber-300"}>
+      <button type="button" aria-label={match ? "Controlar som da partida" : "Controlar música"} aria-expanded={open} onClick={() => setOpen(v => !v)} className={match ? "flex h-9 w-9 items-center justify-center rounded-lg border border-amber-200/30 bg-black/40 text-amber-100 focus-visible:outline-2 focus-visible:outline-amber-300" : "flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/70 text-white shadow-md focus-visible:outline-2 focus-visible:outline-amber-300"}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M3 9h4l5-4v14l-5-4H3z" />
           {isMuted || !isPlaying || volume === 0 ? <path d="m16 9 6 6m0-6-6 6" /> : <path d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />}
         </svg>
       </button>
       {open && <div className={`w-52 rounded-xl border border-amber-300/25 bg-zinc-950 p-3 text-white shadow-xl ${match ? "absolute top-full right-0 mt-2" : ""}`} onKeyDown={e => { if (e.key === 'Escape') setOpen(false) }}>
-        <div className="mb-3 flex items-center justify-between"><span className="text-xs font-bold uppercase">Música do jogo</span><button type="button" aria-label="Fechar controlos" onClick={() => setOpen(false)} className="h-8 w-8 rounded-md text-lg">×</button></div>
+        <div className="mb-3 flex items-center justify-between"><span className="text-xs font-bold uppercase">{match ? 'Som da partida' : 'Música do jogo'}</span><button type="button" aria-label="Fechar controlos" onClick={() => setOpen(false)} className="h-8 w-8 rounded-md text-lg">×</button></div>
         <div className="flex gap-2">
           <button type="button" onClick={toggleMute} aria-pressed={isMuted} className="min-h-11 flex-1 rounded-lg bg-white/10 text-xs">{isMuted ? 'Ativar som' : 'Silenciar'}</button>
           <button type="button" onClick={togglePlay} className="min-h-11 flex-1 rounded-lg bg-white/10 text-xs">{isPlaying ? 'Pausar' : 'Reproduzir'}</button>
@@ -140,6 +142,10 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   const isMutedRef = useRef<boolean>(false)
   const volumeRef = useRef<number>(DEFAULT_VOLUME)
   const userInteractedRef = useRef<boolean>(false)
+  const initializedRef = useRef(false)
+  const matchStageRef = useRef<MatchMusicStage | null>(null)
+  const matchOwnerRef = useRef<symbol | null>(null)
+  const lobbyTimeRef = useRef(0)
 
   // Pool dinâmico de faixas não tocadas e pré-carregamento suave
   const unplayedPoolRef = useRef<number[]>([])
@@ -182,7 +188,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   const loadAndPlayTrack = useCallback(
     async (index: number, shouldPlay: boolean) => {
       const audio = audioRef.current
-      if (!audio || BGM_PLAYLIST.length === 0) return
+      if (!audio || BGM_PLAYLIST.length === 0 || matchStageRef.current !== null) return
 
       const validIndex = ((index % BGM_PLAYLIST.length) + BGM_PLAYLIST.length) % BGM_PLAYLIST.length
       const targetSrc = BGM_PLAYLIST[validIndex]
@@ -199,7 +205,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         audio.load()
       }
 
-      audio.volume = volumeRef.current
+      audio.volume = volumeRef.current * matchMusicScale(matchStageRef.current)
       audio.muted = isMutedRef.current
 
       // Prepara antecipadamente a próxima faixa aleatória
@@ -219,6 +225,36 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     },
     [prepareNextCandidate]
   )
+
+  // One persistent audio element: menu music and arena score can never overlap.
+  const setMatchStage = useCallback((owner: symbol, stage: MatchMusicStage | null) => {
+    if (stage === null && matchOwnerRef.current !== owner) return
+    const previous = matchStageRef.current
+    matchStageRef.current = stage
+    matchOwnerRef.current = stage === null ? null : owner
+    const audio = audioRef.current
+    if (!audio || !initializedRef.current) return
+    if (stage !== null && previous === null) {
+      lobbyTimeRef.current = audio.currentTime || 0
+      audio.loop = true
+      audio.src = MATCH_BED
+      audio.load()
+    } else if (stage === null && previous !== null) {
+      audio.loop = false
+      audio.src = BGM_PLAYLIST[activeTrackIndexRef.current]
+      audio.load()
+      try { audio.currentTime = lobbyTimeRef.current } catch {}
+    }
+    audio.muted = isMutedRef.current
+    audio.volume = volumeRef.current * matchMusicScale(stage)
+    if ((stage === null) !== (previous === null)) {
+      let enabled = isPlayingRef.current
+      try { enabled = (localStorage.getItem('bgm_enabled') ?? localStorage.getItem('ap_music_enabled')) !== 'false' } catch {}
+      if (enabled) {
+        void audio.play().then(() => { setIsPlaying(true); isPlayingRef.current = true }).catch(() => { if(audio.paused){setIsPlaying(false);isPlayingRef.current=false} })
+      } else { audio.pause(); setIsPlaying(false); isPlayingRef.current = false }
+    }
+  }, [])
 
   // 1. Inicialização com escolha aleatória de faixa por sessão e preferências salvas
   useEffect(() => {
@@ -285,12 +321,14 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     // Preparar antecipadamente e pré-carregar a próxima faixa candidata
     prepareNextCandidate(initialTrack)
 
+    initializedRef.current = true
     const audio = audioRef.current
     if (audio && BGM_PLAYLIST.length > 0) {
-      audio.volume = initialVolume
+      audio.volume = initialVolume * matchMusicScale(matchStageRef.current)
       audio.muted = initialMuted
+      audio.loop = matchStageRef.current !== null
 
-      const initialSrc = BGM_PLAYLIST[initialTrack]
+      const initialSrc = matchStageRef.current !== null ? MATCH_BED : BGM_PLAYLIST[initialTrack]
       if (!audio.src || !audio.src.endsWith(initialSrc)) {
         audio.src = initialSrc
         audio.currentTime = 0
@@ -344,7 +382,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
 
   // 2. Transição automática ao terminar faixa: onEnded -> próxima faixa aleatória sem repetições
   const handleTrackEnded = useCallback(() => {
-    if (BGM_PLAYLIST.length === 0) return
+    if (BGM_PLAYLIST.length === 0 || matchStageRef.current !== null) return
 
     const currentTrack = activeTrackIndexRef.current
     historyRef.current.push(currentTrack)
@@ -379,7 +417,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   const playBgm = useCallback(async () => {
     if (!audioRef.current || BGM_PLAYLIST.length === 0) return
     try {
-      audioRef.current.volume = volumeRef.current
+      audioRef.current.volume = volumeRef.current * matchMusicScale(matchStageRef.current)
       audioRef.current.muted = isMutedRef.current
       await audioRef.current.play()
       setIsPlaying(true)
@@ -427,7 +465,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     setVolumeState(clamped)
     volumeRef.current = clamped
     if (audioRef.current) {
-      audioRef.current.volume = clamped
+      audioRef.current.volume = clamped * matchMusicScale(matchStageRef.current)
     }
     localStorage.setItem('bgm_volume', String(clamped))
   }, [])
@@ -532,6 +570,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         nextTrack,
         prevTrack,
         setTrack,
+        setMatchStage,
       }}
     >
       {/* 
@@ -573,6 +612,7 @@ const fallbackAudio: AudioContextType = {
   nextTrack: () => {},
   prevTrack: () => {},
   setTrack: () => {},
+  setMatchStage: () => {},
 }
 
 export function useAudio() {

@@ -7,6 +7,9 @@ import matchStyles from './match-arena.module.css'
 import { ArenaAtmosphere } from './arena-vista'
 import { getArenaPresentation } from '@/lib/arena-presentation'
 import { MusicControl } from '@/context/AudioContext'
+import { StudioFrame } from './studio-frame'
+import { useMatchSoundscape } from '@/hooks/use-match-soundscape'
+import { MATCH_LOCK_MS, MATCH_CORRECT_HOLD_MS, MATCH_WRONG_HOLD_MS } from '@/lib/match-presentation'
 import { EMERGENCY_FALLBACK_QUESTIONS } from '@/lib/emergency-questions'
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
@@ -392,7 +395,7 @@ export function QuizScreen({
   // Contextos globais protegidos
   const { user, profile, authResolved, profileLoading, updateProfileLocally } = useAuth()
   const { addCoins } = useEconomy()
-  const { playSound, setCurrentStreak } = useGameTheme()
+  const { setCurrentStreak } = useGameTheme()
 
   // 1. GESTÃO ESTRITA DE AUTENTICAÇÃO
   const effectiveUserId = userId || user?.uid || ''
@@ -429,6 +432,14 @@ export function QuizScreen({
   const recordedAnswersRef = useRef<MatchAnswerPayload[]>([])
   const questionStartTimeRef = useRef<number>(Date.now())
   const isLockingInRef = useRef(false)
+  const revealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const advancingStepRef = useRef<number | null>(null)
+  const cancelReveal = useCallback(() => {
+    if (revealTimerRef.current !== null) clearTimeout(revealTimerRef.current)
+    revealTimerRef.current = null
+    isLockingInRef.current = false
+  }, [])
+  useEffect(() => cancelReveal, [cancelReveal])
   const abortControllerRef = useRef<AbortController | null>(null)
   const hasCleanedSessionRef = useRef(false)
 
@@ -761,7 +772,7 @@ export function QuizScreen({
           category: q.category,
         }
       : null,
-    disabled: phase !== 'answering' || !visualReady,
+    disabled: phase !== 'answering' || selected !== null || !visualReady,
     onFreezeApplied: () => {
       // Congela o cronómetro durante 15s sem somar segundos ao relógio
     },
@@ -771,6 +782,7 @@ export function QuizScreen({
     id:q.id, question:q.question || q.pergunta, options:q.options,
     correct:q.correct || (['A','B','C','D'][q.correctAnswer ?? 0]), explanation:q.explanation || q.explicacao || '',
   } : null)
+  const { playCue, stopCue } = useMatchSoundscape(Boolean(user && q) && phase !== 'finished' && !isFinalizingMatch, luna.blocked || !visualReady || showCinematicIntro ? 'quiet' : phase === 'revealed' ? 'revealed' : selected !== null ? 'locking' : seconds <= WARNING_TIME_THRESHOLD && !isFrozen ? 'urgent' : 'thinking')
   const lunaPauseStart = useRef<number|null>(null)
   useEffect(()=>{
     if (luna.blocked && lunaPauseStart.current===null) lunaPauseStart.current=Date.now()
@@ -800,7 +812,9 @@ export function QuizScreen({
       // 2. Limpar referências de sessão e storage
       cleanOldSessionStorage()
 
-      // 3. Forçar paragem de timers e estado
+      // 3. Cancel pending reveal on abandonment.
+      cancelReveal()
+      stopCue()
       setPhase('finished')
       setIsFrozen(false)
     } catch (e) {
@@ -815,7 +829,7 @@ export function QuizScreen({
         window.location.href = '/'
       }
     }
-  }, [cleanOldSessionStorage, router, setIsFrozen])
+  }, [cleanOldSessionStorage, router, setIsFrozen, cancelReveal, stopCue])
 
   const result: QuizResult = useMemo(() => {
     const earnedCoins = calculateMatchCoinReward({
@@ -1091,7 +1105,9 @@ export function QuizScreen({
   )
 
   const advanceToNextOrFinish = useCallback(async () => {
-    isLockingInRef.current = false
+    if (advancingStepRef.current === step) return
+    advancingStepRef.current = step
+    cancelReveal()
     if (step + 1 >= total) {
       setIsFinalizingMatch(true)
       try {
@@ -1109,10 +1125,10 @@ export function QuizScreen({
     setSeconds(60)
     questionStartTimeRef.current = Date.now()
     setPhase('answering')
-  }, [step, total, gameId, result, processMatchCompletion, resetQuestionAids])
+  }, [step, total, gameId, result, processMatchCompletion, resetQuestionAids, cancelReveal])
 
   const handleSkipQuestion = useCallback(() => {
-    if (phase !== 'answering' || !q || !visualReady) return
+    if (phase !== 'answering' || !q || !visualReady || selected !== null || isLockingInRef.current || luna.blocked || advancingStepRef.current === step) return
     const elapsedSec = Math.max(0.3, Math.min(60, Number(((Date.now() - questionStartTimeRef.current) / 1000).toFixed(1))))
     try {
       recordedAnswersRef.current.push({
@@ -1130,11 +1146,11 @@ export function QuizScreen({
     setStreak(0)
     setCurrentStreak(0)
     advanceToNextOrFinish()
-  }, [phase, q, advanceToNextOrFinish, setCurrentStreak, visualReady])
+  }, [phase, q, advanceToNextOrFinish, setCurrentStreak, visualReady, selected, luna.blocked, step])
 
   const reveal = useCallback(
     (choice: OptionKey) => {
-      if (phase !== 'answering' || !q || !visualReady || selected !== null || isLockingInRef.current) {
+      if (phase !== 'answering' || !q || !visualReady || selected !== null || isLockingInRef.current || luna.blocked || advancingStepRef.current === step) {
         return
       }
 
@@ -1143,11 +1159,16 @@ export function QuizScreen({
       isLockingInRef.current = true
       setSelected(choice)
       setIsFrozen(false)
+      playCue('lock')
+      const selectedAt = Date.now()
+      const selectedSeconds = seconds
 
       const elapsedSec = Math.max(0.3, Math.min(60, Number(((Date.now() - questionStartTimeRef.current) / 1000).toFixed(1))))
 
-      // Breve suspensa profissional de concurso televisivo (350ms) antes de validar
-      setTimeout(() => {
+      // Selection is definitive now; the following delay is presentation only.
+      revealTimerRef.current = setTimeout(() => {
+        revealTimerRef.current = null
+        if (!isLockingInRef.current) return
         const hit = choice === q.correct
 
         // Registo da resposta canónica para relatório final
@@ -1161,19 +1182,19 @@ export function QuizScreen({
             selectedOption: choice,
             selectedAnswerText: q.options.find(option => option.key === choice)?.text,
             isCorrect: hit,
-            answeredAt: Date.now(),
+            answeredAt: selectedAt,
             timeSpentSeconds: elapsedSec,
           })
         } catch {}
 
         if (hit) {
-          const timeBonus = calculateTimeBonus(seconds, MAX_SECONDS)
+          const timeBonus = calculateTimeBonus(selectedSeconds, MAX_SECONDS)
           const nextStreak = streak + 1
 
           // Multiplicador de dificuldade oficial do evento Porto vs Lisboa
           let diffMultiplier = 1.0
           if (eventId === 'porto-lisboa-duelo' || categorySlug === 'porto-vs-lisboa') {
-            const d = q.difficulty || 3
+            const d = Number(q.difficulty) || 3
             if (d >= 5) diffMultiplier = 1.5
             else if (d === 4) diffMultiplier = 1.25
             else diffMultiplier = 1.0
@@ -1195,31 +1216,23 @@ export function QuizScreen({
           setCurrentStreak(nextStreak)
           setBestStreak((best) => Math.max(best, nextStreak))
 
-          if (seconds <= WARNING_TIME_THRESHOLD) {
-            playSound('last_second_correct')
-          } else {
-            playSound('correct')
-          }
-
-          if (nextStreak > 1 && nextStreak % 3 === 0) {
-            setTimeout(() => playSound('streak'), 400)
-          }
+          playCue('correct', selectedSeconds <= WARNING_TIME_THRESHOLD)
         } else {
           setStreak(0)
           setCurrentStreak(0)
-          playSound('wrong')
+          playCue('wrong')
         }
 
         setPhase('revealed')
         isLockingInRef.current = false
-      }, 350)
+      }, MATCH_LOCK_MS)
     },
-    [phase, q, selected, seconds, streak, playSound, setCurrentStreak, visualReady]
+    [phase, q, selected, seconds, streak, playCue, setCurrentStreak, visualReady, luna.blocked, step, eventId, categorySlug, setIsFrozen]
   )
 
   const next = useCallback(() => {
-    advanceToNextOrFinish()
-  }, [advanceToNextOrFinish])
+    if (phase === 'revealed') advanceToNextOrFinish()
+  }, [phase, advanceToNextOrFinish])
 
   // 9. TRANSIÇÃO RÁPIDA ENTRE PERGUNTAS: Avanço automático suave após revelação
   useEffect(() => {
@@ -1227,15 +1240,15 @@ export function QuizScreen({
 
     const timer = setTimeout(() => {
       advanceToNextOrFinish()
-    }, 1200)
+    }, selected === q?.correct ? MATCH_CORRECT_HOLD_MS : MATCH_WRONG_HOLD_MS)
 
     return () => clearTimeout(timer)
-  }, [phase, advanceToNextOrFinish])
+  }, [phase, advanceToNextOrFinish, selected, q?.correct])
 
   // 7. REGRA ABSOLUTA QUANDO O TEMPO TERMINA:
   // Considerar ERRADA / NÃO RESPONDIDA. NÃO revelar correta. NÃO pintar de verde. NÃO mostrar explicação.
   const handleTimeout = useCallback(() => {
-    if (phase !== 'answering' || !q || !visualReady) {
+    if (phase !== 'answering' || !q || !visualReady || selected !== null || isLockingInRef.current || advancingStepRef.current === step || luna.blocked) {
       return
     }
 
@@ -1259,11 +1272,11 @@ export function QuizScreen({
 
     setStreak(0)
     setCurrentStreak(0)
-    playSound('wrong')
+    playCue('timeout')
 
     // Avanço direto e imediato para a pergunta seguinte de acordo com a lógica existente
     advanceToNextOrFinish()
-  }, [phase, q, playSound, setCurrentStreak, advanceToNextOrFinish, setIsFrozen, visualReady])
+  }, [phase, q, playCue, setCurrentStreak, advanceToNextOrFinish, setIsFrozen, visualReady, selected, step, luna.blocked])
 
   // Question Countdown Timer
   useEffect(() => {
@@ -1277,6 +1290,7 @@ export function QuizScreen({
     }
 
     const timer = setTimeout(() => {
+      if (isLockingInRef.current || advancingStepRef.current === step) return
       if (seconds <= 1) {
         handleTimeout()
         return
@@ -1286,7 +1300,7 @@ export function QuizScreen({
     }, 1000)
 
     return () => clearTimeout(timer)
-  }, [phase, isFrozen, luna.blocked, seconds, selected, handleTimeout, visualReady])
+  }, [phase, isFrozen, luna.blocked, seconds, selected, handleTimeout, visualReady, step])
 
   const restart = () => {
     try {
@@ -1294,7 +1308,9 @@ export function QuizScreen({
       localStorage.removeItem(`ap_quiz_state_${gameId}`)
     } catch {}
     recordedAnswersRef.current = []
-    isLockingInRef.current = false
+    cancelReveal()
+    stopCue()
+    advancingStepRef.current = null
     eventInitDoneRef.current = false
     const nextGameId = safeRandomUUID()
     if (gameType === 'event' && eventId) {
@@ -1454,9 +1470,9 @@ export function QuizScreen({
   const isLongQuestion = qPrompt.length > 120
 
   const questionDifficulty = Number(q.difficulty) || 3
-  const answerFeedback = phase === 'revealed' ? selected === q.correct ? 'correct' : 'wrong' : 'idle'
-  const timerState = isFrozen ? 'frozen' : seconds <= WARNING_TIME_THRESHOLD ? 'urgent' : seconds <= 15 ? 'warning' : 'normal'
-  const timeLabel = !visualReady ? 'Imagem a carregar' : isFrozen ? 'Congelado' : 'Tempo'
+  const answerFeedback = phase === 'revealed' ? selected === q.correct ? 'correct' : 'wrong' : selected !== null ? 'locked' : 'idle'
+  const timerState = selected !== null ? 'locked' : isFrozen ? 'frozen' : seconds <= WARNING_TIME_THRESHOLD ? 'urgent' : seconds <= 15 ? 'warning' : 'normal'
+  const timeLabel = selected !== null ? 'Resposta bloqueada' : !visualReady ? 'Imagem a carregar' : isFrozen ? 'Congelado' : 'Tempo'
 
   return (
     <>
@@ -1471,7 +1487,7 @@ export function QuizScreen({
         />
       )}
 
-      <div className={matchStyles.shell} data-match-stage="arena-palco-neon-v4" data-visual={isVisualMode} style={getArenaPresentation(activeArena?.assetPath).style}>
+      <div className={matchStyles.shell} data-match-stage="arena-palco-neon-v5" data-round-state={answerFeedback} data-visual={isVisualMode} style={getArenaPresentation(activeArena?.assetPath).style}>
         <ArenaAtmosphere path={activeArena?.assetPath}/>
         <div className={matchStyles.console}>
           <header className={matchStyles.hud}>
@@ -1526,7 +1542,7 @@ export function QuizScreen({
                   <div className={matchStyles.timerRing}>
                     <div className={matchStyles.timerCore}>
                       <strong>{seconds}</strong>
-                      <small>{isFrozen ? 'Gelo' : 'Seg'}</small>
+                      <small>{selected !== null ? 'Fixo' : isFrozen ? 'Gelo' : 'Seg'}</small>
                     </div>
                   </div>
                 </div>
@@ -1570,6 +1586,7 @@ export function QuizScreen({
             </section>
               ) : (
                 <div className={matchStyles.questionCard} data-feedback={answerFeedback}>
+                  <StudioFrame/>
                   <div className={matchStyles.questionMeta}>
                     <span>{categorySlug === 'porto-vs-lisboa' || eventId === 'porto-lisboa-duelo' ? 'Porto × Lisboa' : category?.name || 'Cultura geral'}</span>
                     <span>{questionDifficulty >= 5 ? 'Especialista' : questionDifficulty === 4 ? 'Difícil' : questionDifficulty === 3 ? 'Médio' : 'Normal'}{eventId === 'porto-lisboa-duelo' || categorySlug === 'porto-vs-lisboa' ? questionDifficulty >= 5 ? ' · 1,5×' : questionDifficulty === 4 ? ' · 1,25×' : ' · 1×' : ''}</span>
@@ -1582,13 +1599,13 @@ export function QuizScreen({
               )}
               <div className={matchStyles.feedback} data-state={answerFeedback} aria-live="polite">
                 {phase === 'revealed' ? selected === q.correct ? <><CheckCircle2 /> Resposta certa!</> : selected === null ? <><Clock /> Tempo esgotado</> : <><XCircle /> Resposta incorreta</>
-                  : !visualReady ? 'A aguardar a imagem' : isFrozen ? <><Snowflake /> Tempo congelado (+15s)</> : selected !== null ? 'A confirmar resposta…' : null}
+                  : !visualReady ? 'A aguardar a imagem' : isFrozen ? <><Snowflake /> Tempo congelado (+15s)</> : selected !== null ? <><span className={matchStyles.lockDot}/> Resposta bloqueada · A revelar…</> : null}
               </div>
             </section>
 
             <section className={matchStyles.controlZone} aria-label="Respostas e ajudas">
               {streak > 1 && <div className={matchStyles.answerHeading}><span className={matchStyles.streak}><Flame aria-hidden="true" /> {streak} acertos seguidos</span></div>}
-              <div className={matchStyles.options}>
+              <div className={matchStyles.options} data-resolving={answerFeedback === 'locked'}>
                 {q.options.map((option, idx) => {
                   const isEliminated = eliminatedOptions.includes(option.key)
                   const state = stateFor(option.key)

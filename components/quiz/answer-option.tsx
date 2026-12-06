@@ -3,6 +3,7 @@
 import React from 'react'
 import { Check, X, ChevronRight } from 'lucide-react'
 import styles from './match-arena.module.css'
+import { StudioFrame } from './studio-frame'
 
 export type AnswerState = 'idle' | 'selected' | 'correct' | 'wrong' | 'muted'
 export interface AnswerOptionProps {
@@ -21,7 +22,7 @@ export function AnswerOption({
   isSelected = false, publicVotePercent, onSelect,
 }: AnswerOptionProps) {
   const visualState = eliminated ? 'eliminated' : state === 'idle' && isSelected ? 'selected' : state
-  const label = visualState === 'correct' ? 'Resposta correta' : visualState === 'wrong' ? 'Resposta errada' : eliminated ? 'Opção eliminada' : undefined
+  const label = visualState === 'selected' ? 'Resposta bloqueada' : visualState === 'correct' ? 'Resposta correta' : visualState === 'wrong' ? 'Resposta errada' : eliminated ? 'Opção eliminada' : undefined
   return (
     <button
       type="button"
@@ -32,8 +33,9 @@ export function AnswerOption({
       className={styles.answer}
       data-state={visualState}
     >
+      <StudioFrame answer/>
       <span className={styles.answerLetter}>
-        {visualState === 'correct' ? <Check aria-hidden="true" /> : visualState === 'wrong' ? <X aria-hidden="true" /> : optionKey}
+        <span>{visualState === 'correct' ? <Check aria-hidden="true" /> : visualState === 'wrong' ? <X aria-hidden="true" /> : optionKey}</span>
       </span>
       <span className={styles.answerText}>{text}</span>
       {eliminated ? <span className={styles.vote}>50/50</span> : publicVotePercent !== undefined ? (

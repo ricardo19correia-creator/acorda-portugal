@@ -114,3 +114,62 @@
 @media (max-height:660px) and (orientation:portrait) {.stageSpace{min-height:59px;}.duel .stageSpace{min-height:42px;}.visualQuestion{min-height:150px;}.questionBody h1[data-long=true]{font-size:13px;}.questionBody{padding-block:6px 9px;}.arenaTitle b{font-size:16px;}.hud{min-height:42px;}.aidInfo b{font-size:9px;}}
 @media (prefers-reduced-motion:reduce) {.answer,.aid,.action,.timerRing,.edgeLights,.answer::after{animation:none!important;transition:none!important;}}
 @keyframes answer-in {from{transform:scale(.98);filter:brightness(1.5)}to{transform:scale(1);filter:brightness(1)}}@keyframes answer-shine {from{right:70%;opacity:.4}to{right:5%;opacity:1}}@keyframes answer-wrong {0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}@keyframes danger-pulse {50%{box-shadow:0 0 22px #ff637ca0}}@keyframes light-breathe {from{opacity:.55}to{opacity:.9}}
+
+/* PALCO NEON V5 · original broadcast reveal geometry. The SVG is a true
+   translucent faceted frame, never an opaque photo/card over the arena. */
+.questionCard,.duelQuestion {
+  border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;
+  --panel-edge:var(--arena-primary);--panel-fill:rgba(5,13,35,.83);padding:3px 1px 5px;
+}
+.questionCard::before,.duelQuestion::before{display:none;}
+.questionCard::after,.duelQuestion::after{bottom:-2px;z-index:1;width:8px;height:8px;}
+.questionFrame,.answerFrame{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:-1;}
+.frameOuter{stroke-width:1.6;stroke-linejoin:round;}
+.frameInner{fill:none;stroke-width:.7;stroke-linejoin:round;opacity:.72;}
+.frameAccent{fill:none;stroke:#ffdd9b;stroke-width:1.9;stroke-linecap:round;opacity:.95;}
+.questionFrame .frameOuter{fill:var(--panel-fill);stroke:var(--panel-edge);filter:drop-shadow(0 0 5px color-mix(in srgb,var(--panel-edge) 62%,transparent));}
+.questionFrame .frameInner{stroke:color-mix(in srgb,var(--panel-edge) 55%,#26364f);}
+.questionCard[data-feedback=locked],.duelQuestion[data-feedback=locked]{--panel-edge:#ffcc72;--panel-fill:rgba(24,22,32,.84);}
+.questionCard[data-feedback=correct],.duelQuestion[data-feedback=correct]{--panel-edge:#84ffd0;}
+.questionCard[data-feedback=wrong],.duelQuestion[data-feedback=wrong],.duelQuestion[data-feedback=timeout]{--panel-edge:#ff8798;}
+.questionMeta{padding-inline:clamp(20px,5vw,36px);font-size:8px;letter-spacing:.15em;}
+.questionBody{padding-inline:clamp(20px,6vw,48px);}
+.questionBody h1,.duelQuestion h1{font-weight:690;letter-spacing:-.006em;line-height:1.29;text-shadow:0 2px 4px #000;}
+.duelQuestion{padding-inline:clamp(20px,6vw,48px)!important;}
+.answer {--answer-fill:rgba(5,17,40,.79);border:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;padding-inline:14px 19px;gap:12px;}
+.answer::before,.answer::after{display:none!important;}
+.answerFrame .frameOuter{fill:var(--answer-fill);stroke:var(--edge);filter:drop-shadow(0 0 3px color-mix(in srgb,var(--edge) 62%,transparent));}
+.answerFrame .frameInner{stroke:color-mix(in srgb,var(--edge) 47%,#223754);}
+.answerFrame .frameAccent{stroke:var(--arena-secondary);opacity:.82;stroke-width:1.5;}
+.answerLetter{width:26px;height:26px;transform:rotate(45deg);border-radius:5px;border:1px solid #ffde9a9c;color:var(--ink);background:linear-gradient(130deg,#203755,#071227);box-shadow:0 0 8px #f4cf7842,inset 0 0 0 2px #071225;flex-shrink:0;}
+.answerLetter>span{display:grid;place-items:center;transform:rotate(-45deg);line-height:1;font-family:inherit;font-weight:850;font-size:13px;}
+.answerLetter svg{width:16px;height:16px;}
+.answerText{font-weight:690;letter-spacing:.005em;line-height:1.24;}
+.answer[data-state=selected]{--edge:#ffdb78;--ink:#fff5cb;--answer-fill:rgba(112,66,8,.93);animation:lock-in .25s ease-out both;}
+.answer[data-state=selected] .answerLetter{background:linear-gradient(135deg,#fff1ad,#d29424);color:#281b0a;border-color:#fff1b1;box-shadow:0 0 13px #ffc765a3;}
+.frameSignal{fill:none;stroke:transparent;stroke-width:3;stroke-linecap:round;stroke-dasharray:20 80;stroke-dashoffset:0;}
+.answer[data-state=selected] .frameSignal{stroke:#fff4bb;filter:drop-shadow(0 0 5px #ffbc45);animation:signal-travel 1.3s linear both;}
+.answer[data-state=correct]{--edge:#93ffd2;--ink:#e0ffed;--answer-fill:rgba(10,102,62,.91);animation:reveal-success .65s ease-out both;}
+.answer[data-state=correct] .answerLetter{background:linear-gradient(130deg,#beffcd,#39c182);color:#05281d;border-color:#d6ffde;box-shadow:0 0 13px #70ffc399;}
+.answer[data-state=correct] .frameSignal{stroke:#bfffde;filter:drop-shadow(0 0 5px #80ffaa);animation:signal-travel .8s ease-out both;}
+.answer[data-state=wrong]{--edge:#ff8798;--ink:#ffe1e7;--answer-fill:rgba(105,20,43,.93);animation:reveal-error .55s ease-out both;}
+.answer[data-state=wrong] .answerLetter{background:linear-gradient(130deg,#ffb2b9,#bd3148);color:#370c19;border-color:#ffd0d8;}
+.answer[data-state=muted]{--answer-fill:rgba(6,16,30,.8);opacity:.64;}
+.answer[data-state=eliminated]{--answer-fill:rgba(6,16,30,.77);opacity:.43;}
+.options[data-resolving=true] .answer[data-state=idle]{opacity:.66;transition:opacity .2s ease-out;}
+.answer:focus-visible{outline:2px solid #ffe4a5;outline-offset:3px;}
+.feedback{letter-spacing:.11em;min-height:20px;}
+.feedback[data-state=locked]{color:#ffdc91;}
+.lockDot{display:inline-block;width:6px;height:6px;background:#ffdd94;border-radius:50%;box-shadow:0 0 8px #ffcd64;animation:hold-glow 1.3s ease-in-out infinite alternate;}
+.timer[data-state=locked]{--timer:#ffdc85;}
+[data-round-state=locked] .timerRing{animation:none;}
+@keyframes lock-in{0%{transform:scale(.982);filter:brightness(.91)}100%{transform:scale(1);filter:brightness(1)}}
+@keyframes signal-travel{from{stroke-dashoffset:100;opacity:1}to{stroke-dashoffset:0;opacity:.3}}
+@keyframes reveal-success{0%{filter:brightness(1.05);transform:scale(.99)}38%{filter:brightness(1.32);transform:scale(1.012)}100%{filter:brightness(1);transform:scale(1)}}
+@keyframes reveal-error{0%{transform:translateX(0);filter:brightness(1.18)}20%{transform:translateX(-2px)}45%{transform:translateX(2px)}100%{transform:translateX(0);filter:brightness(1)}}
+@keyframes hold-glow{from{opacity:.55}to{opacity:1}}
+@media (min-width:760px) and (orientation:landscape){.questionMeta{font-size:10px;padding-inline:34px}.answer{padding-inline:22px;gap:15px}.answerLetter{width:29px;height:29px}.answerLetter>span{font-size:15px}.questionBody h1{font-size:clamp(19px,2.1vw,30px)}}
+@media(max-width:360px){.answer{padding-inline:13px 15px;gap:10px}.answerLetter{width:23px;height:23px}.questionBody{padding-inline:17px}.questionMeta{padding-inline:20px}}
+@media(max-height:650px) and (orientation:landscape){.questionBody{padding-inline:17px}.answer{padding-inline:12px;gap:7px}.answerLetter{width:22px;height:22px}.answerLetter>span{font-size:12px}.questionBody h1,.questionBody h1[data-long=true],.duelQuestion h1{font-size:clamp(13px,1.9vw,17px)}}
+@media(max-height:700px) and (orientation:portrait){[data-round-state=locked] .stageSpace,[data-round-state=correct] .stageSpace,[data-round-state=wrong] .stageSpace{min-height:35px}.questionBody{padding-inline:18px}.feedback{min-height:17px;font-size:9px}}
+@media(prefers-reduced-motion:reduce){.answer,.frameSignal,.lockDot,.timerRing{animation:none!important;transition:none!important}}
