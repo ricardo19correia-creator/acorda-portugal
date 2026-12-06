@@ -1743,7 +1743,7 @@ function LojaContent() {
         {/* SUB-FILTROS DE ARENAS DE JOGO */}
         {activeTab === 'arenas' && (
           <><button type="button" className={storeStyles.meritFilter} aria-pressed={arenaCategoryFilter==='exclusivas'} onClick={()=>setArenaCategoryFilter(arenaCategoryFilter==='exclusivas'?'todos':'exclusivas')}>
-            <span className={storeStyles.meritFilterIcon}><Trophy size={23}/></span><span><strong>Arenas de mérito</strong><small>19 palcos vivos · só para quem os conquista</small></span><ChevronRight size={20}/>
+            <span className={storeStyles.meritFilterIcon}><Trophy size={23}/></span><span><strong>Arenas de mérito</strong><small>19 cinemáticas vivas · exclusivas por conquista</small></span><ChevronRight size={20}/>
           </button><details className={storeStyles.filterDetails}><summary>Filtros de arenas</summary>
           <div className="w-full max-w-6xl space-y-3 mb-6 p-4 rounded-2xl bg-slate-900/70 border border-slate-800 backdrop-blur-md">
             <div className="flex items-center gap-2 overflow-x-auto pb-1.5 scrollbar-none">

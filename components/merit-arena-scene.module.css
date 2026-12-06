@@ -1,18 +1,23 @@
 .scene{position:absolute;inset:0;isolation:isolate;overflow:hidden;background:var(--merit-ambient,#0c2123);pointer-events:none;user-select:none;container-type:inline-size}
-.poster,.canvas{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.poster,.canvas,.surface{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .poster{object-position:center}
-.canvas{opacity:0}
-.scene[data-engine=live] .canvas{opacity:1}
+.surface{opacity:0}
+.scene[data-engine=live] .surface{opacity:1}
 .scene[data-engine=live] .poster{opacity:0}
-.scene[data-mode=match] .poster{object-position:50% 32%}
-.liveBadge{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:5px;border:1px solid color-mix(in srgb,var(--merit-primary) 53%,transparent);border-radius:8px;padding:5px 7px;background:#06151bd9;color:#fff4d2;font-size:9px;font-weight:900;letter-spacing:1.15px;box-shadow:0 2px 9px #0008;z-index:1;line-height:1}
-.liveBadge i{width:7px;height:7px;border-radius:50%;background:#a8baa9;box-shadow:0 0 7px #b6d5bd80}
-.scene[data-running=true] .liveBadge i{background:#70ffb3;box-shadow:0 0 11px #76ffb8;animation:pulse 2.6s ease-in-out infinite}
-.scene[data-engine=poster] .liveBadge i{background:#d9bd87;box-shadow:none}
-.legend{position:absolute;inset:auto 0 0;padding:13px 10px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;background:linear-gradient(0deg,#02090bec 12%,#061012af 62%,transparent);text-align:center;line-height:1.05;z-index:1}
-.legend span{font-size:clamp(7px,2.1cqw,10px);font-weight:850;letter-spacing:.16em;color:var(--merit-primary);text-shadow:0 1px 3px #000}
-.legend strong{font-size:clamp(12px,4.7cqw,22px);font-weight:950;letter-spacing:-.3px;color:#fff4d8;text-shadow:0 2px 5px #000}
+.scene[data-mode=match] .poster{object-position:50% 40%}
+@media(orientation:portrait){.scene[data-mode=match] .poster{height:max(38%,56.25cqw);object-position:center;mask-image:linear-gradient(#000 85%,transparent)}}
+.fallbackLight{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at 30% 14%,color-mix(in srgb,var(--merit-primary) 24%,transparent),transparent 42%),radial-gradient(ellipse at 78% 83%,color-mix(in srgb,var(--merit-secondary) 18%,transparent),transparent 43%);mix-blend-mode:screen;transform-origin:center}
+.scene[data-engine=fallback][data-running=true] .fallbackLight{opacity:1;animation:lightDrift 10s ease-in-out infinite alternate}
+.scene[data-engine=fallback][data-running=true] .poster{animation:camera 18s ease-in-out infinite alternate}
+.liveBadge{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:6px;border:1px solid color-mix(in srgb,var(--merit-primary) 54%,transparent);border-radius:7px;padding:5px 8px;background:#071219e6;color:#ffefcc;font-size:8.5px;font-weight:900;letter-spacing:1.05px;box-shadow:0 2px 9px #000a;z-index:1;line-height:1}
+.liveBadge i{width:6px;height:6px;border-radius:50%;background:#c9b88c;box-shadow:0 0 7px #b6d5bd80}
+.scene[data-running=true] .liveBadge i{background:#75ffc1;box-shadow:0 0 9px #76ffb8;animation:pulse 3s ease-in-out infinite}
+.legend{position:absolute;inset:auto 0 0;padding:20px 10px 9px;display:flex;flex-direction:column;align-items:center;gap:4px;background:linear-gradient(0deg,#02090bf2 2%,#061012cb 43%,#06101272 70%,transparent);text-align:center;line-height:1.08;z-index:1}
+.legend span{font-size:clamp(7px,2.1cqw,10px);font-weight:850;letter-spacing:.18em;color:#e8c68a;text-shadow:0 1px 3px #000}
+.legend strong{font-size:clamp(12px,4.7cqw,24px);font-weight:950;letter-spacing:-.3px;color:#fff4db;text-shadow:0 2px 6px #000}
 .scene[data-mode=compact] .liveBadge{font-size:7px;top:4px;left:5px;padding:3px}.scene[data-mode=compact] .legend{display:none}
-@keyframes pulse{50%{opacity:.55}}
-@media(prefers-reduced-motion:reduce){.liveBadge i{animation:none!important}}
-:global(html[data-ap-reduced-motion]) .liveBadge i{animation:none!important}
+@keyframes pulse{50%{opacity:.62}}
+@keyframes lightDrift{0%{transform:translateX(-4%);opacity:.45}100%{transform:translateX(5%);opacity:.86}}
+@keyframes camera{0%{transform:scale(1.015) translateX(-.3%)}100%{transform:scale(1.045) translateX(.7%)}}
+@media(prefers-reduced-motion:reduce){.scene *{animation:none!important}}
+:global(html[data-ap-reduced-motion]) .scene *{animation:none!important}
