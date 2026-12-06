@@ -128,3 +128,7 @@
 @media(max-height:500px) and (orientation:landscape){.card,.chooser{gap:5px;padding:8px}.callLayout{gap:8px}.portraitPanel{min-height:120px}.signalPanel{min-height:29px;padding:3px 6px}.timer strong{font-size:18px}.conversation{gap:5px}.transcript{min-height:66px;max-height:88px;padding:6px 8px}.transcript p{font-size:12px;line-height:1.3}.replay{min-height:23px;margin-top:3px;font-size:10px}.ask,.callCta{min-height:34px;padding:5px;font-size:12px}.form input,.form button,.hangup{height:33px;min-height:33px}.form button{width:33px}.chooserFeature{min-height:65px}.chooserFeature>img{width:64px}.chooserFeature h3{font-size:18px}.chooserHead h2{font-size:19px}.contactList{max-height:21dvh}.chooserHead p{font-size:10px}.chooserBottom small,.disclosure{font-size:8px}}
 @media(max-width:350px){.contactRow img{width:31px;height:36px}.contactRow{gap:4px}.contactRow b{font-size:10px}.contactRow small{font-size:8px}.wave{gap:2px}.wave i{width:2px}.directory{padding:7px}.directoryGrid{gap:5px}.cardDetails{padding:5px}}
 @media(prefers-reduced-motion:reduce){.wave i{animation:none!important}.progress i{transition:none}}
+.heard{margin:0;padding:9px 13px;border-radius:8px;color:#c4e7e7;background:rgba(78,215,204,.07);font-size:.82rem;line-height:1.35;overflow-wrap:anywhere;max-height:4.6em;overflow:auto}
+.heard b{color:#8bf5d7}
+.form[data-live="true"]{grid-template-columns:minmax(0,1fr) auto}
+.ask[aria-pressed="true"]{box-shadow:0 0 18px rgba(90,244,211,.25),inset 0 0 16px rgba(255,255,255,.1)}

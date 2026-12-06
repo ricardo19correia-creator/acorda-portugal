@@ -10,7 +10,7 @@ const clipKey=(id:string,clip:LunaClip)=>id+':'+clip
 let current: AudioBufferSourceNode | undefined
 let generation = 0
 
-function getContext() {
+export function getContext() {
   const Audio = window.AudioContext || (window as any).webkitAudioContext
   if (!Audio) throw new Error('O áudio não está disponível neste dispositivo.')
   if (!context || context.state === 'closed') context = new Audio()
@@ -83,6 +83,30 @@ export async function playLunaAudio(clip: LunaClip, base64: string | undefined, 
     source.disconnect()
     if (generation === request) onEnd()
   }
+  source.start()
+  return true
+}
+
+// Live audio must never fall back to a prerecorded hint.
+let liveDecoded: {data:string;buffer:AudioBuffer}|undefined
+export async function prepareLiveAudio(data:string) {
+  if(typeof data!=='string'||!data)throw new Error('A voz IA não está disponível.')
+  const ctx=getContext()
+  if(ctx.state!=='running')throw new Error('O som está bloqueado.')
+  const buffer=await ctx.decodeAudioData(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer)
+  if(buffer.duration<.2)throw new Error('A voz IA não está disponível.')
+  liveDecoded={data,buffer}
+}
+export async function playLiveAudio(data:string,onEnd:()=>void) {
+  stopLunaAudio()
+  const request=generation
+  if(liveDecoded?.data!==data)await prepareLiveAudio(data)
+  if(generation!==request)return false
+  const ctx=getContext()
+  if(ctx.state!=='running'||!liveDecoded)throw new Error('O áudio está bloqueado.')
+  const source=ctx.createBufferSource();source.buffer=liveDecoded.buffer;source.connect(ctx.destination)
+  current=source
+  source.onended=()=>{if(current===source)current=undefined;source.disconnect();if(generation===request)onEnd()}
   source.start()
   return true
 }

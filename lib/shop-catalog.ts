@@ -159,7 +159,7 @@ export const AID_SHOP_ITEMS: ShopCatalogItem[] = [
   },
   ...CALL_CONTACTS.map((contact):ShopCatalogItem=>({
     id: contact.id, type:'aid', name: `Chamada · ${contact.name}`,
-    description:`${contact.title} · ${contact.specialty}. Uma chamada de até 30 segundos, uma vez por partida. Personagem virtual fictícia, com voz de IA ou pista em áudio PT-PT.`,
+    description:`${contact.title} · ${contact.specialty}. Uma conversa por voz IA de até 60 segundos quando a linha está disponível, uma vez por partida. Personagem virtual fictícia; pista gravada opcional.`,
     rarity:'legendary', currency:'coins', priceCoins:LUNA_PRICE, consumable:true, quantity:1,
     unlockType:'purchase', asset:callPortrait(contact), active:true, category:'ajudas',
     categoryTitle:'Linha Nacional', badgeText:'Linha Nacional · 1 chamada',

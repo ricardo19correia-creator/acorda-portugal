@@ -3,7 +3,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { auth, db } from '@/lib/firebase'
 import { collection, onSnapshot } from 'firebase/firestore'
 import { LUNA_AID_ID, CALL_CONTACTS, getCallContact, type CallStocks, type LunaSession } from '@/lib/luna'
-import { prepareLunaAudio } from '@/lib/luna-audio'
+import { prepareLunaAudio, activateLunaAudio, prepareLiveAudio } from '@/lib/luna-audio'
 
 export async function lunaRequest(body?: object, signal?:AbortSignal) {
   const token=await auth.currentUser?.getIdToken()
@@ -36,6 +36,7 @@ export function useLunaCall(uid:string|undefined,mode:'solo'|'duel',matchId:stri
     const old=active.current
     if(!old) return
     active.current=null
+    old.microphone?.getTracks().forEach(t=>t.stop())
     try { await lunaRequest({action:'end',callId:old.callId},AbortSignal.timeout(4500)) } catch {}
     setSession(s=>s?.callId===old.callId?null:s)
   },[])
@@ -53,7 +54,7 @@ export function useLunaCall(uid:string|undefined,mode:'solo'|'duel',matchId:stri
     const un=onSnapshot(collection(db,'users',uid,'aid_inventory'),()=>void refresh(),()=>{})
     const refreshEvent=()=>void refresh()
     window.addEventListener('inventory_updated',refreshEvent);window.addEventListener('focus',refreshEvent)
-    return ()=>{cancelled=true;un();window.removeEventListener('inventory_updated',refreshEvent);window.removeEventListener('focus',refreshEvent);const old=active.current;if(old){active.current=null;void lunaRequest({action:'end',callId:old.callId},AbortSignal.timeout(4500)).catch(()=>{})}}
+    return ()=>{cancelled=true;un();window.removeEventListener('inventory_updated',refreshEvent);window.removeEventListener('focus',refreshEvent);const old=active.current;if(old){active.current=null;old.microphone?.getTracks().forEach(t=>t.stop());void lunaRequest({action:'end',callId:old.callId},AbortSignal.timeout(4500)).catch(()=>{})}}
   },[uid,scopeKey])
   const sessionIndex=useRef(index)
   useEffect(()=>{setChooser(false);if(active.current && sessionIndex.current!==index)void close()},[index,close])
@@ -62,23 +63,37 @@ export function useLunaCall(uid:string|undefined,mode:'solo'|'duel',matchId:stri
   const stock=Object.values(stocks).reduce((a,b)=>a+b,0)
   const open=useCallback(()=>{if(uid&&matchId&&canSelect&&!used&&!busy.current&&!active.current)setChooser(true)},[uid,matchId,canSelect,used])
   const dismiss=useCallback(()=>{if(!busy.current)setChooser(false)},[])
-  const start=useCallback(async(contactId:string)=>{
+  const start=useCallback(async(contactId:string,live=true)=>{
     if(!uid || !matchId || !question || !stocks[contactId] || !getCallContact(contactId) || !canSelect || used || busy.current || active.current) return
     busy.current=true;setPending(true);setOpeningId(contactId);setError('')
     const startScope=scopeKey, startIndex=index
+    let microphone:MediaStream|undefined, transferred=false
     try {
       // Verify selected contact's audio before spending exactly one call.
-      try { await prepareLunaAudio(contactId) } catch { throw new Error('Não foi possível ativar o áudio do contacto. Nenhuma ajuda foi gasta. Tenta novamente.') }
+      let preparation:any
+      if(live){
+        if(!navigator.mediaDevices?.getUserMedia)throw new Error('O microfone não está disponível. Nenhuma chamada foi gasta.')
+        await activateLunaAudio()
+        try{microphone=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+        catch{throw new Error('Autoriza o microfone para ligar. Nenhuma chamada foi gasta.')}
+        if(current.current.scopeKey!==startScope||current.current.index!==startIndex||!current.current.canSelect)return
+        preparation=await lunaRequest({action:'prepare-live',mode,matchId,index,question,contactId},AbortSignal.timeout(18000))
+        try{await prepareLiveAudio(preparation.greetingAudio)}
+        catch{throw new Error('Não foi possível reproduzir a voz IA. Nenhuma chamada foi gasta.')}
+      }else{
+        try { await prepareLunaAudio(contactId) } catch { throw new Error('Não foi possível ativar o áudio do contacto. Nenhuma ajuda foi gasta. Tenta novamente.') }
+      }
       if(current.current.scopeKey!==startScope || current.current.index!==startIndex || !current.current.canSelect)return
-      const data=await lunaRequest({action:'start',mode,matchId,index,question,contactId},AbortSignal.timeout(7000))
+      const data=await lunaRequest({action:'start',mode,matchId,index,question,contactId,live,...(live?{nonce:preparation.nonce}:{})},AbortSignal.timeout(7000))
       if(current.current.scopeKey!==startScope || current.current.index!==startIndex){
         void lunaRequest({action:'end',callId:data.callId}).catch(()=>{});return
       }
       ++refreshGeneration.current
       setStocks(s=>data.stocks?normalizeStocks(data):{...s,[contactId]:data.stock})
-      setUsed(true);active.current=data;sessionIndex.current=index;setChooser(false);setSession(data)
+      const connected={...data,...(live?{microphone,greetingText:preparation.greetingText,greetingAudio:preparation.greetingAudio}:{})};transferred=true
+      setUsed(true);active.current=connected;sessionIndex.current=index;setChooser(false);setSession(connected)
     } catch(e) { if(current.current.scopeKey===startScope)setError(e instanceof Error?e.message:'O contacto não conseguiu atender.') }
-    finally {busy.current=false;setPending(false);setOpeningId(null)}
+    finally {if(!transferred)microphone?.getTracks().forEach(t=>t.stop());busy.current=false;setPending(false);setOpeningId(null)}
   },[uid,matchId,question,stocks,canSelect,used,mode,index,scopeKey])
   return {stock,stocks,session,chooser,openingId,pending,used,error,open,dismiss,start,close,blocked:pending||Boolean(session)}
 }

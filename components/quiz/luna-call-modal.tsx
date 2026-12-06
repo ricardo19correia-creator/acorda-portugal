@@ -1,55 +1,49 @@
 'use client'
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { Mic, PhoneOff, PhoneCall, Send, Volume2, Loader2, ShieldCheck, Signal, Radio, AudioLines, Clock3 } from 'lucide-react'
+import { Mic, MicOff, PhoneOff, PhoneCall, Send, Volume2, Loader2, ShieldCheck, Signal, Radio, AudioLines, Clock3 } from 'lucide-react'
 import { getGamePreference } from '@/lib/game-preferences'
 import { LUNA_MAX_TURNS, LUNA_AID_ID, getCallContact, type LunaSession } from '@/lib/luna'
 import { lunaRequest } from '@/hooks/use-luna-call'
-import { activateLunaAudio, playLunaAudio, stopLunaAudio, type LunaClip } from '@/lib/luna-audio'
+import { activateLunaAudio, playLunaAudio, playLiveAudio, stopLunaAudio, type LunaClip } from '@/lib/luna-audio'
 import styles from './luna-call.module.css'
 import { ContactPortrait } from './call-directory'
 
-function wavFrom(samples:Float32Array[], rate:number) {
-  const count=samples.reduce((n,a)=>n+a.length,0), source=new Float32Array(count)
-  let offset=0;for(const a of samples){source.set(a,offset);offset+=a.length}
-  const length=Math.floor(count*16000/rate), buffer=new ArrayBuffer(44+length*2), dv=new DataView(buffer)
-  const tag=(i:number,s:string)=>{for(let j=0;j<s.length;j++)dv.setUint8(i+j,s.charCodeAt(j))}
-  tag(0,'RIFF');dv.setUint32(4,36+length*2,true);tag(8,'WAVE');tag(12,'fmt ');dv.setUint32(16,16,true)
-  dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,16000,true);dv.setUint32(28,32000,true)
-  dv.setUint16(32,2,true);dv.setUint16(34,16,true);tag(36,'data');dv.setUint32(40,length*2,true)
-  for(let i=0;i<length;i++){const value=Math.max(-1,Math.min(1,source[Math.floor(i*rate/16000)]||0));dv.setInt16(44+i*2,value<0?value*32768:value*32767,true)}
-  const bytes=new Uint8Array(buffer);let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(binary)
-}
+import { wavFrom, beginLiveCapture } from '@/lib/luna-listen'
 
 export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=>void|Promise<void>}) {
   const contact=getCallContact(session.contactId)||getCallContact(LUNA_AID_ID)!
+  const live=Boolean(session.live), maxTurns=session.maxTurns||LUNA_MAX_TURNS
+  const [muted,setMuted]=useState(false),[voiceActive,setVoiceActive]=useState(false),[heard,setHeard]=useState(''),[captureReady,setCaptureReady]=useState(false)
+  const listenAllowed=useRef(false), speakingNow=useRef(false), captureStop=useRef<(()=>void)|null>(null), autoSend=useRef<(audio:string)=>void>(()=>{})
   const [seconds,setSeconds]=useState(Math.max(0,Math.ceil((session.expiresAt-Date.now())/1000)))
   const [ringing,setRinging]=useState(true),[closing,setClosing]=useState(false),[busy,setBusy]=useState(false),[speaking,setSpeaking]=useState(false)
-  const [recording,setRecording]=useState(false),[text,setText]=useState(''),[turns,setTurns]=useState(LUNA_MAX_TURNS)
+  const [recording,setRecording]=useState(false),[text,setText]=useState(''),[turns,setTurns]=useState(maxTurns)
   const [reply,setReply]=useState(''),[error,setError]=useState(''),[mode,setMode]=useState(session.ai?'ai':'local')
-  const replyAudio=useRef<string|undefined>(undefined), replyClip=useRef<LunaClip>('hello'), controller=useRef<AbortController|null>(null), rec=useRef<(()=>void)|null>(null)
+  const replyAudio=useRef<string|undefined>(session.greetingAudio), replyClip=useRef<LunaClip>('hello'), controller=useRef<AbortController|null>(null), rec=useRef<(()=>void)|null>(null)
   const alive=useRef(true), closed=useRef(false), working=useRef(false), recordingNow=useRef(false)
   const dialog=useRef<HTMLDivElement|null>(null), focusBefore=useRef<HTMLElement|null>(null)
   const [audioError,setAudioError]=useState('')
   const stopVoice=useCallback(()=>{
-    stopLunaAudio();setSpeaking(false)
+    stopLunaAudio();speakingNow.current=false;setSpeaking(false)
   },[])
   const say=useCallback(async(clip:LunaClip,base64?:string,manual=false)=>{
     if(closed.current||!alive.current)return
-    setAudioError('')
+    setAudioError('');speakingNow.current=true;listenAllowed.current=false;setSpeaking(true)
     try {
       if(manual) await activateLunaAudio()
       if(closed.current||!alive.current)return
-      const started=await playLunaAudio(clip,base64,()=>{if(alive.current)setSpeaking(false)},contact.id)
-      if(started&&alive.current&&!closed.current)setSpeaking(true)
+      const ended=()=>{speakingNow.current=false;if(alive.current)setSpeaking(false)}
+      const started=live?await playLiveAudio(base64||'',ended):await playLunaAudio(clip,base64,ended,contact.id)
+      if(!started)ended()
     } catch {
-      if(alive.current&&!closed.current){setSpeaking(false);setAudioError('Som bloqueado. Toca em Ouvir para retomar o áudio.')}
+      if(alive.current&&!closed.current){speakingNow.current=false;setSpeaking(false);setAudioError('Som bloqueado. Toca em Ouvir para retomar o áudio.')}
     }
-  },[contact.id])
+  },[contact.id,live])
   const close=useCallback(()=>{
     if(closed.current)return
-    closed.current=true;setClosing(true);controller.current?.abort();rec.current?.();stopVoice();void onClose()
-  },[onClose,stopVoice])
+    closed.current=true;setClosing(true);controller.current?.abort();rec.current?.();captureStop.current?.();captureStop.current=null;session.microphone?.getTracks().forEach(t=>t.stop());stopVoice();void onClose()
+  },[onClose,stopVoice,session.microphone])
   useEffect(()=>{
     alive.current=true
     focusBefore.current=document.activeElement as HTMLElement;dialog.current?.focus()
@@ -60,21 +54,33 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
     if(getGamePreference('sfx')){
       try {ringAudio=new AudioContext();const a=ringAudio.createOscillator(),gain=ringAudio.createGain();a.type='sine';a.frequency.value=425;gain.gain.setValueAtTime(.035,ringAudio.currentTime);gain.gain.setValueAtTime(0,ringAudio.currentTime+.36);gain.gain.setValueAtTime(.035,ringAudio.currentTime+.55);gain.gain.setValueAtTime(0,ringAudio.currentTime+.91);a.connect(gain);gain.connect(ringAudio.destination);a.start();a.stop(ringAudio.currentTime+.95);void ringAudio.resume().catch(()=>{})} catch {}
     }
-    const ring=setTimeout(()=>{if(!alive.current||closed.current)return;setRinging(false);setReply(contact.greeting);void say('hello')},1100)
+    const ring=setTimeout(()=>{if(!alive.current||closed.current)return;setRinging(false);setReply(session.greetingText||contact.greeting);void say('hello',session.greetingAudio)},1100)
     const tick=setInterval(()=>{const n=Math.max(0,Math.ceil((session.expiresAt-Date.now())/1000));setSeconds(n);if(n===0)close()},150)
     return ()=>{alive.current=false;clearInterval(tick);clearTimeout(ring);if(ringAudio)void ringAudio.close().catch(()=>{});controller.current?.abort();rec.current?.();stopLunaAudio();window.removeEventListener('keydown',onKey);document.body.style.overflow=previous;focusBefore.current?.focus()}
-  },[session.expiresAt,say,close,contact.greeting])
+  },[session.expiresAt,say,close,contact.greeting,session.greetingAudio,session.greetingText])
+  listenAllowed.current=live&&captureReady&&!muted&&!ringing&&!busy&&!speaking&&!audioError&&!closing&&turns>0&&seconds>3
+  useEffect(()=>{
+    if(!live||!session.microphone)return
+    let cancelled=false
+    const stream=session.microphone
+    void beginLiveCapture(stream,()=>listenAllowed.current&&!working.current&&!speakingNow.current&&!closed.current,active=>{if(!cancelled)setVoiceActive(active)},audio=>autoSend.current(audio)).then(stop=>{
+      if(cancelled)stop();else{captureStop.current=stop;setCaptureReady(true)}
+    }).catch(()=>{if(!cancelled)setError('Não foi possível iniciar o microfone. Podes escrever ou voltar a ligar.')})
+    return ()=>{cancelled=true;captureStop.current?.();captureStop.current=null}
+  },[live,session.microphone])
+  useEffect(()=>{session.microphone?.getAudioTracks().forEach(t=>{t.enabled=!muted})},[muted,session.microphone])
   async function send(input:string, recorded?:string){
     if(working.current || closed.current || turns<=0 || (!input.trim()&&!recorded))return
-    working.current=true;setBusy(true);setError('');stopVoice();setText('')
+    working.current=true;listenAllowed.current=false;setBusy(true);setError('');stopVoice();setText('')
     controller.current=new AbortController()
     try {
-      const data=await lunaRequest({action:'turn',callId:session.callId,text:input,audio:recorded},controller.current.signal)
+      const data=await lunaRequest({action:live?'live-turn':'turn',callId:session.callId,text:input,audio:recorded},controller.current.signal)
       if(!alive.current||closed.current)return
-      replyAudio.current=data.audio || undefined;replyClip.current=['a','b','c','d'].includes(data.voiceClip)?data.voiceClip:'hello';setReply(data.text);setTurns(data.turnsLeft);setMode(data.mode);void say(replyClip.current,data.audio)
+      replyAudio.current=data.audio || undefined;replyClip.current=['a','b','c','d'].includes(data.voiceClip)?data.voiceClip:'hello';setHeard(data.heard||input);setReply(data.text);setTurns(data.turnsLeft);setMode(data.mode);void say(replyClip.current,data.audio)
     }catch(e){if(alive.current&&!closed.current)setError(e instanceof Error?e.message:'A ligação falhou. Tenta novamente.')}
     finally{working.current=false;if(alive.current)setBusy(false)}
   }
+  autoSend.current=audio=>{if(listenAllowed.current&&!speakingNow.current)void send('',audio)}
   async function record(){
     if(recordingNow.current||working.current||closed.current||turns<=0)return
     setError('');stopVoice()
@@ -112,38 +118,39 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
     }catch{stream?.getTracks().forEach(t=>t.stop());if(context)void context.close().catch(()=>{});recordingNow.current=false;if(alive.current){setRecording(false);setError('Microfone não autorizado ou indisponível. Escreve a pergunta.')}}
   }
   if(typeof document==='undefined')return null
-  const locked=ringing||closing||busy||recording||turns<=0||seconds<=0
-  const state=closing?'A desligar':ringing?'A estabelecer ligação':recording?'A ouvir-te':busy?'A analisar a pergunta':speaking?'A falar':'Na linha'
+  const locked=ringing||closing||busy||recording||(live&&speaking)||turns<=0||seconds<=0
+  const state=closing?'A desligar':ringing?'A estabelecer ligação':(recording||voiceActive)?'A ouvir-te':busy?'A analisar a pergunta':speaking?'A falar':live?(turns<=0?'Fim das intervenções':muted?'Microfone desligado':audioError?'Som bloqueado':captureReady?'À escuta · fala naturalmente':'A preparar microfone'):'Na linha'
   return createPortal(
     <div className={styles.overlay}>
-      <div className={styles.card} role="dialog" aria-modal="true" aria-label={`Linha Nacional — ${contact.name}`} tabIndex={-1} ref={dialog} style={{'--contact':contact.accent} as CSSProperties} data-call-state={ringing?'connecting':speaking?'speaking':busy?'thinking':recording?'listening':'connected'} data-call-design="linha-nacional-v2">
+      <div className={styles.card} role="dialog" aria-modal="true" aria-label={`Linha Nacional — ${contact.name}`} tabIndex={-1} ref={dialog} style={{'--contact':contact.accent} as CSSProperties} data-call-state={ringing?'connecting':speaking?'speaking':busy?'thinking':(recording||voiceActive)?'listening':'connected'} data-call-design="linha-nacional-v2">
         <header className={styles.top}><div><span className={styles.network}><Radio size={15}/> LINHA NACIONAL</span><small>CANAL DE AJUDA / {session.callId.slice(0,6).toUpperCase()}</small></div><div className={styles.timer} data-urgent={seconds<=7}><Clock3 size={15}/><strong>{String(seconds).padStart(2,'0')}</strong><span>SEG</span></div></header>
-        <div className={styles.progress}><i style={{width:Math.max(0,seconds/30*100)+'%'}}/></div>
+        <div className={styles.progress}><i style={{width:Math.max(0,seconds/(session.duration||30)*100)+'%'}}/></div>
         <div className={styles.callLayout}>
           <section className={styles.hero} aria-label="Contacto ativo">
             <div className={styles.portraitPanel}>
-              <ContactPortrait contact={contact}/><span className={styles.reticle} aria-hidden="true"/><div className={styles.heroTop}><span><Signal size={12}/> {ringing?'A LIGAR':'CANAL ATIVO'}</span><span>VIRTUAL · PT–PT</span></div>
+              <ContactPortrait contact={contact}/><span className={styles.reticle} aria-hidden="true"/><div className={styles.heroTop}><span><Signal size={12}/> {ringing?'A LIGAR':'CANAL ATIVO'}</span><span>VIRTUAL · PORTUGUÊS</span></div>
               <div className={styles.heroText}><span>{contact.title}</span><h2>{contact.name}</h2><small>{contact.specialty}</small></div>
             </div>
-            <div className={styles.signalPanel}><div className={styles.status}><b/>{state}</div><div className={styles.wave} data-active={(speaking||recording||busy||ringing)&&!getGamePreference('reducedMotion')}>{Array.from({length:25},(_,i)=><i key={i} style={{'--n':i} as CSSProperties}/>)}</div></div>
+            <div className={styles.signalPanel}><div className={styles.status}><b/>{state}</div><div className={styles.wave} data-active={(speaking||recording||voiceActive||busy||ringing)&&!getGamePreference('reducedMotion')}>{Array.from({length:25},(_,i)=><i key={i} style={{'--n':i} as CSSProperties}/>)}</div></div>
           </section>
           <section className={styles.conversation}>
-            <div className={styles.conversationLabel}><span><AudioLines size={17}/> CONVERSA EM DIRETO</span><b>{LUNA_MAX_TURNS-turns}/{LUNA_MAX_TURNS} pistas</b></div>
+            <div className={styles.conversationLabel}><span><AudioLines size={17}/> {live?'CONVERSA POR VOZ IA':'PISTA DE ÁUDIO'}</span><b>{maxTurns-turns}/{maxTurns} {live?'respostas':'pistas'}</b></div>
+            {live&&heard&&<p className={styles.heard}><b>Tu</b> · {heard}</p>}
             <div className={styles.transcript} aria-live="polite">
-              <div className={styles.caption}><span>{contact.name}</span><small>{mode==='ai'?'VOZ IA':'PISTA EM ÁUDIO'}</small></div>
+              <div className={styles.caption}><span>{contact.name}</span><small>{live||mode==='ai'?'VOZ IA':'PISTA EM ÁUDIO'}</small></div>
               <p>{reply||'A tua chamada está a ser encaminhada…'}</p>
               {reply&&<button type="button" className={styles.replay} disabled={speaking||busy||closing} onClick={()=>void say(replyClip.current,replyAudio.current,true)} aria-label="Ouvir mensagem novamente"><Volume2 size={15}/> {speaking?'A reproduzir…':'Ouvir novamente'}</button>}
             </div>
             {audioError&&<p className={styles.error} role="status">{audioError}</p>}
             {error&&<p className={styles.error} role="status">{error}</p>}
-            <button type="button" className={styles.ask} disabled={locked} onClick={()=>void send(`${contact.name}, podes ajudar-me com a pergunta atual e explicar a resposta?`)}><PhoneCall size={17}/> {busy?'A analisar…':'Enviar pergunta do jogo'}</button>
-            <form className={styles.form} onSubmit={e=>{e.preventDefault();void send(text)}}>
-              <button type="button" aria-label="Gravar pergunta durante cinco segundos" className={styles.mic} disabled={locked} onClick={()=>void record()}><Mic size={20}/></button>
+            {live?<button type="button" className={styles.ask} disabled={closing||ringing||turns<=0||!captureReady} aria-pressed={!muted} onClick={()=>setMuted(m=>!m)}>{muted?<MicOff size={20}/>:<Mic size={20}/>} {muted?'Ativar microfone':speaking?`${contact.name} está a falar…`:busy?'A responder…':voiceActive?'A ouvir-te…':'Microfone ativo · fala normalmente'}</button>:<button type="button" className={styles.ask} disabled={locked} onClick={()=>void send(`${contact.name}, podes ajudar-me com a pergunta atual e explicar a resposta?`)}><PhoneCall size={17}/> {busy?'A analisar…':'Enviar pergunta do jogo'}</button>}
+            <form className={styles.form} data-live={live} onSubmit={e=>{e.preventDefault();void send(text)}}>
+              {!live&&<button type="button" aria-label="Gravar pergunta durante cinco segundos" className={styles.mic} disabled={locked} onClick={()=>void record()}><Mic size={20}/></button>}
               <input value={text} onChange={e=>setText(e.target.value)} maxLength={500} placeholder="Ou escreve a tua pergunta…" aria-label="Escreve a tua pergunta" disabled={locked}/>
               <button type="submit" disabled={locked||!text.trim()} aria-label="Enviar pergunta">{busy?<Loader2 size={19} className="animate-spin"/>:<Send size={19}/>}</button>
             </form>
             <footer className={styles.callFooter}><div className={styles.note}><ShieldCheck size={15}/><span>Tempo em pausa<br/><b>{turns} {turns===1?'intervenção':'intervenções'}</b></span></div><button type="button" className={styles.hangup} disabled={closing} onClick={close} aria-label="Desligar e voltar ao jogo"><PhoneOff size={19}/>{closing?'A terminar…':'Desligar'}</button></footer>
-            <p className={styles.disclosure}>Personagem virtual fictícia · Não é uma pessoa real.{session.ai?' A voz/pergunta é processada por IA.':''}</p>
+            <p className={styles.disclosure}>Personagem virtual fictícia · Não é uma pessoa real.{live?' A voz é enviada à IA para gerar respostas.':session.ai?' A voz/pergunta é processada por IA.':''}</p>
           </section>
         </div>
       </div>

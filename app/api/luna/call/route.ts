@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server'
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { getAdminFirestore } from '@/lib/firebase-admin'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { LUNA_AID_ID, LUNA_CALL_SECONDS, LUNA_INVENTORY, LUNA_MAX_TURNS, normalizeLunaQuestion, localLunaReply, getCallContact, readCallStocks, readCallStock, callStockUpdate } from '@/lib/luna'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
-export const maxDuration = 20
+export const maxDuration = 30
+import { gatewayToken, voiceSpeech, liveResponse, validVoiceAudio, LIVE_CALL_SECONDS, LIVE_MAX_TURNS, type LiveMessage } from '@/lib/luna-live'
 const aiEnabled = () => Boolean(process.env.LUNA_OPENAI_API_KEY)
 const fail = (message:string, status=400) => NextResponse.json({success:false,message},{status})
 class CallError extends Error { constructor(message:string, public status=409){super(message)} }
@@ -33,11 +34,43 @@ export async function POST(req:Request) {
     const db = getAdminFirestore()
     const stockRef = db.collection(LUNA_INVENTORY).doc(uid)
     const userRef = db.collection('users').doc(uid)
+    const token=gatewayToken(req)
+    const budgetRef=db.collection('lunaDailyBudget').doc(new Date().toISOString().slice(0,10))
+    const maximum=Math.max(0,Math.min(1000,Number(process.env.LUNA_LIVE_DAILY_REQUESTS || 100) || 0))
+    if (body.action === 'prepare-live') {
+      const {mode,matchId,index,contactId}=body
+      const contact=getCallContact(contactId)
+      if(!contact||!['solo','duel'].includes(mode)||typeof matchId!=='string'||!/^[\w.:-]{1,150}$/.test(matchId)||!Number.isInteger(index)||index<0||index>100||!normalizeLunaQuestion(body.question))return fail('Partida inválida.')
+      if(!token)return fail('A voz IA está temporariamente indisponível. Nenhuma chamada foi gasta.',503)
+      const callId=keyOf(uid,mode,matchId), nonce=randomUUID()
+      await db.runTransaction(async(tx:any)=>{
+        const [stock,user,call,budget]=await Promise.all([tx.get(stockRef),tx.get(userRef),tx.get(db.collection('lunaCalls').doc(callId)),tx.get(budgetRef)])
+        const data=stock.data(),now=Date.now(),used=Number(budget.data()?.liveRequests||0)
+        if(!user.exists||call.exists||readCallStock(data,contactId)<=0)throw new CallError('Não tens uma chamada disponível nesta partida.')
+        if(now-Number(data?.livePreparation?.createdAt||0)<10000)throw new CallError('Aguarda alguns segundos antes de voltar a ligar.',429)
+        if(used>=maximum)throw new CallError('A linha de voz IA está temporariamente ocupada. Nenhuma ajuda foi gasta.',503)
+        const daily=data?.liveDay===budgetRef.id?Number(data?.liveRequests||0):0
+        if(daily>=12)throw new CallError('Limite diário de ligações IA atingido. Nenhuma ajuda foi gasta.',429)
+        tx.set(stockRef,{liveDay:budgetRef.id,liveRequests:daily+1,livePreparation:{nonce,callId,index,contactId,status:'preparing',createdAt:now,expiresAt:now+30000}},{merge:true})
+        tx.set(budgetRef,{liveRequests:used+1},{merge:true})
+      })
+      const greetingText=`Estou? Olá, fala a ${contact.name}. Diz-me, em que te posso ajudar?`
+      let greetingAudio:string
+      try {greetingAudio=await voiceSpeech(token,contact,greetingText)}
+      catch {return fail('A ligação à IA não está disponível neste momento. Nenhuma chamada foi gasta.',503)}
+      await db.runTransaction(async(tx:any)=>{
+        const prep=(await tx.get(stockRef)).data()?.livePreparation
+        if(prep?.nonce!==nonce||prep.expiresAt<=Date.now())throw new CallError('A preparação expirou. Nenhuma chamada foi gasta.')
+        tx.set(stockRef,{livePreparation:{...prep,status:'ready',expiresAt:Date.now()+25000}},{merge:true})
+      })
+      return NextResponse.json({success:true,nonce,greetingText,greetingAudio})
+    }
     if (body.action === 'start') {
       const mode=body.mode, matchId=body.matchId, index=body.index
       const contact=getCallContact(body.contactId ?? LUNA_AID_ID)
       if(!contact)return fail('Contacto desconhecido.')
       const contactId=contact.id
+      const live=body.live===true, duration=live?LIVE_CALL_SECONDS:LUNA_CALL_SECONDS, maxTurns=live?LIVE_MAX_TURNS:LUNA_MAX_TURNS
       if (!['solo','duel'].includes(mode) || typeof matchId !== 'string' || !/^[\w.:-]{1,150}$/.test(matchId) || !Number.isInteger(index) || index<0 || index>100) return fail('Partida inválida.')
       const callId=keyOf(uid,mode,matchId)
       const callRef=db.collection('lunaCalls').doc(callId)
@@ -47,7 +80,7 @@ export async function POST(req:Request) {
         if (!user.exists) throw new CallError('Perfil indisponível.',404)
         if (call.exists) {
           const old=call.data()
-          if (old.status==='active' && old.index===index && old.expiresAt>now && (old.contactId ?? LUNA_AID_ID)===contactId) return {callId,contactId,expiresAt:old.expiresAt,stock:quantity,stocks:readCallStocks(stockData),ai:aiEnabled()}
+          if (old.status==='active' && old.index===index && old.expiresAt>now && (old.contactId ?? LUNA_AID_ID)===contactId && Boolean(old.live)===live) return {callId,contactId,expiresAt:old.expiresAt,stock:quantity,stocks:readCallStocks(stockData),ai:live||aiEnabled(),live,duration,maxTurns}
           throw new CallError('Já utilizaste uma chamada nesta partida.')
         }
         if (!Number.isSafeInteger(quantity) || quantity<=0) throw new CallError('Não tens chamadas deste contacto. Visita a loja.')
@@ -62,14 +95,16 @@ export async function POST(req:Request) {
           question=normalizeLunaQuestion(duel.questions?.[index])
         }
         if (!question) throw new CallError('A pergunta não está disponível para a chamada.',400)
-        const expiresAt=now+LUNA_CALL_SECONDS*1000
+        const prep=stockData?.livePreparation
+        if(live&&(!token||!prep||prep.status!=='ready'||prep.nonce!==body.nonce||prep.callId!==callId||prep.index!==index||prep.contactId!==contactId||prep.expiresAt<=now))throw new CallError('A ligação ainda não está pronta. Nenhuma chamada foi gasta.')
+        const expiresAt=now+duration*1000
         const remaining=quantity-1
-        tx.set(stockRef,{userId:uid,...callStockUpdate(stockData,contactId,remaining),updatedAt:now},{merge:true})
+        tx.set(stockRef,{userId:uid,...callStockUpdate(stockData,contactId,remaining),...(live?{livePreparation:{...prep,status:'consumed'}}:{}),updatedAt:now},{merge:true})
         tx.set(userRef.collection('aid_inventory').doc(contactId),{userId:uid,aidId:contactId,quantity:remaining,updatedAt:now},{merge:true})
         tx.update(userRef,{[`inventory.${contactId}`]:remaining})
-        tx.create(callRef,{uid,mode,matchId,index,question,contactId,role,expiresAt,status:'active',turns:0,createdAt:now})
-        if (duelRef && role) tx.update(duelRef,{[`${role}.questionDeadline`]:deadline+LUNA_CALL_SECONDS*1000})
-        return {callId,contactId,expiresAt,stock:remaining,stocks:{...readCallStocks(stockData),[contactId]:remaining},ai:aiEnabled()}
+        tx.create(callRef,{uid,mode,matchId,index,question,contactId,role,expiresAt,status:'active',turns:0,live,history:[],createdAt:now})
+        if (duelRef && role) tx.update(duelRef,{[`${role}.questionDeadline`]:deadline+duration*1000})
+        return {callId,contactId,expiresAt,stock:remaining,stocks:{...readCallStocks(stockData),[contactId]:remaining},ai:live||aiEnabled(),live,duration,maxTurns}
       })
       return NextResponse.json({success:true,...result})
     }
@@ -86,9 +121,42 @@ export async function POST(req:Request) {
           const ref=db.collection('duels').doc(call.matchId), d=(await tx.get(ref)).data(), player=d?.[call.role]
           if (player?.uid===uid && !player.finished && player.currentQuestionIndex===call.index && typeof player.questionDeadline==='number') tx.update(ref,{[`${call.role}.questionDeadline`]:player.questionDeadline-unused})
         }
-        tx.update(callRef,{status:'ended',endedAt:now})
+        tx.update(callRef,{status:'ended',endedAt:now,history:[],pendingTurn:null})
       })
       return NextResponse.json({success:true})
+    }
+    if(body.action==='live-turn'){
+      const input=typeof body.text==='string'?body.text.trim().slice(0,500):'', recorded=validVoiceAudio(body.audio)?body.audio:undefined
+      if(!input&&!recorded)return fail('Não ouvi a tua pergunta. Volta a falar.')
+      if(!token)return fail('A IA está momentaneamente indisponível.',503)
+      const nonce=randomUUID()
+      const call=await db.runTransaction(async(tx:any)=>{
+        const [snap,budget]=await Promise.all([tx.get(callRef),tx.get(budgetRef)])
+        const c=snap.data(),now=Date.now(),used=Number(budget.data()?.liveRequests||0)
+        if(!c||c.uid!==uid||!c.live||c.status!=='active'||c.expiresAt<=now)throw new CallError('A chamada terminou.')
+        if(c.turns>=LIVE_MAX_TURNS)throw new CallError('Já terminaste as intervenções.')
+        if(c.pendingTurn&&now-c.pendingTurn.at<30000)throw new CallError('Aguarda pela resposta anterior.')
+        if(used>=maximum)throw new CallError('A linha está ocupada. Tenta novamente mais tarde.',503)
+        tx.set(budgetRef,{liveRequests:used+1},{merge:true})
+        tx.update(callRef,{pendingTurn:{nonce,at:now}})
+        return c
+      })
+      try{
+        const contact=getCallContact(call.contactId)||getCallContact(LUNA_AID_ID)!
+        const history:LiveMessage[]=Array.isArray(call.history)?call.history.slice(-6):[]
+        const response=await liveResponse(token,contact,call.question,history,input,recorded)
+        const turnsLeft=await db.runTransaction(async(tx:any)=>{
+          const current=(await tx.get(callRef)).data()
+          if(!current||current.pendingTurn?.nonce!==nonce||current.status!=='active'||current.expiresAt<=Date.now())throw new CallError('A chamada terminou.')
+          tx.update(callRef,{turns:current.turns+1,pendingTurn:null,history:[...history,{role:'user',content:response.heard},{role:'assistant',content:response.text}].slice(-6)})
+          return LIVE_MAX_TURNS-current.turns-1
+        })
+        return NextResponse.json({success:true,...response,mode:'ai',turnsLeft})
+      }catch(error){
+        await db.runTransaction(async(tx:any)=>{const c=(await tx.get(callRef)).data();if(c?.pendingTurn?.nonce===nonce)tx.update(callRef,{pendingTurn:null})})
+        if(error instanceof CallError)throw error
+        return fail('A IA não conseguiu responder. Podes voltar a falar; esta intervenção não foi gasta.',503)
+      }
     }
     if (body.action!=='turn') return fail('Ação inválida.')
     const input=typeof body.text==='string'?body.text.trim().slice(0,500):''
@@ -97,6 +165,7 @@ export async function POST(req:Request) {
     const turnData = await db.runTransaction(async(tx:any)=>{
       const snap=await tx.get(callRef), call=snap.data()
       if (!call || call.uid!==uid || call.status!=='active' || call.expiresAt<=Date.now()) throw new CallError('A chamada terminou.')
+      if (call.live) throw new CallError('Usa a conversa em direto.')
       if (call.turns>=LUNA_MAX_TURNS) throw new CallError('Já recebeste as duas pistas. Boa sorte!')
       let useAI=aiEnabled()
       const dayRef=db.collection('lunaDailyBudget').doc(new Date().toISOString().slice(0,10))

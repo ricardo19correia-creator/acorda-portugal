@@ -11,7 +11,7 @@ function load(file, dependencies={}) {
 }
 const luna=load('lib/luna.ts',{'./call-contacts.json':{default:require('../lib/call-contacts.json')}})
 const docs=new Map()
-const ref=(p)=>({path:p,collection:(n)=>({doc:(id)=>ref(p+'/'+n+'/'+id)}),async get(){return snap(p)}})
+const ref=(p)=>({path:p,id:p.split('/').at(-1),collection:(n)=>({doc:(id)=>ref(p+'/'+n+'/'+id)}),async get(){return snap(p)}})
 const snap=p=>({exists:docs.has(p),data:()=>structuredClone(docs.get(p))})
 function patch(p, values) {
   const obj=structuredClone(docs.get(p)||{})
@@ -32,7 +32,9 @@ const db={
   });chain=run.catch(()=>{});return run}
 }
 const auth=req=>req.headers.get('authorization')?{uid:req.headers.get('authorization')}:null
-const route=load('app/api/luna/call/route.ts',{'next/server':{NextResponse:{json:(body,init)=>Response.json(body,init)}},'@/lib/firebase-admin':{getAdminFirestore:()=>db},'@/lib/exclusive-session':{verifyPlayerSession:auth},'@/lib/luna':luna})
+const live=load('lib/luna-live.ts')
+const listen=load('lib/luna-listen.ts',{'./luna-audio':{}})
+const route=load('app/api/luna/call/route.ts',{'next/server':{NextResponse:{json:(body,init)=>Response.json(body,init)}},'@/lib/firebase-admin':{getAdminFirestore:()=>db},'@/lib/exclusive-session':{verifyPlayerSession:auth},'@/lib/luna':luna,'@/lib/luna-live':live})
 async function request(body,uid='player') {
   const res=await route.POST(new Request('https://localhost/api/luna/call',{method:'POST',headers:uid?{authorization:uid}:{},body:JSON.stringify(body)}))
   return {status:res.status,...await res.json()}
@@ -99,6 +101,65 @@ async function run(){
     const exhausted=await request({action:'turn',callId:generative.callId,text:'Confirma'})
     assert.equal(exhausted.mode,'local');assert.equal(upstream,1)
   } finally {global.fetch=originalFetch;delete process.env.LUNA_OPENAI_API_KEY;delete process.env.LUNA_DAILY_AI_TURNS}
+  // Voice detection: noise/silence alone must never submit; a spoken segment
+  // is submitted after a natural pause, and disabled input cannot submit.
+  let segments=[], speaking=[]
+  const vad=listen.voiceDetector(16000,a=>speaking.push(a),a=>segments.push(a))
+  const silence=new Float32Array(320), voice=new Float32Array(320).fill(.09)
+  for(let i=0;i<70;i++)vad.feed(silence,true)
+  assert.equal(segments.length,0)
+  for(let i=0;i<30;i++)vad.feed(voice,true)
+  for(let i=0;i<40;i++)vad.feed(silence,true)
+  assert.equal(segments.length,1);assert.deepEqual(speaking,[true,false]);assert(live.validVoiceAudio(segments[0]))
+  for(let i=0;i<40;i++)vad.feed(voice,false)
+  assert.equal(segments.length,1)
+  docs.set('lunaInventory/player',{quantity:3,contacts:{AID_010:2}})
+  process.env.AI_GATEWAY_API_KEY='mock-gateway'
+  const prepare={...start,action:'prepare-live',matchId:'live-match',contactId:'AID_010'}
+  let providerFailure=true, turns=0
+  global.fetch=async (url,options)=>{
+    assert.equal(options.headers.Authorization,'Bearer mock-gateway')
+    const body=JSON.parse(options.body)
+    if(providerFailure)return Response.json({error:'provider inactive'},{status:403})
+    if(url.endsWith('/speech-model')){
+      assert.equal(options.headers['ai-model-id'],'openai/tts-1');assert(body.text)
+      return Response.json({audio:segments[0]})
+    }
+    if(url.endsWith('/transcription-model')){
+      assert.equal(body.mediaType,'audio/wav');assert(live.validVoiceAudio(body.audio))
+      return Response.json({text:'Qual é a capital?'})
+    }
+    if(url.endsWith('/chat/completions')){
+      assert.equal(body.store,false);assert.equal(body.model,'openai/gpt-4.1-mini')
+      turns++
+      if(turns===2){assert(body.messages.some(m=>m.role==='assistant'&&m.content==='É Lisboa.'));assert.equal(body.messages.at(-1).content,'Porquê?')}
+      return Response.json({choices:[{message:{content:turns===1?'É Lisboa.':'É a capital de Portugal.'}}]})
+    }
+    assert.fail('Unexpected upstream')
+  }
+  try{
+    assert.equal((await request(prepare)).status,503)
+    assert.equal(docs.get('lunaInventory/player').contacts.AID_010,2)
+    assert.equal((await request({...prepare,action:'start',live:true})).status,409)
+    docs.get('lunaInventory/player').livePreparation.createdAt=0
+    providerFailure=false
+    const ready=await request(prepare)
+    assert.equal(ready.status,200);assert(ready.greetingAudio);assert.equal(docs.get('lunaInventory/player').contacts.AID_010,2)
+    assert.equal((await request({...prepare,action:'start',live:true,nonce:'fake'})).status,409)
+    const activated=await request({...prepare,action:'start',live:true,nonce:ready.nonce})
+    assert.equal(activated.status,200);assert.equal(activated.live,true);assert.equal(activated.maxTurns,4)
+    assert.equal(docs.get('lunaInventory/player').contacts.AID_010,1)
+    const first=await request({action:'live-turn',callId:activated.callId,audio:segments[0]})
+    assert.equal(first.status,200);assert.equal(first.heard,'Qual é a capital?');assert.equal(first.turnsLeft,3)
+    const second=await request({action:'live-turn',callId:activated.callId,text:'Porquê?'})
+    assert.equal(second.status,200);assert.equal(second.turnsLeft,2)
+    providerFailure=true
+    assert.equal((await request({action:'live-turn',callId:activated.callId,text:'Explica'})).status,503)
+    assert.equal(docs.get('lunaCalls/'+activated.callId).turns,2)
+    assert.equal(docs.get('lunaCalls/'+activated.callId).pendingTurn,null)
+    await request({action:'end',callId:activated.callId})
+    assert.deepEqual(docs.get('lunaCalls/'+activated.callId).history,[])
+  }finally{global.fetch=originalFetch;delete process.env.AI_GATEWAY_API_KEY}
   console.log('Luna: Verificações aprovadas (autorização, estoque real, idempotência, limite de turnos, resposta local, deadline, isolamento entre jogadores e limite global da IA simulada).')
 }
 run().catch(e=>{console.error(e);process.exitCode=1})
