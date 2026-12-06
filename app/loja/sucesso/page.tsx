@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { SiteHeader } from '@/components/site-header'
+import { useAuth } from '@/components/auth-provider'
 import { BackgroundFx } from '@/components/background-fx'
 import {
   CheckCircle2,
@@ -21,6 +22,7 @@ import {
 
 function SuccessContent() {
   const router = useRouter()
+  const { user, authResolved } = useAuth()
   const searchParams = useSearchParams()
   const sessionId = searchParams.get('session_id')
   const productId = searchParams.get('product_id')
@@ -30,65 +32,70 @@ function SuccessContent() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    if (!authResolved) return
+    setLoading(true)
+    setData(null)
+    setError(null)
     if (!sessionId) {
       setError('Identificador de sessão Stripe não encontrado.')
       setLoading(false)
       return
     }
+    if (!user) {
+      setError('Inicia sessão na conta utilizada na compra para consultar a confirmação.')
+      setLoading(false)
+      return
+    }
 
+    const controller = new AbortController()
     async function verify() {
       try {
-        const auth = (await import('@/lib/firebase')).auth
-        const currentUser = auth.currentUser
-        const idToken = currentUser ? await currentUser.getIdToken().catch(() => null) : null
-
-        const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-        if (idToken) headers['Authorization'] = `Bearer ${idToken}`
-
-        // Sondar o estado até 6 vezes (intervalo de 1.5s) para dar tempo ao webhook Stripe
-        let attempts = 0
-        const maxAttempts = 6
+        const idToken = await user!.getIdToken()
+        const headers = { Authorization: `Bearer ${idToken}` }
         let verifiedData: any = null
 
-        while (attempts < maxAttempts) {
-          attempts++
-          const res = await fetch(`/api/checkout/status?session_id=${encodeURIComponent(sessionId || '')}`, {
-            headers,
+        for (let attempt = 1; attempt <= 6 && !controller.signal.aborted; attempt++) {
+          const res = await fetch(`/api/checkout/status?session_id=${encodeURIComponent(sessionId!)}`, {
+            headers, cache: 'no-store', signal: controller.signal,
           })
           const json = await res.json().catch(() => ({}))
-
-          if (res.ok && json.success) {
-            if (json.paid) {
-              verifiedData = json
-              // Se já foi processado pelo Firestore ou se esgotámos as tentativas, termina o loop
-              if (json.processed || json.owned || attempts >= maxAttempts) {
-                break
-              }
-            }
+          if (controller.signal.aborted) return
+          if (res.status === 401 || res.status === 403) {
+            setError('Não foi possível validar esta compra. Inicia sessão na conta utilizada no pagamento.')
+            return
           }
-          await new Promise((resolve) => setTimeout(resolve, 1500))
+          if (res.status === 404) {
+            setError('Não foi encontrada a sessão de pagamento.')
+            return
+          }
+          if (!res.ok) {
+            setError('Não foi possível consultar o pagamento. Volta a tentar dentro de instantes.')
+            return
+          }
+          if (json.success && json.paid) {
+            verifiedData = json
+            if (json.processed || json.owned || attempt === 6) break
+          }
+          if (attempt < 6) await new Promise(resolve => setTimeout(resolve, 1500))
         }
-
-        if (verifiedData && verifiedData.paid) {
+        if (controller.signal.aborted) return
+        if (verifiedData?.paid) {
           setData(verifiedData)
-          if (typeof window !== 'undefined') {
-            window.dispatchEvent(new Event('inventory_updated'))
-            window.dispatchEvent(new Event('balance_updated'))
-          }
+          window.dispatchEvent(new Event('inventory_updated'))
+          window.dispatchEvent(new Event('balance_updated'))
         } else {
-          setError(
-            'O pagamento ainda se encontra em validação bancária ou aguarda confirmação final do fornecedor.'
-          )
+          setError('O pagamento ainda se encontra em validação bancária ou aguarda confirmação final do fornecedor.')
         }
-      } catch (err: any) {
-        setError(err?.message || 'Erro de comunicação com o servidor ao confirmar pagamento.')
+      } catch {
+        if (!controller.signal.aborted) setError('Erro de comunicação ao confirmar pagamento. Volta a tentar.')
       } finally {
-        setLoading(false)
+        if (!controller.signal.aborted) setLoading(false)
       }
     }
 
-    verify()
-  }, [sessionId])
+    void verify()
+    return () => controller.abort()
+  }, [sessionId, authResolved, user])
 
   return (
     <main className="flex-1 pb-20 pt-8 sm:pt-16">
@@ -117,6 +124,14 @@ function SuccessContent() {
               {error}
             </p>
             <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
+              {!user && sessionId && (
+                <Link
+                  href={`/entrar?redirect=${encodeURIComponent(`/loja/sucesso?session_id=${encodeURIComponent(sessionId)}`)}`}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-primary/20 px-6 py-3 text-xs font-bold uppercase tracking-wider text-primary"
+                >
+                  Iniciar sessão
+                </Link>
+              )}
               <Link
                 href="/loja"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-white/10 px-6 py-3 text-xs font-bold uppercase tracking-wider text-foreground hover:bg-white/15 transition"

@@ -2,7 +2,7 @@ import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { getStripeInstance, isStripeConfigured } from '@/lib/stripe'
 import { getVipProductById } from '@/src/data/vipCatalog'
-import { getAdminFirestore, getAdminAuth } from '@/lib/firebase-admin'
+import { getAdminFirestore } from '@/lib/firebase-admin'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,20 +10,35 @@ async function resolveAuthenticatedUserId(req: NextRequest): Promise<string | nu
   return (await verifyPlayerSession(req))?.uid || null
 }
 
+function privateJson(body: unknown, init?: ResponseInit) {
+  return NextResponse.json(body, {
+    ...init,
+    headers: { 'Cache-Control': 'private, no-store, max-age=0', Vary: 'Authorization' },
+  })
+}
+
 export async function GET(req: NextRequest) {
   try {
+    const authUserId = await resolveAuthenticatedUserId(req)
+    if (!authUserId) {
+      return privateJson(
+        { ok: false, success: false, error: { code: 'UNAUTHENTICATED', message: 'Inicia sessão para consultar a compra.' } },
+        { status: 401 }
+      )
+    }
+
     const { searchParams } = new URL(req.url)
     const sessionId = searchParams.get('session_id') || searchParams.get('sessionId')
 
     if (!sessionId || typeof sessionId !== 'string') {
-      return NextResponse.json(
+      return privateJson(
         { ok: false, success: false, error: { code: 'MISSING_SESSION_ID', message: 'Identificador de sessão Stripe ausente.' } },
         { status: 400 }
       )
     }
 
     if (!isStripeConfigured()) {
-      return NextResponse.json(
+      return privateJson(
         { ok: false, success: false, error: { code: 'PAYMENT_PROVIDER_NOT_CONFIGURED', message: 'Gateway Stripe não configurado.' } },
         { status: 503 }
       )
@@ -33,7 +48,7 @@ export async function GET(req: NextRequest) {
     const session = await stripe.checkout.sessions.retrieve(sessionId).catch(() => null)
 
     if (!session) {
-      return NextResponse.json(
+      return privateJson(
         { ok: false, success: false, error: { code: 'SESSION_NOT_FOUND', message: 'Sessão Stripe não encontrada.' } },
         { status: 404 }
       )
@@ -45,9 +60,8 @@ export async function GET(req: NextRequest) {
     const vipProduct = productId ? getVipProductById(productId) : null
 
     // Verificar se o utilizador autenticado é o dono da sessão (Segurança UID)
-    const authUserId = await resolveAuthenticatedUserId(req)
-    if (authUserId && sessionUserId && authUserId !== sessionUserId) {
-      return NextResponse.json(
+    if (!sessionUserId || authUserId !== sessionUserId) {
+      return privateJson(
         { ok: false, success: false, error: { code: 'FORBIDDEN', message: 'Não tens permissão para aceder a esta sessão.' } },
         { status: 403 }
       )
@@ -83,7 +97,7 @@ export async function GET(req: NextRequest) {
       // Se Firestore não estiver acessível, reflete apenas o estado de pagamento do Stripe
     }
 
-    return NextResponse.json({
+    return privateJson({
       ok: true,
       success: true,
       paid: isPaid,
@@ -102,8 +116,8 @@ export async function GET(req: NextRequest) {
     })
   } catch (err: any) {
     console.error('[CHECKOUT_STATUS_ERROR]:', err)
-    return NextResponse.json(
-      { ok: false, success: false, error: { code: 'INTERNAL_ERROR', message: err?.message || 'Erro ao consultar estado.' } },
+    return privateJson(
+      { ok: false, success: false, error: { code: 'INTERNAL_ERROR', message: 'Erro ao consultar estado.' } },
       { status: 500 }
     )
   }
