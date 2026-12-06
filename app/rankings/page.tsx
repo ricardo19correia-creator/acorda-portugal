@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { createPortal } from 'react-dom'
 import {
-  AlertCircle, ArrowRight, Award, Check, ChevronDown, ChevronRight, Crown, Flag,
+  AlertCircle, ArrowRight, Award, ChevronDown, ChevronRight, Crown, Flag,
   Medal, RefreshCw, Search, Share2, Shield, Swords, Target, TrendingDown,
   TrendingUp, Trophy, Users, X, Zap
 } from 'lucide-react'
@@ -17,6 +17,7 @@ import { ALL_DISTRICTS_LIST, computeDistrictCards, type RankingPlayer } from '@/
 import { ACTIVE_SEASON_01, calculateTimeRemaining } from '@/lib/seasons'
 import { amount, normalize, rankPlayers, score, searchPlayers, type ArenaMode } from './arena-data'
 import TerritoryConquest from './TerritoryConquest'
+import RankingShare from './RankingShare'
 import s from './ranking-arena.module.css'
 
 export type RankingFilterMode = ArenaMode
@@ -126,7 +127,7 @@ export default function RankingsPage() {
   const [query,setQuery]=useState('')
   const [visible,setVisible]=useState(12)
   const [selected,setSelected]=useState<PlayerProfileData|null>(null)
-  const [copied,setCopied]=useState(false)
+  const [sharing,setSharing]=useState(false)
   const standingsRef=useRef<HTMLDivElement>(null)
   const refreshRef=useRef<()=>void>(()=>{})
   useEffect(()=>{
@@ -189,15 +190,6 @@ export default function RankingsPage() {
       stats:{duelsWon:p.wins1v1,duelsLost:p.losses1v1,duelsTotal:p.wins1v1+p.losses1v1,accuracyRate:p.accuracyRate,streak:p.streak},
       badges:[{icon:'⚡',name:`Nível ${p.level}`},...(nationalPos?[{icon:'🏆',name:`${formatPosition(nationalPos)} Nacional`}]:[])]})
   }
-  const share=async()=>{
-    const url=window.location.origin+'/rankings'
-    const title='Acorda Portugal — Liga Nacional'
-    const text=own?.pos&&!board?.partial?`Sou o ${formatPosition(own.pos)} na classificação nacional do Acorda Portugal! 🇵🇹`:'Descobre a Liga Nacional do Acorda Portugal! 🇵🇹'
-    try {
-      if(navigator.share){await navigator.share({title,text,url});return}
-      if(navigator.clipboard){await navigator.clipboard.writeText(text+' '+url);setCopied(true);setTimeout(()=>setCopied(false),2400)}
-    }catch{/* cancellation is not a failure */}
-  }
 
   return <div className={s.shell}><SiteHeader/>
     <main className={s.arena}>
@@ -211,7 +203,7 @@ export default function RankingsPage() {
           <div className={s.heroActions}>
             <span className={s.liveState}><span className={board&&!error?s.onlineDot:s.waitDot}/>{error?'Ligação indisponível':board?'Classificação oficial':'A sincronizar'}</span>
             <button type="button" onClick={()=>refreshRef.current()} disabled={refreshing} className={s.iconAction} aria-label="Atualizar ranking" title="Atualizar ranking"><RefreshCw size={15} className={refreshing?s.spin:''}/></button>
-            <button type="button" onClick={share} className={s.iconAction} aria-label={copied?'Ligação copiada':'Partilhar ranking'} title={copied?'Copiado!':'Partilhar ranking'}>{copied?<Check size={16}/>:<Share2 size={16}/>}</button>
+            <button type="button" onClick={()=>setSharing(true)} className={s.iconAction} aria-label="Partilhar o meu progresso" title="Partilhar o meu progresso"><Share2 size={16}/></button>
           </div>
         </div>
         <ChampionshipTrophy/>
@@ -249,6 +241,7 @@ export default function RankingsPage() {
       <footer className={s.footer}><Shield size={13}/> <span>Classificação baseada nos registos de jogadores.</span>{board&&<time dateTime={board.timestamp} suppressHydrationWarning>Atualizado {new Date(board.timestamp).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Lisbon'})}</time>}</footer>
     </main>
     {selected&&createPortal(<PlayerProfileModal player={selected} isOpen onClose={()=>setSelected(null)}/>,document.body)}
+    {sharing&&createPortal(<RankingShare onClose={()=>setSharing(false)}/>,document.body)}
   </div>
 }
 
