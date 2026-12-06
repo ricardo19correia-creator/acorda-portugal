@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { Capacitor } from '@capacitor/core'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
@@ -16,7 +15,6 @@ import {
   UserPlus,
   LogOut,
   ChevronRight,
-  Smartphone,
   CircleHelp,
   Calendar,
   Users,
@@ -277,9 +275,6 @@ export function SiteHeader() {
                 <LogOut aria-hidden="true" /> {loggingOut ? 'A terminar sessão…' : 'Terminar sessão'}
               </button>
             </div>}
-            {!Capacitor.isNativePlatform() && <Link href="/download" onClick={closeMenu} className={styles.menuDownload}>
-              <Smartphone aria-hidden="true" /> Instalar app Android
-            </Link>}
           </div>}
         </div>
       </dialog>

@@ -243,9 +243,7 @@
 .menuLogout { display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #d8818548; border-radius: 10px; width: 100%; min-height: 46px; background: #d4515812; color: #f5b5b6; cursor: pointer; font-size: 13px; font-weight: 750; }
 .menuLogout svg { width: 17px; height: 17px; }
 .menuLogout:disabled { opacity: .6; cursor: wait; }
-.menuDownload { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; gap: 6px; min-height: 44px; color: #b6c3bc; font-size: 12px; text-decoration: none; border-radius: 10px; }
-.menuDownload svg { width: 15px; height: 15px; }
-.menuClose:hover,.menuLink:hover,.menuRegister:hover,.menuDownload:hover { background: #c9efda17; border-color: #b1dbbf65; }
+.menuClose:hover,.menuLink:hover,.menuRegister:hover { background: #c9efda17; border-color: #b1dbbf65; }
 .menuSignIn:hover { filter: brightness(1.12); }
 .menuLogout:hover:not(:disabled) { background: #de656528; border-color: #ed99996b; }
 .menuShell a:focus-visible,.menuShell button:focus-visible { outline: 2px solid #e8d18c; outline-offset: 2px; }
