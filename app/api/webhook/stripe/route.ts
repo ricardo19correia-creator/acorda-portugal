@@ -22,27 +22,15 @@ export async function POST(req: NextRequest) {
   let event: any
 
   try {
-    const isMockTest = req.headers.get('x-test-suite') === 'true' && !process.env.STRIPE_WEBHOOK_SECRET
-
-    if (isMockTest) {
-      event = JSON.parse(rawBody)
-    } else {
-      if (!STRIPE_WEBHOOK_SECRET || !sig) {
-        return NextResponse.json(
-          {
-            ok: false,
-            error: {
-              code: 'INVALID_WEBHOOK_SIGNATURE',
-              message: 'Assinatura Stripe ou STRIPE_WEBHOOK_SECRET ausente.',
-            },
-          },
-          { status: 400 }
-        )
-      }
-
-      const stripe = getStripeInstance()
-      event = stripe.webhooks.constructEvent(rawBody, sig, STRIPE_WEBHOOK_SECRET)
+    if (!STRIPE_WEBHOOK_SECRET || !sig) {
+      return NextResponse.json(
+        { ok: false, error: { code: 'INVALID_WEBHOOK_SIGNATURE', message: 'Assinatura Stripe ou configuração ausente.' } },
+        { status: 400 }
+      )
     }
+
+    const stripe = getStripeInstance()
+    event = stripe.webhooks.constructEvent(rawBody, sig, STRIPE_WEBHOOK_SECRET)
   } catch (err: any) {
     console.error('[STRIPE_WEBHOOK_SIGNATURE_ERROR]:', err.message)
     return NextResponse.json(
@@ -50,7 +38,7 @@ export async function POST(req: NextRequest) {
         ok: false,
         error: {
           code: 'INVALID_WEBHOOK_SIGNATURE',
-          message: `Erro na validação da assinatura Stripe: ${err.message}`,
+          message: 'Assinatura Stripe inválida.',
         },
       },
       { status: 400 }
