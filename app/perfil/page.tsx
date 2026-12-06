@@ -1,5 +1,6 @@
 'use client'
 
+import { formatPosition } from '@/lib/format-position'
 import { isPersonalAvatarUrl } from '@/lib/personal-avatar'
 import { savePlayerIdentity, validatePlayerName } from '@/lib/profile-identity'
 import { SiteHeader } from '@/components/site-header'
@@ -1350,7 +1351,7 @@ function PerfilContent() {
         </div>
         <div className={styles.statsGrid}>
           <div className={styles.stat}><Trophy /><strong>{userXp.toLocaleString('pt-PT')}</strong><span>XP TOTAL</span></div>
-          <div className={styles.stat}><Award /><strong>{nationalRank !== null ? `#${nationalRank}` : '—'}</strong><span>RANKING NACIONAL</span></div>
+          <div className={styles.stat}><Award /><strong>{formatPosition(nationalRank)}</strong><span>RANKING NACIONAL</span></div>
           <div className={styles.stat}><Target /><strong>{accuracyRate}%</strong><span>TAXA DE ACERTO</span></div>
           <div className={styles.stat}><Swords /><strong>{wins}</strong><span>VITÓRIAS 1V1</span></div>
         </div>
@@ -1612,7 +1613,7 @@ function PerfilContent() {
                     <Award className="w-5 h-5 text-emerald-400" />
                   </div>
                   <p className="text-3xl font-mono font-black text-emerald-400">
-                    {nationalRank ? `#${nationalRank}` : '-'}
+                    {formatPosition(nationalRank)}
                   </p>
                   <p className="text-xs text-slate-400 mt-1">Entre todos os jogadores de Portugal</p>
                 </div>
@@ -1629,7 +1630,7 @@ function PerfilContent() {
                     <MapPin className="w-5 h-5 text-cyan-400" />
                   </div>
                   <p className="text-3xl font-mono font-black text-cyan-400">
-                    {districtRank ? `#${districtRank}` : '-'}
+                    {formatPosition(districtRank)}
                   </p>
                   <p className="text-xs text-slate-400 mt-1">No distrito de <strong>{district}</strong></p>
                 </div>
@@ -1646,7 +1647,7 @@ function PerfilContent() {
                     <Building2 className="w-5 h-5 text-amber-400" />
                   </div>
                   <p className="text-3xl font-mono font-black text-amber-400">
-                    {cityRank ? `#${cityRank}` : '-'}
+                    {formatPosition(cityRank)}
                   </p>
                   <p className="text-xs text-slate-400 mt-1">No concelho de <strong>{city || 'Geral'}</strong></p>
                 </div>

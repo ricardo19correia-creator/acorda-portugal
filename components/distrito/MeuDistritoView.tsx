@@ -1,5 +1,6 @@
 'use client'
 
+import { formatPosition } from '@/lib/format-position'
 import React, { useState, useEffect, useMemo } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -303,7 +304,7 @@ export function MeuDistritoView({ initialDistrict }: MeuDistritoViewProps) {
                   <div>
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-white/5 text-slate-300">
-                        {tData?.pos ? `#${tData.pos}` : 'Distrito'}
+                        {tData?.pos ? formatPosition(tData.pos) : 'Distrito'}
                       </span>
                       {isCurrent && <Check className="w-4 h-4 text-cyan-400" />}
                     </div>
@@ -367,7 +368,7 @@ export function MeuDistritoView({ initialDistrict }: MeuDistritoViewProps) {
                 </div>
                 <div className="my-2">
                   <p className="text-3xl sm:text-4xl font-mono font-black text-amber-400 tracking-tight">
-                    {currentTerritory?.pos ? `#${currentTerritory.pos}` : '#--'}
+                    {formatPosition(currentTerritory?.pos)}
                   </p>
                 </div>
                 <span className="text-xs text-slate-400 font-medium">

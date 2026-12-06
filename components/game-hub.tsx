@@ -1115,7 +1115,7 @@ export function GameHub() {
                     </p>
                     {sub.tags && sub.tags.length > 0 && (
                       <p className="text-[0.65rem] text-muted-foreground mt-0.5">
-                        #{sub.tags.slice(0, 3).join(' #')}
+                        {sub.tags.slice(0, 3).join(' · ')}
                       </p>
                     )}
                   </div>

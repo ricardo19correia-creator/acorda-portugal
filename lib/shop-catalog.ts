@@ -426,7 +426,7 @@ export const THEMATIC_TITLE_ITEMS: ShopCatalogItem[] = THEME_CATEGORIES.flatMap(
 
 // Títulos de Mérito Estrito (NUNCA Comprar com Moedas)
 export const MERIT_TITLE_ITEMS: ShopCatalogItem[] = [
-  { id: 'tit_excl_rank1', type: 'title', name: '#1 Nacional', description: 'Consagrado como o número um incontestável de Portugal.', rarity: 'mythic', currency: 'merit', unlockType: 'ranking', unlockCondition: 'Top 1 no Ranking Nacional', active: true, category: 'exclusivo', icon: '🥇' },
+  { id: 'tit_excl_rank1', type: 'title', name: '1.º Nacional', description: 'Consagrado como o número um incontestável de Portugal.', rarity: 'mythic', currency: 'merit', unlockType: 'ranking', unlockCondition: 'Top 1 no Ranking Nacional', active: true, category: 'exclusivo', icon: '🥇' },
   { id: 'tit_excl_top3', type: 'title', name: 'Top 3 Nacional', description: 'Pódio de honra dos maiores mestres de quiz de Portugal.', rarity: 'mythic', currency: 'merit', unlockType: 'ranking', unlockCondition: 'Top 3 no Ranking Nacional', active: true, category: 'exclusivo', icon: '🥈' },
   { id: 'tit_excl_top10', type: 'title', name: 'Top 10 Nacional', description: 'Membro da elite dos dez melhores jogadores do país.', rarity: 'legendary', currency: 'merit', unlockType: 'ranking', unlockCondition: 'Top 10 no Ranking Nacional', active: true, category: 'exclusivo', icon: '🥉' },
   { id: 'tit_excl_top100', type: 'title', name: 'Top 100 Nacional', description: 'Presença no prestigiado Top 100 de Portugal.', rarity: 'epic', currency: 'merit', unlockType: 'ranking', unlockCondition: 'Top 100 no Ranking Nacional', active: true, category: 'exclusivo', icon: '⭐' },

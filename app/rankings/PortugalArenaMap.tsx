@@ -1,5 +1,6 @@
 'use client'
 
+import { formatPosition } from '@/lib/format-position'
 import React, { useEffect, useState } from 'react'
 import { Compass, Layers, MapPin, Mountain, ScanLine } from 'lucide-react'
 import type { DistrictCardData } from '@/lib/rankings'
@@ -107,7 +108,7 @@ export default function PortugalArenaMap({cards,selected,home,onSelect,partial}:
           <rect x={x} y={y} width={w} height={h} rx="6" fill="#041820" fillOpacity=".15" stroke={selected===name?'#a1ffe3':rank(name)===1?'#ffe098':'#99b7aa'} strokeWidth={selected===name?1.8:.7} strokeOpacity=".8"/>
           <rect x={x+2} y={y+2} width={w-4} height="22" rx="4" fill="#051c23" opacity=".92"/>
           <text x={x+9} y={labelY} className={styles.atlasIslandTitle}>{name.toUpperCase()}</text>
-          <text x={x+w-9} y={labelY} textAnchor="end" className={styles.atlasIslandRank}>{home===name?'TU':rank(name)?'#'+rank(name):'—'}</text>
+          <text x={x+w-9} y={labelY} textAnchor="end" className={styles.atlasIslandRank}>{home===name?'TU':formatPosition(rank(name))}</text>
           {pieces.map(p=><path key={p.name} d={p.d} {...appearance(name)} fillRule="evenodd" strokeWidth={selected===name?1.2:.8}/>)}
           <g className={styles.atlasIslandGroup} pointerEvents="none">
             {name==='Açores'?<><text x="19" y="133">OCIDENTAL</text><path d="M19 141H162"/><text x="19" y="232">CENTRAL</text><path d="M19 240H162"/><text x="19" y="304">ORIENTAL</text></>:<><text x="19" y="437">MADEIRA · PORTO SANTO</text><path d="M19 443H162"/><text x="19" y="474">SELVAGENS</text></>}
@@ -117,7 +118,7 @@ export default function PortugalArenaMap({cards,selected,home,onSelect,partial}:
       <div className={styles.atlasScan} aria-hidden="true"/>
       <div className={styles.atlasOverlay}><ScanLine size={12}/><span>{view==='all'?'20 TERRITÓRIOS':'18 DISTRITOS'}</span><span>{partial?'VISTA PARCIAL': 'XP ACUMULADO'}</span></div>
     </div>:<div className={styles.archipelagoView}>
-      <div className={styles.archipelagoHeading}><div><span>REGIÃO AUTÓNOMA</span><strong>{islandRegion}</strong></div><b>{rank(islandRegion)?'#'+rank(islandRegion):'—'} <small>{partial?'POS. PARCIAL':'NACIONAL'}</small></b></div>
+      <div className={styles.archipelagoHeading}><div><span>REGIÃO AUTÓNOMA</span><strong>{islandRegion}</strong></div><b>{formatPosition(rank(islandRegion))} <small>{partial?'POS. PARCIAL':'NACIONAL'}</small></b></div>
       {groups.map(g=><div key={g.name} className={styles.islandGroupCard}>
         <div className={styles.islandGroupHeading}><span>{g.name}</span><small>{g.pieces.length} {g.pieces.length===1?'grupo':'ilhas / grupos'}</small></div>
         <svg viewBox={g.box} aria-label={`${islandRegion} — ${g.name}`} className={styles.islandZoomMap}>
@@ -128,7 +129,7 @@ export default function PortugalArenaMap({cards,selected,home,onSelect,partial}:
       </div>)}
       <p className={styles.islandStatus} aria-live="polite"><MapPin size={15}/><span>{island?<><strong>{island}</strong> · </>:null}A classificação é da região autónoma, não de cada ilha.</span></p>
     </div>}
-    <div className={styles.atlasReadout} aria-live="polite"><MapPin size={17}/><div><span>{selected===home?'O TEU TERRITÓRIO':'TERRITÓRIO SELECIONADO'}</span><strong>{selected}</strong></div><div><span>{current?.pos?'POSIÇÃO':'SEM XP'}</span><strong>{current?.pos?'#'+current.pos:'—'}</strong></div><div><span>XP DO TERRITÓRIO</span><strong>{amount(current?.totalXp||0)}</strong></div></div>
+    <div className={styles.atlasReadout} aria-live="polite"><MapPin size={17}/><div><span>{selected===home?'O TEU TERRITÓRIO':'TERRITÓRIO SELECIONADO'}</span><strong>{selected}</strong></div><div><span>{current?.pos?'POSIÇÃO':'SEM XP'}</span><strong>{formatPosition(current?.pos)}</strong></div><div><span>XP DO TERRITÓRIO</span><strong>{amount(current?.totalXp||0)}</strong></div></div>
     <div className={styles.atlasLegend}><span><i data-color="gold"/> 1.º lugar</span><span><i data-color="mint"/> Selecionado</span><span><i data-color="green"/> Com XP</span><span><i data-color="dark"/> Sem XP</span></div>
   </div>
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { formatPosition } from '@/lib/format-position'
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -917,7 +918,7 @@ export function Events() {
                     <span>Terminaste no Pódio Nacional!</span>
                   </div>
                   <p className="text-xs text-slate-300">
-                    A tua posição final foi #{userRankPosition}. Clica para receber o teu prémio oficial de Acordas.
+                    Terminaste em {formatPosition(userRankPosition)} lugar. Clica para receber o teu prémio oficial de Acordas.
                   </p>
                 </div>
                 <button
@@ -1116,7 +1117,7 @@ export function Events() {
                       ) : isTop3 ? (
                         <span className="text-xl">🥉</span>
                       ) : (
-                        <span className="text-slate-400">#{pos}</span>
+                        <span className="text-slate-400">{formatPosition(pos)}</span>
                       )}
                     </div>
 

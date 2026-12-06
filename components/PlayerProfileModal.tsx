@@ -1,5 +1,6 @@
 'use client'
 
+import { formatPosition } from '@/lib/format-position'
 import React from 'react'
 import Link from 'next/link'
 import {
@@ -115,7 +116,7 @@ export default function PlayerProfileModal({
             />
             {player.rankPosition && (
               <span className="absolute -bottom-2 -right-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-slate-950 border-2 border-slate-950 shadow-md">
-                #{player.rankPosition}
+                {formatPosition(player.rankPosition)}
               </span>
             )}
           </div>

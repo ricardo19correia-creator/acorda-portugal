@@ -298,6 +298,7 @@ export function sanitizeTitleName(name: string | null | undefined): string {
     .replace(/^"\s*/, '')
     .replace(/\s*"$/, '')
     .trim()
+    .replace(/^#1\s+Nacional$/i, '1.º Nacional')
 }
 
 /**

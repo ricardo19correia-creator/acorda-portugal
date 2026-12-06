@@ -1,5 +1,6 @@
 'use client'
 
+import { formatPosition } from '@/lib/format-position'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { updateProfile } from 'firebase/auth'
 import { performLogout } from '@/lib/auth-helpers'
@@ -722,7 +723,7 @@ export function PlayerProfile() {
                     <span className="text-xs text-muted-foreground">A calcular...</span>
                   ) : nationalRank !== null ? (
                     <span className="font-display text-xl font-black text-primary">
-                      #{nationalRank}
+                      {formatPosition(nationalRank)}
                     </span>
                   ) : (
                     <span className="text-xs text-muted-foreground font-semibold">Sem classificação</span>
@@ -744,7 +745,7 @@ export function PlayerProfile() {
                     <span className="text-xs text-muted-foreground">A calcular...</span>
                   ) : districtRank !== null ? (
                     <span className="font-display text-xl font-black text-gold">
-                      #{districtRank}
+                      {formatPosition(districtRank)}
                     </span>
                   ) : (
                     <span className="text-xs text-muted-foreground font-semibold">Sem classificação</span>

@@ -1,5 +1,6 @@
 'use client'
 
+import { formatPosition } from '@/lib/format-position'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { createPortal } from 'react-dom'
@@ -186,12 +187,12 @@ export default function RankingsPage() {
       districtRankPosition:rankPlayers(national,'distrito',p.district).find(n=>n.uid===p.uid)?.pos,
       isVip:!!p.isFounder,title:p.title,rating:p.rating,division:p.division,
       stats:{duelsWon:p.wins1v1,duelsLost:p.losses1v1,duelsTotal:p.wins1v1+p.losses1v1,accuracyRate:p.accuracyRate,streak:p.streak},
-      badges:[{icon:'⚡',name:`Nível ${p.level}`},...(nationalPos?[{icon:'🏆',name:`#${nationalPos} Nacional`}]:[])]})
+      badges:[{icon:'⚡',name:`Nível ${p.level}`},...(nationalPos?[{icon:'🏆',name:`${formatPosition(nationalPos)} Nacional`}]:[])]})
   }
   const share=async()=>{
     const url=window.location.origin+'/rankings'
     const title='Acorda Portugal — Liga Nacional'
-    const text=own?.pos&&!board?.partial?`Sou #${own.pos} na classificação nacional do Acorda Portugal! 🇵🇹`:'Descobre a Liga Nacional do Acorda Portugal! 🇵🇹'
+    const text=own?.pos&&!board?.partial?`Sou o ${formatPosition(own.pos)} na classificação nacional do Acorda Portugal! 🇵🇹`:'Descobre a Liga Nacional do Acorda Portugal! 🇵🇹'
     try {
       if(navigator.share){await navigator.share({title,text,url});return}
       if(navigator.clipboard){await navigator.clipboard.writeText(text+' '+url);setCopied(true);setTimeout(()=>setCopied(false),2400)}
@@ -240,7 +241,7 @@ export default function RankingsPage() {
           <aside className={s.sidebar}>
             <PersonalCard own={own} ownRegional={ownRegional} ownDuel={ownDuel} personal={personal} rival={rival} distance={distance} mode={mode} signedIn={!!user} authResolved={authResolved} onNearby={()=>{setNearby(true);setQuery('');setVisible(12)}} partial={board.partial}/>
             {mode!=='distrito'&&<section className={s.districtPreview}><div className={s.sectionHeading}><Flag size={19}/><h2>PORTUGAL EM JOGO</h2></div>
-              {districts.filter(d=>d.pos>0).slice(0,3).map((d,i)=><button className={s.miniTerritory} key={d.name} onClick={()=>{chooseDistrict(d.name);switchMode('distrito')}}><strong data-rank={i+1}>#{d.pos}</strong><span>{d.name}<small>{d.totalPlayers} jogadores</small></span><b>{amount(d.totalXp)} XP</b></button>)}
+              {districts.filter(d=>d.pos>0).slice(0,3).map((d,i)=><button className={s.miniTerritory} key={d.name} onClick={()=>{chooseDistrict(d.name);switchMode('distrito')}}><strong data-rank={i+1}>{formatPosition(d.pos)}</strong><span>{d.name}<small>{d.totalPlayers} jogadores</small></span><b>{amount(d.totalXp)} XP</b></button>)}
               <button className={s.outlineButton} onClick={()=>switchMode('distrito')}>Explorar todos os territórios <ArrowRight size={15}/></button>
             </section>}
           </aside>
@@ -260,7 +261,7 @@ function PersonalCard({own,ownRegional,ownDuel,personal,rival,distance,mode,sign
       !own?<div className={s.join}><div><strong>Ainda sem posição disponível</strong><p>Joga uma partida e volta à liga.</p></div><Link className={s.goldButton} href="/jogar">Jogar <ArrowRight size={15}/></Link></div>:
       <>
         <div className={s.personalIdentity}><UserAvatar playerId={own.uid} src={own.photoURL} name={own.displayName} size="sm" equippedFrame={own.equippedFrame} isCurrentUser showBadge={false}/><div><strong>{own.displayName}</strong><small>{own.district||'Portugal'} · NV. {own.level}</small></div><span className={s.yourScore}>{amount(own.xp)} <small>XP</small></span></div>
-        <div className={s.personalStats}><div><span>NACIONAL</span><strong>#{own.pos}</strong></div><div><span>DISTRITO</span><strong>{ownRegional?.pos?'#'+ownRegional.pos:'—'}</strong></div><div><span>DUELOS</span><strong>{ownDuel?.pos?'#'+ownDuel.pos:'—'}</strong></div></div>
+        <div className={s.personalStats}><div><span>NACIONAL</span><strong>{formatPosition(own.pos)}</strong></div><div><span>DISTRITO</span><strong>{formatPosition(ownRegional?.pos)}</strong></div><div><span>DUELOS</span><strong>{formatPosition(ownDuel?.pos)}</strong></div></div>
         {personal&&<div className={s.rival}><div>{personal.pos===1?<strong><Crown size={15}/> Lideras esta classificação{partial?' parcial':''}!</strong>:rival&&distance!==null?<><strong>Próximo alvo: {rival.displayName}</strong><small>{amount(distance)} {unit(mode)} para ultrapassar a sua marca atual</small></>:null}</div><button onClick={onNearby} className={s.targetButton} title="Ver jogadores à minha volta" aria-label="Ver jogadores à minha volta"><Target size={18}/></button></div>}
       </>}
   </section>

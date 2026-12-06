@@ -1,5 +1,6 @@
 'use client'
 
+import { formatPosition } from '@/lib/format-position'
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -1033,7 +1034,7 @@ export function PortoLisboaEvent({ embedded = false }: { embedded?: boolean } = 
                 Estás a lutar pela <strong>Equipa {userTeam === 'porto' ? 'Porto' : 'Lisboa'}</strong>
                 {userTeamRankPosition && (
                   <span className="ml-1 text-amber-300 font-bold">
-                    (És o #{userTeamRankPosition} na tua equipa)
+                    (És o {formatPosition(userTeamRankPosition)} na tua equipa)
                   </span>
                 )}. Cada partida tua soma diretamente para este placar nacional!
               </p>
@@ -1395,7 +1396,7 @@ export function PortoLisboaEvent({ embedded = false }: { embedded?: boolean } = 
             <div className="inline-flex items-center gap-2 rounded-2xl bg-amber-500/15 border border-amber-500/40 px-3.5 py-1.5 self-start sm:self-auto">
               <Crown className="h-4 w-4 text-amber-400" />
               <span className="text-xs font-black text-amber-300 uppercase tracking-wider">
-                Classificação: #{userRankPosition}
+                Classificação: {formatPosition(userRankPosition)}
               </span>
             </div>
           ) : (
@@ -1685,7 +1686,7 @@ export function PortoLisboaEvent({ embedded = false }: { embedded?: boolean } = 
                             <span className="text-base" title="3.º Lugar">🥉</span>
                           ) : (
                             <span className="font-display font-black text-slate-400">
-                              #{pos}
+                              {formatPosition(pos)}
                             </span>
                           )}
                         </td>

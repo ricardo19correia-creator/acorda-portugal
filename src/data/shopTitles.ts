@@ -292,7 +292,7 @@ export const TITLE_SHOP_CATALOG: TitleItem[] = [
   // TÍTULOS EXCLUSIVOS POR MÉRITO & CONQUISTAS (price: null)
   // ============================================================================
   // Rankings
-  { id: 'tit_excl_rank1', name: '#1 Nacional', categoryKey: 'exclusivo', categoryTitle: 'Rankings', group: 'exclusivo', price: null, requirement: 'Top 1 no Ranking Nacional', rarity: 'Mítico', badgeColor: getTitleRarityBadge('Mítico') },
+  { id: 'tit_excl_rank1', name: '1.º Nacional', categoryKey: 'exclusivo', categoryTitle: 'Rankings', group: 'exclusivo', price: null, requirement: 'Top 1 no Ranking Nacional', rarity: 'Mítico', badgeColor: getTitleRarityBadge('Mítico') },
   { id: 'tit_excl_top3', name: 'Top 3 Nacional', categoryKey: 'exclusivo', categoryTitle: 'Rankings', group: 'exclusivo', price: null, requirement: 'Top 3 no Ranking Nacional', rarity: 'Mítico', badgeColor: getTitleRarityBadge('Mítico') },
   { id: 'tit_excl_top10', name: 'Top 10 Nacional', categoryKey: 'exclusivo', categoryTitle: 'Rankings', group: 'exclusivo', price: null, requirement: 'Top 10 no Ranking Nacional', rarity: 'Lendário', badgeColor: getTitleRarityBadge('Lendário') },
   { id: 'tit_excl_top100', name: 'Top 100 Nacional', categoryKey: 'exclusivo', categoryTitle: 'Rankings', group: 'exclusivo', price: null, requirement: 'Top 100 no Ranking Nacional', rarity: 'Épico', badgeColor: getTitleRarityBadge('Épico') },

@@ -1,3 +1,4 @@
+import { formatPosition } from '@/lib/format-position'
 import { xpProgress } from '@/lib/xp-integrity'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminFirestore, getAdminAuth } from '@/lib/firebase-admin'
@@ -150,7 +151,7 @@ export async function POST(request: NextRequest) {
     if (!matchedReward) {
       return NextResponse.json(
         {
-          error: `A tua posição final foi #${position} (${userMatches} partidas). As recompensas do Grande Duelo são exclusivas para o Top 3 nacional, líderes de equipa ou desafiantes com pelo menos 5 partidas concluídas.`,
+          error: `Terminaste em ${formatPosition(position)} lugar (${userMatches} partidas). As recompensas do Grande Duelo são exclusivas para o Top 3 nacional, líderes de equipa ou desafiantes com pelo menos 5 partidas concluídas.`,
           position,
         },
         { status: 400 }

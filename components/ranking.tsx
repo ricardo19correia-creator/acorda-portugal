@@ -1,5 +1,6 @@
 'use client'
 
+import { formatPosition } from '@/lib/format-position'
 import React, { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -255,7 +256,7 @@ export function Ranking() {
       },
       badges: [
         { icon: '🇵🇹', name: p.district || 'Portugal' },
-        { icon: '🏆', name: `Top #${p.pos}` },
+        { icon: '🏆', name: `${formatPosition(p.pos)} lugar` },
         { icon: '⚡', name: `Nível ${p.level}` },
       ],
     })
@@ -475,7 +476,7 @@ export function Ranking() {
                 </p>
                 <div className="mt-2 flex items-center gap-3.5 sm:gap-4">
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/20 font-display text-base font-black text-primary ring-1 ring-primary/40">
-                    #{currentUserEntry.pos}
+                    {formatPosition(currentUserEntry.pos)}
                   </span>
 
                   <PlayerAvatar
