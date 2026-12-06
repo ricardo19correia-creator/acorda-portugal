@@ -10,7 +10,8 @@ import { retryPendingXp } from '@/lib/pending-xp'
 import { performLogout } from '@/lib/auth-helpers'
 import type { UserProfile } from '@/lib/game-data'
 import { calculateLevelProgress } from '@/lib/progression'
-import { sendRealHeartbeat, HEARTBEAT_INTERVAL_MS, type RealUserActivity } from '@/lib/real-presence'
+import { getImperativeMatchActive } from '@/lib/game-active-state'
+import { sendRealHeartbeat, markRealOffline, HEARTBEAT_INTERVAL_MS, type RealUserActivity } from '@/lib/real-presence'
 import {
   getAvatarById,
   DEFAULT_AVATAR,
@@ -1018,19 +1019,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   profileRef.current = profile
 
   const getPathActivity = useCallback((): RealUserActivity => {
-    if (pathname?.startsWith('/jogar/duelo')) return 'duel'
-    if (pathname?.startsWith('/jogar') || pathname?.startsWith('/jogo')) return 'playing'
+    // A games menu or completed match is not a match in progress.
+    if (!getImperativeMatchActive()) return 'browsing'
+    const path=typeof window!=='undefined'?window.location.pathname:pathname
+    if (path?.startsWith('/jogar/duelo')) return 'duel'
+    if (path?.startsWith('/jogar') || path?.startsWith('/jogo')) return 'playing'
     return 'browsing'
   }, [pathname])
 
   const getActiveGameId = useCallback((): string | null => {
-    if (typeof window === 'undefined') return null
+    if (typeof window === 'undefined' || !getImperativeMatchActive()) return null
     try {
       const search = window.location.search
       if (search) {
         const params = new URLSearchParams(search)
-        const id = params.get('id')
-        if (id && (pathname?.startsWith('/jogar/duelo') || pathname?.startsWith('/jogo'))) {
+        const id = params.get('id') || params.get('game') || params.get('gameId')
+        if (id && window.location.pathname.startsWith('/jog')) {
           return id
         }
       }
@@ -1040,7 +1044,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const triggerHeartbeat = useCallback((force = false) => {
     const currentUser = userRef.current
-    if (!currentUser?.uid || !isVerifiedSession(currentUser.uid) || sessionLockedRef.current) return
+    if (!currentUser?.uid || !isVerifiedSession(currentUser.uid) || sessionLockedRef.current || document.visibilityState === 'hidden') return
 
     const now = Date.now()
     if (!force && now - lastHeartbeatTimeRef.current < 8_000) {
@@ -1050,7 +1054,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     lastHeartbeatTimeRef.current = now
     const activity = getPathActivity()
     const currentGameId = getActiveGameId()
-    const currentPage = pathname || (typeof window !== 'undefined' ? window.location.pathname : '/')
+    const currentPage = typeof window !== 'undefined' ? window.location.pathname : pathname || '/'
 
     sendRealHeartbeat(currentUser, profileRef.current, {
       activity,
@@ -1061,10 +1065,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Heartbeat imediato quando a rota ou perfil mudam
   useEffect(() => {
-    if (user?.uid) {
+    if (user?.uid && sessionGate === null) {
       triggerHeartbeat(true)
     }
-  }, [user?.uid, profile?.displayName, profile?.district, profile?.city, profile?.photoURL, pathname, triggerHeartbeat])
+  }, [sessionGate, user?.uid, profile?.displayName, profile?.district, profile?.city, profile?.photoURL, pathname, triggerHeartbeat])
 
   // Gestor de ciclo de vida, temporizador periódico e eventos de foco / visibilidade
   useEffect(() => {
@@ -1080,8 +1084,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // Reatividade imediata ao reativar a aba (elimina congelamento por throttling do browser)
     const handleVisibilityOrFocus = () => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+      if (document.visibilityState === 'visible') {
         triggerHeartbeat(true)
+      } else {
+        void markRealOffline(userRef.current?.uid)
       }
     }
 
@@ -1091,12 +1097,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       triggerHeartbeat(true)
     }
 
+    const matchChanged=()=>triggerHeartbeat(true)
+    const pageHidden=()=>{void markRealOffline(userRef.current?.uid)}
+    window.addEventListener('ap_match_state_change',matchChanged)
+    window.addEventListener('ap_route_change',matchChanged)
+    window.addEventListener('pagehide',pageHidden)
     document.addEventListener('visibilitychange', handleVisibilityOrFocus)
     window.addEventListener('focus', handleVisibilityOrFocus)
     window.addEventListener('online', handleNetworkOnline)
 
     return () => {
       clearInterval(interval)
+      window.removeEventListener('ap_match_state_change',matchChanged)
+      window.removeEventListener('ap_route_change',matchChanged)
+      window.removeEventListener('pagehide',pageHidden)
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus)
       window.removeEventListener('focus', handleVisibilityOrFocus)
       window.removeEventListener('online', handleNetworkOnline)

@@ -11,7 +11,7 @@ const identities={
 }
 const data=new Map([['users/alice',{xp:267400,coins:42}],['users/bob',{xp:900}]])
 const snap=p=>({exists:data.has(p),data:()=>data.get(p)})
-const db={collection:c=>({doc:id=>({path:c+'/'+id,get:async()=>snap(c+'/'+id)})})}
+const db={collection:c=>({doc:id=>({path:c+'/'+id,get:async()=>snap(c+'/'+id)}),where:(field,op,value)=>({get:async()=>({docs:[...data.entries()].filter(([k,v])=>k.startsWith(c+'/')&&v[field]>value).map(([k])=>snap(k))})})})}
 let queue=Promise.resolve()
 db.runTransaction=fn=>{
  const next=queue.then(async()=>{
@@ -36,6 +36,13 @@ Module._load=function(name,parent,main){
 require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,f)
 const {POST}=require('../app/api/session/route.ts')
 const {verifyPlayerSession,SESSION_COOKIE}=require('../lib/exclusive-session.ts')
+const {GET:presenceGET,POST:presencePOST}=require('../app/api/presence/route.ts')
+const {OFFLINE_TTL_MS,filterActiveRealPlayers}=require('../lib/presence-core.ts')
+async function heartbeat(token,cookie,seq,action='heartbeat',extra={}){
+ return presencePOST(new Request('https://acordaportugal.pt/api/presence',{method:'POST',headers:{...(token?{authorization:'Bearer '+token}:{}),...(cookie?{cookie}:{}),'content-type':'application/json'},body:JSON.stringify({action,source:'tab-a',seq,activity:'playing',...extra})}))
+}
+const presence=async()=>await (await presenceGET()).json()
+
 function request(token,cookie,action){
  return new Request('https://acordaportugal.pt/api/session',{method:'POST',headers:{...(token?{authorization:'Bearer '+token}:{}),...(cookie?{cookie}:{}),'content-type':'application/json'},body:JSON.stringify({action,deviceId:token})})
 }
@@ -52,9 +59,25 @@ async function call(token,cookie,action){const response=await POST(request(token
  assert.equal((await call('device-a',cookieA,'restore')).body.sessionId,a.body.sessionId)
  assert.equal((await verifyPlayerSession(request('device-a',cookieA,'status'))).uid,'alice')
  assert.equal((await call('device-b',null,'restore')).status,409)
+ assert.equal((await heartbeat(null,null,1)).status,401)
+ assert.equal((await heartbeat('device-a',cookieA,1)).status,200)
+ let active=await presence()
+ assert.equal(active.humanOnline,1);assert.equal(active.players[0].activity,'playing')
+ assert.equal(filterActiveRealPlayers(active.players,undefined,active.serverNow+OFFLINE_TTL_MS+1).humanOnline,0)
+ // A legacy document, even claiming online and with a future timestamp, must never count.
+ data.set('publicPresence/ghost',{userId:'ghost',online:true,isOnline:true,lastSeen:Date.now()+1000000,expiresAt:Date.now()+2000000})
+ assert.equal((await presence()).humanOnline,1)
+ assert.equal((await heartbeat('device-a',cookieA,3,'offline')).status,200)
+ assert.equal((await heartbeat('device-a',cookieA,2)).status,200)
+ assert.equal((await presence()).humanOnline,0,'Late heartbeat cannot undo a more recent offline')
+ assert.equal((await heartbeat('device-a',cookieA,4)).status,200)
  const b=await call('device-b',null,'claim')
  const cookieB=b.cookie.split(';')[0]
  assert.equal(b.status,200);assert.notEqual(b.body.sessionId,a.body.sessionId);assert.equal(data.get('users/alice').exclusiveSessionId,b.body.sessionId)
+ assert.equal((await presence()).humanOnline,0,'Transfer must revoke old device presence immediately')
+ assert.equal((await heartbeat('device-a',cookieA,5)).status,409)
+ assert.equal((await heartbeat('device-b',cookieB,1)).status,200)
+ assert.equal((await presence()).humanOnline,1)
  assert.equal(await verifyPlayerSession(request('device-a',cookieA,'status')),null)
  assert.equal((await call('device-a',cookieA,'status')).status,409)
  assert.equal((await call('device-a',cookieA,'restore')).status,409)
@@ -65,9 +88,12 @@ async function call(token,cookie,action){const response=await POST(request(token
  const c=await call('device-c',null,'claim')
  assert.equal(c.status,200);assert.equal(await verifyPlayerSession(request('device-c',cookieB,'status')),null)
  assert.equal((await call('device-b',cookieB,'logout')).body.closed,true)
+ assert.equal((await presence()).humanOnline,0,'Logged out account is absent')
+ assert.equal((await heartbeat('device-b',cookieB,2)).status,409)
+ assert.equal((await presence()).humanOnline,0,'Zombie heartbeat rejected')
  assert.equal((await call('device-b',cookieB,'restore')).status,409)
  assert.equal((await call('device-a',cookieA,'restore')).status,409)
  assert.equal(data.get('users/alice').xp,267400);assert.equal(data.get('users/alice').coins,42)
  assert.equal((await call('device-c',c.cookie.split(';')[0],'status')).status,200)
- console.log('PASS: login, migration, same-device restore, transfer, old-device refusal, logout tombstone, account isolation, XP/coins preserved')
+ console.log('PASS: login, migration, same-device restore, transfer, old-device refusal, logout tombstone, account isolation, XP/coins preserved, presence expiry, offline ordering, logout/handoff invalidation and legacy ghosts rejected')
 })().catch(err=>{console.error(err);process.exitCode=1})

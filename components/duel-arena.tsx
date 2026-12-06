@@ -40,7 +40,6 @@ import { useAuth } from '@/components/auth-provider'
 import { AuthWallView } from '@/components/auth-wall-modal'
 import { useEconomy } from '@/context/economy-context'
 import { useGameTheme } from '@/context/game-theme-context'
-import { sendRealHeartbeat } from '@/lib/real-presence'
 import {
   type DuelDocument,
   type DuelPlayerData,
@@ -124,17 +123,6 @@ export function DuelArena({
       setGlobalArenaMatchActive(false)
     }
   }, [])
-
-  // Sincronizar presença em tempo real: declarar que este jogador está ativamente no duelo
-  useEffect(() => {
-    if (user?.uid && duelId) {
-      sendRealHeartbeat(user, profile, {
-        activity: 'duel',
-        currentGameId: duelId,
-        currentPage: `/jogar/duelo?id=${duelId}`,
-      })
-    }
-  }, [user?.uid, duelId, profile])
 
   // Bloqueio Absoluto: Redirecionar se não autenticado
   useEffect(() => {

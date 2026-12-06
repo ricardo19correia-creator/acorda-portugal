@@ -11,12 +11,14 @@ import { cn } from '@/lib/utils'
 export function LiveOnlineCard() {
   const { user } = useAuth()
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const { humanOnline, playingCount, duelCount, players, loading } = useLivePresence()
+  const { humanOnline, playingCount, duelCount, players, loading, unavailable } = useLivePresence()
 
 
   // Primeiros 5 avatares visíveis
   const displayedPlayers = players.slice(0, 5)
   const remainingCount = Math.max(0, humanOnline - displayedPlayers.length)
+
+  if (unavailable) return <section className="relative mx-auto w-full max-w-5xl px-4 py-4 text-center text-sm text-slate-400" role="status">Presença nacional temporariamente indisponível. A tentar novamente…</section>
 
   // Skeleton Loading elegante
   if (loading) {

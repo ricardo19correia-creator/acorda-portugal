@@ -1,5 +1,6 @@
 'use client'
 
+import { PRESENCE_SESSION_ENDED } from '@/lib/presence-core'
 import { auth } from '@/lib/firebase'
 import type { User, UserCredential } from 'firebase/auth'
 
@@ -31,7 +32,7 @@ export function isSessionTerminated(): boolean {
 
 export function markSessionTerminated(): void {
   sessionTerminatedInMemory = true
-  verifiedSession = null
+  forgetVerifiedSession()
 }
 
 export function resetSessionTerminated(): void {
@@ -164,7 +165,11 @@ export function isVerifiedSession(uid?: string | null): boolean {
 export function getVerifiedSessionId(uid?: string | null): string | null {
   return isVerifiedSession(uid) ? verifiedSession!.id : null
 }
-export function forgetVerifiedSession() { verifiedSession = null }
+export function forgetVerifiedSession() {
+  const prior = verifiedSession
+  verifiedSession = null
+  if (prior && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(PRESENCE_SESSION_ENDED, {detail:prior}))
+}
 
 async function requestSession(user: User, action: 'claim' | 'restore' | 'status' | 'logout'): Promise<SessionResult> {
   const controller = new AbortController()
@@ -234,8 +239,9 @@ export async function checkUserSession(user: User): Promise<SessionResult> {
 }
 
 export async function releaseUserSession(user: User): Promise<boolean> {
-  const result = await requestSession(user, 'logout')
+  // Stop pending heartbeats and suppress local presence BEFORE requesting logout.
   markSessionTerminated()
+  const result = await requestSession(user, 'logout')
   clearLocalSession()
   return result === 'active'
 }

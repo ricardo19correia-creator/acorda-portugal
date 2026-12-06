@@ -12,7 +12,7 @@ import { SiteHeader } from '@/components/site-header'
 export default function JogadoresPage() {
   const router = useRouter()
   const { user } = useAuth()
-  const { players, humanOnline, loading } = useLivePresence()
+  const { players, humanOnline, loading, unavailable } = useLivePresence()
 
   return (
     <div className="relative min-h-screen flex flex-col justify-between bg-transparent text-foreground">
@@ -30,7 +30,7 @@ export default function JogadoresPage() {
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
             </span>
             <span className="text-emerald-400 font-bold">
-              {humanOnline} {humanOnline === 1 ? 'jogador online' : 'jogadores online'}
+              {loading || unavailable ? 'A verificar presença' : `${humanOnline} ${humanOnline === 1 ? 'jogador online' : 'jogadores online'}`}
             </span>
           </div>
         </div>
@@ -56,9 +56,11 @@ export default function JogadoresPage() {
                 <div key={i} className="h-16 rounded-2xl bg-white/5" />
               ))}
             </div>
+          ) : unavailable ? (
+            <div className="text-center py-10 text-slate-400" role="status">Não foi possível verificar quem está online. A tentar novamente…</div>
           ) : players.length === 0 ? (
             <div className="text-center py-12 text-slate-400 space-y-2">
-              <p className="text-sm">Nenhum outro jogador ativo no momento.</p>
+              <p className="text-sm">Nenhum jogador ativo no momento.</p>
               <p className="text-xs text-slate-500">
                 Entra numa partida para liderar a presença do teu distrito!
               </p>

@@ -204,6 +204,7 @@ export async function deleteUserCompletely(uid: string, requesterEmail?: string)
   // --------------------------------------------------------------------------
   try {
     await db.collection('publicPresence').doc(uid).delete()
+    await db.collection('verifiedPlayerPresence').doc(uid).delete()
     summary.presenceDeleted = true
   } catch (err) {
     console.warn(`[DELETE] Aviso ao eliminar publicPresence/${uid}:`, err)
