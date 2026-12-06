@@ -1,6 +1,6 @@
 'use client'
 import React, { useState } from 'react'
-import { ArenaVista } from './arena-vista'
+import { ArenaAtmosphere } from './arena-vista'
 import { AnswerOption } from './answer-option'
 import { getArenaPresentation } from '@/lib/arena-presentation'
 import styles from './match-arena.module.css'
@@ -10,11 +10,12 @@ export function ArenaGamePreview({path,name}:{path?:string;name:string}) {
   const [selected,setSelected]=useState<string|null>(null)
   const arena=getArenaPresentation(path)
   return <section className={styles.previewStage} style={arena.style} aria-label="Simulação da arena, sem pontuação real">
-    <ArenaVista path={path} name={name}/>
+    <ArenaAtmosphere path={path} embedded/>
     <div className={styles.arenaDeck}>
       <div className={styles.arenaTitle}><span className={styles.eyebrow}>Simulação de partida</span><b>{name}</b></div>
       <span className={styles.previewBadge}>TESTE GRATUITO</span>
     </div>
+    <div className={styles.stageSpace} aria-hidden="true"/>
     <div className={styles.questionCard} data-feedback={selected?selected==='A'?'correct':'wrong':'idle'}>
       <div className={styles.questionMeta}><span>CONHECE PORTUGAL</span><span>DEMONSTRAÇÃO</span></div>
       <div className={styles.questionBody}><h1>Qual é a capital de Portugal?</h1></div>

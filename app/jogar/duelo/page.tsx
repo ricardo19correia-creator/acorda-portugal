@@ -12,7 +12,6 @@ import { useAuth } from '@/components/auth-provider'
 import { auth } from '@/lib/firebase'
 import { AuthWallView } from '@/components/auth-wall-modal'
 import { getArenaById, getDefaultArena, type ArenaDefinition } from '@/src/data/shopArenas'
-import { ArenaAtmosphere } from '@/components/quiz/arena-vista'
 import { getArenaDuelBackground } from '@/lib/arena-assets'
 
 function DuelPageContent() {
@@ -146,7 +145,6 @@ function DuelPageContent() {
 
   return (
     <div className="relative isolate w-full min-h-[100dvh] overflow-x-hidden bg-[#080e18]">
-      <ArenaAtmosphere path={currentArena.image} />
 
       {/* 2. CONTEÚDO DO DUELO (Cards translúcidos sobre a arena) */}
       <div data-duel-stage-container className="relative z-10 w-full min-h-[100dvh] flex flex-col justify-between p-2 sm:p-3 pb-8 max-w-lg mx-auto bg-transparent">

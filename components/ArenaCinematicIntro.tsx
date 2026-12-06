@@ -4,9 +4,8 @@ import React, { useState, useEffect } from 'react'
 import { Sparkles, Crown, Shield, Zap } from 'lucide-react'
 import type { SupremeArenaDefinition } from '@/lib/supreme-arenas'
 import type { CanonicalArena } from '@/src/data/arenaCatalog'
-import { ArenaAtmosphere, ArenaVista } from './quiz/arena-vista'
+import { ArenaAtmosphere } from './quiz/arena-vista'
 import { getArenaPresentation } from '@/lib/arena-presentation'
-import matchStyles from './quiz/match-arena.module.css'
 
 interface ArenaCinematicIntroProps {
   arena: SupremeArenaDefinition | CanonicalArena
@@ -77,25 +76,22 @@ export function ArenaCinematicIntro({
 
   return (
     <div
-      className={`fixed isolate inset-0 z-50 flex flex-col gap-3 items-center justify-center overflow-hidden transition-opacity duration-300 ${
+      className={`fixed isolate inset-0 z-50 flex flex-col gap-3 items-center justify-end pb-[max(58px,env(safe-area-inset-bottom))] overflow-hidden transition-opacity duration-300 ${
         phase === 'exit' ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
       style={getArenaPresentation(arena.assetPath).style}
     >
       <ArenaAtmosphere path={arena.assetPath}/>
-      <div className={`${matchStyles.introVista} transition-all duration-500 ${phase==='black'?'opacity-0 scale-95':'opacity-100 scale-100'}`}>
-        <ArenaVista path={arena.assetPath} name={arena.name}/>
-      </div>
       {/* Cartão de Apresentação Central do Palco */}
-      <div className="relative z-10 text-center max-w-xl px-6 animate-in fade-in zoom-in duration-500">
+      <div className="relative z-10 text-center w-full max-w-xl px-6 animate-in fade-in zoom-in duration-500">
         {/* Badge da Raridade */}
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-amber-500/40 bg-amber-500/20 text-amber-300 font-black tracking-widest text-xs uppercase mb-3 shadow-[0_0_20px_rgba(245,158,11,0.4)]">
           <Crown className="w-4 h-4 text-amber-400" />
-          <span>ARENA {arena.rarity} {'//'} 2026</span>
+          <span>ARENA {arena.rarity} · DESAFIO NACIONAL</span>
         </div>
 
         {/* Nome Monumental da Arena */}
-        <h1 className="text-2xl sm:text-4xl font-black text-white tracking-wider uppercase drop-shadow-[0_0_25px_rgba(255,255,255,0.6)] mb-2 font-display">
+        <h1 className="text-3xl sm:text-5xl font-black text-white tracking-wide uppercase drop-shadow-[0_2px_15px_rgba(0,0,0,1)] mb-2 font-display">
           {arena.name}
         </h1>
 

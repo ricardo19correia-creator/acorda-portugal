@@ -76,7 +76,7 @@ import { generateQuestionClue } from '@/lib/powerup-helpers'
 import { QuizPowerUpsBar } from '@/components/quiz/quiz-powerups-bar'
 import { AnswerOption, type AnswerState } from '@/components/quiz/answer-option'
 import matchStyles from '@/components/quiz/match-arena.module.css'
-import { ArenaVista } from '@/components/quiz/arena-vista'
+import { ArenaAtmosphere } from '@/components/quiz/arena-vista'
 import { getArenaPresentation } from '@/lib/arena-presentation'
 import { MusicControl } from '@/context/AudioContext'
 import {
@@ -1043,15 +1043,16 @@ export function DuelArena({
           : 'bg-flag-red shadow-[0_0_15px_rgba(244,63,94,0.8)] animate-pulse'
 
     return (
-      <div className={matchStyles.duel} data-match-stage="arena-cinematica-v3-duelo" style={getArenaPresentation(duel.arenaImage || currentArenaDef.gameImage || currentArenaDef.image).style}>
+      <div className={matchStyles.duel} data-match-stage="arena-palco-neon-v4-duelo" style={getArenaPresentation(duel.arenaImage || currentArenaDef.gameImage || currentArenaDef.image).style}>
+        <ArenaAtmosphere path={duel.arenaImage || currentArenaDef.gameImage || currentArenaDef.image}/>
         <div className={matchStyles.duelTitle}>
           <img src="/brand/logo.png" alt="Acorda Portugal" />
           <span>Duelo Nacional · 1v1 <small>{currentArenaDef.name}</small></span>
           <MusicControl match />
         </div>
-        <div className={cn(matchStyles.duelLayout,"w-full flex flex-col gap-2 landscape:grid landscape:grid-cols-2 landscape:gap-5 landscape:items-center")}>
+        <div className={matchStyles.duelLayout}>
           {/* COLUNA ESQUERDA (LANDSCAPE): VS HEADER + PERGUNTA */}
-          <div className={cn(matchStyles.duelLeft,"w-full flex flex-col gap-2")}>
+          <div className={matchStyles.duelLeft}>
             {/* ========================================================= */}
             {/* 1. TOPO: VS HEADER + REAGIR + TEMPO (SHRINK-0)            */}
             {/* ========================================================= */}
@@ -1274,7 +1275,7 @@ export function DuelArena({
             {/* ========================================================= */}
             {/* 2. CENTRO: PAINEL DA PERGUNTA (O CENTRO DO DUELO)         */}
             {/* ========================================================= */}
-            <ArenaVista path={duel.arenaImage || currentArenaDef.gameImage || currentArenaDef.image} name={currentArenaDef.name}/>
+            <div className={matchStyles.stageSpace} aria-hidden="true"/>
             <div className={cn(matchStyles.duelPrompt,"w-full flex flex-col items-center justify-center relative")}>
               <div className={cn(matchStyles.duelQuestion, "w-full min-h-[110px] sm:min-h-[140px] md:min-h-[160px] p-4 sm:p-7 flex flex-col justify-center items-center text-center")}>
                 <h1 className="text-base sm:text-xl md:text-2xl lg:text-[25px] font-black text-center leading-relaxed text-white tracking-wide break-words hyphens-auto w-full drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">
@@ -1294,7 +1295,7 @@ export function DuelArena({
           </div>
 
           {/* COLUNA DIREITA (LANDSCAPE): GRELHA DE RESPOSTAS + AJUDAS */}
-          <div className="w-full flex flex-col gap-2 justify-center shrink-0">
+          <div className={matchStyles.duelRight}>
             {/* Toast / Confirmação de Uso de Ajuda no Duelo */}
             {aidToast && (
               <div className="flex justify-center mb-0.5 w-full animate-pop">

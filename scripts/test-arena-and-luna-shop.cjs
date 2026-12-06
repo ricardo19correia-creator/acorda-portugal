@@ -25,7 +25,7 @@ const assets=fs.readdirSync(path.join(root,'public/arenas')).filter(x=>/\.(jpe?g
 assert.equal(assets.length,51)
 for(const name of assets){
   const a=art.getArenaPresentation('/arenas/'+name)
-  assert(a.known,name);assert(a.aspect>0,name);assert(a.style['--arena-primary'].startsWith('#'),name)
+  assert(a.known,name);assert(a.aspect>0,name);assert(a.style['--arena-primary'].startsWith('#'),name);assert(/^\d+%$/.test(a.style['--arena-focal-x']),name)
   assert(fs.existsSync(path.join(root,'public',decodeURIComponent(a.stage))),name)
 }
 assert.equal(luna.LUNA_PRICE,10000)
@@ -33,6 +33,7 @@ const item=catalog.getShopCatalogItem(luna.LUNA_AID_ID)
 assert.equal(item.priceCoins,10000);assert.equal(item.unlimitedPurchases,true);assert.equal(item.quantity,1)
 assert.equal(item.maxOwned,undefined);assert.equal(item.purchaseLimit24h,undefined)
 for(const aid of catalog.AID_SHOP_ITEMS.filter(x=>x.id!==luna.LUNA_AID_ID))assert(!aid.unlimitedPurchases&&aid.maxOwned>0&&aid.purchaseLimit24h>0)
+assert(new Set(assets.map(name=>art.getArenaPresentation('/arenas/'+name).style['--arena-focal-x'])).size>15,'Arena-specific portrait framing')
 const docs=new Map([['users/player',{coins:100000,inventory:{AID_009:71}}],['lunaInventory/player',{quantity:71}],['aid_purchase_limits/player_AID_009',{purchases:Array.from({length:20},()=>({timestampMs:Date.now(),purchaseCount:1}))}]])
 let n=0,limitReads=0,limitWrites=0
 const snap=p=>({exists:docs.has(p),data:()=>structuredClone(docs.get(p))})

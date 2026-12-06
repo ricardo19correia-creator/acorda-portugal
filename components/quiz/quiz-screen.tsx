@@ -4,7 +4,7 @@ import { submitXpReward } from '@/lib/pending-xp'
 import { isVisualCategory, isPlayableVisualQuestion, visualQuestionPool } from '@/lib/visual-questions'
 import visualStyles from './visual-quiz.module.css'
 import matchStyles from './match-arena.module.css'
-import { ArenaAtmosphere, ArenaVista } from './arena-vista'
+import { ArenaAtmosphere } from './arena-vista'
 import { getArenaPresentation } from '@/lib/arena-presentation'
 import { MusicControl } from '@/context/AudioContext'
 import { EMERGENCY_FALLBACK_QUESTIONS } from '@/lib/emergency-questions'
@@ -1471,7 +1471,7 @@ export function QuizScreen({
         />
       )}
 
-      <div className={matchStyles.shell} data-match-stage="arena-cinematica-v3" style={getArenaPresentation(activeArena?.assetPath).style}>
+      <div className={matchStyles.shell} data-match-stage="arena-palco-neon-v4" data-visual={isVisualMode} style={getArenaPresentation(activeArena?.assetPath).style}>
         <ArenaAtmosphere path={activeArena?.assetPath}/>
         <div className={matchStyles.console}>
           <header className={matchStyles.hud}>
@@ -1517,7 +1517,6 @@ export function QuizScreen({
           <main className={matchStyles.main}>
             <section className={matchStyles.questionZone} aria-label="Pergunta atual">
               <div className={cn(matchStyles.arenaHero, isVisualMode && matchStyles.visualHero)}>
-                {!isVisualMode && <ArenaVista path={activeArena?.assetPath} name={activeArena?.name || 'Arena Nacional'}/>}
                 <div className={matchStyles.arenaDeck}>
                 <div className={matchStyles.arenaTitle}>
                   <span className={matchStyles.eyebrow}>{gameType === 'event' ? 'Arena de evento' : `Arena · ${activeArena?.rarity || 'Oficial'}`}</span>
@@ -1532,6 +1531,7 @@ export function QuizScreen({
                   </div>
                 </div>
                 </div>
+                {!isVisualMode && <div className={matchStyles.stageSpace} aria-hidden="true"/>}
               </div>
               {isVisualMode ? (
             <section className={cn(visualStyles.stage, matchStyles.visualQuestion)} aria-label="Desafio Visual">

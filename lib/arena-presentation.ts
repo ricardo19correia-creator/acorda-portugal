@@ -57,6 +57,27 @@ const PALETTES: Record<string, ArenaPalette> = {
   'porto-lisboa-arena.jpg': ['#78baff','#ff6c7f','#111b36'],
   'portugal 2077.jpg': ['#73d3fe','#45e0bc','#0b1b2b'],
 }
+/* Manual portrait focal points from the original 51 arena compositions.
+ * Desktop keeps the full-width camera. Mobile frames the actual focal landmark. */
+const PORTRAIT_FOCUS: Record<string, number> = {
+  'Abismo Zero.jfif': 50, 'Alfama 2077.jpg': 50, 'Arena Cibernética.png': 50,
+  'Atlântida Lusitana.jfif': 50, 'Baixa Futurista.jpg': 59, 'Bastião do Douro.jpg': 49,
+  'Baía do Funchal.jpg': 67, 'Cabo da Descoberta.jpg': 54, 'Caldeira de Magma.jpg': 60,
+  'Campos de Aljubarrota.jpg': 58, 'Canal dos Moliceiros.jpg': 48, 'Caravelas do Infante.jpg': 38,
+  'Cidadela de Guimarães.jpg': 66, 'Cidadela dos Céus.jfif': 65, 'Coliseu das Chamas.jfif': 50,
+  'Costa Esmeralda.jpg': 52, 'Cúpula do Atlântico.jfif': 50, 'Dimensão Flutuante.jpg': 42,
+  'Estádio do Fim dos Tempos.jfif': 29, 'Fenda do Tempo.jpg': 50, 'Floresta dos Açores.jpg': 53,
+  'Fornalha das Sete Cidades.jpg': 53, 'Fortaleza Glaciar.jfif': 50, 'Fúria da Nazaré.jpg': 54,
+  'Galeria dos Espelhos.jpg': 50, 'Glória Eterna.jpg': 34, 'Génese Lusitana.jfif': 54,
+  'Hemiciclo dos Fundadores.jpg': 50, 'Margem do Futuro.jpg': 76, 'Metrópole Tejo.jfif': 57,
+  'Muralhas de Prata.jpg': 67, 'Nexus Neural.jpg': 50, 'O Coração da Nação.jfif': 67,
+  'Observatório das Profundezas.jfif': 74, 'Palácio da Nação.jfif': 50, 'Panteão dos Reis.jpg': 77,
+  'Plataforma Astral.jfif': 50, 'Promontório de Sagres.jpg': 61, 'Sala do Trono.jpg': 50,
+  'Santuário das Quedas.jfif': 54, 'Solarpunk Lisboa.jpg': 50, 'Tasca da Saudade.jpg': 74,
+  'Templo dos Relâmpagos.jfif': 50, 'Terreiro Dourado.jpg': 47, 'Tribunal Barroco.jpg': 50,
+  'Vigia da Tormenta.jfif': 50, 'Vigília de Camões.jpg': 40, 'Vértice Cósmico.jpg': 45,
+  'lisboa Imperial.jpg': 35, 'porto-lisboa-arena.jpg': 50, 'portugal 2077.jpg': 59,
+}
 const FALLBACK = '/arenas/Terreiro Dourado.jpg'
 
 export function getArenaPresentation(path?: string | null) {
@@ -71,6 +92,7 @@ export function getArenaPresentation(path?: string | null) {
   const style = {
     '--arena-primary': palette[0], '--arena-secondary': palette[1], '--arena-ambient': palette[2],
     '--arena-art': `url("${stage.replace(/"/g,'%22')}")`, '--arena-aspect': String(aspect),
+    '--arena-focal-x': `${PORTRAIT_FOCUS[filename] ?? 50}%`,
   } as CSSProperties
   return { original: encodeURI(original), stage, aspect, portrait: aspect < 1, style, known }
 }
