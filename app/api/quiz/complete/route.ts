@@ -1,3 +1,4 @@
+import { isVerifiedAnswer, emergencyXpQuestion } from '@/lib/xp-integrity'
 import { missionMatch, countSelectedAnswers, uniqueMissionAnswers } from '@/lib/daily-missions-core'
 import { recordDailyMissionMatch } from '@/lib/daily-mission-receipts'
 import { NextRequest, NextResponse } from 'next/server'
@@ -49,7 +50,7 @@ export async function POST(request: NextRequest) {
       timeSpent = 0,
     } = body
 
-    if (!gameId) {
+    if (typeof gameId !== 'string' || !gameId || gameId.includes('/') || gameId.length > 200) {
       return NextResponse.json({ error: 'gameId obrigatório.' }, { status: 400 })
     }
 
@@ -59,6 +60,7 @@ export async function POST(request: NextRequest) {
     const answeredIds: string[] = []
     const enrichedAnswers: MatchAnswerPayload[] = []
 
+    const seenQuestions = new Set<string>()
     let registry: QuestionRegistry | null = null
     try {
       registry = QuestionRegistry.getInstance()
@@ -67,26 +69,14 @@ export async function POST(request: NextRequest) {
     }
 
     if (Array.isArray(answers) && answers.length > 0) {
-      for (const ans of answers) {
-        const qId = String(ans.questionId || '')
-        if (qId) answeredIds.push(qId)
-
-        let isCorrect = false
-        const canonicalQ = registry ? registry.getQuestionById(qId) : null
-
-        if (canonicalQ) {
-          const correctIndex =
-            typeof canonicalQ.correctAnswer === 'number'
-              ? canonicalQ.correctAnswer
-              : typeof (canonicalQ as any).respostaCorreta === 'number'
-              ? (canonicalQ as any).respostaCorreta
-              : 0
-          const letters = ['A', 'B', 'C', 'D']
-          const correctLetter = letters[correctIndex] || 'A'
-          isCorrect = ans.selectedOption === correctLetter
-        } else {
-          isCorrect = Boolean(ans.isCorrect)
-        }
+      for (const ans of answers.slice(0, 10)) {
+        const qId = String(ans?.questionId || '')
+        if (!qId || seenQuestions.has(qId)) continue
+        seenQuestions.add(qId)
+        const canonicalQ = registry?.getQuestionById(qId) || emergencyXpQuestion(qId)
+        if (!canonicalQ) continue
+        answeredIds.push(qId)
+        const isCorrect = isVerifiedAnswer(canonicalQ, ans)
 
         if (isCorrect) {
           correctCount++
@@ -95,7 +85,7 @@ export async function POST(request: NextRequest) {
 
         enrichedAnswers.push({
           questionId: qId,
-          categoryId: ans.categoryId || canonicalQ?.category || categorySlug,
+          categoryId: canonicalQ.category || categorySlug,
           subcategory: canonicalQ?.subcategory,
           prompt: canonicalQ?.question || ans.prompt,
           selectedOption: ans.selectedOption,
@@ -105,39 +95,22 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const finalCorrectCount =
-      enrichedAnswers.length > 0
-        ? correctCount
-        : typeof clientCorrectCount === 'number'
-        ? Math.max(0, clientCorrectCount)
-        : 0
-
-    const finalTotalQuestions =
-      enrichedAnswers.length > 0
-        ? enrichedAnswers.length
-        : typeof clientTotalQuestions === 'number' && clientTotalQuestions > 0
-        ? clientTotalQuestions
-        : 10
-
-    const finalScore =
-      evaluatedScore > 0
-        ? evaluatedScore
-        : typeof clientScore === 'number' && clientScore >= 0
-        ? clientScore
-        : finalCorrectCount * 100
-
-    // 2. Cálculo Server-Side Canónico de XP e Moedas
-    const effectiveDiffMult =
-      typeof difficultyMultiplier === 'number' && difficultyMultiplier > 0
-        ? difficultyMultiplier
-        : 1
+    // No client-provided XP, correct count or score can award experience.
+    if (!registry || enrichedAnswers.length < 1) {
+      return NextResponse.json({error: 'Não foi possível validar as respostas.'}, {status: 422})
+    }
+    const finalCorrectCount = correctCount
+    const finalTotalQuestions = enrichedAnswers.length
+    const finalScore = evaluatedScore
+    const allowedMultipliers: number[] = Object.values(ECONOMY_CONFIG.MATCH_REWARDS.DIFFICULTY_MULTIPLIERS)
+    const effectiveDiffMult = allowedMultipliers.includes(difficultyMultiplier) ? difficultyMultiplier : 1
     const baseMatchXp = finalCorrectCount * 50 + Math.round(finalScore / 10)
     const xpReward = Math.max(10, Math.round(baseMatchXp * effectiveDiffMult))
 
     const coinReward = calculateMatchCoinReward({
       correctCount: finalCorrectCount,
       totalQuestions: finalTotalQuestions,
-      bestStreak: bestStreak || 0,
+      bestStreak: longestCorrectStreak(enrichedAnswers),
       difficulty: effectiveDiffMult,
     })
 
@@ -155,51 +128,29 @@ export async function POST(request: NextRequest) {
         transaction.get(userRef),
       ])
 
-      if (gameSnap.exists && gameSnap.data()?.processed === true) {
-        const gData = gameSnap.data() || {}
-        const currentXp = userSnap.exists ? extractUserXp(userSnap.data(), 0) : gData.newTotalXp || 0
+      const existingGame = gameSnap.data() || {}
+      if (gameSnap.exists && existingGame.userId && existingGame.userId !== userId) {
+        throw new Error('Partida pertence a outro jogador.')
+      }
+      if (rewardSnap.exists || existingGame.processed === true) {
+        const persisted = rewardSnap.data() || existingGame
+        const current = userSnap.data() || persisted
+        const currentXp = extractUserXp(current, persisted.newTotalXp || 0)
+        const currentCoins = extractUserCoins(current, persisted.newTotalCoins || 0)
+        const currentLevel = calculateLevelProgress(currentXp).currentLevel.level
         return {
-          alreadyProcessed: true,
-          matchId: String(gameId),
-          newTotalXp: gData.newTotalXp || currentXp,
-          newTotalCoins: gData.newTotalCoins || 0,
-          newLevel: gData.newLevel || 1,
-          oldXp: currentXp,
-          oldCoins: gData.newTotalCoins || 0,
-          oldLevel: gData.newLevel || 1,
-          leveledUp: false,
-          xpReward: 0,
-          coinReward: 0,
-          newStreak: 1,
-          oldStreak: 1,
-          correctCount: finalCorrectCount,
-          totalCount: finalTotalQuestions,
+          alreadyProcessed: true, matchId: String(gameId),
+          newTotalXp: currentXp, oldXp: currentXp,
+          newTotalCoins: currentCoins, oldCoins: currentCoins,
+          newLevel: currentLevel, oldLevel: currentLevel, leveledUp: false,
+          xpReward: persisted.xpEarned || 0, coinReward: persisted.coinsEarned || 0,
+          newStreak: current.streak || 0, oldStreak: current.streak || 0,
+          correctCount: persisted.correctAnswers ?? finalCorrectCount,
+          totalCount: persisted.totalQuestions ?? finalTotalQuestions,
         }
       }
-
-      if (rewardSnap.exists) {
-        const rData = rewardSnap.data() || {}
-        const currentXp = userSnap.exists ? extractUserXp(userSnap.data(), 0) : rData.newTotalXp || 0
-        return {
-          alreadyProcessed: true,
-          matchId: String(gameId),
-          newTotalXp: rData.newTotalXp || currentXp,
-          newTotalCoins: rData.newTotalCoins || 0,
-          newLevel: rData.newLevel || 1,
-          oldXp: currentXp,
-          oldCoins: rData.newTotalCoins || 0,
-          oldLevel: rData.newLevel || 1,
-          leveledUp: false,
-          xpReward: 0,
-          coinReward: 0,
-          newStreak: 1,
-          oldStreak: 1,
-          correctCount: finalCorrectCount,
-          totalCount: finalTotalQuestions,
-        }
-      }
-
-      const userData = userSnap.exists ? userSnap.data() || {} : {}
+      if (!userSnap.exists) throw new Error('Perfil ainda não disponível.')
+      const userData = userSnap.data() || {}
       const currentXp = extractUserXp(userData, 0)
       const currentCoins = extractUserCoins(userData, ECONOMY_CONFIG.INITIAL_BONUS_COINS)
       const oldLevel = calculateLevelProgress(currentXp).currentLevel.level
@@ -281,7 +232,7 @@ export async function POST(request: NextRequest) {
 
       const userUpdatePayload: Record<string, any> = {
         uid: userId,
-        xp: FieldValue.increment(xpReward),
+        xp: newTotalXp,
         coins: FieldValue.increment(totalAwardedCoins),
         euros: FieldValue.increment(totalAwardedCoins),
         acordas: FieldValue.increment(totalAwardedCoins),
@@ -299,7 +250,7 @@ export async function POST(request: NextRequest) {
         'stats.correctAnswers': FieldValue.increment(finalCorrectCount),
         'stats.incorrectAnswers': FieldValue.increment(Math.max(0, finalTotalQuestions - finalCorrectCount)),
         'stats.totalScore': FieldValue.increment(finalScore),
-        'stats.totalXp': FieldValue.increment(xpReward),
+        'stats.totalXp': newTotalXp,
         lastPlayedAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       }
@@ -348,7 +299,7 @@ export async function POST(request: NextRequest) {
           district: userData.district || district || 'Portugal',
           city: userData.city || city || '',
           level: newLevel,
-          xp: FieldValue.increment(xpReward),
+          xp: newTotalXp,
           gamesPlayed: FieldValue.increment(1),
           updatedAt: FieldValue.serverTimestamp(),
         },

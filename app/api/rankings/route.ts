@@ -6,6 +6,8 @@ import {
   computeDistrictStats,
   type RankingPlayer,
 } from '@/lib/rankings'
+import { extractUserXp } from '@/lib/economy-helpers'
+import { calculateLevelProgress } from '@/lib/progression'
 import { calculateDistrictWarTerritories } from '@/lib/district-war'
 import { ACTIVE_SEASON_01, HISTORICAL_HALL_OF_FAME } from '@/lib/seasons'
 
@@ -67,8 +69,10 @@ export async function GET(req: NextRequest) {
           const usersSnap = await db.collection('users').limit(300).get()
           if (usersSnap.size >= 300) partial = true
           usersSnap.docs.forEach((d: any) => {
+            const uData = d.data()
+            const existing = rawPlayers.find(p => p.uid === d.id)
+            if (existing) { const xp = extractUserXp(uData); existing.xp = xp; existing.level = calculateLevelProgress(xp).currentLevel.level }
             if (!seenUids.has(d.id)) {
-              const uData = d.data()
               if (isArena && !isArenaHuman(d.id, uData)) return
               rawPlayers.push(mapDocToRankingPlayer(d.id, isArena ? { ...uData, email: undefined } : uData))
               seenUids.add(d.id)

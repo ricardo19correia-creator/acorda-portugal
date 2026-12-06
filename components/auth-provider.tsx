@@ -3,8 +3,9 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
-import { doc, setDoc, onSnapshot, serverTimestamp, getDoc, getDocFromServer } from 'firebase/firestore'
+import { doc, setDoc, onSnapshot, serverTimestamp, getDoc, getDocFromServer, runTransaction } from 'firebase/firestore'
 import { auth, db } from '@/lib/firebase'
+import { retryPendingXp } from '@/lib/pending-xp'
 import { performLogout } from '@/lib/auth-helpers'
 import type { UserProfile } from '@/lib/game-data'
 import { calculateLevelProgress } from '@/lib/progression'
@@ -195,9 +196,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [user])
 
+  useEffect(() => {
+    if (!user?.uid) return
+    const uid = user.uid
+    const retry = () => { void retryPendingXp(uid) }
+    const reconcile = async () => {
+      try {
+        const token = await user.getIdToken()
+        if (auth.currentUser?.uid !== uid) return
+        await fetch('/api/progression/sync', {method:'POST',headers:{Authorization:'Bearer '+token},cache:'no-store'})
+      } catch {}
+    }
+    void reconcile()
+    retry()
+    const timer = setInterval(retry, 30000)
+    window.addEventListener('online', retry)
+    window.addEventListener('online', reconcile)
+    return () => { clearInterval(timer); window.removeEventListener('online', retry); window.removeEventListener('online', reconcile) }
+  }, [user?.uid])
+
   const updateProfileLocally = useCallback((updater: Partial<UserProfile> | ((prev: UserProfile | null) => UserProfile | null)) => {
     setProfile((prev) => {
       const updated = typeof updater === 'function' ? updater(prev) : (prev ? { ...prev, ...updater } : null)
+      if (updated && updated.uid !== auth.currentUser?.uid) return prev
+      if (updated && prev?.uid === updated.uid && updated.xp < prev.xp) { updated.xp = prev.xp; updated.level = calculateLevelProgress(prev.xp).currentLevel.level }
       if (updated && typeof window !== 'undefined') {
         try {
           if (typeof updated.xp === 'number') localStorage.setItem('user_xp', String(updated.xp))
@@ -224,6 +246,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         snap = await getDoc(doc(db, 'users', user.uid))
       }
       if (snap.exists()) {
+        if (auth.currentUser?.uid !== user.uid || snap.metadata.fromCache) return
         const data = snap.data()
         const currentXp = extractUserXp(data)
         const coinsVal = extractUserCoins(data)
@@ -277,12 +300,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (customEvt.detail._source === 'auth_provider') return
 
       setProfile((prev) => {
-        if (!prev) return prev
+        if (!prev || prev.uid !== auth.currentUser?.uid) return prev
         const d = customEvt.detail
-        const newXp = typeof d.xp === 'number' ? d.xp : prev.xp
-        const newLevel = typeof d.level === 'number'
-          ? d.level
-          : (typeof d.xp === 'number' ? calculateLevelProgress(newXp).currentLevel.level : prev.level)
+        if (d.uid && d.uid !== prev.uid) return prev
+        const newXp = typeof d.xp === 'number' && Number.isFinite(d.xp) ? Math.max(prev.xp, d.xp) : prev.xp
+        const newLevel = calculateLevelProgress(newXp).currentLevel.level
         const newCoins = typeof d.coins === 'number'
           ? d.coins
           : (typeof d.euros === 'number' ? d.euros : (prev.coins ?? prev.euros ?? 0))
@@ -303,7 +325,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           prev.correctAnswers === newCorrectAnswers &&
           prev.questionsAnswered === newQuestionsAnswered &&
           prev.bestStreak === newBestStreak &&
-          !d.categoryStats
+          !d.categoryStats && !d.dailyReward
         ) {
           return prev
         }
@@ -335,6 +357,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             ? { ...(prev.categoryStats || {}), ...d.categoryStats }
             : prev.categoryStats,
           dailyMissions: d.dailyMissions ? d.dailyMissions : prev.dailyMissions,
+          dailyReward: d.dailyReward ?? prev.dailyReward,
         }
       })
     }
@@ -414,7 +437,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const unsub = onSnapshot(
         userDocRef,
+        { includeMetadataChanges: true },
         async (docSnap) => {
+          if (currentUidRef.current !== currentUser.uid || auth.currentUser?.uid !== currentUser.uid || docSnap.metadata.hasPendingWrites) return
           firestoreRetryCountRef.current = 0
           if (firestoreRetryTimerRef.current) {
             clearTimeout(firestoreRetryTimerRef.current)
@@ -582,9 +607,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                       : null),
               dailyVault: data.dailyVault || null,
               dailyMissions: data.dailyMissions || null,
+              dailyReward: data.dailyReward,
             }
 
-            setProfile(loadedProfile)
+            setProfile(prev => docSnap.metadata.fromCache && prev?.uid === currentUser.uid && prev.xp > xpVal ? {...loadedProfile,xp:prev.xp,level:calculateLevelProgress(prev.xp).currentLevel.level} : loadedProfile)
             setProfileLoading(false)
             setProfileError(null)
             setAuthStatus('AUTHENTICATED')
@@ -595,8 +621,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 localStorage.setItem('cached_uid', currentUser.uid)
                 localStorage.setItem('user_coins', String(coinsVal))
                 localStorage.setItem('user_euros', String(coinsVal))
-                localStorage.setItem('user_xp', String(xpVal))
-                localStorage.setItem('user_level', String(levelVal))
+                if (!docSnap.metadata.fromCache) {
+                  localStorage.setItem('user_xp', String(xpVal))
+                  localStorage.setItem('user_level', String(levelVal))
+                }
                 localStorage.setItem('user_display_name', nameVal)
                 if (loadedProfile.lastVaultOpenedAt) {
                   localStorage.setItem('user_last_vault_opened_at', String(loadedProfile.lastVaultOpenedAt))
@@ -768,14 +796,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               updatedAt: serverTimestamp(),
             }
 
-            setDoc(userDocRef, defaultProfileData, { merge: true }).catch((createErr) =>
-              console.warn('[AUTH] Aviso ao criar documento inicial:', createErr)
-            )
-
             const publicProfileRef = doc(db, 'publicProfiles', currentUser.uid)
-            setDoc(
-              publicProfileRef,
-              {
+            try {
+              const created = await runTransaction(db, async tx => {
+                const [current, pub] = await Promise.all([tx.get(userDocRef), tx.get(publicProfileRef)])
+                if (current.exists()) return false
+                tx.set(userDocRef, defaultProfileData)
+                if (!pub.exists()) tx.set(publicProfileRef, {
                 uid: currentUser.uid,
                 displayName: fallbackName,
                 photoURL: fallbackAvatar,
@@ -792,9 +819,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 equippedTitleId: DEFAULT_STARTER_TITLE_ID,
                 equippedFrame: 'default',
                 updatedAt: serverTimestamp(),
-              },
-              { merge: true }
-            ).catch((pubErr) => console.warn('[AUTH] Aviso ao criar publicProfile inicial:', pubErr))
+              })
+                return true
+              })
+              if (!created || auth.currentUser?.uid !== currentUser.uid) return
+            } catch (createErr) {
+              console.warn('[AUTH] Não foi possível criar o perfil inicial:', createErr)
+              return
+            }
 
             setProfile({
               uid: currentUser.uid,

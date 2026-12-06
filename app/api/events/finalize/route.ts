@@ -1,3 +1,4 @@
+import { xpProgress } from '@/lib/xp-integrity'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminFirestore } from '@/lib/firebase-admin'
 import { verifyAdminRequest, recordAdminAuditLog } from '@/lib/admin-auth'
@@ -339,7 +340,10 @@ export async function POST(request: NextRequest) {
             }
 
             if (xpAmount > 0) {
-              userUpdate.xp = FieldValue.increment(xpAmount)
+              const progress = xpProgress(uSnap.data(), xpAmount)
+        Object.assign(userUpdate, progress, {'stats.totalXp': progress.xp})
+        transaction.set(db.collection('publicProfiles').doc(winner.userId), {uid: winner.userId, ...progress, updatedAt: FieldValue.serverTimestamp()}, {merge: true})
+        transaction.set(userRef.collection('xp_transactions').doc(`event_prize_${targetEventId}`), {userId: winner.userId, amount: xpAmount, sourceType: 'event_prize', sourceId: targetEventId, createdAt: FieldValue.serverTimestamp()}, {merge: true})
             }
 
             if (titleId) {

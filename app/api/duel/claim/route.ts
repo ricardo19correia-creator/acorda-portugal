@@ -1,3 +1,5 @@
+import { QuestionRegistry } from '@/lib/question-system/registry'
+import { isVerifiedAnswer } from '@/lib/xp-integrity'
 import { missionMatch, countSelectedAnswers } from '@/lib/daily-missions-core'
 import { recordDailyMissionMatch } from '@/lib/daily-mission-receipts'
 import { readCategoryStats, longestCorrectStreak, count } from '@/lib/achievement-progress'
@@ -134,7 +136,8 @@ export async function POST(request: NextRequest) {
       const savedDuelRewards = (duel as any).rewards || {}
       const existingSavedReward = savedDuelRewards[userId]
 
-      const userData = userSnap.exists ? userSnap.data() || {} : {}
+      if (!userSnap.exists) throw new Error('Perfil ainda não disponível.')
+      const userData = userSnap.data() || {}
       const currentXp = extractUserXp(userData, 0)
       const currentCoins =
         typeof userData.coins === 'number'
@@ -166,12 +169,12 @@ export async function POST(request: NextRequest) {
           isDraw,
           isLoser,
           oldXp: existingSavedReward?.oldXp ?? currentXp,
-          newXp: existingSavedReward?.newXp ?? currentXp,
+          newXp: currentXp,
           oldCoins: existingSavedReward?.oldCoins ?? currentCoins,
-          newCoins: existingSavedReward?.newCoins ?? currentCoins,
+          newCoins: currentCoins,
           oldLevel: existingSavedReward?.oldLevel ?? oldLevel,
-          newLevel: existingSavedReward?.newLevel ?? currentLevelProg.currentLevel.level,
-          leveledUp: Boolean(existingSavedReward?.leveledUp),
+          newLevel: currentLevelProg.currentLevel.level,
+          leveledUp: false,
           levelTitle: currentLevelProg.currentLevel.title,
           alreadyClaimed: true,
           transactionId: txId,
@@ -180,7 +183,18 @@ export async function POST(request: NextRequest) {
 
       // 4. Cálculo Determinístico Server-Side das Recompensas
       // 4.1 XP: Base de conclusão/resultado + mérito de respostas certas
-      const correctCount = Math.max(0, Math.min(10, Number(player.correctCount) || 0))
+      const registry = QuestionRegistry.getInstance()
+      const verified = new Set<string>()
+      const verifiedAnswers = (Array.isArray(player.answers) ? player.answers : []).slice(0,10).map(answer => {
+        const questionId = String(answer.questionId)
+        const q = duel.questions?.find(q => String(q.id) === questionId)
+        const canonical = registry.getQuestionById(questionId)
+        const selectedAnswerText = q?.options.find(o => o.key === answer.selectedOption)?.text
+        const correct = !!canonical && !!selectedAnswerText && !verified.has(questionId) && isVerifiedAnswer(canonical,{selectedOption:answer.selectedOption,selectedAnswerText})
+        verified.add(questionId)
+        return {...answer,isCorrect:correct}
+      })
+      const correctCount = verifiedAnswers.filter(a=>a.isCorrect).length
       const performanceXp = correctCount * 15
       const baseOutcomeXp = isWinner ? 300 : isDraw ? 150 : 100
       const xpReward = baseOutcomeXp + performanceXp
@@ -257,7 +271,7 @@ export async function POST(request: NextRequest) {
         const duelAnswers: MatchAnswerPayload[] = []
         for (let i = 0; i < questionsList.length; i++) {
           const q: any = questionsList[i]
-          const ansObj = player.answers ? (Array.isArray(player.answers) ? player.answers[i] : player.answers[q?.id || i]) : undefined
+          const ansObj = verifiedAnswers.find(a => String(a.questionId) === String(q?.id))
           const isAnsCorrect = ansObj ? Boolean(ansObj.isCorrect) : false
           duelAnswers.push({
             questionId: String(q?.id || `duel_${i}`),
@@ -314,7 +328,7 @@ export async function POST(request: NextRequest) {
         }
 
         const userUpdates: Record<string, any> = {
-          xp: FieldValue.increment(xpReward),
+          xp: newTotalXp,
           coins: FieldValue.increment(totalAwardedCoins),
           euros: FieldValue.increment(totalAwardedCoins),
           acordas: FieldValue.increment(totalAwardedCoins),
@@ -341,7 +355,7 @@ export async function POST(request: NextRequest) {
           'multiplayer.xp': FieldValue.increment(xpReward),
           'stats.totalGames': FieldValue.increment(1),
           'stats.totalScore': FieldValue.increment(player.score || 0),
-          'stats.totalXp': FieldValue.increment(xpReward),
+          'stats.totalXp': newTotalXp,
           'stats.totalDuels': FieldValue.increment(1),
           'stats.duelsWon': FieldValue.increment(isWinner ? 1 : 0),
           'stats.duelsLost': FieldValue.increment(isLoser ? 1 : 0),
@@ -375,7 +389,7 @@ export async function POST(request: NextRequest) {
             displayName: userData.displayName || 'Jogador',
             photoURL: userData.photoURL || null,
             district: userData.district || 'Portugal',
-            xp: FieldValue.increment(xpReward),
+            xp: newTotalXp,
             level: newLevel,
             rating: nextRating,
             wins1v1: FieldValue.increment(isWinner ? 1 : 0),
@@ -399,7 +413,7 @@ export async function POST(request: NextRequest) {
           createdAt: FieldValue.serverTimestamp(),
         })
 
-        const missionAnswers = Array.isArray(player.answers) ? player.answers : []
+        const missionAnswers = verifiedAnswers
         const actuallyAnswered = countSelectedAnswers(missionAnswers)
         recordDailyMissionMatch(transaction, db, userId, missionMatch(duelId, '1v1', null, actuallyAnswered,
           missionAnswers.filter(a => a.isCorrect && a.selectedOption).length, longestCorrectStreak(missionAnswers), actuallyAnswered > 0))

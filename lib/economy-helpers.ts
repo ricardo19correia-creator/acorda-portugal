@@ -29,7 +29,7 @@ import {
 export function parseSafeNumber(val: unknown): number | null {
   if (val === undefined || val === null) return null
   if (typeof val === 'number') {
-    return isNaN(val) ? null : Math.max(0, Math.floor(val))
+    return !Number.isFinite(val) ? null : Math.max(0, Math.floor(val))
   }
   if (typeof val === 'string') {
     let trimmed = val.trim().replace(/\s+/g, '').replace(/€/g, '')
@@ -38,7 +38,7 @@ export function parseSafeNumber(val: unknown): number | null {
       trimmed = trimmed.replace(/[.,]/g, '')
     }
     const num = Number(trimmed)
-    return isNaN(num) ? null : Math.max(0, Math.floor(num))
+    return !Number.isFinite(num) ? null : Math.max(0, Math.floor(num))
   }
   return null
 }
@@ -107,21 +107,15 @@ export function getCanonicalBalancePayload(balance: number, serverTimestampFn?: 
 export function extractUserXp(data: any, fallback = 0): number {
   if (!data || typeof data !== 'object') return fallback
 
-  const candidateKeys = ['xp', 'experience', 'pontos', 'points', 'totalXp', 'scoreTotal']
-
-  for (const key of candidateKeys) {
-    const parsed = parseSafeNumber(data[key])
-    if (parsed !== null) {
-      return parsed
-    }
-  }
-
-  // Verificar em stats
-  if (data.stats && typeof data.stats === 'object') {
-    for (const key of candidateKeys) {
-      const parsed = parseSafeNumber(data.stats[key])
-      if (parsed !== null) return parsed
-    }
+  // The canonical field wins. Preserve old legitimate totals if a document
+  // predates the canonical field; score/points are only last-resort aliases.
+  const candidates = [
+    data.xp, data.totalXp, data.experience, data.stats?.totalXp, data['stats.totalXp'],
+    data.stats?.xp, data.stats?.experience, data.pontos, data.points, data.scoreTotal,
+  ]
+  for (const candidate of candidates) {
+    const parsed = parseSafeNumber(candidate)
+    if (parsed !== null) return parsed
   }
 
   return fallback

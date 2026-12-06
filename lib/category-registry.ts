@@ -525,6 +525,7 @@ export interface MatchAnswerPayload {
   subcategory?: string
   prompt?: string
   selectedOption?: string
+  selectedAnswerText?: string
   isCorrect: boolean
   answeredAt?: number
   timeSpentSeconds?: number

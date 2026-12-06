@@ -236,6 +236,7 @@ export type EquippedCosmetics = {
 }
 
 export type UserProfile = {
+  dailyReward?: { lastClaimedDate: string; currentDay: number }
   uid: string
   displayName: string
   username?: string

@@ -17,12 +17,35 @@ service cloud.firestore {
       );
     }
 
+    // XP, level and the XP ledger are written by the authenticated server
+    // routes. The client can still edit its identity and inventory metadata.
+    function xpFields() {
+      return ['xp', 'experience', 'pontos', 'points', 'totalXp', 'scoreTotal', 'stats.totalXp', 'level', 'dailyReward'];
+    }
+    function initialXpIsZero(data) {
+      return data.get('xp', 0) == 0 && data.get('totalXp', 0) == 0
+        && data.get('experience', 0) == 0 && data.get('pontos', 0) == 0
+        && data.get('points', 0) == 0 && data.get('scoreTotal', 0) == 0
+        && data.get('stats.totalXp', 0) == 0 && data.get('level', 1) == 1
+        && data.get('stats', {}).get('totalXp', 0) == 0
+        && !data.keys().hasAny(['dailyReward']);
+    }
+    function xpUnchanged() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(xpFields())
+        && request.resource.data.get('stats', {}).get('totalXp', 0) == resource.data.get('stats', {}).get('totalXp', 0);
+    }
+    function canonicalPublicXp(uid) {
+      let user = getAfter(/databases/$(database)/documents/users/$(uid)).data;
+      return request.resource.data.get('xp', user.get('xp', 0)) == user.get('xp', 0)
+        && request.resource.data.get('level', user.get('level', 1)) == user.get('level', 1);
+    }
+
     // Coleção de Utilizadores (Perfis, moedas, inventário e estatísticas)
     match /users/{userId} {
       allow read: if true;
-      allow create: if isAuthenticated() && (request.auth.uid == userId || request.resource.data.uid == request.auth.uid) && !exists(/databases/$(database)/documents/deleted_accounts/$(userId));
+      allow create: if isAuthenticated() && (isAdmin() || (isOwner(userId) && initialXpIsZero(request.resource.data))) && !exists(/databases/$(database)/documents/deleted_accounts/$(userId));
       allow update: if isAuthenticated() && !exists(/databases/$(database)/documents/deleted_accounts/$(userId)) && (
-        (isOwner(userId) && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['vipEntitlements', 'dailyVault']))) ||
+        (isOwner(userId) && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['vipEntitlements', 'dailyVault'])) && xpUnchanged()) ||
         isAdmin()
       );
       allow delete: if isOwner(userId) || isAdmin();
@@ -42,7 +65,8 @@ service cloud.firestore {
       }
 
       match /match_rewards/{matchId} {
-        allow read, write: if isOwner(userId) || isAdmin();
+        allow read: if isOwner(userId) || isAdmin();
+        allow write: if isAdmin();
       }
 
       match /walletTransactions/{txId} {
@@ -58,7 +82,8 @@ service cloud.firestore {
       }
 
       match /xp_transactions/{txId} {
-        allow read, write: if isOwner(userId) || isAdmin();
+        allow read: if isOwner(userId) || isAdmin();
+        allow write: if isAdmin();
       }
     }
 
@@ -98,7 +123,8 @@ service cloud.firestore {
     // Perfis públicos para Rankings Nacionais e Disputa Distrital
     match /publicProfiles/{profileId} {
       allow read: if true;
-      allow create, update: if isAuthenticated() && (request.auth.uid == profileId || request.resource.data.uid == request.auth.uid || isAdmin()) && !exists(/databases/$(database)/documents/deleted_accounts/$(profileId));
+      allow create: if isAuthenticated() && (isAdmin() || (isOwner(profileId) && canonicalPublicXp(profileId))) && !exists(/databases/$(database)/documents/deleted_accounts/$(profileId));
+      allow update: if isAuthenticated() && (isAdmin() || (isOwner(profileId) && (xpUnchanged() || canonicalPublicXp(profileId)))) && !exists(/databases/$(database)/documents/deleted_accounts/$(profileId));
       allow delete: if isOwner(profileId) || isAdmin();
     }
 
@@ -146,8 +172,7 @@ service cloud.firestore {
     // Histórico de Jogos e Partidas Concluídas
     match /games/{gameId} {
       allow read: if true;
-      allow create: if isAuthenticated();
-      allow update: if isAuthenticated() && (request.auth.uid == resource.data.userId || request.auth.uid == request.resource.data.userId || isAdmin());
+      allow create, update: if isAdmin();
       allow delete: if isAdmin();
     }
 

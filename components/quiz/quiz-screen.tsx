@@ -1,5 +1,8 @@
 'use client'
 
+import { submitXpReward } from '@/lib/pending-xp'
+import { EMERGENCY_FALLBACK_QUESTIONS } from '@/lib/emergency-questions'
+
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -194,118 +197,6 @@ function resolveCategoryInfo(
 /**
  * Perguntas de emergência garantidas caso a base de dados falhe ou retorne vazio
  */
-const EMERGENCY_FALLBACK_QUESTIONS: GameQuestion[] = [
-  {
-    id: 'emg_1',
-    index: 1,
-    total: 5,
-    question: 'Qual é a capital oficial de Portugal?',
-    pergunta: 'Qual é a capital oficial de Portugal?',
-    category: 'portugal',
-    difficulty: 1,
-    options: [
-      { key: 'A', text: 'Lisboa' },
-      { key: 'B', text: 'Porto' },
-      { key: 'C', text: 'Coimbra' },
-      { key: 'D', text: 'Braga' },
-    ],
-    opcoes: ['Lisboa', 'Porto', 'Coimbra', 'Braga'],
-    correct: 'A',
-    correctAnswer: 0,
-    respostaCorreta: 0,
-    explanation: 'Lisboa é a capital e a maior cidade de Portugal.',
-    explicacao: 'Lisboa é a capital e a maior cidade de Portugal.',
-    points: 100,
-  },
-  {
-    id: 'emg_2',
-    index: 2,
-    total: 5,
-    question: 'Em que ano foi assinado o Tratado de Zamora, reconhecendo a independência de Portugal?',
-    pergunta: 'Em que ano foi assinado o Tratado de Zamora, reconhecendo a independência de Portugal?',
-    category: 'historia',
-    difficulty: 2,
-    options: [
-      { key: 'A', text: '1128' },
-      { key: 'B', text: '1143' },
-      { key: 'C', text: '1249' },
-      { key: 'D', text: '1385' },
-    ],
-    opcoes: ['1128', '1143', '1249', '1385'],
-    correct: 'B',
-    correctAnswer: 1,
-    respostaCorreta: 1,
-    explanation: 'O Tratado de Zamora foi assinado em 1143 por D. Afonso Henriques.',
-    explicacao: 'O Tratado de Zamora foi assinado em 1143 por D. Afonso Henriques.',
-    points: 100,
-  },
-  {
-    id: 'emg_3',
-    index: 3,
-    total: 5,
-    question: 'Qual é o ponto mais alto de Portugal Continental?',
-    pergunta: 'Qual é o ponto mais alto de Portugal Continental?',
-    category: 'geografia',
-    difficulty: 1,
-    options: [
-      { key: 'A', text: 'Torre na Serra da Estrela' },
-      { key: 'B', text: 'Pico da Nevosa' },
-      { key: 'C', text: 'Monte do Fóia' },
-      { key: 'D', text: 'Piquinho' },
-    ],
-    opcoes: ['Torre na Serra da Estrela', 'Pico da Nevosa', 'Monte do Fóia', 'Piquinho'],
-    correct: 'A',
-    correctAnswer: 0,
-    respostaCorreta: 0,
-    explanation: 'A Torre, na Serra da Estrela, tem 1993 metros de altitude.',
-    explicacao: 'A Torre, na Serra da Estrela, tem 1993 metros de altitude.',
-    points: 100,
-  },
-  {
-    id: 'emg_4',
-    index: 4,
-    total: 5,
-    question: 'Qual é a famosa iguaria doce tradicional de Belém, em Lisboa?',
-    pergunta: 'Qual é a famosa iguaria doce tradicional de Belém, em Lisboa?',
-    category: 'gastronomia',
-    difficulty: 1,
-    options: [
-      { key: 'A', text: 'Pastel de Belém / Nata' },
-      { key: 'B', text: 'Ovos Moles' },
-      { key: 'C', text: 'Travesseiro de Sintra' },
-      { key: 'D', text: 'Queijada de Sintra' },
-    ],
-    opcoes: ['Pastel de Belém / Nata', 'Ovos Moles', 'Travesseiro de Sintra', 'Queijada de Sintra'],
-    correct: 'A',
-    correctAnswer: 0,
-    respostaCorreta: 0,
-    explanation: 'Os Pastéis de Belém foram criados no início do século XIX no Mosteiro dos Jerónimos.',
-    explicacao: 'Os Pastéis de Belém foram criados no início do século XIX no Mosteiro dos Jerónimos.',
-    points: 100,
-  },
-  {
-    id: 'emg_5',
-    index: 5,
-    total: 5,
-    question: 'Quem escreveu a célebre epopeia nacional "Os Lusíadas"?',
-    pergunta: 'Quem escreveu a célebre epopeia nacional "Os Lusíadas"?',
-    category: 'cultura',
-    difficulty: 1,
-    options: [
-      { key: 'A', text: 'Luís de Camões' },
-      { key: 'B', text: 'Fernando Pessoa' },
-      { key: 'C', text: 'Eça de Queirós' },
-      { key: 'D', text: 'José Saramago' },
-    ],
-    opcoes: ['Luís de Camões', 'Fernando Pessoa', 'Eça de Queirós', 'José Saramago'],
-    correct: 'A',
-    correctAnswer: 0,
-    respostaCorreta: 0,
-    explanation: 'Luís de Camões publicou "Os Lusíadas" em 1572.',
-    explicacao: 'Luís de Camões publicou "Os Lusíadas" em 1572.',
-    points: 100,
-  },
-]
 
 function formatEngineQuestion(q: any, index: number, total: number): GameQuestion {
   const rawPrompt = q?.question || q?.pergunta || 'Pergunta sobre Portugal'
@@ -951,27 +842,13 @@ export function QuizScreen({
             const idToken = await (user as any)?.getIdToken?.()
             if (idToken) {
               console.log(`[EVENT] A submeter resultado da partida de evento ${gid} para o evento ${eventId}...`)
-              const evRes = await fetch('/api/events/record-match', {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  Authorization: `Bearer ${idToken}`,
-                },
-                body: JSON.stringify({
-                  matchId: gid,
-                  eventId,
-                  eventSlug: eventSlug || 'primeiro-desafio-nacional-portugal-em-jogo',
-                  score: finalResult.score,
-                  correctAnswers: finalResult.correct,
-                  totalQuestions: finalResult.total,
-                  categorySlug: categorySlug || 'portugal-em-jogo',
-                  answers: recordedAnswersRef.current,
-                  gameType: 'event',
-                }),
+              const evData = await submitXpReward(user?.uid || effectiveUserId, '/api/events/record-match', gid, {
+                  matchId: gid, eventId, eventSlug: eventSlug || 'primeiro-desafio-nacional-portugal-em-jogo',
+                  score: finalResult.score, correctAnswers: finalResult.correct, totalQuestions: finalResult.total,
+                  categorySlug: categorySlug || 'portugal-em-jogo', answers: recordedAnswersRef.current, gameType:'event',
               })
-
-              if (evRes.ok) {
-                const evData = await evRes.json().catch(() => null)
+              if (auth.currentUser?.uid !== user?.uid) return
+              if (evData.success) {
                 if (evData) {
                   console.log('[EVENT] Gravação do evento confirmada com sucesso:', evData)
                   setEventMatchOutcome(evData)
@@ -1020,8 +897,6 @@ export function QuizScreen({
 
                     if (typeof window !== 'undefined') {
                       try {
-                        localStorage.setItem('user_xp', String(evData.newTotalXp))
-                        localStorage.setItem('user_level', String(evData.newLevel))
                         localStorage.setItem('user_coins', String(evData.newTotalCoins))
                         localStorage.setItem('user_euros', String(evData.newTotalCoins))
                       } catch {}
@@ -1040,7 +915,7 @@ export function QuizScreen({
                   }
                 }
               } else {
-                const errBody = await evRes.json().catch(() => ({}))
+                const errBody = evData
                 console.warn('[EVENT] Resposta de erro do endpoint /api/events/record-match:', errBody)
                 // Fallback de resiliência: atribuir recompensa da partida para nunca perder progresso
                 try {
@@ -1111,6 +986,7 @@ export function QuizScreen({
               answers: recordedAnswersRef.current,
             })
 
+            if (auth.currentUser?.uid !== user?.uid) return
             setRewardOutcome(outcome)
 
             setUserProfile((currentProfile) =>
@@ -1140,29 +1016,7 @@ export function QuizScreen({
           } catch (rewardErr) {
             console.error('[CRASH /jogar]: Erro na atribuição de recompensa normal:', rewardErr)
             setRewardSyncError('Não foi possível guardar a recompensa.')
-            const fallbackOldXp = typeof profile?.xp === 'number' ? profile.xp : 0
-            const fallbackXpEarned = finalResult.xp || 10
-            const fallbackNewTotalXp = fallbackOldXp + fallbackXpEarned
-            const fallbackProg = calculateLevelProgress(fallbackNewTotalXp)
-            const fallbackOutcome: MatchRewardOutcome = {
-              alreadyProcessed: false,
-              matchId: gid,
-              xpEarned: fallbackXpEarned,
-              coinsEarned: finalResult.euros || 0,
-              oldXp: fallbackOldXp,
-              newTotalXp: fallbackNewTotalXp,
-              oldCoins: typeof profile?.coins === 'number' ? profile.coins : 50,
-              newTotalCoins: (typeof profile?.coins === 'number' ? profile.coins : 50) + (finalResult.euros || 0),
-              oldLevel: typeof profile?.level === 'number' ? profile.level : 1,
-              newLevel: fallbackProg.currentLevel.level,
-              leveledUp: fallbackProg.currentLevel.level > (profile?.level || 1),
-              levelTitle: fallbackProg.currentLevel.title,
-              oldStreak: typeof profile?.streak === 'number' ? profile.streak : 0,
-              newStreak: (profile?.streak || 0) + 1,
-              unlockedAchievements: [],
-              completedMissions: [],
-            }
-            setRewardOutcome(fallbackOutcome)
+            setRewardOutcome(null)
           }
         }
       } catch (err) {
@@ -1259,6 +1113,7 @@ export function QuizScreen({
             subcategory: q.subcategory,
             prompt: q.question,
             selectedOption: choice,
+            selectedAnswerText: q.options.find(option => option.key === choice)?.text,
             isCorrect: hit,
             answeredAt: Date.now(),
             timeSpentSeconds: elapsedSec,

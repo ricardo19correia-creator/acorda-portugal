@@ -1,3 +1,4 @@
+import { isVerifiedAnswer, emergencyXpQuestion } from '@/lib/xp-integrity'
 import { missionMatch, countSelectedAnswers, uniqueMissionAnswers } from '@/lib/daily-missions-core'
 import { recordDailyMissionMatch } from '@/lib/daily-mission-receipts'
 import { NextRequest, NextResponse } from 'next/server'
@@ -41,16 +42,15 @@ export async function POST(request: NextRequest) {
     const body = await request.json().catch(() => ({}))
     const matchId = body.matchId || body.gameId
     const {
-      score = 0,
-      correctAnswers = 0,
-      totalQuestions = 0,
+      score: clientScore = 0,
+      totalQuestions: clientTotalQuestions = 0,
       isAbandoned = false,
       eventId: requestedEventId,
       eventSlug,
       gameType,
     } = body
 
-    if (!matchId || typeof matchId !== 'string') {
+    if (!matchId || typeof matchId !== 'string' || matchId.includes('/') || matchId.length > 200) {
       return NextResponse.json({ error: 'matchId inválido.' }, { status: 400 })
     }
 
@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Validação estrita: partidas abandonadas, incompletas ou corruptas não geram pontos de evento
-    if (isAbandoned === true || totalQuestions < 3 || typeof score !== 'number' || isNaN(score) || score < 0) {
+    if (isAbandoned === true || clientTotalQuestions < 3 || typeof clientScore !== 'number' || !Number.isFinite(clientScore) || clientScore < 0) {
       return NextResponse.json({
         success: false,
         message: 'Partida não elegível para pontos de evento (abandonada, incompleta ou inválida).',
@@ -81,8 +81,43 @@ export async function POST(request: NextRequest) {
     const db = getAdminFirestore()
     const targetEventId = canonicalizeEventId(requestedEventId)
 
-    // Obter documento do evento oficial no Firestore
+    const userRef = db.collection('users').doc(userId)
+    const rewardRef = userRef.collection('match_rewards').doc(matchId)
     const eventDocRef = db.collection('events').doc(targetEventId)
+    const matchRef = eventDocRef.collection('matches').doc(matchId)
+
+    function existingResult(user: any, reward: any, match: any) {
+      const currentXp = extractUserXp(user, 0)
+      const currentCoins = extractUserCoins(user, 0)
+      const level = calculateLevelProgress(currentXp).currentLevel.level
+      return { alreadyProcessed:true, eventPointsAdded:match?.eventPoints || 0, dailyLimitReached:Boolean(match?.dailyCapReached),
+        dailyMatchesToday:match?.dailyMatchesToday ?? null, xpReward:reward?.xpEarned || 0, coinReward:reward?.coinsEarned || 0,
+        oldXp:currentXp, newTotalXp:currentXp, oldCoins:currentCoins, newTotalCoins:currentCoins, oldLevel:level, newLevel:level,
+        leveledUp:false, message:'Partida já registada anteriormente.' }
+    }
+    // A lost response must remain recoverable even after the event closes.
+    const [existingReward, existingUser, existingMatch] = await Promise.all([rewardRef.get(), userRef.get(), matchRef.get()])
+    if (existingReward.exists && existingUser.exists) {
+      return NextResponse.json({success:true, ...existingResult(existingUser.data(), existingReward.data(), existingMatch.data())})
+    }
+    const eventAnswers: MatchAnswerPayload[] = []
+    const registry = QuestionRegistry.getInstance()
+    const used = new Set<string>()
+    for (const answer of (Array.isArray(body.answers) ? body.answers : []).slice(0, 10)) {
+      const questionId = String(answer?.questionId || '')
+      if (!questionId || used.has(questionId)) continue
+      used.add(questionId)
+      const canonical = registry.getQuestionById(questionId) || emergencyXpQuestion(questionId)
+      if (!canonical) continue
+      eventAnswers.push({questionId, categoryId:canonical.category, subcategory:canonical.subcategory, prompt:canonical.question,
+        selectedOption:answer.selectedOption, isCorrect:isVerifiedAnswer(canonical, answer)})
+    }
+    if (eventAnswers.length < 3) return NextResponse.json({success:false,error:'Respostas do evento não verificadas.'},{status:422})
+    const correctAnswers = eventAnswers.filter(a=>a.isCorrect).length
+    const totalQuestions = eventAnswers.length
+    const score = Math.max(0, Math.min(Math.round(clientScore), correctAnswers * 350))
+
+    // Obter documento do evento oficial no Firestore
     let eventSnap = await eventDocRef.get().catch(() => null)
 
     let activeEvent: OfficialEventConfig
@@ -198,14 +233,13 @@ export async function POST(request: NextRequest) {
     console.log(`[EVENT] evento identificado: eventId=${targetEventId}`)
     console.log(`[EVENT] resultado calculado: score=${safeScore}, potentialEventPoints=${potentialEventPoints}`)
 
-    const matchRef = eventDocRef.collection('matches').doc(matchId)
     const participantRef = eventDocRef.collection('participants').doc(userId)
-    const userRef = db.collection('users').doc(userId)
 
     // TRANSAÇÃO ATÓMICA E IDEMPOTENTE:
     // Garante atomicamente que o mesmo matchId NUNCA é processado duas vezes.
     const result = await db.runTransaction(async (transaction: any) => {
-      const matchSnap = await transaction.get(matchRef)
+      const [matchSnap, rewardSnap, uSnap, pSnap] = await Promise.all([transaction.get(matchRef), transaction.get(rewardRef), transaction.get(userRef), transaction.get(participantRef)])
+      if (rewardSnap.exists) return existingResult(uSnap.data(), rewardSnap.data(), matchSnap.data())
       if (matchSnap.exists) {
         const mData = matchSnap.data() || {}
         // Se a partida pertencer a outro utilizador
@@ -216,20 +250,9 @@ export async function POST(request: NextRequest) {
         // Se a partida já foi concluída/processada anteriormente: IDEMPOTÊNCIA TOTAL
         if (mData.status === 'completed' || mData.processed === true) {
           console.log(`[EVENT] partida já processada previamente (idempotência): matchId=${matchId}`)
-          return {
-            alreadyProcessed: true,
-            eventPointsAdded: mData.eventPoints || mData.points || 0,
-            dailyLimitReached: Boolean(mData.dailyCapReached),
-            dailyMatchesToday: mData.dailyMatchesToday ?? mData.matchesToday ?? null,
-            message: 'Partida já registada anteriormente no evento.',
-          }
+          return existingResult(uSnap.data(), rewardSnap.data(), mData)
         }
       }
-
-      const [pSnap, uSnap] = await Promise.all([
-        transaction.get(participantRef),
-        transaction.get(userRef),
-      ])
 
       const pData = pSnap.exists ? pSnap.data() : {}
       const uData = uSnap.exists ? uSnap.data() : {}
@@ -284,21 +307,6 @@ export async function POST(request: NextRequest) {
       const totalAwardedCoins = earnedCoins + levelUpCoins
       const newTotalCoins = currentCoins + totalAwardedCoins
 
-      const eventAnswers: MatchAnswerPayload[] = []
-      if (Array.isArray(body.answers)) {
-        const registry = QuestionRegistry.getInstance()
-        const used = new Set<string>()
-        for (const answer of body.answers.slice(0, Math.min(60, totalQuestions))) {
-          const questionId = String(answer?.questionId || '')
-          if (!questionId || used.has(questionId)) continue
-          used.add(questionId)
-          const canonical = registry.getQuestionById(questionId)
-          if (!canonical) continue
-          const correctIndex = typeof canonical.correctAnswer === 'number' ? canonical.correctAnswer : (canonical as any).respostaCorreta
-          eventAnswers.push({ questionId, categoryId: canonical.category, subcategory: canonical.subcategory, prompt: canonical.question, selectedOption: answer.selectedOption,
-            isCorrect: answer.selectedOption === ['A', 'B', 'C', 'D'][correctIndex] })
-        }
-      }
       const updatedCategoryStats = readCategoryStats(uData)
       if (eventAnswers.length) {
         const breakdown = computeCategoryBreakdownFromAnswers(eventAnswers, body.categorySlug || 'portugal-em-jogo')
@@ -313,7 +321,7 @@ export async function POST(request: NextRequest) {
       const userUpdatePayload: Record<string, any> = {
         categoryStats: updatedCategoryStats,
         bestStreak: Math.max(count(uData.bestStreak), longestCorrectStreak(eventAnswers)),
-        xp: FieldValue.increment(earnedXp),
+        xp: newTotalXp,
         coins: FieldValue.increment(totalAwardedCoins),
         euros: FieldValue.increment(totalAwardedCoins),
         acordas: FieldValue.increment(totalAwardedCoins),
@@ -326,7 +334,7 @@ export async function POST(request: NextRequest) {
         totalQuestions: FieldValue.increment(totalQuestions),
         'stats.totalGames': FieldValue.increment(1),
         'stats.totalScore': FieldValue.increment(score),
-        'stats.totalXp': FieldValue.increment(earnedXp),
+        'stats.totalXp': newTotalXp,
         [`events.${targetEventId}.matches`]: FieldValue.increment(1),
         [`events.${targetEventId}.points`]: FieldValue.increment(potentialEventPoints),
         lastPlayedAt: FieldValue.serverTimestamp(),
@@ -343,7 +351,7 @@ export async function POST(request: NextRequest) {
         {
           uid: userId,
           level: newLevel,
-          xp: FieldValue.increment(earnedXp),
+          xp: newTotalXp,
           gamesPlayed: FieldValue.increment(1),
           updatedAt: FieldValue.serverTimestamp(),
         },
@@ -359,7 +367,6 @@ export async function POST(request: NextRequest) {
       recordDailyMissionMatch(transaction, db, userId, missionMatch(matchId, 'event', body.categorySlug, missionAnswered, missionCorrect, missionStreak))
 
       // Registo na subcoleção match_rewards para idempotência
-      const rewardRef = userRef.collection('match_rewards').doc(matchId)
       transaction.set(
         rewardRef,
         {

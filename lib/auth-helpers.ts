@@ -417,7 +417,7 @@ export async function createNewUserDocument(
   }
 
   const userRef = doc(db, 'users', user.uid)
-  const { getDoc, getDocFromServer } = await import('firebase/firestore')
+  const { getDoc, getDocFromServer, runTransaction } = await import('firebase/firestore')
   let existingSnap: any = null
   try {
     existingSnap = await getDocFromServer(userRef)
@@ -466,7 +466,13 @@ export async function createNewUserDocument(
     return
   }
 
-  await setDoc(userRef, initialData, { merge: true })
+  const created = await runTransaction(db, async tx => {
+    const current = await tx.get(userRef)
+    if (current.exists()) return false
+    tx.set(userRef, initialData)
+    return true
+  })
+  if (!created) return
 
   try {
     const publicProfileRef = doc(db, 'publicProfiles', user.uid)

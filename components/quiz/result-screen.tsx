@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Trophy, Flame, Sparkles, Coins, RotateCcw, ArrowLeft, ArrowRight, CheckCircle2, AlertCircle, RefreshCw, Target, Home, Gift, ChevronRight, Flag, X, Zap } from 'lucide-react'
+import { useAuth } from '@/components/auth-provider'
 import { calculateLevelProgress } from '@/lib/progression'
 import type { MatchRewardOutcome } from '@/lib/xp-service'
 import { MatchResultStage, ResultHero, useResultCount, resultStyles as s, type ResultTone } from './match-result-stage'
@@ -19,15 +20,13 @@ export function ResultScreen({ result, gameId, onReplay, onRestart, onGameEnd, l
   const tone: ResultTone = accuracy >= 80 ? 'gold' : accuracy >= 50 ? 'jade' : 'ember'
   const title = accuracy >= 80 ? 'EXIBIÇÃO BRUTAL!' : accuracy >= 50 ? 'GRANDE PARTIDA!' : 'NUNCA DESISTAS!'
   const caption = accuracy >= 80 ? 'Portugal está contigo. O próximo desafio espera-te.' : accuracy >= 50 ? 'Cada resposta aproxima-te da elite nacional.' : 'Uma batalha não define um campeão. Volta mais forte.'
-  const [cachedXp, setCachedXp] = useState(0)
+  const {user, profile} = useAuth()
+  const cachedXp = user && profile?.uid === user.uid ? profile.xp : 0
   const [detail, setDetail] = useState<number | null>(null)
-  useEffect(() => {
-    try { setCachedXp(Math.max(0, Number(localStorage.getItem('user_xp') || 0) || 0)) } catch { /* local cache is optional */ }
-  }, [gameId])
   const hasReward = !!rewardOutcome && !syncError
   const xpEarned = rewardOutcome?.xpEarned ?? result.xp
   const coinsEarned = rewardOutcome?.coinsEarned ?? result.euros
-  const displayedXp = useResultCount(hasReward ? rewardOutcome!.newTotalXp : cachedXp, gameId, hasReward ? rewardOutcome!.oldXp : cachedXp, 390)
+  const displayedXp = useResultCount(hasReward ? Math.max(rewardOutcome!.newTotalXp, cachedXp) : cachedXp, gameId, hasReward ? rewardOutcome!.oldXp : cachedXp, 390)
   const displayedCoins = useResultCount(rewardOutcome?.newTotalCoins ?? 0, gameId, rewardOutcome?.oldCoins ?? 0, 550)
   const animatedXp = useResultCount(xpEarned, gameId, 0, 440)
   const animatedCoins = useResultCount(coinsEarned, gameId, 0, 560)

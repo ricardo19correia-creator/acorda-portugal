@@ -113,7 +113,7 @@ async function processBoard(request:NextRequest,claim?:{date:string;missionId:st
           const level=calculateLevelProgress(xp).currentLevel.level
           coinsEarned=m.coinsReward+(level>oldLevel?calculateLevelUpCoinReward(oldLevel,level):0)
           coins+=coinsEarned
-          const balanceUpdate:Record<string,unknown>={xp,level,...getCanonicalBalancePayload(coins,()=>FieldValue.serverTimestamp())}
+          const balanceUpdate:Record<string,unknown>={xp,level,'stats.totalXp':xp,...getCanonicalBalancePayload(coins,()=>FieldValue.serverTimestamp())}
           // Keep the paid flag visible to an older app still open during rollout.
           if(u.dailyMissions?.date===day.date)balanceUpdate['dailyMissions.claimed.'+m.id]=true
           tx.update(userRef,balanceUpdate)

@@ -5,6 +5,8 @@ import {
   type RankingPlayer,
   calculateCompetitiveDivision,
 } from '@/lib/rankings'
+import { extractUserXp } from '@/lib/economy-helpers'
+import { calculateLevelProgress } from '@/lib/progression'
 import { calculateDistrictWarTerritories } from '@/lib/district-war'
 
 export const dynamic = 'force-dynamic'
@@ -83,9 +85,10 @@ export async function GET(req: NextRequest) {
     if (hasAdminCredentials()) {
       const db = getAdminFirestore()
 
-      const [pubSnap, userDocSnap] = await Promise.all([
+      const [pubSnap, userDocSnap, usersSnap] = await Promise.all([
         db.collection('publicProfiles').limit(300).get().catch(() => null),
         db.collection('users').doc(userId).get().catch(() => null),
+        db.collection('users').limit(300).get().catch(() => null),
       ])
 
       if (pubSnap && !pubSnap.empty) {
@@ -94,8 +97,16 @@ export async function GET(req: NextRequest) {
         })
       }
 
+      for (const d of usersSnap?.docs || []) {
+        const existing = allPlayers.find(p => p.uid === d.id)
+        const xp = extractUserXp(d.data())
+        if (existing) { existing.xp = xp; existing.level = calculateLevelProgress(xp).currentLevel.level }
+        else allPlayers.push(mapDocToRankingPlayer(d.id, d.data()))
+      }
       if (userDocSnap && userDocSnap.exists) {
         userProfileDoc = userDocSnap.data()
+        const existing = allPlayers.find(p=>p.uid===userId)
+        if(existing){existing.xp=extractUserXp(userProfileDoc); existing.level=calculateLevelProgress(existing.xp).currentLevel.level}
       }
     }
 
