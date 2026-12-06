@@ -25,9 +25,10 @@ function findApksigner() {
   const tools = path.join(sdk, 'build-tools')
   for (const version of fs.readdirSync(tools).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))) {
     const jar = path.join(tools, version, 'lib', 'apksigner.jar')
-    if (fs.existsSync(jar)) return jar
+    const aapt = path.join(tools, version, process.platform === 'win32' ? 'aapt.exe' : 'aapt')
+    if (fs.existsSync(jar) && fs.existsSync(aapt)) return { signer: jar, aapt }
   }
-  throw new Error('Instala Android SDK Build-Tools com apksigner.')
+  throw new Error('Instala Android SDK Build-Tools com apksigner e aapt.')
 }
 
 try {
@@ -40,7 +41,7 @@ try {
   const javaHome = process.env.JAVA_HOME || (process.platform === 'win32' && fs.existsSync(studioJava) ? studioJava : '')
   const java = javaHome ? path.join(javaHome, 'bin', process.platform === 'win32' ? 'java.exe' : 'java') : 'java'
   const env = { ...process.env, ...(javaHome ? { JAVA_HOME: javaHome } : {}) }
-  const signer = findApksigner()
+  const { signer, aapt } = findApksigner()
 
   execFileSync(process.execPath, [path.join(root, 'node_modules', '@capacitor', 'cli', 'bin', 'capacitor'), 'sync', 'android'], { cwd: root, env, stdio: 'inherit' })
   fs.rmSync(apk, { force: true })
@@ -53,6 +54,13 @@ try {
   const fingerprints = [...verification.matchAll(/^Signer #\d+ certificate SHA-256 digest:\s*([a-f0-9]+)\s*$/gim)].map(match => match[1].toLowerCase())
   if (fingerprints.length !== 1 || fingerprints[0] !== officialSigner) {
     throw new Error('Assinatura diferente do APK oficial. O ficheiro de download foi preservado.')
+  }
+  // Check the binary manifest, not just the source XML: no release without microphone support.
+  const permissions = execFileSync(aapt, ['dump', 'permissions', apk], { env, encoding: 'utf8' })
+  for (const permission of ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS']) {
+    if (!permissions.includes(`'${permission}'`)) {
+      throw new Error(`O APK não declara ${permission}. O ficheiro de download foi preservado.`)
+    }
   }
   const bytes = fs.readFileSync(apk)
   if (bytes.length > 100 * 1024 * 1024) throw new Error('APK excede o limite de 100 MiB do repositório.')

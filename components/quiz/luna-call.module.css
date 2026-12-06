@@ -65,7 +65,7 @@
 .card button:focus-visible,.chooser button:focus-visible,.directory button:focus-visible,.form input:focus-visible{outline:2px solid #ffe4a0;outline-offset:3px}
 @keyframes waves{0%{height:4px}100%{height:24px}}
 /* Contact picker: fast access to purchased contacts with a sticky confirmation. */
-.chooser{width:min(100%,660px);gap:10px;padding:13px;overflow:hidden}
+.chooser{width:min(100%,660px);gap:10px;padding:13px;overflow:auto}
 .chooserHead{display:flex;justify-content:space-between;align-items:flex-start;gap:7px;flex-shrink:0}
 .chooserHead h2{font-size:clamp(21px,5vw,27px);font-weight:900;letter-spacing:-.03em;margin:4px 0 0;line-height:1.2}
 .chooserHead p{color:#b0c6d9;font-size:11px;margin:4px 0 0}

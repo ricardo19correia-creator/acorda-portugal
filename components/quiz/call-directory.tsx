@@ -37,7 +37,7 @@ export function ContactStore({stocks,balance,buying,onBuy}:{stocks:CallStocks;ba
   </section>
 }
 
-export function CallChooser({stocks,pending,openingId,error,onClose,onSelect}:{stocks:CallStocks;pending:boolean;openingId:string|null;error:string;onClose:()=>void;onSelect:(id:string,live?:boolean)=>void}) {
+export function CallChooser({stocks,pending,openingId,error,onClose,onSelect}:{stocks:CallStocks;pending:boolean;openingId:string|null;error:string;onClose:()=>void;onSelect:(id:string,live?:boolean,withMicrophone?:boolean)=>void}) {
   const owned=useMemo(()=>CALL_CONTACTS.filter(c=>stocks[c.id]>0),[stocks])
   const [selected,setSelected]=useState(()=>owned[0]?.id||CALL_CONTACTS[0].id)
   const [all,setAll]=useState(owned.length===0)
@@ -72,6 +72,7 @@ export function CallChooser({stocks,pending,openingId,error,onClose,onSelect}:{s
       <div className={styles.chooserBottom}><button type="button" className={styles.callCta} disabled={pending||!(stocks[chosen.id]>0)} onClick={()=>onSelect(chosen.id,true)}>
         {pending?<Loader2 size={18} className="animate-spin"/>:<PhoneCall size={18}/>} {pending?'A estabelecer ligação…':stocks[chosen.id]>0?`Ligar a ${chosen.name} · Voz IA`:'Sem chamadas deste contacto'}</button>
         <small>{pending?'A chamada só é descontada quando a ligação de voz estiver pronta.':'Voz IA · até 60 segundos · 1 por partida'} · O microfone é transmitido à IA.</small>
+        <button type="button" className={styles.iconButton} style={{width:'100%',fontSize:12,padding:'10px',marginTop:8}} disabled={pending||!(stocks[chosen.id]>0)} onClick={()=>onSelect(chosen.id,true,false)}>Escrever à IA e ouvir a resposta (sem microfone)</button>
         <button type="button" className={styles.iconButton} style={{width:'100%',fontSize:12,padding:'10px',marginTop:8}} disabled={pending||!(stocks[chosen.id]>0)} onClick={()=>onSelect(chosen.id,false)}>Pista gravada (sem conversa IA)</button>
       </div>
     </div>

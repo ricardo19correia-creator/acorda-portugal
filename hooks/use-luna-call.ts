@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { auth, db } from '@/lib/firebase'
 import { collection, onSnapshot } from 'firebase/firestore'
+import { Capacitor } from '@capacitor/core'
 import { LUNA_AID_ID, CALL_CONTACTS, getCallContact, type CallStocks, type LunaSession } from '@/lib/luna'
 import { prepareLunaAudio, activateLunaAudio, prepareLiveAudio } from '@/lib/luna-audio'
 
@@ -59,11 +60,11 @@ export function useLunaCall(uid:string|undefined,mode:'solo'|'duel',matchId:stri
   const sessionIndex=useRef(index)
   useEffect(()=>{setChooser(false);if(active.current && sessionIndex.current!==index)void close()},[index,close])
   useEffect(()=>{if(!canSelect&&!pending)setChooser(false)},[canSelect,pending])
-  useEffect(()=>{if(!error)return;const t=setTimeout(()=>setError(''),5000);return ()=>clearTimeout(t)},[error])
+  useEffect(()=>{if(!error||chooser)return;const t=setTimeout(()=>setError(''),5000);return ()=>clearTimeout(t)},[error,chooser])
   const stock=Object.values(stocks).reduce((a,b)=>a+b,0)
   const open=useCallback(()=>{if(uid&&matchId&&canSelect&&!used&&!busy.current&&!active.current)setChooser(true)},[uid,matchId,canSelect,used])
-  const dismiss=useCallback(()=>{if(!busy.current)setChooser(false)},[])
-  const start=useCallback(async(contactId:string,live=true)=>{
+  const dismiss=useCallback(()=>{if(!busy.current){setChooser(false);setError('')}},[])
+  const start=useCallback(async(contactId:string,live=true,withMicrophone=true)=>{
     if(!uid || !matchId || !question || !stocks[contactId] || !getCallContact(contactId) || !canSelect || used || busy.current || active.current) return
     busy.current=true;setPending(true);setOpeningId(contactId);setError('')
     const startScope=scopeKey, startIndex=index
@@ -72,10 +73,31 @@ export function useLunaCall(uid:string|undefined,mode:'solo'|'duel',matchId:stri
       // Verify selected contact's audio before spending exactly one call.
       let preparation:any
       if(live){
-        if(!navigator.mediaDevices?.getUserMedia)throw new Error('O microfone não está disponível. Nenhuma chamada foi gasta.')
-        await activateLunaAudio()
-        try{microphone=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
-        catch{throw new Error('Autoriza o microfone para ligar. Nenhuma chamada foi gasta.')}
+        if(withMicrophone){
+          // Start both requests inside the player's tap, before any await. The Android
+          // permission dialog may suspend the WebView, so keep a reference to the stream
+          // even if activating playback fails. Never spend the aid on a blocked microphone.
+          if(!navigator.mediaDevices?.getUserMedia)throw new Error('O microfone não está disponível neste dispositivo. Podes escrever e ouvir a IA. Nenhuma chamada gasta.')
+          const audioReady=activateLunaAudio()
+          const capture=navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}})
+          const [audioResult,micResult]=await Promise.allSettled([audioReady,capture])
+          if(micResult.status==='rejected'){
+            const name=micResult.reason?.name
+            if(name==='NotAllowedError'||name==='PermissionDeniedError'||name==='SecurityError'){
+              if(Capacitor.getPlatform()==='android')throw new Error('Android bloqueou o microfone. Nas Definições › Aplicações › Acorda Portugal › Permissões, ativa Microfone. Se não existir (APK 13), abre acordaportugal.pt no Chrome ou usa texto e voz. Nenhuma chamada gasta.')
+              throw new Error('Permite o microfone nas permissões do site e tenta novamente. Podes escrever e ouvir a IA. Nenhuma chamada gasta.')
+            }
+            if(name==='NotFoundError'||name==='DevicesNotFoundError')throw new Error('Não foi encontrado um microfone. Podes escrever e ouvir a IA. Nenhuma chamada gasta.')
+            if(name==='NotReadableError'||name==='TrackStartError')throw new Error('Microfone ocupado ou bloqueado pelo sistema. Fecha outras aplicações ou escreve e ouve a IA. Nenhuma chamada gasta.')
+            throw new Error('Não foi possível iniciar o microfone. Podes escrever e ouvir a IA. Nenhuma chamada gasta.')
+          }
+          microphone=micResult.value
+          if(!microphone.getAudioTracks().some(t=>t.readyState==='live'))throw new Error('O microfone não está ativo. Nenhuma chamada gasta.')
+          if(audioResult.status==='rejected')await activateLunaAudio()
+        }else{
+          // Explicit text-to-voice mode: no getUserMedia and no microphone permission.
+          await activateLunaAudio()
+        }
         if(current.current.scopeKey!==startScope||current.current.index!==startIndex||!current.current.canSelect)return
         preparation=await lunaRequest({action:'prepare-live',mode,matchId,index,question,contactId},AbortSignal.timeout(18000))
         try{await prepareLiveAudio(preparation.greetingAudio)}
