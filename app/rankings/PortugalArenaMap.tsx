@@ -1,138 +1,134 @@
 'use client'
 
-import React, { useId, useState } from 'react'
+import React, { useEffect, useState } from 'react'
+import { Compass, Layers, MapPin, Mountain, ScanLine } from 'lucide-react'
 import type { DistrictCardData } from '@/lib/rankings'
 import geography from './portugal-territories.json'
+import { amount } from './arena-data'
 import styles from './ranking-arena.module.css'
 
-type MapProps = {cards: DistrictCardData[]; selected: string; onSelect: (district: string) => void}
-const mapViews = [
-  {id:'all',label:'Portugal',box:'0 0 460 510',ratio:'460/510'},
-  {id:'mainland',label:'Continente',box:'181 0 279 510',ratio:'279/510'},
-  {id:'azores',label:'Açores',box:'4 17 177 315',ratio:'177/315'},
-  {id:'madeira',label:'Madeira',box:'4 330 177 172',ratio:'177/172'},
-] as const
-const islands = [
-  {name:'Açores', x:9,y:22,w:167,h:305, labelX:20,labelY:40, pieces:geography.azores},
-  {name:'Madeira',x:9,y:335,w:167,h:162,labelX:20,labelY:352,pieces:geography.madeira},
+type MapView = 'all' | 'mainland' | 'azores' | 'madeira'
+type MapProps = {cards: DistrictCardData[]; selected: string; home?: string; onSelect: (district: string) => void; partial?:boolean}
+type Piece = {name:string;d:string}
+const atlas = '/images/ranking/territorial-atlas-v2.webp'
+const views = [{id:'all',label:'Portugal'},{id:'mainland',label:'Continente'},{id:'azores',label:'Açores'},{id:'madeira',label:'Madeira'}] as const
+const regions = ['Açores','Madeira']
+const azoresGroups = [
+  {name:'Ocidental',box:'13 56 154 73',pieces:geography.azores.filter(p=>/Flores|Corvo/.test(p.name))},
+  {name:'Central',box:'13 155 156 67',pieces:geography.azores.filter(p=>/Terceira|Graciosa|Jorge|Pico|Faial/.test(p.name))},
+  {name:'Oriental',box:'13 244 156 71',pieces:geography.azores.filter(p=>/Maria|Miguel/.test(p.name))},
 ]
-export default function PortugalArenaMap({cards,selected,onSelect}:MapProps) {
-  const [mapView,setMapView] = useState<(typeof mapViews)[number]['id']>('all')
-  const view=mapViews.find(v=>v.id===mapView) || mapViews[0]
-  const unique = useId().replace(/:/g,'')
-  const id = (name:string)=>`${unique}-${name}`
-  const fill = (name:string)=>`url(#${id(name)})`
-  const byName = new Map(cards.map(c=>[c.name,c]))
-  const maxXp = Math.max(1,...cards.map(c=>c.totalXp))
-  const status=(name:string)=>{
+const madeiraNorth = geography.madeira[0].d.match(/M[^Z]+Z/g)||[]
+// The three groups have disjoint geographic bounds in the CAOP inset.
+const madeiraPieces:Piece[]=[
+  {name:'Ilha da Madeira',d:madeiraNorth.filter(r=>Number(r.match(/^M([\d.]+)/)?.[1])<110).join('')},
+  {name:'Porto Santo',d:madeiraNorth.filter(r=>Number(r.match(/^M([\d.]+)/)?.[1])>=120).join('')},
+  {name:'Desertas',d:madeiraNorth.filter(r=>{const x=Number(r.match(/^M([\d.]+)/)?.[1]);return x>=110&&x<120}).join('')},
+  geography.madeira[1],
+]
+const madeiraGroups=[
+  {name:'Madeira e Porto Santo',box:'38 352 108 83',pieces:madeiraPieces.slice(0,3)},
+  {name:'Ilhas Selvagens',box:'98 443 63 45',pieces:madeiraPieces.slice(3)},
+]
+function shortIsland(n:string){return n.replace(/^Ilha (d[aoe]s? )?/,'')}
+function keyboard(e:React.KeyboardEvent<SVGGElement>,action:()=>void){if(e.key==='Enter'||e.key===' '){e.preventDefault();action()}}
+function marker(d:{x:number;y:number},rank:number,home:boolean) {
+  return <g transform={`translate(${d.x} ${d.y-11})`} pointerEvents="none" aria-hidden="true">
+    {home&&<><circle r="8" fill="#30dfbb" opacity=".22" className={styles.atlasPulse}/><circle r="4.3" fill="#4ef9db" stroke="#09201f" strokeWidth="1.5"/></>}
+    {!home&&rank>0&&rank<=3&&<><path d="M-7 -4L-4 -1 0 -6 4 -1 7 -4 5 4H-5Z" fill={rank===1?'#ffe098':rank===2?'#d1e4eb':'#d69d76'} stroke="#12201b" strokeWidth=".7"/><path d="M-5 5H5" stroke="#081b20" strokeWidth="1"/></>}
+  </g>
+}
+export default function PortugalArenaMap({cards,selected,home,onSelect,partial}:MapProps) {
+  const [view,setView]=useState<MapView>('all')
+  const [layer,setLayer]=useState<'influence'|'terrain'>('influence')
+  const [island,setIsland]=useState('')
+  const byName=new Map(cards.map(c=>[c.name,c]))
+  const maxXp=Math.max(1,...cards.map(c=>c.totalXp))
+  const current=byName.get(selected)
+  const rank=(name:string)=>byName.get(name)?.pos||0
+  useEffect(()=>{
+    // External selection (territory list / own territory) must never be invisible.
+    if(view==='mainland'&&regions.includes(selected)){setIsland('');setView(selected==='Açores'?'azores':'madeira')}
+    else if(view==='azores'&&selected!=='Açores'){setIsland('');setView(selected==='Madeira'?'madeira':'all')}
+    else if(view==='madeira'&&selected!=='Madeira'){setIsland('');setView(selected==='Açores'?'azores':'all')}
+  },[selected,view])
+  const changeView=(next:MapView)=>{
+    setIsland('');setView(next)
+    if(next==='azores')onSelect('Açores')
+    if(next==='madeira')onSelect('Madeira')
+    if(next==='mainland'&&regions.includes(selected))onSelect(cards.find(c=>c.name===home&&!regions.includes(c.name))?.name||cards.find(c=>!regions.includes(c.name))?.name||'Lisboa')
+  }
+  const appearance=(name:string)=>{
     const card=byName.get(name)
-    return {card,current:selected===name,leader:card?.pos===1,strength:(card?.totalXp||0)/maxXp}
+    const active=selected===name
+    const leading=card?.pos===1
+    const power=(card?.totalXp||0)/maxXp
+    const color=active?'#63ffe3':leading?'#ffcf64':card?.pos===2?'#d4e4e6':card?.pos===3?'#d99c67':power>0?'#77d6a1':'#c3be91'
+    return {fill:layer==='terrain'?(active?'#40eac227':'transparent'):active?'#48e2b83b':leading?'#f8b84945':power>0?`rgba(33,221,157,${.04+.28*Math.sqrt(power)})`:'#071b2370',stroke:color,strokeOpacity:active||leading?1:layer==='terrain'?.8:.75,strokeWidth:active?1.7:leading?1.4:.75}
   }
-  function appearance(name:string) {
-    const {current,leader,strength}=status(name)
-    return {fill:fill(current?'selected':leader?'gold':strength>=.1?'strong':strength>0?'active':'idle'),
-      stroke:current?'#b8ffe6':leader?'#fff0ae':'#739c80',strokeWidth:current?1.8:leader?1.35:.65}
-  }
-  function interaction(name:string) {
-    const {current,card}=status(name)
-    const isIsland=name==='Açores'||name==='Madeira'
-    const shown=mapView==='all'||(mapView==='mainland'&&!isIsland)||(mapView==='azores'&&name==='Açores')||(mapView==='madeira'&&name==='Madeira')
-    return {
-      role:'button',tabIndex:shown?0:-1,'aria-hidden':shown?undefined:true,'aria-pressed':current,
-      'aria-label':name+(card?.pos?', posição '+card.pos:''),
-      'data-selected':current?'true':undefined,
-      'data-leader':card?.pos===1?'true':undefined,
-      className:styles.territory,
-      onClick:()=>onSelect(name),
-      onKeyDown:(e:React.KeyboardEvent<SVGGElement>)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onSelect(name)}},
-    }
-  }
-  return <div className={styles.mapFrame}>
-    <div className={styles.mapViews} aria-label="Ampliação do mapa">
-      {mapViews.map(v=><button type="button" key={v.id} aria-pressed={mapView===v.id} onClick={()=>setMapView(v.id)}>{v.label}</button>)}
+  const regionSelect=(name:string)=>{setIsland('');onSelect(name);setView(name==='Açores'?'azores':'madeira')}
+  const islandRegion=view==='azores'?'Açores':'Madeira'
+  const groups=view==='azores'?azoresGroups:madeiraGroups
+  const chooseIsland=(name:string)=>{setIsland(name);onSelect(islandRegion)}
+  const islandZoom=view==='azores'||view==='madeira'
+  const mapBox=view==='mainland'?'177 16 283 482':'0 0 460 510'
+  return <div className={styles.atlasFrame}>
+    <div className={styles.atlasToolbar}>
+      <div className={styles.atlasMode}><Compass size={15}/><span>ATLAS DE CONQUISTA</span></div>{home&&selected!==home&&<button type="button" className={styles.atlasLayer} aria-label="Ver o meu território no mapa" onClick={()=>onSelect(home)}><MapPin size={13}/> A minha terra</button>}
+      <button type="button" className={styles.atlasLayer} aria-pressed={layer==='terrain'} onClick={()=>setLayer(v=>v==='terrain'?'influence':'terrain')} title="Alternar camada do mapa">{layer==='influence'?<Layers size={13}/>:<Mountain size={13}/>} {layer==='influence'?'Influência':'Relevo'}</button>
     </div>
-    <svg className={styles.map} viewBox={view.box} style={{aspectRatio:view.ratio}} aria-label="Mapa de Portugal com limites geográficos CAOP 2025, seleciona um distrito ou região autónoma">
-      <defs>
-        <radialGradient id={id('sea')} cx="68%" cy="36%" r="80%"><stop stopColor="#17433d"/><stop offset=".54" stopColor="#092c30"/><stop offset="1" stopColor="#06171f"/></radialGradient>
-        <linearGradient id={id('idle')} x1="0%" y1="0%" x2="95%" y2="100%"><stop stopColor="#46604a"/><stop offset=".38" stopColor="#274735"/><stop offset="1" stopColor="#152d29"/></linearGradient>
-        <linearGradient id={id('active')} x1="0%" y1="0%" x2="90%" y2="100%"><stop stopColor="#59875b"/><stop offset=".43" stopColor="#2c6548"/><stop offset="1" stopColor="#14352c"/></linearGradient>
-        <linearGradient id={id('strong')} x1="0%" y1="0%" x2="90%" y2="100%"><stop stopColor="#9cc57a"/><stop offset=".4" stopColor="#519b5b"/><stop offset="1" stopColor="#205c4e"/></linearGradient>
-        <linearGradient id={id('gold')} x1="12%" y1="0%" x2="95%" y2="100%"><stop stopColor="#fff4b7"/><stop offset=".34" stopColor="#e9b64f"/><stop offset=".72" stopColor="#b47b25"/><stop offset="1" stopColor="#744a1d"/></linearGradient>
-        <linearGradient id={id('selected')} x1="10%" y1="0%" x2="95%" y2="100%"><stop stopColor="#c6ffde"/><stop offset=".33" stopColor="#57dcb4"/><stop offset=".75" stopColor="#168774"/><stop offset="1" stopColor="#125448"/></linearGradient>
-        <linearGradient id={id('relief')} x1="0%" y1="0%" x2="100%" y2="100%"><stop stopColor="#b4a56a" stopOpacity=".23"/><stop offset=".25" stopColor="#344c26" stopOpacity=".02"/><stop offset=".55" stopColor="#081d15" stopOpacity=".18"/><stop offset=".8" stopColor="#a5d19c" stopOpacity=".17"/><stop offset="1" stopColor="#061c14" stopOpacity=".12"/></linearGradient>
-        <pattern id={id('grid')} width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#90d5d4" strokeOpacity=".092" strokeWidth=".55"/><circle cx="0" cy="0" r=".8" fill="#91dcd4" opacity=".19"/></pattern>
-        <clipPath id={id('land')}><path d={geography.mainland.map(d=>d.d).join('')} fillRule="evenodd"/></clipPath>
-        <pattern id={id('surface')} width="45" height="50" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)"><path d="M-8 8Q16 1 43 12T89 6M-8 15Q16 8 43 19T89 13M-8 23Q16 15 43 27T89 21M-8 35Q16 28 43 39T89 33M-8 43Q16 35 43 47T89 41" fill="none" stroke="#d4e4ae" strokeWidth=".5" strokeOpacity=".15"/></pattern>
-      </defs>
-      <rect x="0" y="0" width="460" height="510" rx="8" fill={fill('sea')}/>
-      <rect x="0" y="0" width="460" height="510" rx="8" fill={fill('grid')}/>
-      <g aria-hidden="true" fill="none" stroke="#659c9a" strokeOpacity=".13" strokeWidth=".75">
-        <path d="M188 5C159 84 163 156 185 219S166 362 186 505"/>
-        <path d="M199 5C170 94 181 161 196 218S180 361 195 505"/>
-        <path d="M452 12V497" strokeDasharray="2 7"/>
-        {Array.from({length:10},(_,i)=><path key={i} d={`M448 ${12+i*54}h8`}/>)}
-      </g>
-      <g aria-hidden="true" className={styles.mapTitles}>
-        <text x="311" y="15" textAnchor="middle" fill="#efd59d" fontSize="10.5" fontWeight="900" letterSpacing="2">PORTUGAL CONTINENTAL</text>
-        <text x="190" y="406" fill="#6ba6a2" opacity=".65" fontSize="8.5" letterSpacing="2.7" transform="rotate(-90 190 406)">OCEANO ATLÂNTICO</text>
-        <text x="445" y="273" textAnchor="middle" fill="#a2c3ae" opacity=".48" fontSize="8" letterSpacing="2" transform="rotate(90 445 273)">ESPANHA</text>
-        <g transform="translate(431 30)" fill="#d2c68e" stroke="#d2c68e">
-          <text y="-5" textAnchor="middle" fontSize="7.5" fontWeight="800" stroke="none">N</text>
-          <path d="M0 1 4 14 0 11 -4 14Z" strokeWidth=".5"/><path d="M0 11V21" strokeWidth=".75"/>
+    <div className={styles.atlasViews} aria-label="Explorar o mapa">
+      {views.map(v=><button type="button" key={v.id} aria-pressed={view===v.id} onClick={()=>changeView(v.id)}>{v.label}</button>)}
+    </div>
+    {!islandZoom?<div className={styles.atlasCanvas}>
+      <svg className={styles.atlasMap} viewBox={mapBox} style={{aspectRatio:view==='all'?'460/510':'283/482'}} aria-label="Mapa interativo de Portugal com limites CAOP 2025">
+        <g fill="#35543d" aria-hidden="true">{[...geography.mainland,...geography.azores,...geography.madeira].map(p=><path key={p.name} d={p.d} fillRule="evenodd"/>)}</g>
+        <image href={atlas} width="460" height="510" preserveAspectRatio="none" aria-hidden="true"/>
+        <g aria-hidden="true" fill="#b5dfd4" fontSize="8.5" letterSpacing="2.3" opacity=".72">
+          <text x="185" y="426" transform="rotate(-90 185 426)">OCEANO ATLÂNTICO</text>
+          <text x="439" y="268" transform="rotate(90 439 268)">ESPANHA</text>
         </g>
-      </g>
-      {/* The land geometry is projected from the licensed CAOP 2025 data.
-          The lower layer and illumination give depth without distorting geography. */}
-      <g transform="translate(0 5)" aria-hidden="true" className={styles.mapDepth}>
-        {geography.mainland.map(d=><path key={d.name} d={d.d} fill="#071c1a" fillRule="evenodd" stroke="#5d7154" strokeWidth="1.5" strokeLinejoin="round"/>)}
-      </g>
-      <g aria-hidden="true" fill="#162e23" stroke="#d0d5a064" strokeWidth="2.05" strokeLinejoin="round">
-        {geography.mainland.map(d=><path key={d.name} d={d.d} fillRule="evenodd"/>)}
-      </g>
-      {geography.mainland.map(d=>{
-        const {current,leader,card}=status(d.name)
-        return <g key={d.name} {...interaction(d.name)}>
-          <title>{d.name+(card?.pos? ` · #${card.pos}`:'')}</title>
-          <path d={d.d} {...appearance(d.name)} strokeLinejoin="round" fillRule="evenodd"/>
-          <path className={styles.mapTexture} d={d.d} fill={fill('surface')} fillRule="evenodd" pointerEvents="none"/>
-          <text x={d.x} y={d.y} dy=".32em" textAnchor="middle" className={styles.mapDistrictLabel} data-highlight={current||leader?'true':undefined}>{d.label}</text>
-        </g>
-      })}
-      <g clipPath={fill('land')} pointerEvents="none" aria-hidden="true"><rect width="460" height="510" fill={fill('relief')}/></g>
-      {/* Selected contour and champion outline are painted last to prevent shared
-          district borders from covering their active highlight. */}
-      {geography.mainland.filter(d=>status(d.name).current||status(d.name).leader).map(d=>{
-        const {current}=status(d.name)
-        return <path key={d.name} d={d.d} fill="none" stroke={current?'#b3ffe9':'#ffe6a0'} strokeWidth={current?2.05:1.55} strokeLinejoin="round" className={current?styles.mapSelectedOutline:styles.mapChampionOutline} aria-hidden="true" pointerEvents="none"/>
-      })}
-      {islands.map(region=>{
-        const {current,leader}=status(region.name)
-        return <g key={region.name} {...interaction(region.name)}>
-          <title>{region.name+' — região autónoma'}</title>
-          <rect x={region.x} y={region.y} width={region.w} height={region.h} rx="6" fill={current?'#16433e':'#071e28'} fillOpacity=".85" stroke={current?'#82ffdf':leader?'#f0cb70':'#527c77'} strokeWidth={current?1.6:.8}/>
-          <rect x={region.x+3} y={region.y+3} width={region.w-6} height={region.h-6} rx="4" fill="none" stroke="#aed5c9" strokeOpacity=".12"/>
-          <text x={region.labelX} y={region.labelY} fill={current?'#adffe6':leader?'#ffe5a0':'#e6d5aa'} fontSize="11" fontWeight="900" letterSpacing="1.8">{region.name.toUpperCase()}</text>
-          <text x={region.x+region.w-10} y={region.labelY} textAnchor="end" fill="#91b8ab" fontSize="7.3" fontWeight="700">{region.name==='Açores'?'9 ILHAS':'ARQUIPÉLAGO'}</text>
-          <g aria-hidden="true" fill="none" stroke="#779e9c" strokeOpacity=".3" strokeWidth=".6" strokeDasharray="2 3">
-            {region.name==='Açores'?<><path d="M18 146H166M18 237H166"/></>:<path d="M18 440H166"/>}
+        <g aria-hidden="true" transform="translate(432 40)" fill="#f3d9a2" stroke="#e4d7b4" strokeWidth=".7"><circle r="12" fill="#061a24" opacity=".7"/><text y="-15" textAnchor="middle" fontSize="8" stroke="none">N</text><path d="M0 -10 3 2 0 0 -3 2Z"/><path d="M0 0V10M-9 0H9" opacity=".7"/></g>
+        {geography.mainland.map(d=>{
+          const c=byName.get(d.name),active=selected===d.name
+          return <g key={d.name} role="button" tabIndex={0} aria-pressed={active} aria-label={d.name+(c?.pos?', posição '+c.pos:'')+(home===d.name?', o teu território':'')} onClick={()=>onSelect(d.name)} onKeyDown={e=>keyboard(e,()=>onSelect(d.name))} className={styles.atlasTerritory}>
+            <title>{d.name} · {amount(c?.totalXp||0)} XP</title>
+            <path d={d.d} {...appearance(d.name)} fillRule="evenodd" strokeLinejoin="round"/>
+            {marker(d,rank(d.name),home===d.name)}
+            <text x={d.x} y={d.y} dy=".32em" textAnchor="middle" className={styles.atlasDistrictLabel} data-highlight={active?'selected':rank(d.name)===1?'leader':undefined}>{d.label}</text>
           </g>
-          <g transform="translate(0 2.2)" aria-hidden="true">
-            {region.pieces.map(p=><path key={p.name} d={p.d} fill="#071712" fillRule="evenodd" stroke="#567e58" strokeWidth="1.2"/>)}
+        })}
+        {geography.mainland.filter(d=>selected===d.name||rank(d.name)===1).map(d=><path key={d.name} d={d.d} fill="none" fillRule="evenodd" stroke={selected===d.name?'#8affdf':'#ffe19a'} strokeWidth={selected===d.name?1.9:1.55} strokeLinejoin="round" pointerEvents="none" aria-hidden="true" className={selected===d.name?styles.atlasSelected:styles.atlasChampion}/>)}
+        {view==='all'&&[
+          {name:'Açores',pieces:geography.azores,rect:[9,36,163,286],labelY:51},
+          {name:'Madeira',pieces:geography.madeira,rect:[9,334,163,161],labelY:351},
+        ].map(({name,pieces,rect:[x,y,w,h],labelY})=><g key={name} role="button" tabIndex={0} aria-label={`Explorar ${name}${rank(name)?', posição '+rank(name):''}`} aria-pressed={selected===name} onClick={()=>regionSelect(name)} onKeyDown={e=>keyboard(e,()=>regionSelect(name))} className={styles.atlasTerritory}>
+          <title>{name} · {amount(byName.get(name)?.totalXp||0)} XP</title>
+          <rect x={x} y={y} width={w} height={h} rx="6" fill="#041820" fillOpacity=".15" stroke={selected===name?'#a1ffe3':rank(name)===1?'#ffe098':'#99b7aa'} strokeWidth={selected===name?1.8:.7} strokeOpacity=".8"/>
+          <rect x={x+2} y={y+2} width={w-4} height="22" rx="4" fill="#051c23" opacity=".92"/>
+          <text x={x+9} y={labelY} className={styles.atlasIslandTitle}>{name.toUpperCase()}</text>
+          <text x={x+w-9} y={labelY} textAnchor="end" className={styles.atlasIslandRank}>{home===name?'TU':rank(name)?'#'+rank(name):'—'}</text>
+          {pieces.map(p=><path key={p.name} d={p.d} {...appearance(name)} fillRule="evenodd" strokeWidth={selected===name?1.2:.8}/>)}
+          <g className={styles.atlasIslandGroup} pointerEvents="none">
+            {name==='Açores'?<><text x="19" y="133">OCIDENTAL</text><path d="M19 141H162"/><text x="19" y="232">CENTRAL</text><path d="M19 240H162"/><text x="19" y="304">ORIENTAL</text></>:<><text x="19" y="437">MADEIRA · PORTO SANTO</text><path d="M19 443H162"/><text x="19" y="474">SELVAGENS</text></>}
           </g>
-          {region.pieces.map(p=><path key={p.name} d={p.d} {...appearance(region.name)} strokeWidth={current?1.1:.7} fillRule="evenodd" strokeLinejoin="round"/>)}
-          <g className={styles.islandLabels} aria-hidden="true">
-            {region.name==='Açores'?<>
-              <text x="19" y="54">GRUPO OCIDENTAL</text><text x="19" y="138" className={styles.islandNames}>Flores • Corvo</text>
-              <text x="19" y="156">GRUPO CENTRAL</text><text x="19" y="227" className={styles.islandNames}>Faial • Pico • S. Jorge • Graciosa • Terceira</text>
-              <text x="19" y="245">GRUPO ORIENTAL</text><text x="19" y="319" className={styles.islandNames}>São Miguel • Santa Maria</text>
-            </>:<>
-              <text x="20" y="437" className={styles.islandNames}>Madeira • Porto Santo • Desertas</text>
-              <text x="20" y="459">ILHAS</text><text x="20" y="470">SELVAGENS</text>
-            </>}
-          </g>
-        </g>
-      })}
-    </svg>
-    <div className={styles.mapFootnote}><span><i/> LIMITES GEOGRÁFICOS REAIS</span><span>Ilhas ampliadas por grupos</span></div>
+        </g>)}
+      </svg>
+      <div className={styles.atlasScan} aria-hidden="true"/>
+      <div className={styles.atlasOverlay}><ScanLine size={12}/><span>{view==='all'?'20 TERRITÓRIOS':'18 DISTRITOS'}</span><span>{partial?'VISTA PARCIAL': 'XP ACUMULADO'}</span></div>
+    </div>:<div className={styles.archipelagoView}>
+      <div className={styles.archipelagoHeading}><div><span>REGIÃO AUTÓNOMA</span><strong>{islandRegion}</strong></div><b>{rank(islandRegion)?'#'+rank(islandRegion):'—'} <small>{partial?'POS. PARCIAL':'NACIONAL'}</small></b></div>
+      {groups.map(g=><div key={g.name} className={styles.islandGroupCard}>
+        <div className={styles.islandGroupHeading}><span>{g.name}</span><small>{g.pieces.length} {g.pieces.length===1?'grupo':'ilhas / grupos'}</small></div>
+        <svg viewBox={g.box} aria-label={`${islandRegion} — ${g.name}`} className={styles.islandZoomMap}>
+          <image href={atlas} width="460" height="510" preserveAspectRatio="none" aria-hidden="true"/>
+          {g.pieces.map(p=><g key={p.name} role="button" aria-label={p.name} aria-pressed={island===p.name} tabIndex={0} onClick={()=>chooseIsland(p.name)} onKeyDown={e=>keyboard(e,()=>chooseIsland(p.name))} className={styles.atlasTerritory}><title>{p.name}</title><path d={p.d} fill={island===p.name?'#61e4bc4d':'#4c996926'} fillRule="evenodd" stroke={island===p.name?'#9dffe7':'#ead5a3'} strokeWidth={island===p.name?1.2:.65}/></g>)}
+        </svg>
+        <div className={styles.islandChips}>{g.pieces.map(p=><button type="button" key={p.name} aria-pressed={island===p.name} onClick={()=>chooseIsland(p.name)}>{shortIsland(p.name)}</button>)}</div>
+      </div>)}
+      <p className={styles.islandStatus} aria-live="polite"><MapPin size={15}/><span>{island?<><strong>{island}</strong> · </>:null}A classificação é da região autónoma, não de cada ilha.</span></p>
+    </div>}
+    <div className={styles.atlasReadout} aria-live="polite"><MapPin size={17}/><div><span>{selected===home?'O TEU TERRITÓRIO':'TERRITÓRIO SELECIONADO'}</span><strong>{selected}</strong></div><div><span>{current?.pos?'POSIÇÃO':'SEM XP'}</span><strong>{current?.pos?'#'+current.pos:'—'}</strong></div><div><span>XP DO TERRITÓRIO</span><strong>{amount(current?.totalXp||0)}</strong></div></div>
+    <div className={styles.atlasLegend}><span><i data-color="gold"/> 1.º lugar</span><span><i data-color="mint"/> Selecionado</span><span><i data-color="green"/> Com XP</span><span><i data-color="dark"/> Sem XP</span></div>
   </div>
 }
