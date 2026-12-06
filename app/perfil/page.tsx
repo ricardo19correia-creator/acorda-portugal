@@ -1,5 +1,6 @@
 'use client'
 
+import { AidArtwork } from '@/components/aid-artwork'
 import { formatPosition } from '@/lib/format-position'
 import { isPersonalAvatarUrl } from '@/lib/personal-avatar'
 import { savePlayerIdentity, validatePlayerName } from '@/lib/profile-identity'
@@ -1790,7 +1791,7 @@ function PerfilContent() {
                   <div className="bg-slate-900/80 border border-slate-800 hover:border-cyan-500/40 rounded-2xl p-4 flex items-center justify-between backdrop-blur-md transition-all shadow-lg">
                     <div className="flex items-center gap-4">
                       <div className="w-12 h-12 rounded-xl overflow-hidden bg-black/40 border border-cyan-500/30 flex items-center justify-center text-xl shrink-0">
-                        ✨
+                        <AidArtwork aidId="AID_002" />
                       </div>
                       <div>
                         <h3 className="font-bold text-sm text-white">Ajuda 50/50</h3>
@@ -1814,7 +1815,7 @@ function PerfilContent() {
                   <div className="bg-slate-900/80 border border-slate-800 hover:border-blue-500/40 rounded-2xl p-4 flex items-center justify-between backdrop-blur-md transition-all shadow-lg">
                     <div className="flex items-center gap-4">
                       <div className="w-12 h-12 rounded-xl overflow-hidden bg-black/40 border border-blue-500/30 flex items-center justify-center text-xl shrink-0">
-                        ❄️
+                        <AidArtwork aidId="AID_004" />
                       </div>
                       <div>
                         <h3 className="font-bold text-sm text-white">Congelar (+15s)</h3>
@@ -1838,7 +1839,7 @@ function PerfilContent() {
                   <div className="bg-slate-900/80 border border-slate-800 hover:border-purple-500/40 rounded-2xl p-4 flex items-center justify-between backdrop-blur-md transition-all shadow-lg">
                     <div className="flex items-center gap-4">
                       <div className="w-12 h-12 rounded-xl overflow-hidden bg-black/40 border border-purple-500/30 flex items-center justify-center text-xl shrink-0">
-                        👥
+                        <AidArtwork aidId="AID_003" />
                       </div>
                       <div>
                         <h3 className="font-bold text-sm text-white">Pergunta ao Público</h3>
@@ -2452,13 +2453,13 @@ function PerfilContent() {
 
                         {ach.reward.utilities?.fiftyFifty && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-400/40 text-[11px] font-black text-cyan-300 shadow-sm">
-                            <span>✨</span> +{ach.reward.utilities.fiftyFifty}x 50/50
+                            <AidArtwork aidId="AID_002" className="w-5 h-5 object-contain" /> +{ach.reward.utilities.fiftyFifty}x 50/50
                           </span>
                         )}
 
                         {ach.reward.utilities?.freezeTime && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-500/20 border border-blue-400/40 text-[11px] font-black text-blue-300 shadow-sm">
-                            <span>⏳</span> +{ach.reward.utilities.freezeTime}x Congelar
+                            <AidArtwork aidId="AID_004" className="w-5 h-5 object-contain" /> +{ach.reward.utilities.freezeTime}x Congelar
                           </span>
                         )}
                       </div>

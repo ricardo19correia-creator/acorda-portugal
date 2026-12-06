@@ -1,5 +1,6 @@
 'use client'
 
+import { AidArtwork } from '@/components/aid-artwork'
 import React, { useState, useMemo } from 'react'
 import Link from 'next/link'
 import {
@@ -221,8 +222,8 @@ export default function ConquistasPage() {
                   <span className="inline-flex items-center gap-1 text-xs font-mono font-bold text-amber-300 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-md">
                     🪙 +{ach.reward?.coins ?? 0} Acordas
                   </span>
-                  {Boolean(ach.reward.utilities?.fiftyFifty) && <span className="text-xs text-cyan-300 font-bold">+{ach.reward.utilities?.fiftyFifty}× 50/50</span>}
-                  {Boolean(ach.reward.utilities?.freezeTime) && <span className="text-xs text-blue-300 font-bold">+{ach.reward.utilities?.freezeTime}× Congelar</span>}
+                  {Boolean(ach.reward.utilities?.fiftyFifty) && <span className="inline-flex items-center gap-1 text-xs text-cyan-300 font-bold"><AidArtwork aidId="AID_002" className="w-5 h-5 object-contain" /> +{ach.reward.utilities?.fiftyFifty}× 50/50</span>}
+                  {Boolean(ach.reward.utilities?.freezeTime) && <span className="inline-flex items-center gap-1 text-xs text-blue-300 font-bold"><AidArtwork aidId="AID_004" className="w-5 h-5 object-contain" /> +{ach.reward.utilities?.freezeTime}× Congelar</span>}
                   {ach.reward?.title && (
                     <span className="text-[10px] font-bold text-purple-300 bg-purple-950/80 border border-purple-500/40 px-2 py-0.5 rounded-md">
                       « {ach.reward.title} »

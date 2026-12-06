@@ -1,5 +1,6 @@
 'use client'
 
+import { AidArtwork } from '@/components/aid-artwork'
 import { submitXpReward } from '@/lib/pending-xp'
 import { isVisualCategory, isPlayableVisualQuestion, visualQuestionPool } from '@/lib/visual-questions'
 import visualStyles from './visual-quiz.module.css'
@@ -24,7 +25,6 @@ import {
   ChevronRight,
   Lightbulb,
   Flame,
-  Snowflake,
   Clock,
   Coins,
   Lock,
@@ -1602,7 +1602,7 @@ export function QuizScreen({
               )}
               <div className={matchStyles.feedback} data-state={answerFeedback} aria-live="polite">
                 {phase === 'revealed' ? selected === q.correct ? <><CheckCircle2 /> Resposta certa!</> : selected === null ? <><Clock /> Tempo esgotado</> : <><XCircle /> Resposta incorreta</>
-                  : !visualReady ? 'A aguardar a imagem' : isFrozen ? <><Snowflake /> Tempo congelado (+15s)</> : selected !== null ? <><span className={matchStyles.lockDot}/> Resposta bloqueada · A revelar… <LockMeter/></> : null}
+                  : !visualReady ? 'A aguardar a imagem' : isFrozen ? <><AidArtwork aidId="AID_004" className="w-5 h-5 object-contain" /> Tempo congelado (+15s)</> : selected !== null ? <><span className={matchStyles.lockDot}/> Resposta bloqueada · A revelar… <LockMeter/></> : null}
               </div>
             </section>
 

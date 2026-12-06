@@ -2,6 +2,7 @@
  * 🇵🇹 ACORDA PORTUGAL — AUDITORIA FORENSE INTEGRAL: 3 AJUDAS CANÓNICAS & ASSETS
  */
 
+import { AID_ARTWORK } from '../lib/aid-artwork'
 import fs from 'fs'
 import path from 'path'
 import crypto from 'crypto'
@@ -175,10 +176,8 @@ console.log('='.repeat(80))
 // -------------------------------------------------------------------------------------------------
 {
   const expectedFiles = [
-    { file: 'aid-50-50.webp', path: path.join(process.cwd(), 'public', 'assets', 'shop', 'aids', 'aid-50-50.webp') },
-    { file: 'aid-publico.webp', path: path.join(process.cwd(), 'public', 'assets', 'shop', 'aids', 'aid-publico.webp') },
-    { file: 'aid-freeze-time.webp', path: path.join(process.cwd(), 'public', 'assets', 'shop', 'aids', 'aid-freeze-time.webp') },
-  ]
+    AID_ARTWORK.AID_002, AID_ARTWORK.AID_003, AID_ARTWORK.AID_004,
+  ].map(asset => ({ file: path.basename(asset), path: path.join(process.cwd(), 'public', asset) }))
 
   let allExist = true
   const hashes = new Map<string, string>()

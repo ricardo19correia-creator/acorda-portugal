@@ -1,5 +1,6 @@
 'use client'
 
+import { AidArtwork } from '@/components/aid-artwork'
 import React from 'react'
 import { Check, X, Loader2, Sparkles } from 'lucide-react'
 import { AidMetadata } from '@/lib/aid-service'
@@ -64,8 +65,8 @@ export function AidPreviewModal({
                       : 'radial-gradient(circle, #38bdf8 0%, transparent 70%)',
             }}
           />
-          <img
-            src={aid.image}
+          <AidArtwork
+            aidId={aid.canonicalId}
             alt={aid.name}
             className="relative z-10 w-full h-full object-contain filter drop-shadow-[0_4px_12px_rgba(0,0,0,0.6)]"
           />
@@ -73,7 +74,6 @@ export function AidPreviewModal({
 
         {/* Nome da Ajuda & Ícone */}
         <div className="flex items-center gap-1.5 mb-1.5">
-          <span className="text-lg">{aid.icon}</span>
           <h2 id="aid-modal-title" className="text-lg sm:text-xl font-black text-white tracking-wide">
             {aid.shortName}
           </h2>

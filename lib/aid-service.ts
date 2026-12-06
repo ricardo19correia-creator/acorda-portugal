@@ -8,6 +8,7 @@
  * 4. Proteção contra duplo clique e idempotência
  */
 
+import { AID_ARTWORK } from '@/lib/aid-artwork'
 import { checkUserSession, isVerifiedSession } from '@/lib/session-manager'
 import { useConsumablePowerUp } from '@/lib/economy'
 import { calculate5050Eliminated, simulatePublicVote, generateQuestionClue } from '@/lib/powerup-helpers'
@@ -37,7 +38,7 @@ export const CANONICAL_AIDS: Record<string, AidMetadata> = {
     shortName: '50 / 50',
     icon: '🌓',
     description: 'Elimina exatamente duas alternativas erradas, deixando a resposta correta e uma opção concorrente.',
-    image: '/assets/shop/aids/aid-50-50.webp',
+    image: AID_ARTWORK.AID_002,
     priceCoins: 750,
     unitsPerPack: 5,
     aliases: ['aid_50_50', 'consumable_50_50', 'help5050', 'ajuda_5050'],
@@ -49,7 +50,7 @@ export const CANONICAL_AIDS: Record<string, AidMetadata> = {
     shortName: 'Congelar Tempo',
     icon: '⏳',
     description: 'Pausa o cronómetro durante 15 segundos para responderes com calma, sem consumir tempo de jogo.',
-    image: '/assets/shop/aids/aid-freeze-time.webp',
+    image: AID_ARTWORK.AID_004,
     priceCoins: 900,
     unitsPerPack: 3,
     aliases: ['aid_freeze_time', 'consumable_congelar_tempo', 'freezeTime', 'ajuda_congelar'],
@@ -61,7 +62,7 @@ export const CANONICAL_AIDS: Record<string, AidMetadata> = {
     shortName: 'Pergunta ao Público',
     icon: '👥',
     description: 'Simula a votação do público com percentagens realistas e forte tendência para a opção correta.',
-    image: '/assets/shop/aids/aid-publico.webp',
+    image: AID_ARTWORK.AID_003,
     priceCoins: 1500,
     unitsPerPack: 3,
     aliases: ['aid_public_vote', 'consumable_public_vote', 'HELP_005', 'publicVote', 'ajuda_publico'],

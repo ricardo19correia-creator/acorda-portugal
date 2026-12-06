@@ -1,5 +1,6 @@
 'use client'
 
+import { AidArtwork } from '@/components/aid-artwork'
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -27,7 +28,6 @@ import {
   User as UserIcon,
   Award,
   Lightbulb,
-  Snowflake,
   MessageSquare,
   Lock,
   X,
@@ -1230,7 +1230,7 @@ export function DuelArena({
                   >
                     {isFrozen ? (
                       <>
-                        <Snowflake className="h-3.5 w-3.5 text-cyan-300 animate-spin" />
+                        <AidArtwork aidId="AID_004" className="h-5 w-5 object-contain" />
                         <span>{timeLeft}s</span>
                       </>
                     ) : (
@@ -1286,7 +1286,7 @@ export function DuelArena({
               {/* Freeze Banner no Duelo */}
               {isFrozen && (
                 <div className="mt-2 rounded-xl border border-cyan-400/80 bg-cyan-950/80 px-4 py-1.5 text-xs text-cyan-200 flex items-center justify-center gap-2 backdrop-blur-xl animate-pulse shadow-[0_0_15px_rgba(6,182,212,0.4)] shrink-0 w-full">
-                  <Snowflake className="h-3.5 w-3.5 text-cyan-300 animate-spin" />
+                  <AidArtwork aidId="AID_004" className="h-5 w-5 object-contain" />
                   <span className="font-black tracking-wider uppercase">Tempo Congelado ({freezeTimeLeft}s)</span>
                 </div>
               )}

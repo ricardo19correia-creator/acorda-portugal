@@ -7,6 +7,7 @@
  * NENHUM preço deve ser hardcoded em componentes React ou rotas do servidor.
  */
 
+import { AID_ARTWORK } from './aid-artwork'
 import { CALL_CONTACTS, callIdentity, callPortrait, isFounderContact } from './luna'
 import { VIP_CATALOG } from '../src/data/vipCatalog'
 import { TITLE_SHOP_CATALOG } from '../src/data/shopTitles'
@@ -102,7 +103,7 @@ export const AID_SHOP_ITEMS: ShopCatalogItem[] = [
     consumable: true,
     quantity: 5,
     unlockType: 'purchase',
-    asset: '/assets/shop/aids/aid-50-50.webp',
+    asset: AID_ARTWORK.AID_002,
     active: true,
     category: 'ajudas',
     categoryTitle: 'Ajudas & Utilidades',
@@ -124,7 +125,7 @@ export const AID_SHOP_ITEMS: ShopCatalogItem[] = [
     consumable: true,
     quantity: 3,
     unlockType: 'purchase',
-    asset: '/assets/shop/aids/aid-freeze-time.webp',
+    asset: AID_ARTWORK.AID_004,
     active: true,
     category: 'ajudas',
     categoryTitle: 'Ajudas & Utilidades',
@@ -146,7 +147,7 @@ export const AID_SHOP_ITEMS: ShopCatalogItem[] = [
     consumable: true,
     quantity: 3,
     unlockType: 'purchase',
-    asset: '/assets/shop/aids/aid-publico.webp',
+    asset: AID_ARTWORK.AID_003,
     active: true,
     category: 'ajudas',
     categoryTitle: 'Ajudas & Utilidades',
@@ -184,7 +185,7 @@ export const LEGACY_AID_ITEMS: ShopCatalogItem[] = [
     consumable: true,
     quantity: 1,
     unlockType: 'purchase',
-    asset: '/assets/shop/aids/aid-pista-historica.webp',
+    asset: AID_ARTWORK.AID_001,
     active: false,
     category: 'ajudas',
     categoryTitle: 'Ajudas & Utilidades',
@@ -206,7 +207,7 @@ export const LEGACY_AID_ITEMS: ShopCatalogItem[] = [
     consumable: true,
     quantity: 1,
     unlockType: 'purchase',
-    asset: '/images/shop/aids/aid-segunda-oportunidade.webp',
+    asset: AID_ARTWORK.AID_005,
     active: false,
     category: 'ajudas',
     categoryTitle: 'Ajudas & Utilidades',
@@ -228,7 +229,7 @@ export const LEGACY_AID_ITEMS: ShopCatalogItem[] = [
     consumable: true,
     quantity: 1,
     unlockType: 'purchase',
-    asset: '/images/shop/aids/aid-eliminacao-tripla.webp',
+    asset: AID_ARTWORK.AID_006,
     active: false,
     category: 'ajudas',
     categoryTitle: 'Ajudas & Utilidades',
@@ -250,7 +251,7 @@ export const LEGACY_AID_ITEMS: ShopCatalogItem[] = [
     consumable: true,
     quantity: 1,
     unlockType: 'purchase',
-    asset: '/images/shop/aids/aid-resposta-rapida.webp',
+    asset: AID_ARTWORK.AID_007,
     active: false,
     category: 'ajudas',
     categoryTitle: 'Ajudas & Utilidades',
@@ -272,7 +273,7 @@ export const LEGACY_AID_ITEMS: ShopCatalogItem[] = [
     consumable: true,
     quantity: 1,
     unlockType: 'purchase',
-    asset: '/images/shop/aids/aid-protecao-sequencia.webp',
+    asset: AID_ARTWORK.AID_008,
     active: false,
     category: 'ajudas',
     categoryTitle: 'Ajudas & Utilidades',

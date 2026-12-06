@@ -260,3 +260,15 @@
 @media(prefers-reduced-motion:reduce){.roundSpectacle,.answerEnergy{display:none!important}.lockMeter i,.frameSignal,.feedback,.score b,.answer{animation:none!important;transition:none!important}.lockMeter i{transform:none}}
 :global(html[data-ap-reduced-motion]) .roundSpectacle,:global(html[data-ap-reduced-motion]) .answerEnergy{display:none!important}
 :global(html[data-ap-reduced-motion]) .lockMeter i{animation:none!important;transform:none}
+
+/* Consistent official aid relics, including in compact and landscape matches. */
+.aidIcon {position:relative;}
+.aid[data-kind="5050"] {--aid-color:#80f5c2;}
+.aid[data-kind=publicVote] {--aid-color:#d8b7ff;}
+.aid[data-kind]:not([data-kind=luna]) .aidIcon {width:34px;height:34px;border:0;background:transparent;box-shadow:none;border-radius:0;}
+.aidIcon img {width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 1px 5px color-mix(in srgb,var(--aid-color) 45%,transparent));}
+.aid[data-active=true] .aidIcon img {filter:drop-shadow(0 0 6px var(--aid-color));}
+.aidStateBadge {position:absolute;right:-2px;bottom:-2px;width:13px;height:13px;display:grid;place-items:center;border:1px solid currentColor;border-radius:50%;background:#081420;color:var(--aid-color);z-index:1;}
+.aidStateBadge svg {width:9px;height:9px;}
+@media (max-height:780px) and (orientation:portrait) {.aid[data-kind]:not([data-kind=luna]) .aidIcon {width:27px;height:27px;}}
+@media (min-width:580px) and (max-height:650px) and (orientation:landscape) {.aid[data-kind]:not([data-kind=luna]) .aidIcon {width:26px;height:26px;}}

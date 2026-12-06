@@ -1,3 +1,4 @@
+import { AID_ARTWORK } from '@/lib/aid-artwork'
 import type { VaultRewardInfo } from '@/lib/vault-service'
 
 /** Presentation follows the authoritative result, never chooses or changes it.
@@ -22,9 +23,9 @@ const coins: Record<number, VaultRewardPresentation> = {
   500: { image: base+'/500-acordas.webp', effect: 'coins-jackpot', accent: '#fff0b0', softAccent: '#cc923b', label: 'Grande prémio', particles: 52 },
 }
 const aids: Partial<Record<NonNullable<VaultRewardInfo['aidId']>, VaultRewardPresentation>> = {
-  AID_002: { image: base+'/ajuda-5050.webp', effect: 'split', accent: '#80f5c2', softAccent: '#159579', label: 'Ajuda de jogo', particles: 30 },
-  AID_004: { image: base+'/congelar-15s.webp', effect: 'freeze', accent: '#a1e9ff', softAccent: '#3e95cd', label: 'Ajuda de jogo', particles: 34 },
-  AID_003: { image: base+'/ajuda-publico.webp', effect: 'audience', accent: '#d8b7ff', softAccent: '#7856c0', label: 'Ajuda de jogo', particles: 34 },
+  AID_002: { image: AID_ARTWORK.AID_002, effect: 'split', accent: '#80f5c2', softAccent: '#159579', label: 'Ajuda de jogo', particles: 30 },
+  AID_004: { image: AID_ARTWORK.AID_004, effect: 'freeze', accent: '#a1e9ff', softAccent: '#3e95cd', label: 'Ajuda de jogo', particles: 34 },
+  AID_003: { image: AID_ARTWORK.AID_003, effect: 'audience', accent: '#d8b7ff', softAccent: '#7856c0', label: 'Ajuda de jogo', particles: 34 },
 }
 
 export function getVaultRewardPresentation(reward: VaultRewardInfo): VaultRewardPresentation {

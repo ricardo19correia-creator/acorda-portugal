@@ -15,6 +15,7 @@
  * 11. Verificação de integridade: sem moedas fantasma, sem saldos negativos, sem floats.
  */
 
+import { AID_ARTWORK } from '../lib/aid-artwork'
 import {
   SHOP_CATALOG,
   getShopCatalogItem,
@@ -280,9 +281,9 @@ console.log('='.repeat(80))
   const crypto = require('crypto')
 
   const expectedWebpFiles = [
-    'aid-50-50.webp',
-    'aid-publico.webp',
-    'aid-freeze-time.webp',
+    AID_ARTWORK.AID_002,
+    AID_ARTWORK.AID_003,
+    AID_ARTWORK.AID_004,
   ]
 
   const aids = ['AID_002', 'AID_003', 'AID_004']
@@ -293,7 +294,7 @@ console.log('='.repeat(80))
   const hashes = new Set<string>()
 
   for (const file of expectedWebpFiles) {
-    const fullPath = path.join(process.cwd(), 'public', 'assets', 'shop', 'aids', file)
+    const fullPath = path.join(process.cwd(), 'public', file)
     if (!fs.existsSync(fullPath)) {
       allFilesExistOnDisk = false
     } else {

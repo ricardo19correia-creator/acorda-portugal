@@ -90,7 +90,7 @@ const cn = (...args) => args.filter(Boolean).join(' ')
 const artwork = load('components/vault/VaultArtwork.tsx', {
   '@/lib/utils': { cn }, './VaultCinema.module.css': styles,
 })
-const presentation = load('components/vault/reward-presentation.ts', {})
+const presentation = load('components/vault/reward-presentation.ts', {'@/lib/aid-artwork': load('lib/aid-artwork.ts', {})})
 const cinema = load('components/vault/VaultCinema.tsx', {
   '@/lib/utils': { cn }, './VaultCinema.module.css': styles,
   './VaultArtwork': artwork, './reward-presentation': presentation, 'react-dom': { createPortal: content => content },

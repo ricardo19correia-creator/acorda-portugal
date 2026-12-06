@@ -1,7 +1,8 @@
 'use client'
 
+import { AidArtwork } from '@/components/aid-artwork'
 import React from 'react'
-import { Snowflake, Check, Users, Loader2, PhoneCall } from 'lucide-react'
+import { Check, Loader2, PhoneCall } from 'lucide-react'
 import styles from './match-arena.module.css'
 
 export interface QuizPowerUpsBarProps {
@@ -144,9 +145,9 @@ export function QuizPowerUpsBar({
   }
 
   const aids = [
-    { kind: '5050', label: '50/50', count: count5050, enabled: canUse5050, active: used5050, used: used5050, action: handleClick5050, icon: <span>50/50</span> },
-    { kind: 'publicVote', label: 'Pista Histórica', count: countPublicVote, enabled: canUsePublicVote, active: usedPublicVote, used: usedPublicVote, action: handleClickPublicVote, icon: <Users /> },
-    { kind: 'freeze', label: 'Congelar Tempo', count: countFreeze, enabled: canUseFreeze, active: isFrozen, used: false, action: handleClickFreeze, icon: <Snowflake /> },
+    { kind: '5050', label: '50/50', count: count5050, enabled: canUse5050, active: used5050, used: used5050, action: handleClick5050, icon: <AidArtwork aidId="AID_002" /> },
+    { kind: 'publicVote', label: 'Ajuda do Público', count: countPublicVote, enabled: canUsePublicVote, active: usedPublicVote, used: usedPublicVote, action: handleClickPublicVote, icon: <AidArtwork aidId="AID_003" /> },
+    { kind: 'freeze', label: 'Congelar Tempo', count: countFreeze, enabled: canUseFreeze, active: isFrozen, used: false, action: handleClickFreeze, icon: <AidArtwork aidId="AID_004" /> },
     ...(onUseLuna ? [{kind:'luna',label:'Ligar',count:stockLuna,enabled:!isGloballyDisabled&&!isFrozen&&!lunaUsed,active:lunaUsed,used:lunaUsed,action:onUseLuna,icon:<PhoneCall/>}] : []),
   ]
 
@@ -159,7 +160,10 @@ export function QuizPowerUpsBar({
           aria-label={`${aid.label} (${aid.count} disponíveis)`}
         >
           <span className={styles.aidIcon} aria-hidden="true">
-            {isProcessing ? <Loader2 className="animate-spin" /> : aid.used ? <Check /> : aid.icon}
+            {aid.icon}
+            {(isProcessing || aid.used) && <span className={styles.aidStateBadge}>
+              {isProcessing ? <Loader2 className="animate-spin" /> : <Check />}
+            </span>}
           </span>
           <span className={styles.aidInfo}>
             <b>{aid.label}</b>

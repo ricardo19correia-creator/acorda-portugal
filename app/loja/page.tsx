@@ -228,7 +228,7 @@ const OTHER_SHOP_ITEMS: ShopItem[] = AID_SHOP_ITEMS.map((aid) => ({
   description: aid.description,
   price: `${aid.priceCoins?.toLocaleString('pt-PT')} ${isCallContact(aid.id) ? 'Açordas' : 'Moedas'}`,
   priceValue: aid.priceCoins || 0,
-  image: aid.asset || '/assets/shop/aids/aid-50-50.webp',
+  image: aid.asset || '',
   badge: aid.badgeText || 'Ajuda',
   badgeColor: aid.badgeColor,
   icon: aid.icon || '✨',
@@ -2055,7 +2055,6 @@ function LojaContent() {
 
                       {/* Nome da Ajuda */}
                       <div className="flex items-center gap-2 mb-1.5">
-                        <span className="text-xl">{item.icon}</span>
                         <h3 className="text-lg font-black text-white tracking-wide group-hover:text-amber-300 transition-colors">
                           {item.name}
                         </h3>
@@ -2330,9 +2329,9 @@ function LojaContent() {
                             <img 
                               src={item.image} 
                               alt={item.name} 
-                              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" 
+                              className={cn("h-full w-full transition-transform duration-500 group-hover:scale-105", isConsumable ? "object-contain p-2" : "object-cover")}
                               onError={(e) => {
-                                e.currentTarget.src = DEFAULT_AVATAR.image
+                                if (!isConsumable) e.currentTarget.src = DEFAULT_AVATAR.image
                               }}
                             />
                           ) : (
