@@ -2,6 +2,7 @@
 
 import { PRESENCE_SESSION_ENDED } from '@/lib/presence-core'
 import { auth } from '@/lib/firebase'
+import { sessionConfirmationRemaining } from '@/lib/session-recovery'
 import type { User, UserCredential } from 'firebase/auth'
 
 export const ACTIVE_SESSION_STORAGE_KEY = 'ap_active_session_id'
@@ -251,6 +252,9 @@ export async function registerUserSession(user: User): Promise<string> {
 export async function restoreUserSession(user: User): Promise<SessionResult> {
   if (interactiveLogin) await interactiveLogin
   if (auth.currentUser?.uid !== user.uid || user.isAnonymous) return 'conflict'
+  // An interactive login has already obtained a server-issued lease. Do not
+  // immediately duplicate that request or put a verified session into recovery.
+  if (sessionConfirmationRemaining(getSessionConfirmedAt(user.uid)) > 0) return 'active'
   resetSessionTerminated()
   const result = await requestSession(user, 'restore')
   if (result !== 'conflict') return result

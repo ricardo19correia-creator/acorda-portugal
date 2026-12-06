@@ -1,0 +1,92 @@
+.notice {
+  position: fixed;
+  z-index: 100000;
+  top: calc(max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)) + 12px);
+  right: max(12px, env(safe-area-inset-right, 0px));
+  left: max(12px, env(safe-area-inset-left, 0px));
+  width: auto;
+  max-width: 390px;
+  margin-left: auto;
+  box-sizing: border-box;
+  padding: 14px;
+  border: 1px solid #536a60;
+  border-radius: 16px;
+  background: #112725;
+  color: #f3f5ef;
+  box-shadow: 0 7px 26px rgb(0 0 0 / 30%);
+  font-family: inherit;
+  text-align: left;
+}
+
+.message {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.indicator {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 3px;
+  border: 2px solid #53766b;
+  border-top-color: #9ce8ca;
+  border-radius: 50%;
+  animation: sessionNoticeSpin 1s linear infinite;
+}
+
+.message strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #e7d6a5;
+}
+
+.message p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #c4d6ce;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.actions button {
+  min-height: 44px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.retry {
+  background: #dfc786;
+  color: #142823;
+}
+
+.logout {
+  color: #c4d6ce;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.actions button:focus-visible {
+  outline: 2px solid #9ce8ca;
+  outline-offset: 2px;
+}
+
+@keyframes sessionNoticeSpin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .indicator { animation: none; }
+}

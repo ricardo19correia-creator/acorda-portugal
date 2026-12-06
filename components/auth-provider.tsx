@@ -19,7 +19,8 @@ import {
 } from '@/lib/avatars'
 
 import { restoreUserSession, checkUserSession, getSessionConfirmedAt, getVerifiedSessionId, isVerifiedSession, markSessionTerminated, forgetVerifiedSession, isSessionTerminated, terminateLocalSession } from '@/lib/session-manager'
-import { SESSION_CHECK_INTERVAL_MS, SESSION_OFFLINE_DEBOUNCE_MS, sessionConfirmationRemaining, sessionRetryDelay } from '@/lib/session-recovery'
+import { SESSION_CHECK_INTERVAL_MS, SESSION_OFFLINE_DEBOUNCE_MS, sessionConfirmationRemaining, sessionRetryDelay, sessionNextCheckDelay, shouldCheckSessionOnForeground } from '@/lib/session-recovery'
+import { SessionConnectionNotice, type SessionGate } from '@/components/session-connection-notice'
 import { isPersonalAvatarUrl } from '@/lib/personal-avatar'
 
 import {
@@ -188,7 +189,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const firestoreRetryTimerRef = useRef<NodeJS.Timeout | null>(null)
   const currentUidRef = useRef<string | null>(null)
 
-  const [sessionGate, setSessionGate] = useState<'checking' | 'unavailable' | null>(null)
+  const [sessionGate, setSessionGate] = useState<SessionGate>(null)
   const sessionLockedRef = useRef(false)
   const sessionEpoch = useRef(0)
   const retrySessionRef = useRef<() => void>(() => {})
@@ -903,8 +904,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let retryTimer: ReturnType<typeof setTimeout> | undefined
     let disposed = false
+    let observedUid: string | null = null
     const reset = () => {
       clearTimeout(retryTimer)
+      retrySessionRef.current = () => {}
       snapshotUnsubRef.current?.()
       snapshotUnsubRef.current = null
       currentUidRef.current = null
@@ -915,9 +918,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setNeedsDistrictSelection(false)
     }
     const unsubscribeAuth = onAuthStateChanged(auth, currentAuthUser => {
+      const eligibleUser = currentAuthUser && !currentAuthUser.isAnonymous && !window.location.pathname.startsWith('/auth/callback')
+        ? currentAuthUser : null
+      // An identical identity notification is not a new sign-in. Keep the
+      // current profile, server confirmation and in-flight verification.
+      if (eligibleUser && observedUid === eligibleUser.uid) return
+      observedUid = eligibleUser?.uid ?? null
       const epoch = ++sessionEpoch.current
       reset()
-      if (!currentAuthUser || currentAuthUser.isAnonymous || window.location.pathname.startsWith('/auth/callback')) {
+      if (!eligibleUser) {
         forgetVerifiedSession()
         try { clearForeignAccountCache(window.localStorage, null) } catch {}
         sessionLockedRef.current = false
@@ -926,36 +935,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setAuthStatus('AUTH_UNAUTHENTICATED')
         return
       }
+      const restoringUser = eligibleUser
+      setProfileLoading(true)
+      setAuthStatus('AUTH_INITIALIZING')
+      try { clearForeignAccountCache(window.localStorage, restoringUser.uid) } catch {}
+      const activate = () => {
+        sessionLockedRef.current = false
+        setSessionGate(null)
+        setUser(restoringUser)
+        setAuthStatus('AUTHENTICATED')
+        setAuthInitializationError(null)
+        subscribeToUserProfile(restoringUser)
+      }
+      // A recent successful, in-memory server confirmation is sufficient;
+      // a cold start or stale lease still requires a real server response.
+      if (sessionConfirmationRemaining(getSessionConfirmedAt(restoringUser.uid)) > 0) {
+        activate()
+        return
+      }
       sessionLockedRef.current = true
       setSessionGate('checking')
-      setProfileLoading(true)
-      try { clearForeignAccountCache(window.localStorage, currentAuthUser.uid) } catch {}
       let checking = false
       const verify = async () => {
         if (checking || disposed || epoch !== sessionEpoch.current) return
         checking = true
         clearTimeout(retryTimer)
-        setSessionGate('checking')
-        const result = await restoreUserSession(currentAuthUser)
+        // Do not turn a recovery notice back into a new startup check on
+        // every retry; a temporary failure is a single recovery episode.
+        const result = await restoreUserSession(restoringUser)
         checking = false
-        if (disposed || epoch !== sessionEpoch.current || auth.currentUser?.uid !== currentAuthUser.uid) return
-        if (result === 'conflict') { invalidateExclusiveSession(currentAuthUser.uid); return }
+        if (disposed || epoch !== sessionEpoch.current || auth.currentUser?.uid !== restoringUser.uid) return
+        if (result === 'conflict') { invalidateExclusiveSession(restoringUser.uid); return }
         if (result === 'unavailable') {
           setSessionGate('unavailable')
           retryTimer = setTimeout(verify, 5000)
           return
         }
-        sessionLockedRef.current = false
-        setSessionGate(null)
-        setUser(currentAuthUser)
-        setAuthStatus('AUTHENTICATED')
-        setAuthInitializationError(null)
-        subscribeToUserProfile(currentAuthUser)
+        activate()
       }
       retrySessionRef.current = () => { void verify() }
       void verify()
     }, error => {
       ++sessionEpoch.current
+      observedUid = null
       reset()
       setSessionGate(null)
       setAuthInitializationError(error?.message || 'Erro de autenticação')
@@ -986,7 +1008,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearTimeout(deadline)
       const remaining=sessionConfirmationRemaining(getSessionConfirmedAt(user.uid))
       if(remaining===0)block()
-      else deadline=setTimeout(block,remaining)
+      // A second caller may have refreshed the same lease since this timer
+      // was armed. Re-read the authoritative confirmation before blocking.
+      else deadline=setTimeout(armDeadline,remaining)
     }
     const schedule=(delay:number)=>{
       clearTimeout(nextCheck)
@@ -1018,7 +1042,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
     const foreground = () => {
-      if(document.visibilityState==='visible')void verify()
+      if (document.visibilityState === 'visible' && shouldCheckSessionOnForeground(getSessionConfirmedAt(user.uid), sessionLockedRef.current)) void verify()
     }
     const online = () => {
       clearTimeout(offlineTimer)
@@ -1029,7 +1053,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       offlineTimer=setTimeout(()=>{if(navigator.onLine===false)block()},SESSION_OFFLINE_DEBOUNCE_MS)
     }
     armDeadline()
-    schedule(SESSION_CHECK_INTERVAL_MS)
+    schedule(sessionNextCheckDelay(getSessionConfirmedAt(user.uid)))
     retrySessionRef.current = () => { void verify() }
     document.addEventListener('visibilitychange', foreground)
     window.addEventListener('focus', foreground)
@@ -1178,17 +1202,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         refreshProfile,
       }}
     >
-      <div style={{ display: 'contents' }} inert={Boolean(sessionGate)}>{children}</div>
-      {sessionGate && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100000] bg-[#061217]/98 flex items-center justify-center p-6 text-center">
-          <div className="max-w-sm rounded-2xl border border-[#bca76b]/60 bg-[#102324] p-6 space-y-4 text-white">
-            <h2 className="text-xl font-bold text-[#e9ce8a]">{sessionGate === 'checking' ? 'A verificar a sessão…' : 'A recuperar a ligação…'}</h2>
-            <p className="text-sm text-slate-200">{sessionGate === 'checking' ? 'A confirmar o teu dispositivo para proteger a conta e o progresso.' : 'Não foi possível confirmar a ligação neste momento. O jogo tenta reconectar automaticamente; não precisas de sair da conta.'}</p>
-            {sessionGate === 'unavailable' && <button className="w-full rounded-lg bg-[#dec47b] p-3 font-bold text-black" onClick={() => retrySessionRef.current()}>Tentar novamente</button>}
-            <button className="text-sm underline text-slate-300" onClick={() => void performLogout('/entrar')}>Terminar sessão</button>
-          </div>
-        </div>
-      )}
+      <div style={{ display: 'contents' }} inert={Boolean(sessionGate)} aria-busy={Boolean(sessionGate)}>{children}</div>
+      <SessionConnectionNotice
+        gate={sessionGate}
+        onRetry={() => retrySessionRef.current()}
+        onLogout={() => void performLogout('/entrar')}
+      />
 
       {/* MODAL DE SELEÇÃO DE DISTRITO APENAS PARA UTILIZADORES AUTENTICADOS EM /jogar OU /perfil */}
       {needsDistrictSelection && user && isGameOrProfileRoute && (
