@@ -75,7 +75,7 @@ export async function playLunaAudio(clip: LunaClip, base64: string | undefined, 
   if (!buffer) throw new Error('A mensagem de voz não está disponível.')
   const source = ctx.createBufferSource()
   source.buffer = buffer
-  if(isFallback)source.playbackRate.value=getCallContact(contactId)?.rate || 1
+  if(isFallback)source.playbackRate.value=getCallContact(contactId)?.clipRate || 1
   source.connect(ctx.destination)
   current = source
   source.onended = () => {

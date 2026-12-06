@@ -116,13 +116,24 @@ async function run(){
   docs.set('lunaInventory/player',{quantity:3,contacts:{AID_010:2}})
   process.env.AI_GATEWAY_API_KEY='mock-gateway'
   const prepare={...start,action:'prepare-live',matchId:'live-match',contactId:'AID_010'}
-  let providerFailure=true, turns=0
+  let providerFailure=true, studioFailure=false, turns=0, speechRequests=[]
   global.fetch=async (url,options)=>{
     assert.equal(options.headers.Authorization,'Bearer mock-gateway')
     const body=JSON.parse(options.body)
     if(providerFailure)return Response.json({error:'provider inactive'},{status:403})
     if(url.endsWith('/speech-model')){
-      assert.equal(options.headers['ai-model-id'],'openai/tts-1');assert(body.text)
+      const model=options.headers['ai-model-id']
+      speechRequests.push({model,voice:body.voice})
+      assert(body.text)
+      if(model==='google/gemini-3.8-flash-lite-tts'){
+        assert(body.instructions.includes('European Portuguese'))
+        assert(body.instructions.includes('non-imitative'))
+        assert.equal(body.speed,undefined);assert.equal(body.language,undefined)
+        assert(!luna.CALL_CONTACTS.some(c=>body.instructions.includes(c.name)))
+        if(studioFailure)return Response.json({error:'studio temporarily unavailable'},{status:503})
+      }else{
+        assert.equal(model,'openai/tts-1');assert(body.speed>0);assert.equal(body.language,'pt')
+      }
       return Response.json({audio:segments[0]})
     }
     if(url.endsWith('/transcription-model')){
@@ -143,23 +154,44 @@ async function run(){
     assert.equal((await request({...prepare,action:'start',live:true})).status,409)
     docs.get('lunaInventory/player').livePreparation.createdAt=0
     providerFailure=false
+    // Each contact has its own documented synthetic studio voice. Test every
+    // request payload without contacting a paid provider or consuming stock.
+    assert.equal(new Set(luna.CALL_CONTACTS.map(c=>c.studioVoice)).size,15)
+    for(const c of luna.CALL_CONTACTS){
+      const result=await live.prepareCallSpeech('mock-gateway',c,'Olá! Qual é a pergunta?')
+      assert.equal(result.engine,'studio');assert.equal(result.audio,segments[0])
+      assert.deepEqual(speechRequests.at(-1),{model:'google/gemini-3.8-flash-lite-tts',voice:c.studioVoice})
+    }
     const ready=await request(prepare)
     assert.equal(ready.status,200);assert(ready.greetingAudio);assert.equal(docs.get('lunaInventory/player').contacts.AID_010,2)
     assert.equal((await request({...prepare,action:'start',live:true,nonce:'fake'})).status,409)
     const activated=await request({...prepare,action:'start',live:true,nonce:ready.nonce})
     assert.equal(activated.status,200);assert.equal(activated.live,true);assert.equal(activated.maxTurns,4)
     assert.equal(docs.get('lunaInventory/player').contacts.AID_010,1)
+    assert.equal(docs.get('lunaCalls/'+activated.callId).voiceEngine,'studio')
     const first=await request({action:'live-turn',callId:activated.callId,audio:segments[0]})
     assert.equal(first.status,200);assert.equal(first.heard,'Qual é a capital?');assert.equal(first.turnsLeft,3)
     const second=await request({action:'live-turn',callId:activated.callId,text:'Porquê?'})
-    assert.equal(second.status,200);assert.equal(second.turnsLeft,2)
+    assert.equal(second.status,200);assert.equal(second.turnsLeft,2);assert.equal(speechRequests.at(-1).voice,luna.getCallContact('AID_010').studioVoice)
     providerFailure=true
     assert.equal((await request({action:'live-turn',callId:activated.callId,text:'Explica'})).status,503)
     assert.equal(docs.get('lunaCalls/'+activated.callId).turns,2)
     assert.equal(docs.get('lunaCalls/'+activated.callId).pendingTurn,null)
     await request({action:'end',callId:activated.callId})
     assert.deepEqual(docs.get('lunaCalls/'+activated.callId).history,[])
+    providerFailure=false;studioFailure=true
+    docs.get('lunaInventory/player').livePreparation.createdAt=0
+    const alternate={...prepare,matchId:'fallback-match'}
+    const fallback=await request(alternate)
+    assert.equal(fallback.status,200);assert.equal(speechRequests.at(-1).model,'openai/tts-1')
+    assert.equal(docs.get('lunaInventory/player').contacts.AID_010,1)
+    const fallbackCall=await request({...alternate,action:'start',live:true,nonce:fallback.nonce})
+    assert.equal(fallbackCall.status,200);assert.equal(docs.get('lunaCalls/'+fallbackCall.callId).voiceEngine,'classic')
+    studioFailure=false
+    const alternateTurn=await request({action:'live-turn',callId:fallbackCall.callId,text:'Qual é a capital?'})
+    assert.equal(alternateTurn.status,200);assert.equal(speechRequests.at(-1).model,'openai/tts-1')
+    await request({action:'end',callId:fallbackCall.callId})
   }finally{global.fetch=originalFetch;delete process.env.AI_GATEWAY_API_KEY}
-  console.log('Luna: Verificações aprovadas (autorização, estoque real, idempotência, limite de turnos, resposta local, deadline, isolamento entre jogadores e limite global da IA simulada).')
+  console.log('Luna: Verificações aprovadas (autorização, estoque real, idempotência, limite de turnos, resposta local, deadline, isolamento entre jogadores e limite global da IA simulada, 15 vozes de estúdio únicas e alternativa consistente).')
 }
 run().catch(e=>{console.error(e);process.exitCode=1})

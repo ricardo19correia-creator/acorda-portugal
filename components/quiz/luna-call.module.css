@@ -142,3 +142,5 @@
 .cardIdentity small{display:block;line-height:1.15}
 .cardDetails button:disabled{opacity:.55;cursor:not-allowed}
 @media(min-width:1000px){.cardPortrait{height:205px}}
+
+.voiceStyle{font-size:10px!important;text-align:left!important;color:#cfe4e6!important;font-weight:650;line-height:1.25!important}

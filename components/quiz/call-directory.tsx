@@ -31,7 +31,7 @@ export function ContactStore({stocks,balance,buying,onBuy}:{stocks:CallStocks;ba
           <ContactPortrait contact={c}/><span className={styles.contactIndex}>LN / {String(CALL_CONTACTS.indexOf(c)+1).padStart(2,'0')}</span><span className={styles.stockBadge} data-owned={count>0}><PhoneCall size={11}/> ×{count}</span>
           <div className={styles.cardIdentity}><small>{c.title}</small><h3>{c.name}</h3></div>
         </div>
-        <div className={styles.cardDetails}><span>{c.specialty}</span><em className={styles.cardDisclaimer}>{callIdentity(c)}</em><button type="button" disabled={buying!==null||balance<c.price} onClick={()=>onBuy(c.id)} aria-label={`Comprar uma chamada de ${c.name} por ${c.price} Açordas`}>
+        <div className={styles.cardDetails}><span>{c.specialty}</span><small className={styles.voiceStyle}>Voz IA · {c.voiceLabel}</small><em className={styles.cardDisclaimer}>{callIdentity(c)}</em><button type="button" disabled={buying!==null||balance<c.price} onClick={()=>onBuy(c.id)} aria-label={`Comprar uma chamada de ${c.name} por ${c.price} Açordas`}>
           {buying===c.id?<><Loader2 size={14} className="animate-spin"/> A comprar…</>:<><Coins size={14}/><b>{c.price.toLocaleString('pt-PT')}</b><ArrowRight size={14}/></>}
         </button><small>{balance<c.price?'Saldo insuficiente':'Açordas / chamada'}</small></div>
       </article>})}
@@ -67,7 +67,7 @@ export function CallChooser({stocks,pending,openingId,error,onClose,onSelect}:{s
       <div className={premium.intro}><span>O TEU ALIADO NA ARENA</span><h2>Quem vai atender?</h2><p><Clock3 size={13}/> O tempo da pergunta continua até iniciares a ligação.</p></div>
       <div className={premium.chooserFeature}>
         <div className={premium.featureArt}><ContactPortrait contact={chosen}/></div>
-        <div className={premium.featureContent}><span className={premium.channel}><Signal size={13}/>{stocks[chosen.id]>0?'PRONTO A ATENDER':'SEM CHAMADAS'}</span><h3>{chosen.name}</h3><p>{chosen.title}</p><small>{chosen.specialty}</small><small className={premium.identityLabel}>{callIdentity(chosen)}</small>{!(stocks[chosen.id]>0)&&<small>Loja · {chosen.price.toLocaleString('pt-PT')} Açordas</small>}<div className={premium.stock}><PhoneCall size={14}/> {stocks[chosen.id]||0} {stocks[chosen.id]===1?'chamada disponível':'chamadas disponíveis'}</div></div>
+        <div className={premium.featureContent}><span className={premium.channel}><Signal size={13}/>{stocks[chosen.id]>0?'PRONTO A ATENDER':'SEM CHAMADAS'}</span><h3>{chosen.name}</h3><p>{chosen.title}</p><small>{chosen.specialty}</small><small>Voz IA · {chosen.voiceLabel}</small><small className={premium.identityLabel}>{callIdentity(chosen)}</small>{!(stocks[chosen.id]>0)&&<small>Loja · {chosen.price.toLocaleString('pt-PT')} Açordas</small>}<div className={premium.stock}><PhoneCall size={14}/> {stocks[chosen.id]||0} {stocks[chosen.id]===1?'chamada disponível':'chamadas disponíveis'}</div></div>
       </div>
       <div className={premium.tabs} role="group" aria-label="Filtrar lista"><button type="button" aria-pressed={!all} disabled={pending} onClick={()=>{setAll(false);if(!owned.some(c=>c.id===selected)&&owned[0])setSelected(owned[0].id)}}>Disponíveis <b>{owned.length}</b></button><button type="button" aria-pressed={all} disabled={pending} onClick={()=>setAll(true)}>Todos <b>{CALL_CONTACTS.length}</b></button></div>
       <div className={premium.contactList}>
