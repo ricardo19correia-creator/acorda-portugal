@@ -11,7 +11,6 @@ import { useAuth } from '@/components/auth-provider'
 import { SiteHeader } from '@/components/site-header'
 import { UserAvatar } from '@/components/user-avatar'
 import { DEFAULT_AVATAR } from '@/lib/avatars'
-import { MusicControl } from '@/context/AudioContext'
 import styles from './Ajuda.module.css'
 
 export type HelpCategoryKey =
@@ -494,7 +493,6 @@ export default function AjudaPage() {
             <h1 id="help-title">Central de Ajuda</h1>
             <p>Encontra respostas, resolve dúvidas e volta ao jogo.</p>
           </div>
-          <div className={styles.sound}><MusicControl inline /></div>
           <div className={styles.heroMark} aria-hidden="true"><HelpCircle /></div>
         </section>
 

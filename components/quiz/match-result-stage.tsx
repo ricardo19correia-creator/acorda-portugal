@@ -2,8 +2,7 @@
 
 import React, { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Crown, Shield, Swords, Trophy, Volume2, VolumeX } from 'lucide-react'
-import { useAudio } from '@/context/AudioContext'
+import { Crown, Shield, Swords, Trophy } from 'lucide-react'
 import styles from './match-result-stage.module.css'
 
 export type ResultTone = 'gold' | 'jade' | 'ember'
@@ -31,7 +30,6 @@ export function MatchResultStage({ tone, mode, children, arena, matchKey }: {
   tone: ResultTone; mode: string; children: ReactNode; arena?: string; matchKey: string
 }) {
   const [mounted, setMounted] = useState(false)
-  const { isMuted, volume, toggleMute } = useAudio()
   useEffect(() => {
     setMounted(true)
     const html = document.documentElement
@@ -54,7 +52,6 @@ export function MatchResultStage({ tone, mode, children, arena, matchKey }: {
         <header className={styles.masthead}>
           <div className={styles.brand}><span className={styles.flag} aria-hidden="true" /><div><b>ACORDA PORTUGAL</b><small>DESAFIO NACIONAL</small></div></div>
           <span className={styles.mode}>{mode}</span>
-          <button type="button" className={styles.sound} onClick={toggleMute} aria-label={isMuted || volume === 0 ? 'Ativar som' : 'Silenciar som'} aria-pressed={isMuted}>{isMuted || volume === 0 ? <VolumeX /> : <Volume2 />}</button>
         </header>
         {children}
       </div>

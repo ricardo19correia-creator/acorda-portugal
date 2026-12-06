@@ -3,7 +3,6 @@
 import { useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowDown, ArrowRight, ChevronDown, ChevronRight, CircleAlert, Compass, Gamepad2, MapPin, Radio, RefreshCw, Search, ShieldCheck, Swords, Users, X } from 'lucide-react'
-import { MusicControl } from '@/context/AudioContext'
 import { UserAvatar } from '@/components/ui/UserAvatar'
 import { VALID_DISTRICTS } from '@/data/districts'
 import type { RealCommunityState, RealPlayerPresence, RealUserActivity } from '@/lib/presence-core'
@@ -103,7 +102,6 @@ export function PresenceDashboard({ state, currentUid, onRefresh }: { state: Rea
     <div className={styles.dashboard} data-presence-dashboard="national-live-v1">
       <div className={styles.top}>
         <span className={styles.kicker}><i aria-hidden="true"/> Rede nacional <span>·</span> Presença</span>
-        <MusicControl inline/>
       </div>
 
       <section className={styles.hero} data-state={viewState} aria-labelledby="presence-title">

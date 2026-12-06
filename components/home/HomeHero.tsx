@@ -2,7 +2,6 @@
 
 import type { ReactNode } from 'react'
 import { ArrowRight, Play } from 'lucide-react'
-import { MusicControl } from '@/context/AudioContext'
 import { safeRandomUUID } from '@/lib/utils'
 import styles from './Lobby.module.css'
 
@@ -32,7 +31,6 @@ export function HomeHero({ onStartGame, children }: HomeHeroProps) {
             <span className={styles.holoGlimmer}/>
           </div>
         </div>
-        <MusicControl lobby />
         {children}
       </div>
       <div className={styles.primaryWrap}>

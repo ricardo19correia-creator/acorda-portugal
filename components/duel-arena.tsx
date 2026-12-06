@@ -78,7 +78,6 @@ import { AnswerOption, type AnswerState } from '@/components/quiz/answer-option'
 import matchStyles from '@/components/quiz/match-arena.module.css'
 import { ArenaAtmosphere } from '@/components/quiz/arena-vista'
 import { getArenaPresentation } from '@/lib/arena-presentation'
-import { MusicControl } from '@/context/AudioContext'
 import { StudioFrame } from '@/components/quiz/studio-frame'
 import { RoundSpectacle, LockMeter } from '@/components/quiz/round-spectacle'
 import { useMatchSoundscape } from '@/hooks/use-match-soundscape'
@@ -1045,7 +1044,6 @@ export function DuelArena({
         <div className={matchStyles.duelTitle}>
           <img src="/brand/logo.png" alt="Acorda Portugal" />
           <span>Duelo Nacional · 1v1 <small>{currentArenaDef.name}</small></span>
-          <MusicControl match />
         </div>
         <div className={matchStyles.duelLayout}>
           {/* COLUNA ESQUERDA (LANDSCAPE): VS HEADER + PERGUNTA */}

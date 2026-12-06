@@ -9,7 +9,6 @@
 .pageHeader .pageBack{border:1px solid #6f8d9270;border-radius:10px;background:#14252d;text-transform:none;color:#dae9e8;padding:8px 13px;font-size:13px;min-height:42px}
 .headerLabel{display:flex;align-items:center;gap:6px;color:#a6e5cb;font-size:10px;font-weight:800;letter-spacing:.13em;text-align:right}
 .screen~*{min-width:0}
-:global(body):has(.screen) :global([data-global-music-control]){top:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px))}
 .loginShell,.wall{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);width:min(100%,1080px);margin:auto;min-width:0;overflow:hidden;border:1px solid #b9a16c8c;border-radius:22px;background:#101b25;box-shadow:0 24px 80px #0009,inset 0 0 0 1px #fff1;position:relative}
 .loginShell::after,.wall::after{content:'';position:absolute;top:0;left:8%;right:8%;height:2px;z-index:3;pointer-events:none;background:linear-gradient(90deg,transparent,#79e4b7,#ffdf94,#f4a285,transparent);box-shadow:0 0 15px #f6d69d7d}
 .accessArt{min-width:0;position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;min-height:480px;padding:24px;background:#102221 url('/images/lobby-arena-landscape.webp') center / cover no-repeat;border-right:1px solid #cbb17c52}

@@ -8,7 +8,6 @@ import visualStyles from './visual-quiz.module.css'
 import matchStyles from './match-arena.module.css'
 import { ArenaAtmosphere } from './arena-vista'
 import { getArenaPresentation } from '@/lib/arena-presentation'
-import { MusicControl } from '@/context/AudioContext'
 import { StudioFrame } from './studio-frame'
 import { RoundSpectacle, LockMeter } from './round-spectacle'
 import { useMatchSoundscape } from '@/hooks/use-match-soundscape'
@@ -1519,7 +1518,6 @@ export function QuizScreen({
               <small>Pontuação</small>
               <b><Star aria-hidden="true" />{score.toLocaleString('pt-PT')}</b>
             </div>
-            <MusicControl match />
           </header>
 
           <div className={matchStyles.progress} aria-label={`Pergunta ${step + 1} de ${total}`}>

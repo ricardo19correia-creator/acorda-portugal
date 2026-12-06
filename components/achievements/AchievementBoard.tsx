@@ -8,7 +8,6 @@ import {
   RefreshCw, Search, ShieldCheck, Smile, Swords, Target, Trophy, Wallet, X, Zap,
 } from 'lucide-react'
 import { AidArtwork } from '@/components/aid-artwork'
-import { MusicControl } from '@/context/AudioContext'
 import { ACHIEVEMENTS_LIST, type AchievementItem, type AchievementCategory } from '@/data/achievements'
 import type { AchievementStatus } from '@/lib/achievement-progress'
 import type { useAchievements } from '@/hooks/use-achievements'
@@ -121,7 +120,6 @@ export function AchievementBoard({ state, embedded = false }: { state: State; em
         <div className={s.heroLinks}><Link href="/jogar"><Gamepad2 size={16}/> Jogar <ChevronRight size={16}/></Link>{!embedded && <Link href="/perfil"><Award size={16}/> Ver perfil</Link>}</div>
       </div>
       <div className={s.trophyMark} aria-hidden="true"><div className={s.trophyInner}><Trophy/></div><span>PORTUGAL</span></div>
-      {!embedded && <div className={s.sound}><MusicControl inline/></div>}
     </section>
     <section className={s.overview} aria-label="Progresso global">
       <div className={s.overviewTop}>

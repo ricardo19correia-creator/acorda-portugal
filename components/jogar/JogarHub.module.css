@@ -88,12 +88,7 @@
 @media(max-width:639px){.missionDialog{margin:auto auto calc(10px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}}
 @media(prefers-reduced-motion:reduce){.page *,.missionDialog,.missionDialog *{animation:none!important;transition:none!important}}
 
-/* Put audio controls inside the lobby card rather than over the mission shortcut. */
-:global(body):has(.page) :global([data-global-music-control]){display:none!important}
-.heroSound{position:absolute;z-index:5;right:11px;top:11px}
-.heroSound>aside>button{width:42px;height:42px;border-radius:10px;background:#10201ce0;border-color:#94af9573;color:#e0e9ce}
 
-.heroSound>aside>div{top:0;right:calc(100% + 8px);margin-top:0}
 :global(body):has(.missionDialog[open]){overflow:hidden}
 
 /* Canonical illustrated category catalog. All 18 live in the regular play lobby. */

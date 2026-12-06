@@ -19,9 +19,6 @@
 .trophyInner{position:relative;display:grid;place-items:center;width:78px;height:78px;color:#ffdb8d;background:radial-gradient(circle,#6a5731,#26372c 65%);border:2px solid #c2a668;border-radius:50%;box-shadow:0 0 0 4px #9d825947, inset 0 0 0 3px #332c1a, inset 0 2px 6px #fff3,0 6px 20px #0006}
 .trophyInner svg{width:43px;height:43px;stroke-width:1.6;filter:drop-shadow(0 2px 2px #1a170b)}
 .trophyMark span{font-size:9px;font-weight:850;letter-spacing:.13em}
-.sound{position:absolute;right:10px;top:10px;z-index:5}
-.sound>aside>button{width:39px;height:39px;background:#10201ce7;border:1px solid #94af9573;color:#e0e9ce;border-radius:10px}
-.sound>aside>div{top:0;right:calc(100% + 7px);margin-top:0}
 .overview{padding:15px;display:grid;gap:12px;border:1px solid #57756580;border-radius:15px;background:linear-gradient(145deg,#1d342c,#142321 80%);box-shadow:0 6px 18px #0003}
 .overviewTop{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .overviewTop h2{font-size:31px;line-height:1.1;letter-spacing:-.035em;font-weight:880;color:#f5e3b2;margin-top:5px}
@@ -79,7 +76,6 @@
 .empty{border:1px solid #57736580;border-radius:13px;background:#162925;display:grid;justify-items:center;text-align:center;gap:10px;padding:27px 12px;color:#bcd5c7}.empty h3{color:#f4f5ef;font-size:17px;font-weight:850}.empty p{font-size:13px}.empty button{padding:10px 14px;border:1px solid #bba471;border-radius:9px;color:#f2dfa9;min-height:44px}
 .foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:11px 1px;border-top:1px solid #57736580;color:#adc0b3;font-size:11px;line-height:1.5}.foot>svg{flex:none;color:#e1ca8f}.foot>span{flex:1;min-width:154px}.foot a{display:inline-flex;align-items:center;gap:3px;color:#e7d199;font-weight:750;min-height:34px}
 .spinner{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
-:global(body):has(.page) :global([data-global-music-control]){display:none!important}
 @media(min-width:640px){.main{padding-top:23px}.board{gap:17px}.hero{min-height:205px}.heroCopy{padding:25px;max-width:75%}.heroCopy p{font-size:15px}.trophyMark{width:126px;height:138px;right:35px;bottom:21px}.trophyInner{width:110px;height:110px}.trophyInner svg{width:61px;height:61px}.overview{padding:18px}.overviewTop h2{font-size:36px}.metrics>div,.readyMetric{padding:10px 12px}.metrics small{font-size:12px}.metrics b{font-size:20px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card{padding:15px}.status{grid-column:2}.search input,.select select{font-size:14px}.filters button{font-size:13px}.cardTitle h3{font-size:17px}.description{font-size:14px}}
 @media(min-width:1000px){.hero{min-height:220px}.heroCopy{padding:30px}.trophyMark{right:60px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.board[data-embedded=true] .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.controls{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}
 @media(max-width:370px){.main{padding-inline:9px}.heroCopy{padding-left:12px;max-width:79%}.hero h1,.hero h2{font-size:26px}.trophyMark{right:8px;bottom:10px;width:60px;height:79px}.trophyInner{width:56px;height:56px}.trophyInner svg{width:32px;height:32px}.trophyMark span{font-size:7px}.heroCopy p{font-size:12px}.metrics>div,.readyMetric{padding:7px 5px;gap:4px}.metrics>div svg,.readyMetric svg{width:15px}.metrics small{font-size:9px}.controls{grid-template-columns:1fr}.filters button{font-size:10px;gap:3px}.notice{flex-wrap:wrap}.noticeLink{margin-left:auto}}

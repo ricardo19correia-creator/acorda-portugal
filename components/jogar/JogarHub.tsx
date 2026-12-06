@@ -10,7 +10,6 @@ import {
   Loader2, Zap, Award, Settings, Target, Gift, X, CalendarDays,
 } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
-import { MusicControl } from '@/context/AudioContext'
 import { calculateLevelProgress } from '@/lib/progression'
 import { UserAvatar } from '@/components/UserAvatar'
 import { AuthWallModal } from '@/components/auth-wall-modal'
@@ -178,7 +177,6 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
 
         <section aria-label="Partida clássica" className={styles.hero}>
           <div className={styles.heroArtwork} aria-hidden="true"/>
-          <div className={styles.heroSound}><MusicControl inline /></div>
           <div className={styles.heroCopy}>
             <span className={styles.heroBadge}><i/> Modo principal</span>
             <h2>Desafio<br/><em>Nacional</em></h2>

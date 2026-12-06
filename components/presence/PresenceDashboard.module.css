@@ -3,7 +3,6 @@
   background:radial-gradient(ellipse at 82% 0%,#1b3c30 0%,transparent 34%),radial-gradient(ellipse at 0% 50%,#251c20 0%,transparent 40%),linear-gradient(180deg,#0d181b,#080e12 65%,#10201e);
   color:#f4f6ef;
 }
-:global(body):has(.page) :global([data-global-music-control]) { display:none!important }
 .main { flex:1; width:100%; max-width:1200px; margin:0 auto; padding:12px clamp(12px,3vw,30px) 25px; min-width:0 }
 .dashboard { display:grid; gap:13px; min-width:0; color:#f4f6ef }
 .dashboard button,.dashboard a { touch-action:manipulation }
@@ -14,7 +13,6 @@
 .kicker,.smallLabel { display:flex; align-items:center; gap:6px; color:#d5c08d; font-size:10px; font-weight:850; letter-spacing:.13em; text-transform:uppercase; line-height:1.35 }
 .kicker>i { height:3px; width:22px; background:linear-gradient(90deg,#35d79b 0 42%,#c74449 42%); border-radius:4px; flex:none }
 .kicker>span { color:#6f9482 }
-.top>aside>button { width:38px; height:38px; border:1px solid #698777; background:#152724; color:#e7d8ac; border-radius:10px }
 .hero {
   position:relative; overflow:hidden; isolation:isolate; display:flex; align-items:center; min-width:0;
   min-height:220px; border:1px solid #92a17a91; border-radius:18px; background:#10251f;
