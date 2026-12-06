@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowRight, Check, Coins, Headphones, Loader2, PhoneCall, Radio, X, Mic, MessageCircle, AudioLines, Lock, Clock3, Search, Sparkles, ShieldCheck, Crown } from 'lucide-react'
+import { ArrowRight, Check, Coins, Headphones, Loader2, PhoneCall, Radio, X, Mic, MessageCircle, AudioLines, Lock, Clock3, Search, Sparkles, ShieldCheck, Crown, Bookmark } from 'lucide-react'
 import { CALL_CONTACTS, callIdentity, callPortrait, isFounderContact, type CallContact, type CallStocks } from '@/lib/luna'
 import styles from './call-directory.module.css'
 import { getGamePreference } from '@/lib/game-preferences'
@@ -27,10 +27,11 @@ function FilterBar({ownedOnly,setOwnedOnly,ownedCount,query,setQuery,disabled=fa
   </div>
 }
 
-export function ContactStore({stocks,balance,buying,onBuy}:{stocks:CallStocks;balance:number;buying:string|null;onBuy:(id:string)=>void}) {
+export function ContactStore({stocks,balance,buying,onBuy,goalId,onGoal,focusQuery}:{stocks:CallStocks;balance:number;buying:string|null;onBuy:(id:string)=>void;goalId?:string;onGoal?:(id:string)=>void;focusQuery?:string}) {
   const [ownedOnly,setOwnedOnly]=useState(false)
-  const [query,setQuery]=useState('')
+  const [query,setQuery]=useState(focusQuery || '')
   const [group,setGroup]=useState('Todos os temas')
+  useEffect(()=>{setQuery(focusQuery || '');setOwnedOnly(false);setGroup('Todos os temas')},[focusQuery])
   const owned=CALL_CONTACTS.filter(c=>stocks[c.id]>0)
   const total=Object.values(stocks).reduce((a,b)=>a+b,0)
   const list=[...(ownedOnly?owned:CALL_CONTACTS)].filter(c=>matches(c,query)&&(group==='Todos os temas'||c.group===group)).sort((a,b)=>b.price-a.price)
@@ -46,7 +47,7 @@ export function ContactStore({stocks,balance,buying,onBuy}:{stocks:CallStocks;ba
     <p className={styles.storeNotice}><ShieldCheck size={16}/> Avatar IA oficial do fundador; restantes caricaturas não oficiais. Vozes sintéticas. Uma compra = uma chamada.</p>
     {list.length===0?<div className={styles.empty}>Não encontrámos contactos para esta seleção. <button onClick={()=>{setOwnedOnly(false);setQuery('');setGroup('Todos os temas')}}>Ver todos</button></div>:<div className={styles.storeGrid}>
       {list.map(c=>{const count=stocks[c.id]||0;return <article key={c.id} className={styles.storeCard} data-founder={isFounderContact(c)} style={accent(c)}>
-        <div className={styles.storeArt}><ContactPortrait contact={c}/><span className={styles.storeTag}>{isFounderContact(c)?<><Crown size={13}/> FUNDADOR</>:'IA · NÃO OFICIAL'}</span><span className={styles.storeStock} data-owned={count>0}><PhoneCall size={12}/>{pretty(count)}</span></div>
+        <div className={styles.storeArt}><ContactPortrait contact={c}/>{onGoal&&<button type="button" className={styles.storeGoalButton} aria-label={goalId===c.id?`Retirar objetivo: ${c.name}`:`Guardar como objetivo: ${c.name}`} aria-pressed={goalId===c.id} onClick={()=>onGoal(c.id)}><Bookmark size={17} fill={goalId===c.id?'currentColor':'none'}/></button>}<span className={styles.storeTag}>{isFounderContact(c)?<><Crown size={13}/> FUNDADOR</>:'IA · NÃO OFICIAL'}</span><span className={styles.storeStock} data-owned={count>0}><PhoneCall size={12}/>{pretty(count)}</span></div>
         <div className={styles.storeInfo}><span className={styles.category}>{c.group}</span><h3>{c.name}</h3><p>{c.specialty}</p><small>Voz IA · {c.voiceLabel}</small></div>
         <div className={styles.storeAction}><button type="button" disabled={buying!==null||balance<c.price} onClick={()=>onBuy(c.id)} aria-label={`Comprar uma chamada de ${c.name} por ${c.price} Açordas`}>
           {buying===c.id?<><Loader2 size={16} className={styles.spin}/> A comprar…</>:<><Coins size={16}/><b>{pretty(c.price)}</b><ArrowRight size={16}/></>}

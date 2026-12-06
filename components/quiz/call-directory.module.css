@@ -155,3 +155,5 @@
 .selectedCard[data-founder=true] .selectedLabel{color:#ffe0a0}
 .contactRow[data-founder=true]{border-color:#8b7447;background:linear-gradient(120deg,#2c291f,#12212d)}
 .contactRow[data-founder=true][aria-pressed=true]{border-color:#f7cf79;box-shadow:inset 3px 0 0 #f7cf79,0 4px 16px #e8b44a20}
+.storeGoalButton{position:absolute;z-index:2;top:8px;left:8px;width:33px;height:33px;display:grid;place-items:center;background:#101c1de8;color:#e0e8d8;border:1px solid #72887b;border-radius:8px;cursor:pointer}
+.storeGoalButton[aria-pressed=true]{color:#252b20;background:#eddaa5;border-color:#f8e6b9}

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef, Suspense } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ArrowLeft, Sparkles, User, Layers, Zap, Trophy, Globe, Check, Filter, MessageSquare, Eye, X, Coins, RotateCw, ShieldCheck, AlertTriangle, Loader2 } from 'lucide-react'
+import { ArrowLeft, Sparkles, User, Layers, Zap, Trophy, Globe, Check, Filter, MessageSquare, Eye, X, Coins, RotateCw, ShieldCheck, AlertTriangle, Loader2, ChevronRight } from 'lucide-react'
 import { doc, updateDoc, setDoc, increment, arrayUnion, onSnapshot, serverTimestamp } from 'firebase/firestore'
 import { db, auth } from '@/lib/firebase'
 import { cn } from '@/lib/utils'
@@ -18,7 +18,8 @@ import {
 import { TITLE_SHOP_CATALOG, type TitleItem, type TitleGroup, type TitleRarity, getTitleRarityBadge } from '@/data/shopTitles'
 import { shopArenas, ARENA_SHOP_CATALOG, ARENA_CATEGORIES_LIST, type ArenaItem, type ArenaRarity, type ArenaEffect, getArenaRarityBadge } from '@/data/shopArenas'
 import { ArenaEffectsLayer } from '@/components/ArenaEffectsLayer'
-import { AppBackground } from '@/components/AppBackground'
+import { StoreHeader, StoreHero, StoreGoal, StoreSectionTitle, StoreSearch, FeaturedCollection, GoalButton, isStoreTab, formatAcordas, foldShopSearch, type StoreTab, type StoreSort, type StoreAvailability } from '@/components/shop/storefront'
+import storeStyles from '@/components/shop/storefront.module.css'
 import { SiteHeader } from '@/components/site-header'
 import { TAUNT_PACKS } from '@/data/tauntPacks'
 import { OFFICIAL_EMOTES, DEFAULT_EQUIPPED_EMOTES, getEmoteRarityBadge } from '@/src/data/emotes'
@@ -52,7 +53,7 @@ import { getArenaPresentation } from '@/lib/arena-presentation'
 import { googlePlayBillingService, type BillingProductDisplay, type BillingPurchaseState } from '@/lib/google-play-billing'
 import { GOOGLE_PLAY_PRODUCTS } from '@/config/google-play-products'
 
-type Category = 'comprar_acordas' | 'avatars' | 'todos' | 'molduras' | 'taunts' | 'ajudas' | 'titulos' | 'arenas'
+type Category = StoreTab
 
 interface ShopItem {
   id: string
@@ -252,20 +253,44 @@ function LojaContent() {
   const { coins: userBalance, formattedCoins, deductCoins, isBalancePulsing, isLoaded: walletLoaded } = useEconomy()
   const { user, authResolved } = useAuth()
   const searchParams = useSearchParams()
-  const tabParam = searchParams.get('tab') as Category | null
+  const router = useRouter()
+  const tabParam = searchParams.get('tab')
   const [mounted, setMounted] = useState(false)
   const [activeTab, setActiveTab] = useState<Category>(() => {
-    if (tabParam && ['comprar_acordas', 'avatars', 'todos', 'molduras', 'taunts', 'ajudas', 'titulos', 'arenas'].includes(tabParam)) {
+    if (isStoreTab(tabParam)) {
       return tabParam
     }
-    return 'comprar_acordas'
+    return 'destaques'
   })
 
   useEffect(() => {
-    if (tabParam && ['comprar_acordas', 'avatars', 'todos', 'molduras', 'taunts', 'ajudas', 'titulos', 'arenas'].includes(tabParam)) {
+    if (isStoreTab(tabParam)) {
       setActiveTab(tabParam)
-    }
+    } else { setActiveTab('destaques') }
   }, [tabParam])
+
+  const [shopQuery, setShopQuery] = useState('')
+  const [shopSort, setShopSort] = useState<StoreSort>('catalogo')
+  const [shopAvailability, setShopAvailability] = useState<StoreAvailability>('todos')
+  const [savedGoal, setSavedGoal] = useState<{ owner: string; id: string } | null>(null)
+  const signedIn = Boolean(authResolved && user && !user.isAnonymous)
+  const ownerId = signedIn ? user!.uid : null
+  const goalId = savedGoal?.owner === ownerId ? savedGoal?.id : undefined
+  useEffect(() => {
+    if (!ownerId) { setSavedGoal(null); return }
+    try {
+      const id = localStorage.getItem('ap_shop_goal_v1:' + ownerId)
+      setSavedGoal(id && SHOP_ITEMS.some(item => item.id === id && item.priceValue > 0 && !item.isExclusive) ? {owner:ownerId,id} : null)
+    } catch { setSavedGoal(null) }
+  }, [ownerId])
+
+  const navigateShop = (tab: StoreTab, query = '') => {
+    setActiveTab(tab)
+    setShopQuery(query)
+    setShopSort('catalogo')
+    setShopAvailability('todos')
+    if (tab !== tabParam) router.replace('/loja?tab=' + tab, { scroll: false })
+  }
 
   const [billingProducts, setBillingProducts] = useState<BillingProductDisplay[]>(() => {
     return GOOGLE_PLAY_PRODUCTS
@@ -1341,8 +1366,42 @@ function LojaContent() {
 
   if (!mounted) return <div className="min-h-screen bg-transparent" />
 
+  const eligibleGoal = (item: ShopItem) => item.priceValue > 0 && !item.isExclusive
+  const selectedGoal = SHOP_ITEMS.find(item => item.id === goalId && eligibleGoal(item)) || null
+  function selectGoal(id: string) {
+    const item = SHOP_ITEMS.find(product => product.id === id)
+    if (!item || !eligibleGoal(item)) return
+    if (!ownerId) { showToast('Inicia sessão para guardares o teu objetivo.', 'error'); return }
+    const next = goalId === id ? null : id
+    try {
+      if (next) localStorage.setItem('ap_shop_goal_v1:' + ownerId, next)
+      else localStorage.removeItem('ap_shop_goal_v1:' + ownerId)
+      setSavedGoal(next ? { owner: ownerId, id: next } : null)
+      showToast(next ? 'Objetivo guardado. Consulta-o nos Destaques.' : 'Objetivo removido.')
+    } catch {
+      showToast('Não foi possível guardar a preferência neste dispositivo.', 'error')
+    }
+  }
+  const openProduct = (item: ShopItem) => {
+    if (isCallContact(item.id)) navigateShop('contactos', CALL_CONTACTS.find(c=>c.id===item.id)?.name || '')
+    else if (item.category === 'ajudas') navigateShop('ajudas')
+    else {
+      setAvatarCategoryFilter('todos')
+      setAvatarRarityFilter('todas')
+      setFrameCategoryFilter('todas')
+      setFrameRarityFilter('todas')
+      setTitleSubFilter('todos')
+      setTitleThemeCategory('todas')
+      setArenaCategoryFilter('todos')
+      navigateShop(item.category, item.name)
+    }
+  }
   const filteredItems = SHOP_ITEMS.filter((item) => {
-    if (activeTab === 'comprar_acordas') return false
+    if (['comprar_acordas','destaques','contactos','ajudas'].includes(activeTab)) return false
+    if (shopQuery && !foldShopSearch([item.name,item.description,item.rarity,item.avatarCategoryLabel].filter(Boolean).join(' ')).includes(foldShopSearch(shopQuery))) return false
+    const owned = isItemUnlocked(item)
+    if (shopAvailability === 'por-adquirir' && owned) return false
+    if (shopAvailability === 'acessivel' && !owned && (item.isExclusive || (!signedIn && item.priceValue>0) || item.priceValue>userBalance)) return false
     if (activeTab === 'todos') return true
     if (activeTab === 'avatars') {
       if (item.category !== 'avatars') return false
@@ -1378,148 +1437,60 @@ function LojaContent() {
       return item.categoryKey === arenaCategoryFilter
     }
     return item.category === activeTab
-  })
+  }).sort((a,b) => shopSort === 'preco-asc' ? a.priceValue-b.priceValue : shopSort === 'preco-desc' ? b.priceValue-a.priceValue : 0)
+
+  const regularAids = OTHER_SHOP_ITEMS.filter(item => !isCallContact(item.id)).sort((a,b) => signedIn ? getAidStock(a.id)-getAidStock(b.id) : 0)
+  const aidNames: Record<string,string> = {'AID_002':'50/50','AID_004':'Congelar Tempo','AID_003':'Ajuda do Público'}
+  const aidBenefits: Record<string,string> = {'AID_002':'Elimina duas respostas erradas.','AID_004':'Pausa o cronómetro por 15 segundos.','AID_003':'Consulta a tendência da votação simulada.'}
+  const aidCards = <div className={storeStyles.aidGrid}>{regularAids.map(item => {
+    const rule = AID_SHOP_ITEMS.find(a=>a.id===item.id)!
+    const status = aidStatus[item.id]
+    const stock = getAidStock(item.id)
+    const cap = status?.maxOwned ?? item.maxOwned ?? 50
+    const qty = rule.quantity ?? 1
+    const used = status?.purchasesLast24h ?? 0
+    const limit = status?.purchaseLimit24h ?? rule.purchaseLimit24h ?? 3
+    const limitReached = Boolean(status?.is24hLimitReached || (status?.remainingPurchases24h ?? Math.max(0,limit-used))<=0)
+    const full = Boolean(status?.isStockFull || stock+qty>cap)
+    const enough = userBalance >= item.priceValue
+    const disabled = signedIn && (!walletLoaded || limitReached || full || !enough || buyingAid!==null)
+    return <article className={storeStyles.aidCard} data-aid={item.id} key={item.id}>
+      <div className={storeStyles.aidTop}><span>{qty} utilizações · Ajuda de jogo</span><GoalButton id={item.id} name={item.name} selected={goalId===item.id} onSelect={selectGoal}/></div>
+      <div className={storeStyles.aidMain}><div className={storeStyles.aidArt}><img src={item.image} alt="" width={560} height={560} loading="lazy"/></div><div><h3>{aidNames[item.id] || item.name}</h3><p>{aidBenefits[item.id] || item.description}</p><small>{signedIn ? 'No inventário: '+stock+' / '+cap : 'Utilizável durante as partidas'}</small></div></div>
+      <div className={storeStyles.aidBottom}><div><b><Coins size={15}/>{formatAcordas(item.priceValue)} <small>Açordas</small></b><small>{signedIn ? used+' / '+limit+' compras nas últimas 24h' : 'Preço do pack completo'}</small></div><button type="button" disabled={disabled} onClick={()=>signedIn?void handleAction(item):router.push('/entrar')}>{!signedIn?'Iniciar sessão':buyingAid===item.id?'A comprar…':!walletLoaded?'A carregar…':full?'Sem espaço':limitReached?'Limite de compras':!enough?'Saldo insuficiente':'Comprar pack'}{signedIn&&!disabled&&<ChevronRight size={14}/>}</button></div>
+    </article>
+  })}</div>
+  const featuredArena = ARENA_SHOP_ITEMS.find(item=>item.id==='arena_solarpunk_lisboa') || ARENA_SHOP_ITEMS.find(eligibleGoal)
+  const featuredFounder = OTHER_SHOP_ITEMS.find(item=>item.id==='AID_009')
+  const categoryCopy: Partial<Record<StoreTab,{title:string;description:string}>> = {
+    todos:{title:'Catálogo completo',description:'Encontra o próximo item e filtra pelo que procuras.'},
+    avatars:{title:'Avatares',description:'Escolhe a identidade com que te apresentas nas partidas.'},
+    molduras:{title:'Molduras vivas',description:'Personaliza o teu avatar com efeitos e animações.'},
+    titulos:{title:'Títulos',description:'Distingue-te no perfil e nos rankings.'},
+    arenas:{title:'Arenas de jogo',description:'Escolhe o palco das tuas partidas e experimenta a pré-visualização.'},
+    taunts:{title:'Reações 1v1',description:'Personaliza as tuas reações durante os duelos.'},
+  }
 
   return (
-    <div className="relative min-h-screen w-full text-white bg-transparent flex flex-col items-center p-4 md:p-8 overflow-x-hidden">
-      {/* 1. FUNDO OFICIAL (LOJA) */}
-      <AppBackground />
-
-      {/* CONTEÚDO DA LOJA POR CIMA */}
-      <div className="relative z-10 w-full max-w-6xl flex flex-col items-center">
+    <div className={storeStyles.shopPage} data-store-design="mercado-v2">
+      <div className={storeStyles.shell}>
         {/* Feedback for shop actions, separate from the shared HUD. */}
-        {feedbackMessage && (
-          <div className="w-full flex justify-end mb-4">
-            <div className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all shadow-xl animate-fade-in ${
-              feedbackMessage.type === 'success' 
-                ? 'bg-emerald-500/90 text-slate-950 border border-emerald-400' 
-                : 'bg-rose-500/90 text-white border border-rose-400'
-            }`}>
-              {feedbackMessage.text}
-            </div>
-          </div>
-        )}
+        {feedbackMessage && <div role="status" aria-live="polite" className={storeStyles.feedback} data-type={feedbackMessage.type}>
+          {feedbackMessage.type==='success'?<Check size={19}/>:<AlertTriangle size={19}/>}<span>{feedbackMessage.text}</span><button type="button" aria-label="Fechar mensagem" onClick={()=>setFeedbackMessage(null)}><X size={16}/></button>
+        </div>}
 
-        {/* Store Header Banner */}
-        <div className="w-full max-w-6xl bg-gradient-to-r from-slate-900 via-slate-900/90 to-slate-950 border border-slate-800 rounded-2xl p-6 mb-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-2xl backdrop-blur-md">
-          <div>
-            <span className="text-xs font-black tracking-widest text-emerald-400 uppercase block mb-1">
-              ECONOMIA OFICIAL & MERCADO
-            </span>
-            <h1 className="text-2xl md:text-3xl font-black tracking-wider text-white">
-              LOJA ACORDA PORTUGAL
-            </h1>
-            <p className="text-xs text-slate-400 mt-1">
-              Escolhe e equipa os 9 avatares oficiais de Portugal, títulos, ajudas e cenários exclusivos para as tuas partidas.
-            </p>
-          </div>
+        <StoreHeader tab={activeTab} navigate={navigateShop} signedIn={signedIn} authResolved={authResolved} loading={!walletLoaded} balance={userBalance}/>
 
-          <div className="bg-black/60 border border-amber-500/40 rounded-2xl px-6 py-3 text-right shadow-inner min-w-[220px]">
-            <span className="text-[10px] font-black tracking-widest text-amber-400 uppercase block mb-0.5">
-              {authResolved && user && !user.isAnonymous ? 'O TEU SALDO VIRTUAL' : 'CONTA DO JOGADOR'}
-            </span>
-            <div className="flex items-center justify-end gap-1.5 text-2xl font-black text-amber-300">
-              <Coins className="w-5 h-5 text-amber-400 shrink-0" />
-              {authResolved && user && !user.isAnonymous ? (
-                <><span>{walletLoaded ? userBalance.toLocaleString('pt-PT') : '…'}</span><span className="text-xs text-amber-400 font-bold uppercase tracking-wider ml-1">Acordas</span></>
-              ) : <Link href="/entrar" className="text-sm underline">{authResolved ? 'Inicia sessão' : 'A verificar sessão…'}</Link>}
-            </div>
-          </div>
-        </div>
+        {selectedGoal && activeTab!=='destaques' && <button className={storeStyles.goalShortcut} type="button" onClick={()=>navigateShop('destaques')}><span><Check size={15}/> Objetivo guardado</span><b>{selectedGoal.name}</b><ChevronRight size={17}/></button>}
 
-        {/* Categories Bar */}
-        <div className="w-full max-w-6xl flex flex-wrap gap-2 mb-6">
-          <button
-            onClick={() => setActiveTab('comprar_acordas')}
-            className={`cursor-pointer flex items-center gap-2 px-4 py-2.5 rounded-xl font-black text-xs transition-all ${
-              activeTab === 'comprar_acordas'
-                ? 'bg-amber-400 text-slate-950 shadow-[0_0_20px_rgba(251,191,36,0.5)] ring-2 ring-amber-300 scale-105'
-                : 'bg-slate-900/80 text-amber-300 border border-amber-500/50 hover:bg-slate-800'
-            }`}
-          >
-            <Coins className="w-3.5 h-3.5 text-amber-500" /> COMPRAR ACORDAS
-          </button>
-
-          <button
-            onClick={() => setActiveTab('avatars')}
-            className={`cursor-pointer flex items-center gap-2 px-4 py-2.5 rounded-xl font-black text-xs transition-all ${
-              activeTab === 'avatars'
-                ? 'bg-cyan-500 text-slate-950 shadow-[0_0_15px_rgba(6,182,212,0.4)]'
-                : 'bg-slate-900/70 text-cyan-400 border border-cyan-500/30 hover:bg-slate-800'
-            }`}
-          >
-            <User className="w-3.5 h-3.5" /> LOJA DE AVATARES (9)
-          </button>
-
-          <button
-            onClick={() => setActiveTab('molduras')}
-            className={`cursor-pointer flex items-center gap-2 px-4 py-2.5 rounded-xl font-black text-xs transition-all ${
-              activeTab === 'molduras'
-                ? 'bg-purple-500 text-white shadow-[0_0_15px_rgba(168,85,247,0.4)]'
-                : 'bg-slate-900/70 text-purple-300 border border-purple-500/30 hover:bg-slate-800'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5 text-purple-300" /> MOLDURAS VIVAS {ANIMATED_FRAMES.length > 0 ? `(${ANIMATED_FRAMES.length})` : '(Em breve)'}
-          </button>
-
-          <button
-            onClick={() => setActiveTab('todos')}
-            className={`cursor-pointer flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all ${
-              activeTab === 'todos'
-                ? 'bg-emerald-500 text-slate-950 shadow-[0_0_15px_rgba(16,185,129,0.4)]'
-                : 'bg-slate-900/70 text-emerald-400 border border-emerald-500/30 hover:bg-slate-800'
-            }`}
-          >
-            <Layers className="w-3.5 h-3.5" /> Todos os Itens (Moedas)
-          </button>
-
-          <button
-            onClick={() => setActiveTab('ajudas')}
-            className={`cursor-pointer flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all ${
-              activeTab === 'ajudas'
-                ? 'bg-amber-400 text-slate-950 shadow-[0_0_15px_rgba(251,191,36,0.4)]'
-                : 'bg-slate-900/70 text-slate-300 border border-slate-800 hover:bg-slate-800'
-            }`}
-          >
-            <Zap className="w-3.5 h-3.5" /> Ajudas & Utilidades
-          </button>
-
-          <button
-            onClick={() => setActiveTab('titulos')}
-            className={`cursor-pointer flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all ${
-              activeTab === 'titulos'
-                ? 'bg-yellow-500 text-slate-950 shadow-[0_0_15px_rgba(234,179,8,0.4)]'
-                : 'bg-slate-900/70 text-slate-300 border border-slate-800 hover:bg-slate-800'
-            }`}
-          >
-            <Trophy className="w-3.5 h-3.5" /> Títulos
-          </button>
-
-          <button
-            onClick={() => setActiveTab('arenas')}
-            className={`cursor-pointer flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all ${
-              activeTab === 'arenas'
-                ? 'bg-blue-500 text-slate-950 shadow-[0_0_15px_rgba(59,130,246,0.4)]'
-                : 'bg-slate-900/70 text-blue-400 border border-blue-500/30 hover:bg-slate-800'
-            }`}
-          >
-            <Globe className="w-3.5 h-3.5" /> Arenas de Jogo
-          </button>
-
-          <button
-            onClick={() => setActiveTab('taunts')}
-            className={`cursor-pointer flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all ${
-              activeTab === 'taunts'
-                ? 'bg-rose-500 text-white shadow-[0_0_15px_rgba(244,63,94,0.4)]'
-                : 'bg-slate-900/70 text-rose-300 border border-rose-500/30 hover:bg-slate-800'
-            }`}
-          >
-            <MessageSquare className="w-3.5 h-3.5" /> Provocações 1v1
-          </button>
-        </div>
+        {categoryCopy[activeTab] && <>
+          <StoreSectionTitle title={categoryCopy[activeTab]!.title} description={categoryCopy[activeTab]!.description}/>
+          <StoreSearch query={shopQuery} setQuery={setShopQuery} sort={shopSort} setSort={setShopSort} availability={shopAvailability} setAvailability={setShopAvailability} count={filteredItems.length}/>
+        </>}
 
         {/* SUB-FILTROS DE AVATARES (18 CATEGORIAS + EXCLUSIVOS & 5 RARIDADES) */}
         {activeTab === 'avatars' && (
+          <details className={storeStyles.filterDetails}><summary>Filtros de avatares</summary>
           <div className="w-full max-w-6xl space-y-3 mb-6 p-4 rounded-2xl bg-slate-900/70 border border-slate-800 backdrop-blur-md">
             {/* Categorias Temáticas */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1.5 scrollbar-none">
@@ -1594,10 +1565,12 @@ function LojaContent() {
               })}
             </div>
           </div>
+          </details>
         )}
 
         {/* SUB-FILTROS DE MOLDURAS VIVAS (COLEÇÃO, RARIDADE & TESTE DE AVATAR) */}
         {activeTab === 'molduras' && ANIMATED_FRAMES.length > 0 && (
+          <details className={storeStyles.filterDetails}><summary>Filtros de molduras</summary>
           <div className="w-full max-w-6xl space-y-3 mb-6 p-4 rounded-2xl bg-slate-900/70 border border-purple-500/30 backdrop-blur-md shadow-[0_0_25px_rgba(168,85,247,0.15)]">
             {/* Categorias Temáticas */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1.5 scrollbar-none">
@@ -1687,10 +1660,12 @@ function LojaContent() {
               })}
             </div>
           </div>
+          </details>
         )}
 
         {/* SUB-FILTROS DE TÍTULOS (TODOS, TEMÁTICAS, COMPETIÇÃO & PERFIL, EXCLUSIVOS) */}
         {activeTab === 'titulos' && (
+          <details className={storeStyles.filterDetails}><summary>Filtros de títulos</summary>
           <div className="w-full max-w-6xl space-y-3 mb-6 p-4 rounded-2xl bg-slate-900/70 border border-slate-800 backdrop-blur-md">
             {/* Grupo de Títulos */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1.5 scrollbar-none">
@@ -1758,10 +1733,12 @@ function LojaContent() {
               </div>
             )}
           </div>
+          </details>
         )}
 
         {/* SUB-FILTROS DE ARENAS DE JOGO */}
         {activeTab === 'arenas' && (
+          <details className={storeStyles.filterDetails}><summary>Filtros de arenas</summary>
           <div className="w-full max-w-6xl space-y-3 mb-6 p-4 rounded-2xl bg-slate-900/70 border border-slate-800 backdrop-blur-md">
             <div className="flex items-center gap-2 overflow-x-auto pb-1.5 scrollbar-none">
               <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 shrink-0 mr-1 flex items-center gap-1.5">
@@ -1791,169 +1768,27 @@ function LojaContent() {
               })}
             </div>
           </div>
+          </details>
         )}
 
         {/* SECÇÃO OFICIAL COMPRAR ACORDAS (GOOGLE PLAY BILLING) */}
         {activeTab === 'comprar_acordas' ? (
           <div className="w-full max-w-6xl flex flex-col items-center animate-fade-in">
-            {/* Header Banner com Destaque de Segurança Google Play */}
-            <div className="w-full bg-gradient-to-r from-amber-500/10 via-slate-900 to-amber-500/10 border border-amber-500/30 rounded-3xl p-6 sm:p-8 mb-8 text-center relative overflow-hidden backdrop-blur-md shadow-2xl">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
-              <div className="absolute bottom-0 left-0 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none -ml-20 -mb-20" />
-
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-black uppercase tracking-widest mb-3 shadow-inner">
-                <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                <span>Google Play Billing Oficial</span>
+            <div className="w-full">
+              <StoreSectionTitle title="Açordas" description="Moeda virtual do jogo. Também podes ganhar Açordas gratuitamente a jogar e completar missões."/>
+              <div className={storeStyles.billingStatus}><ShieldCheck size={19}/><div><b>{isNativeAndroidPlatform?'Compras pela Google Play':'Disponível na aplicação Android'}</b><p>{isNativeAndroidPlatform?'Os valores apresentados vêm do catálogo da Google Play.':'Os preços na versão Web são de referência. Os pagamentos são feitos na aplicação.'}</p></div><button type="button" onClick={handleRestorePurchases} disabled={isRestoring}><RotateCw className={isRestoring?'animate-spin':''} size={15}/>{isRestoring?'A restaurar…':'Restaurar'}</button></div>
+              <div className={storeStyles.coinGrid}>
+                {billingProducts.map(prod => <article key={prod.productId} className={storeStyles.coinCard}>
+                  <div className={storeStyles.coinArt}>
+                    {ACORDAS_CHEST_IMAGES[prod.productId] ? <img src={ACORDAS_CHEST_IMAGES[prod.productId]} alt="" loading="lazy" width={512} height={512}/> : <Coins size={48}/>}
+                  </div>
+                  <div className={storeStyles.coinCopy}>
+                    <h3>{formatAcordas(prod.acordas)} <span>Açordas</span></h3>
+                    <p>{prod.name}{prod.subtitle ? ' · '+prod.subtitle : ''}</p>
+                    <button type="button" onClick={()=>handleBuyCoinPack(prod)} disabled={Boolean(isPurchasingId)}>{isPurchasingId===prod.productId?<><Loader2 size={16} className="animate-spin"/> A processar…</>:<>Comprar <b>{prod.priceString}</b><ChevronRight size={16}/></>}</button>
+                  </div>
+                </article>)}
               </div>
-
-              <h2 className="text-3xl sm:text-4xl font-black text-white tracking-tight mb-2">
-                PACOTES OFICIAIS DE <span className="text-amber-400">ACORDAS</span>
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-300 max-w-2xl mx-auto leading-relaxed">
-                Adquire moedas virtuais Acordas para desbloquear avatares nacionais, molduras animadas, ajudas pedagógicas e cenários exclusivos. Pagamento 100% seguro processado diretamente pela Google Play.
-              </p>
-
-              {/* Ações & Estado da Plataforma */}
-              <div className="flex flex-wrap items-center justify-center gap-4 mt-6">
-                <button
-                  type="button"
-                  onClick={handleRestorePurchases}
-                  disabled={isRestoring}
-                  className="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition-all shadow-md active:scale-95 disabled:opacity-50"
-                >
-                  <RotateCw className={cn("w-3.5 h-3.5 text-amber-400", isRestoring && "animate-spin")} />
-                  <span>{isRestoring ? 'A restaurar transações...' : 'Restaurar Compras Anteriores'}</span>
-                </button>
-
-                {!isNativeAndroidPlatform ? (
-                  <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-300 text-xs font-medium">
-                    <span>📱</span>
-                    <span>Versão Web (preços oficiais de referência; faturados via Google Play na app Android)</span>
-                  </div>
-                ) : (
-                  <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-medium">
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Dispositivo Android pronto para compras seguras</span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Grelha dos 5 Pacotes de Acordas */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 landscape:grid-cols-3 lg:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-5 w-full">
-              {billingProducts.map((prod) => {
-                const isThisPurchasing = isPurchasingId === prod.productId
-
-                return (
-                  <div
-                    key={prod.productId}
-                    className={cn(
-                      "relative rounded-3xl p-6 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1.5 shadow-xl backdrop-blur-md group",
-                      prod.popular
-                        ? "bg-gradient-to-b from-cyan-950/70 via-slate-900/90 to-slate-950 border-2 border-cyan-500/60 shadow-[0_0_25px_rgba(6,182,212,0.2)]"
-                        : prod.bestValue
-                        ? "bg-gradient-to-b from-amber-950/70 via-slate-900/90 to-slate-950 border-2 border-amber-500/70 shadow-[0_0_30px_rgba(245,158,11,0.25)]"
-                        : prod.badgeText === 'Supremo'
-                        ? "bg-gradient-to-b from-purple-950/70 via-slate-900/90 to-slate-950 border-2 border-purple-500/60 shadow-[0_0_30px_rgba(168,85,247,0.2)]"
-                        : prod.badgeText === 'Melhor Valor'
-                        ? "bg-gradient-to-b from-emerald-950/70 via-slate-900/90 to-slate-950 border-2 border-emerald-500/60 shadow-[0_0_25px_rgba(16,185,129,0.2)]"
-                        : "bg-slate-900/80 border border-slate-800 hover:border-slate-700"
-                    )}
-                  >
-                    {/* Badge de Destaque */}
-                    {prod.badgeText && (
-                      <div className="absolute -top-3.5 left-1/2 -translate-x-1/2">
-                        <span
-                          className={cn(
-                            "px-3.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider shadow-lg",
-                            prod.popular
-                              ? "bg-cyan-500 text-slate-950"
-                              : prod.bestValue
-                              ? "bg-amber-400 text-slate-950 shadow-amber-500/50"
-                              : prod.badgeText === 'Supremo'
-                              ? "bg-purple-500 text-white shadow-purple-500/50"
-                              : "bg-emerald-500 text-slate-950 shadow-emerald-500/50"
-                          )}
-                        >
-                          {prod.badgeText}
-                        </span>
-                      </div>
-                    )}
-
-                    <div>
-                      {/* Ícone e Quantidade de Acordas */}
-                      <div className="text-center pt-2 pb-4">
-                        <div className="relative mx-auto mb-3 flex h-36 sm:h-40 w-full items-center justify-center">
-                          {ACORDAS_CHEST_IMAGES[prod.productId] ? (
-                            <img
-                              src={ACORDAS_CHEST_IMAGES[prod.productId]}
-                              alt={`Cofre de ${prod.name}`}
-                              width={512}
-                              height={512}
-                              decoding="async"
-                              className="h-full w-full object-contain drop-shadow-[0_8px_15px_rgba(0,0,0,0.5)] transition-transform duration-300 group-hover:scale-105"
-                            />
-                          ) : (
-                            <span className="text-4xl">{prod.icon || '🟡'}</span>
-                          )}
-                        </div>
-                        <div className="text-3xl font-black text-amber-300 tracking-tight flex items-center justify-center gap-1">
-                          <span>{prod.acordas.toLocaleString('pt-PT')}</span>
-                        </div>
-                        <span className="text-[11px] font-black tracking-widest text-amber-400/80 uppercase">
-                          ACORDAS
-                        </span>
-                      </div>
-
-                      {/* Informações do Pack */}
-                      <div className="border-t border-slate-800/80 pt-3 pb-4 text-center">
-                        <h3 className="text-sm font-black text-white">{prod.name}</h3>
-                        {prod.subtitle && (
-                          <span className="text-[11px] font-bold text-slate-400 block mt-0.5">
-                            {prod.subtitle}
-                          </span>
-                        )}
-                        <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">
-                          {prod.description}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Botão de Compra com Preço Oficial */}
-                    <div className="pt-2">
-                      <button
-                        type="button"
-                        onClick={() => handleBuyCoinPack(prod)}
-                        disabled={Boolean(isPurchasingId)}
-                        className={cn(
-                          "w-full cursor-pointer py-3 px-4 rounded-2xl font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-lg active:scale-95 disabled:opacity-50 disabled:pointer-events-none",
-                          prod.bestValue
-                            ? "bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 shadow-amber-500/30"
-                            : prod.popular
-                            ? "bg-gradient-to-r from-cyan-500 to-cyan-400 hover:from-cyan-400 hover:to-cyan-300 text-slate-950 shadow-cyan-500/30"
-                            : prod.badgeText === 'Supremo'
-                            ? "bg-gradient-to-r from-purple-500 to-purple-400 hover:from-purple-400 hover:to-purple-300 text-white shadow-purple-500/30"
-                            : prod.badgeText === 'Melhor Valor'
-                            ? "bg-gradient-to-r from-emerald-500 to-emerald-400 hover:from-emerald-400 hover:to-emerald-300 text-slate-950 shadow-emerald-500/30"
-                            : "bg-slate-800 hover:bg-slate-700 text-white border border-slate-700"
-                        )}
-                      >
-                        {isThisPurchasing ? (
-                          <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            <span>A processar...</span>
-                          </>
-                        ) : (
-                          <>
-                            <span>Comprar por</span>
-                            <span className="underline decoration-current font-black">{prod.priceString}</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                )
-              })}
             </div>
 
             {/* Garantia de Segurança Google Play */}
@@ -1967,150 +1802,31 @@ function LojaContent() {
               </p>
             </div>
           </div>
-        ) : activeTab === 'ajudas' ? (
-          <div className="w-full max-w-6xl flex flex-col items-center">
-            {/* Header da Secção ⚡ AJUDAS */}
-            <div className="text-center mb-8">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-black uppercase tracking-wider mb-2">
-                <span>⚡</span>
-                <span>Packs Consumíveis de Gameplay</span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-tight flex items-center justify-center gap-2">
-                <span className="text-amber-400">⚡</span>
-                <span>AJUDAS</span>
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-xl mx-auto leading-relaxed">
-                Adquire ajudas pedagógicas e táticas para utilizares tanto no modo Normal como nas partidas 1v1 Multiplayer.
-              </p>
+        ) : activeTab === 'destaques' ? (
+          <section aria-label="Destaques da loja">
+            <StoreHero navigate={navigateShop}/>
+            <StoreGoal item={selectedGoal} balance={userBalance} ready={walletLoaded} signedIn={signedIn} owned={Boolean(selectedGoal && isItemUnlocked(selectedGoal))}
+              onOpen={()=>selectedGoal&&openProduct(selectedGoal)} onClear={()=>selectedGoal&&selectGoal(selectedGoal.id)} onBrowse={()=>navigateShop('todos')}/>
+            <StoreSectionTitle eyebrow="UTILIDADE EM JOGO" title="Prepara a tua partida" description={signedIn?"As ajudas com menos unidades no teu inventário aparecem primeiro.":"Packs úteis no modo clássico e nos duelos 1v1."} onMore={()=>navigateShop('ajudas')}/>
+            {aidCards}
+            <StoreSectionTitle eyebrow="COLEÇÕES ESPECIAIS" title="O próximo desbloqueio" description="Escolhe algo que queiras conquistar, sem pressa." onMore={()=>navigateShop('todos')} moreLabel="Explorar"/>
+            <div className={storeStyles.featureGrid}>
+              {featuredArena && <FeaturedCollection item={featuredArena} eyebrow="Arena de jogo" description="Personaliza o palco das tuas partidas." image={getArenaPresentation(featuredArena.image || featuredArena.shopImage).stage} onOpen={()=>openProduct(featuredArena)} selected={goalId===featuredArena.id} onSelect={selectGoal}/>}
+              {featuredFounder && <FeaturedCollection item={featuredFounder} eyebrow="Linha Nacional" description="Contacto premium: todos os temas. Uma compra, uma chamada." onOpen={()=>openProduct(featuredFounder)} selected={goalId===featuredFounder.id} onSelect={selectGoal}/>}
             </div>
-
-            <ContactStore stocks={Object.fromEntries(CALL_CONTACTS.map(c=>[c.id,getAidStock(c.id)]))} balance={userBalance} buying={buyingAid} onBuy={id=>{const item=OTHER_SHOP_ITEMS.find(x=>x.id===id);if(item)void handleAction(item)}}/>
-            <h3 className="text-lg font-bold text-amber-100 mt-7 mb-3 self-start">Outras ajudas</h3>
-            {/* Packs tradicionais */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 landscape:grid-cols-3 gap-4 sm:gap-6 w-full">
-              {OTHER_SHOP_ITEMS.filter(item=>!isCallContact(item.id)).map((item) => {
-                const st = aidStatus[item.id]
-                const aidStock = typeof st?.stock === 'number' ? st.stock : getAidStock(item.id)
-                const maxLimit = typeof st?.maxOwned === 'number' ? st.maxOwned : (item.maxOwned || 50)
-                const purchases24h = typeof st?.purchasesLast24h === 'number' ? st.purchasesLast24h : 0
-                const limit24h = typeof st?.purchaseLimit24h === 'number' ? st.purchaseLimit24h : 3
-                const remaining24h = typeof st?.remainingPurchases24h === 'number' ? st.remainingPurchases24h : Math.max(0, limit24h - purchases24h)
-
-                const is24hLimitReached = !isCallContact(item.id) && Boolean(st?.is24hLimitReached || remaining24h <= 0 || purchases24h >= limit24h)
-                const isStockFull = !isCallContact(item.id) && Boolean(st?.isStockFull || aidStock >= maxLimit)
-                const hasEnoughCoins = userBalance >= item.priceValue
-                const isDisabled = is24hLimitReached || isStockFull || !hasEnoughCoins || buyingAid!==null
-
-                const isAid5050 = item.id === 'AID_002'
-                const isAidPublic = item.id === 'AID_003'
-                const isAidLuna = isCallContact(item.id)
-
-                return (
-                  <div
-                    key={item.id}
-                    className={cn(
-                      "group relative flex flex-col justify-between rounded-3xl border p-4 sm:p-6 landscape:p-4 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1.5 shadow-xl",
-                      isAidLuna
-                        ? "border-amber-400/60 hover:border-amber-200 hover:shadow-[0_0_38px_rgba(202,144,238,0.3)] bg-gradient-to-b from-[#2f1948] via-slate-950 to-[#22152c]"
-                        : isAid5050
-                        ? "border-cyan-500/40 hover:border-cyan-400 hover:shadow-[0_0_30px_rgba(6,182,212,0.25)] bg-gradient-to-b from-slate-900/95 via-slate-900/90 to-cyan-950/20"
-                        : isAidPublic
-                          ? "border-purple-500/40 hover:border-purple-400 hover:shadow-[0_0_30px_rgba(168,85,247,0.25)] bg-gradient-to-b from-slate-900/95 via-slate-900/90 to-purple-950/20"
-                          : "border-blue-500/40 hover:border-blue-400 hover:shadow-[0_0_30px_rgba(56,189,248,0.25)] bg-gradient-to-b from-slate-900/95 via-slate-900/90 to-blue-950/20"
-                    )}
-                  >
-                    <div>
-                      {/* Top Badges */}
-                      <div className="flex items-center justify-between gap-2 mb-2 sm:mb-3">
-                        <span className={cn(
-                          "text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg border",
-                          item.badgeColor || 'bg-amber-500/20 text-amber-300 border-amber-500/30'
-                        )}>
-                          {item.badge}
-                        </span>
-
-                        <span className="text-[11px] font-bold text-slate-400">
-                          Tens: <strong className={isStockFull ? 'text-amber-400 font-black' : 'text-cyan-300'}>{aidStock}</strong>{!isCallContact(item.id) && <> / {maxLimit}</>}
-                        </span>
-                      </div>
-
-                      {/* Grande Ilustração Oficial WebP */}
-                      <div className="relative aspect-square landscape:aspect-video landscape:max-h-28 w-full rounded-2xl bg-gradient-to-b from-slate-950 via-slate-900 to-black border border-white/10 p-3 sm:p-4 landscape:p-2 flex items-center justify-center overflow-hidden mb-3 sm:mb-4 landscape:mb-2 shadow-inner">
-                        <div
-                          className="absolute inset-0 opacity-30 blur-2xl pointer-events-none group-hover:opacity-50 transition-opacity"
-                          style={{
-                            background: isAidLuna ? 'radial-gradient(circle, #f8c679 0%, #bd85f4 45%, transparent 72%)' : isAid5050
-                              ? 'radial-gradient(circle, #06b6d4 0%, transparent 70%)'
-                              : isAidPublic
-                                ? 'radial-gradient(circle, #a855f7 0%, transparent 70%)'
-                                : 'radial-gradient(circle, #38bdf8 0%, transparent 70%)',
-                          }}
-                        />
-                        <img
-                          src={item.image}
-                          alt={item.name}
-                          className="relative z-10 w-full h-full object-contain filter drop-shadow-[0_4px_16px_rgba(0,0,0,0.6)] group-hover:scale-105 transition-transform duration-300"
-                        />
-                      </div>
-
-                      {/* Nome da Ajuda */}
-                      <div className="flex items-center gap-2 mb-1.5">
-                        <h3 className="text-lg font-black text-white tracking-wide group-hover:text-amber-300 transition-colors">
-                          {item.name}
-                        </h3>
-                      </div>
-
-                      {/* Descrição Curta e Clara */}
-                      <p className="text-xs sm:text-sm text-slate-300 leading-relaxed min-h-[44px]">
-                        {item.description}
-                      </p>
-                    </div>
-
-                    {/* Preço e Ação */}
-                    <div className="mt-5 pt-4 border-t border-slate-800/80 flex flex-col gap-3">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-1.5 font-mono text-base font-black text-amber-400">
-                          <Coins className="w-4 h-4 text-amber-400 shrink-0" />
-                          <span>{item.price}</span>
-                        </div>
-                        <span className="text-[10px] font-bold text-slate-400">
-                          {isCallContact(item.id) ? <strong className="text-emerald-300">Compras ilimitadas</strong> : <>Hoje: <strong className={is24hLimitReached ? 'text-rose-400 font-black' : 'text-amber-300'}>{purchases24h}</strong> / {limit24h}</>}
-                        </span>
-                      </div>
-
-                      <button
-                        type="button"
-                        disabled={isDisabled}
-                        onClick={() => handleAction(item)}
-                        className={cn(
-                          "w-full py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider transition-all duration-200 active:scale-95 shadow-lg flex items-center justify-center gap-2 cursor-pointer",
-                          is24hLimitReached
-                            ? "bg-rose-950/60 text-rose-400 border border-rose-800/60 cursor-not-allowed select-none shadow-none"
-                            : isStockFull
-                              ? "bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed select-none"
-                              : !hasEnoughCoins
-                                ? "bg-slate-800/80 text-slate-400 border border-slate-700 cursor-not-allowed select-none"
-                                : isAid5050
-                                  ? "bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-cyan-500/25"
-                                  : isAidPublic
-                                    ? "bg-purple-500 hover:bg-purple-400 text-white shadow-purple-500/25"
-                                    : "bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-amber-400/25"
-                        )}
-                      >
-                        {buyingAid===item.id ? 'A processar…' : is24hLimitReached
-                          ? 'Limite 24h Esgotado'
-                          : isStockFull
-                            ? `Inventário Cheio (${maxLimit} un.)`
-                            : !hasEnoughCoins
-                              ? 'Saldo Insuficiente'
-                              : 'COMPRAR'}
-                      </button>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
+            <div className={storeStyles.earnBar}><Trophy size={22}/><div><b>Conquista em jogo</b><p>Joga partidas, completa missões diárias e recolhe recompensas no cofre.</p></div><Link href="/jogar">Missões e partidas <ChevronRight size={15}/></Link><Link href="/cofre">Cofre <ChevronRight size={15}/></Link></div>
+          </section>
+        ) : activeTab === 'contactos' ? (
+          <div className={storeStyles.contactWrap}>
+            <StoreSectionTitle title="Linha Nacional" description="Escolhe um especialista por tema e guarda as chamadas no teu inventário."/>
+            <ContactStore stocks={Object.fromEntries(CALL_CONTACTS.map(c=>[c.id,getAidStock(c.id)]))} balance={userBalance} buying={buyingAid} goalId={goalId} onGoal={selectGoal} focusQuery={shopQuery} onBuy={id=>{const item=OTHER_SHOP_ITEMS.find(x=>x.id===id);if(item)void handleAction(item)}}/>
           </div>
+        ) : activeTab === 'ajudas' ? (
+          <section aria-label="Ajudas e utilidades">
+            <StoreSectionTitle eyebrow="EQUIPAMENTO" title="O teu arsenal" description="Escolhe as ferramentas que precisas. Cada pack adiciona utilizações reais ao inventário."/>
+            {aidCards}
+            <div className={storeStyles.earnBar}><Zap size={22}/><div><b>As ajudas são consumíveis</b><p>Usa-as durante as partidas, quando precisares. Os contactos da Linha Nacional estão numa secção própria.</p></div><button className="text-sm font-bold text-emerald-200" type="button" onClick={()=>navigateShop('contactos')}>Ver contactos <ChevronRight size={15} className="inline"/></button></div>
+          </section>
         ) : activeTab === 'molduras' && ANIMATED_FRAMES.length === 0 ? (
           /* Aviso Profissional Molduras Vivas Em Breve */
           <div className="w-full max-w-2xl mx-auto my-12 p-8 sm:p-10 rounded-3xl bg-slate-900/80 border border-purple-500/30 backdrop-blur-md text-center shadow-[0_0_30px_rgba(168,85,247,0.15)] flex flex-col items-center justify-center animate-fade-in">
@@ -2129,7 +1845,7 @@ function LojaContent() {
           </div>
         ) : (
           /* Items Grid */
-          <div className="w-full max-w-6xl grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 landscape:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+          <div className={storeStyles.catalogGrid} data-view={activeTab}>
 
             {filteredItems.length === 0 ? (
               <div className="col-span-full py-12 text-center rounded-2xl bg-slate-900/40 border border-slate-800 text-slate-400">
@@ -2138,6 +1854,14 @@ function LojaContent() {
                   onClick={() => {
                     setAvatarCategoryFilter('todos')
                     setAvatarRarityFilter('todas')
+                    setFrameCategoryFilter('todas')
+                    setFrameRarityFilter('todas')
+                    setTitleSubFilter('todos')
+                    setTitleThemeCategory('todas')
+                    setArenaCategoryFilter('todos')
+                    setShopQuery('')
+                    setShopAvailability('todos')
+                    setShopSort('catalogo')
                   }}
                   className="mt-3 px-4 py-1.5 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-xs font-bold hover:bg-cyan-500/30 transition cursor-pointer"
                 >
@@ -2152,77 +1876,16 @@ function LojaContent() {
                 const isExclusive = item.isExclusive
                 const isPremiumAid = item.id === 'AID_003'
 
+                const typeLabel = isCallContact(item.id) ? 'Contacto' : item.category==='ajudas' ? 'Ajuda' : item.category==='avatars' ? 'Avatar' : item.category==='molduras' ? 'Moldura' : item.category==='titulos' ? 'Título' : item.category==='arenas' ? 'Arena' : 'Reação'
                 return (
-                  <div 
-                    key={item.id}
-                    className={cn(
-                      "group relative flex flex-col justify-between rounded-2xl border bg-slate-900/80 p-4 backdrop-blur-md transition-all duration-300 hover:-translate-y-1 shadow-lg",
-                      isExclusive
-                        ? "border-rose-500/40 hover:border-rose-400 hover:shadow-[0_0_25px_rgba(244,63,94,0.3)] bg-gradient-to-b from-slate-900/90 to-rose-950/20"
-                        : isPremiumAid
-                          ? "border-purple-500/60 hover:border-amber-400 hover:shadow-[0_0_25px_rgba(245,158,11,0.25)] bg-gradient-to-b from-slate-900/90 via-purple-950/25 to-slate-900/90"
-                          : "border-slate-800 hover:border-cyan-500/50 hover:shadow-[0_0_25px_rgba(6,182,212,0.2)]"
-                    )}
-                  >
+                  <article key={item.id} className={cn("group",storeStyles.catalogCard)} data-rarity={item.rarity} data-owned={isUnlocked}>
                     <div>
-                      {/* Badge & Category Tag com Altura Reservada */}
-                      <div className="flex justify-between items-center mb-2 gap-1 min-h-[24px]">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          {/* Crachá evidente de Categoria (Avatar, Moldura, Título, Arena, Provocação, Ajuda) */}
-                          <span className={cn(
-                            "text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-lg border flex items-center gap-1 shadow-sm",
-                            item.category === 'molduras'
-                              ? "bg-purple-950/80 text-purple-300 border-purple-500/40"
-                              : item.category === 'avatars'
-                              ? "bg-cyan-950/80 text-cyan-300 border-cyan-500/40"
-                              : item.category === 'titulos'
-                              ? "bg-amber-950/80 text-amber-300 border-amber-500/40"
-                              : item.category === 'arenas'
-                              ? "bg-blue-950/80 text-blue-300 border-blue-500/40"
-                              : item.category === 'taunts'
-                              ? "bg-rose-950/80 text-rose-300 border-rose-500/40"
-                              : "bg-emerald-950/80 text-emerald-300 border-emerald-500/40"
-                          )}>
-                            <span>
-                              {item.category === 'molduras'
-                                ? '🖼️ MOLDURA'
-                                : item.category === 'avatars'
-                                ? '👤 AVATAR'
-                                : item.category === 'titulos'
-                                ? '👑 TÍTULO'
-                                : item.category === 'arenas'
-                                ? '🏟️ ARENA'
-                                : item.category === 'taunts'
-                                ? '💬 PROVOCAÇÃO'
-                                : '⚡ AJUDA'}
-                            </span>
-                          </span>
-
-                          {item.badge && (
-                            <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-lg border ${
-                              item.badgeColor || 'bg-amber-500/20 text-amber-300 border-amber-500/30'
-                            }`}>
-                              {item.badge}
-                            </span>
-                          )}
-                          {item.avatarCategoryLabel && (
-                            <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700/50">
-                              {item.avatarCategoryLabel}
-                            </span>
-                          )}
-                        </div>
-
-                        {isUnlocked && (
-                          <span className="text-[10px] font-bold text-emerald-400 flex items-center gap-1 shrink-0">
-                            <Check className="w-3 h-3" /> Desbloqueado
-                          </span>
-                        )}
-                        {isConsumable && (
-                          <span className="text-[10px] font-bold text-amber-400 shrink-0">
-                            Tens: {getAidStock(item.id)}
-                          </span>
-                        )}
-                      </div>
+                      <div className={storeStyles.cardTop}><div className={storeStyles.cardBadges}>
+                        <span className={storeStyles.cardType}>{typeLabel}</span>
+                        {item.badge && !isConsumable&&<span className={storeStyles.cardRarity}>{item.badge}</span>}
+                        {isUnlocked&&<span className={storeStyles.cardOwned}>{isEquipped?'Equipado':'Adquirido'}</span>}
+                        {isConsumable&&<span className={storeStyles.cardOwned}>Tens: {getAidStock(item.id)}</span>}
+                      </div>{eligibleGoal(item)&&!isUnlocked&&<GoalButton id={item.id} name={item.name} selected={goalId===item.id} onSelect={selectGoal}/>}</div>
 
                       {/* Image / Preview de Molduras Vivas AAA */}
                       {item.category === 'molduras' ? (
@@ -2345,7 +2008,7 @@ function LojaContent() {
                       {/* Título com line-clamp-1 e tooltip */}
                       <div className="flex items-center justify-between mt-1 mb-0.5 min-h-[24px]">
                         <h3 
-                          className="text-base font-bold text-white group-hover:text-cyan-300 transition-colors line-clamp-1 truncate"
+                          className="text-base font-bold text-white transition-colors"
                           title={item.name}
                         >
                           {item.name}
@@ -2375,12 +2038,12 @@ function LojaContent() {
                     </div>
 
                     {/* Ação e Preço / Condição de Mérito */}
-                    <div className="mt-4 pt-3 border-t border-slate-800/80">
+                    <div className={storeStyles.cardFooter}>
                       {isExclusive && !isUnlocked ? (
                         <div className="space-y-2">
                           <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[10px] font-bold text-rose-300 flex items-center gap-1.5 leading-tight">
                             <span>{item.icon || '🏅'}</span>
-                            <span className="truncate">{item.unlockCondition}</span>
+                            <span className="break-words">{item.unlockCondition}</span>
                           </div>
                           <div className="flex items-center justify-between">
                             <span className="font-mono text-xs font-black text-rose-400 uppercase tracking-wider">
@@ -2403,14 +2066,14 @@ function LojaContent() {
 
                           const is24hLimitReached = !isCallContact(item.id) && Boolean(st?.is24hLimitReached || remaining24h <= 0 || purchases24h >= limit24h)
                           const isStockFull = !isCallContact(item.id) && Boolean(st?.isStockFull || aidStock >= maxLimit)
-                          const isDisabled = is24hLimitReached || isStockFull || buyingAid!==null
+                          const isDisabled = signedIn && (is24hLimitReached || isStockFull || buyingAid!==null || !walletLoaded || userBalance < item.priceValue)
 
                           return (
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex flex-col">
                                 <div className="flex items-center gap-1 font-mono text-sm font-black text-amber-400">
                                   {item.priceValue > 0 && <Coins className="w-3.5 h-3.5 text-amber-400 shrink-0" />}
-                                  <span>{item.price}</span>
+                                  <span>{item.priceValue > 0 ? formatAcordas(item.priceValue)+' Açordas' : item.price}</span>
                                 </div>
                                 <span className="text-[11px] font-bold text-slate-400 mt-0.5">
                                   Tens: <strong className={isStockFull ? 'text-amber-400 font-black' : 'text-cyan-400'}>{aidStock}</strong>{!isCallContact(item.id) && <> / {maxLimit}</>}
@@ -2423,7 +2086,7 @@ function LojaContent() {
                               <button
                                 type="button"
                                 disabled={isDisabled}
-                                onClick={() => handleAction(item)}
+                                onClick={() => signedIn ? handleAction(item) : router.push('/entrar')}
                                 className={`rounded-xl px-3 py-2 text-xs font-black uppercase tracking-wider transition-all duration-200 active:scale-95 z-20 ${
                                   is24hLimitReached
                                     ? 'bg-rose-950/60 text-rose-400 border border-rose-800/60 cursor-not-allowed select-none shadow-none text-[10px] leading-tight text-center'
@@ -2432,11 +2095,11 @@ function LojaContent() {
                                     : 'cursor-pointer bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-[0_0_10px_rgba(245,158,11,0.3)]'
                                 }`}
                               >
-                                {buyingAid===item.id ? 'A processar…' : is24hLimitReached
+                                {!signedIn ? 'Iniciar sessão' : buyingAid===item.id ? 'A processar…' : is24hLimitReached
                                   ? 'Compras 24h Esgotadas'
                                   : isStockFull
                                   ? 'Inventário Cheio'
-                                  : 'Comprar'}
+                                  : userBalance < item.priceValue ? 'Saldo insuficiente' : 'Comprar'}
                               </button>
                             </div>
                           )
@@ -2445,12 +2108,13 @@ function LojaContent() {
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1 font-mono text-sm font-black text-amber-400">
                             {item.priceValue > 0 && <Coins className="w-3.5 h-3.5 text-amber-400 shrink-0" />}
-                            <span>{item.price}</span>
+                            <span>{item.priceValue > 0 ? formatAcordas(item.priceValue)+' Açordas' : item.price}</span>
                           </div>
 
                           <button
                             type="button"
-                            onClick={() => handleAction(item)}
+                            disabled={signedIn && !isUnlocked && item.priceValue>0 && (!walletLoaded || userBalance<item.priceValue)}
+                            onClick={() => signedIn ? handleAction(item) : router.push('/entrar')}
                             className={`cursor-pointer rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wider transition-all duration-200 active:scale-95 z-20 ${
                               isEquipped
                                 ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-[0_0_15px_rgba(16,185,129,0.45)] ring-1 ring-emerald-400/50'
@@ -2461,12 +2125,12 @@ function LojaContent() {
                                 : 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-[0_0_10px_rgba(245,158,11,0.3)]'
                             }`}
                           >
-                            {isEquipped ? 'Equipado ✅' : isUnlocked ? 'Equipar' : item.price === 'GRÁTIS' ? 'Ativar Grátis' : 'Comprar'}
+                            {!signedIn ? 'Iniciar sessão' : isEquipped ? 'Equipado' : isUnlocked ? 'Equipar' : item.price === 'GRÁTIS' ? 'Ativar grátis' : !walletLoaded ? 'A carregar…' : userBalance<item.priceValue ? 'Saldo insuficiente' : 'Comprar'}
                           </button>
                         </div>
                       )}
                     </div>
-                  </div>
+                  </article>
                 )
               })
             )}
