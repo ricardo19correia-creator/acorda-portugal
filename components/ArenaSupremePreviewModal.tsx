@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import type { SupremeArenaDefinition } from '@/lib/supreme-arenas'
 import { playSound } from '@/lib/sound-engine'
+import { ArenaVista } from './quiz/arena-vista'
 
 interface ArenaSupremePreviewModalProps {
   isOpen: boolean
@@ -61,14 +62,8 @@ export function ArenaSupremePreviewModal({
       <div className="relative w-full max-w-4xl max-h-[92vh] overflow-hidden rounded-3xl border border-amber-500/30 bg-slate-950 shadow-2xl flex flex-col">
         {/* Vista Superior com Efeitos Vivos da Arena */}
         <div className="relative h-64 sm:h-80 w-full overflow-hidden border-b border-white/10 bg-slate-900">
-          {/* Fundo da Arena */}
-          <div
-            className="absolute inset-0 bg-cover bg-center transition-transform duration-700 hover:scale-105"
-            style={{ backgroundImage: `url(${arena.assetPath})` }}
-          />
-          {/* Gradiente de Escurecimento Inferior */}
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
-
+          <div className="absolute inset-0 flex flex-col"><ArenaVista path={arena.assetPath} name={arena.name}/></div>
+          <div className="absolute bottom-0 inset-x-0 h-20 bg-gradient-to-t from-slate-950/85 to-transparent pointer-events-none"/>
           {/* Botão Fechar */}
           <button
             onClick={onClose}

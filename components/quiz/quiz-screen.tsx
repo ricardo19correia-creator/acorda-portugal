@@ -4,6 +4,8 @@ import { submitXpReward } from '@/lib/pending-xp'
 import { isVisualCategory, isPlayableVisualQuestion, visualQuestionPool } from '@/lib/visual-questions'
 import visualStyles from './visual-quiz.module.css'
 import matchStyles from './match-arena.module.css'
+import { ArenaAtmosphere, ArenaVista } from './arena-vista'
+import { getArenaPresentation } from '@/lib/arena-presentation'
 import { MusicControl } from '@/context/AudioContext'
 import { EMERGENCY_FALLBACK_QUESTIONS } from '@/lib/emergency-questions'
 
@@ -1469,10 +1471,8 @@ export function QuizScreen({
         />
       )}
 
-      <div className={matchStyles.shell} data-match-stage="palco-da-nacao">
-        <div className={matchStyles.backdrop} style={{ backgroundImage: `url('${encodeURI(activeArena?.assetPath || '/arenas/Terreiro Dourado.jpg')}')` }} />
-        <div className={matchStyles.atmosphere} />
-        <div className={matchStyles.rays} />
+      <div className={matchStyles.shell} data-match-stage="arena-cinematica-v3" style={getArenaPresentation(activeArena?.assetPath).style}>
+        <ArenaAtmosphere path={activeArena?.assetPath}/>
         <div className={matchStyles.console}>
           <header className={matchStyles.hud}>
             <img className={matchStyles.brand} src="/brand/logo.png" alt="Acorda Portugal" />
@@ -1517,8 +1517,10 @@ export function QuizScreen({
           <main className={matchStyles.main}>
             <section className={matchStyles.questionZone} aria-label="Pergunta atual">
               <div className={cn(matchStyles.arenaHero, isVisualMode && matchStyles.visualHero)}>
+                {!isVisualMode && <ArenaVista path={activeArena?.assetPath} name={activeArena?.name || 'Arena Nacional'}/>}
+                <div className={matchStyles.arenaDeck}>
                 <div className={matchStyles.arenaTitle}>
-                  <span className={matchStyles.eyebrow}>{gameType === 'event' ? 'Evento oficial' : 'Desafio Nacional'}</span>
+                  <span className={matchStyles.eyebrow}>{gameType === 'event' ? 'Arena de evento' : `Arena · ${activeArena?.rarity || 'Oficial'}`}</span>
                   <b>{activeArena?.name || 'Arena Nacional'}</b>
                 </div>
                 <div className={matchStyles.timer} data-state={timerState} role="timer" aria-label={`${timeLabel}: ${seconds} segundos`} style={{ '--progress': `${Math.max(0, Math.min(100, seconds / MAX_SECONDS * 100))}%` } as React.CSSProperties}>
@@ -1528,6 +1530,7 @@ export function QuizScreen({
                       <small>{isFrozen ? 'Gelo' : 'Seg'}</small>
                     </div>
                   </div>
+                </div>
                 </div>
               </div>
               {isVisualMode ? (

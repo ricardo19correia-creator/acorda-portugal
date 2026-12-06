@@ -1,0 +1,66 @@
+const assert = require('node:assert/strict')
+const fs = require('node:fs');const path=require('node:path')
+const ts=require('typescript');const root=path.resolve(__dirname,'..')
+const loaded=new Map(), injected={}
+function load(file) {
+  file=path.resolve(root,file); if(loaded.has(file))return loaded.get(file).exports
+  const mod={exports:{}};loaded.set(file,mod)
+  const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText
+  new Function('require','exports','module',code)(name=>{
+    if(name in injected)return injected[name]
+    if(name.startsWith('@/')||name.startsWith('.')){
+      const base=name.startsWith('@/')?path.join(root,name.slice(2)):path.resolve(path.dirname(file),name)
+      const resolved=[base,base+'.ts',base+'.tsx',path.join(base,'index.ts')].find(x=>fs.existsSync(x)&&fs.statSync(x).isFile())
+      if(resolved?.endsWith('.ts')||resolved?.endsWith('.tsx'))return load(resolved)
+      if(resolved)return require(resolved)
+    }
+    return require(name)
+  },mod.exports,mod)
+  return mod.exports
+}
+const catalog=load('lib/shop-catalog.ts')
+const luna=load('lib/luna.ts')
+const art=load('lib/arena-presentation.ts')
+const assets=fs.readdirSync(path.join(root,'public/arenas')).filter(x=>/\.(jpe?g|jfif|png)$/i.test(x))
+assert.equal(assets.length,51)
+for(const name of assets){
+  const a=art.getArenaPresentation('/arenas/'+name)
+  assert(a.known,name);assert(a.aspect>0,name);assert(a.style['--arena-primary'].startsWith('#'),name)
+  assert(fs.existsSync(path.join(root,'public',decodeURIComponent(a.stage))),name)
+}
+assert.equal(luna.LUNA_PRICE,10000)
+const item=catalog.getShopCatalogItem(luna.LUNA_AID_ID)
+assert.equal(item.priceCoins,10000);assert.equal(item.unlimitedPurchases,true);assert.equal(item.quantity,1)
+assert.equal(item.maxOwned,undefined);assert.equal(item.purchaseLimit24h,undefined)
+for(const aid of catalog.AID_SHOP_ITEMS.filter(x=>x.id!==luna.LUNA_AID_ID))assert(!aid.unlimitedPurchases&&aid.maxOwned>0&&aid.purchaseLimit24h>0)
+const docs=new Map([['users/player',{coins:100000,inventory:{AID_009:71}}],['lunaInventory/player',{quantity:71}],['aid_purchase_limits/player_AID_009',{purchases:Array.from({length:20},()=>({timestampMs:Date.now(),purchaseCount:1}))}]])
+let n=0,limitReads=0,limitWrites=0
+const snap=p=>({exists:docs.has(p),data:()=>structuredClone(docs.get(p))})
+function ref(p){return {path:p,id:p.split('/').pop(),collection:n=>({doc:id=>ref(p+'/'+n+'/'+id)}),get:async()=>{if(p.includes('aid_purchase_limits/player_AID_009'))limitReads++;return snap(p)}}}
+function set(p,values){const obj=structuredClone(docs.get(p)||{});for(const [k,v] of Object.entries(values)){const parts=k.split('.');let cur=obj;for(const part of parts.slice(0,-1)){cur[part]??={};cur=cur[part]}cur[parts.at(-1)]=v}docs.set(p,obj)}
+const db={collection:name=>({doc:id=>ref(name+'/'+(id||'tx-'+(++n))),where(){return this},limit(){return this},get:async()=>({empty:true})}),runTransaction:async(fn)=>{
+ const writes=[];const tx={get:async r=>r.get(),set:(r,v)=>writes.push(()=>{if(r.path.includes('aid_purchase_limits/player_AID_009'))limitWrites++;set(r.path,v)}),update:(r,v)=>writes.push(()=>set(r.path,v))}
+ const result=await fn(tx);writes.forEach(f=>f());return result
+}}
+Object.assign(injected,{
+ 'next/server':{NextResponse:{json:(body,init)=>Response.json(body,init)}},
+ '@/lib/firebase-admin':{getAdminFirestore:()=>db,hasAdminCredentials:()=>true},
+ '@/lib/exclusive-session':{verifyPlayerSession:async req=>req.headers.get('authorization')?{uid:'player'}:null},
+ 'firebase-admin/firestore':{FieldValue:{serverTimestamp:()=>1,increment:x=>x,arrayUnion:x=>x}},
+ '@/lib/economy-helpers':{extractUserCoins:data=>data.coins,getCanonicalBalancePayload:coins=>({coins})}
+})
+const route=load('app/api/shop/purchase/route.ts')
+async function run(){
+ const req=(expectedPriceCoins=10000)=>new Request('https://localhost/api/shop/purchase',{method:'POST',headers:{authorization:'player','content-type':'application/json'},body:JSON.stringify({productId:luna.LUNA_AID_ID,price:1,priceCoins:1,expectedPriceCoins})})
+ const stale=await route.POST(req(4000));assert.equal(stale.status,409);assert.equal(docs.get('users/player').coins,100000)
+ for(let i=0;i<10;i++){
+  const r=await route.POST(req()),data=await r.json();assert.equal(r.status,200,JSON.stringify(data));assert.equal(data.deducted,10000);assert.equal(data.stock,72+i);assert.equal(data.maxOwned,null);assert.equal(data.purchaseLimit24h,null);assert.equal(data.remainingPurchases24h,null);assert(data.unlimitedPurchases)
+ }
+ assert.equal(docs.get('users/player').coins,0);assert.equal(docs.get('lunaInventory/player').quantity,81)
+ const rejected=await route.POST(req());assert.equal((await rejected.json()).error.code,'INSUFFICIENT_BALANCE')
+ const status=await route.GET(new Request('https://localhost/api/shop/purchase',{headers:{authorization:'player'}})),s=(await status.json()).aids[luna.LUNA_AID_ID]
+ assert.equal(s.stock,81);assert.equal(s.maxOwned,null);assert.equal(s.purchaseLimit24h,null);assert(!s.isStockFull&&!s.is24hLimitReached)
+ assert.equal(limitReads,0);assert.equal(limitWrites,0)
+ console.log('PASS: 51 arena profiles; 10 successive real route purchase simulations above old stock/day caps; canonical 10,000 price, balance rejection, no limit history writes, existing inventory preserved.')
+}
+run().catch(e=>{console.error(e);process.exitCode=1})
