@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node build-support/prepare-recovery-email.cjs && node build-support/prepare-arena-art.cjs && node build-support/prepare-match-audio.cjs && node build-support/prepare-luna-voice.cjs && next build && node build-support/sync-recovery-email.cjs",
+    "build": "node build-support/prepare-recovery-email.cjs && node build-support/prepare-arena-art.cjs && node build-support/prepare-match-audio.cjs && node build-support/prepare-luna-voice.cjs && next build",
+    "recovery:sync-template": "node build-support/sync-recovery-email.cjs",
     "start": "next start",
     "lint": "eslint .",
     "cap:sync": "cap sync android",
