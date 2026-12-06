@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowDownUp, ArrowRight, Bookmark, Check, ChevronRight, Coins, Compass, Crown, Gamepad2, Grid2X2, Headphones, Layers, MessageSquare, Search, Sparkles, Target, Trophy, User, X, Zap } from 'lucide-react'
+import { ArrowDownUp, ArrowRight, Bookmark, Check, ChevronRight, Coins, Compass, Crown, Gamepad2, Grid2X2, Headphones, Layers, MessageSquare, PhoneCall, Search, Sparkles, Target, Trophy, User, X, Zap } from 'lucide-react'
 import { AID_ARTWORK } from '@/lib/aid-artwork'
 import styles from './storefront.module.css'
 
@@ -84,6 +84,22 @@ export function StoreGoal({ item, balance, ready, owned, signedIn, onOpen, onCle
 export function FeaturedCollection({ item, eyebrow, description, onOpen, selected, onSelect, image }: { item: StoreGoalItem; eyebrow: string; description: string; onOpen: () => void; selected: boolean; onSelect: (id:string)=>void; image?: string }) {
   return <article className={styles.featuredCard}><div className={styles.featureArt}><img src={image||item.image} alt="" loading="lazy"/><div className={styles.featureGradient}/><span>{eyebrow}</span><GoalButton id={item.id} name={item.name} selected={selected} onSelect={onSelect}/></div><div className={styles.featureBody}><h3>{item.name}</h3><p>{description}</p><div><b><Coins size={15}/>{formatAcordas(item.priceValue)} <small>Açordas</small></b><button type="button" onClick={onOpen}>Ver <ChevronRight size={16}/></button></div></div></article>
 }
+/** The phone is a gameplay aid; the contact catalogue is only its purchase flow. */
+export function CallAidShortcut({ contactCount, fromPrice, ownedCalls }: {
+  contactCount: number; fromPrice: number; ownedCalls?: number
+}) {
+  return <Link href="/loja?tab=contactos" className={styles.callAidShortcut} data-aid="telefone">
+    <span className={styles.callAidIcon} aria-hidden="true"><PhoneCall size={29}/></span>
+    <div className={styles.callAidCopy}>
+      <span className={styles.callAidLabel}>Linha Nacional · {contactCount} contactos</span>
+      <h3>Ajuda do telefone</h3>
+      <p>Liga a uma personagem IA para te ajudar com a pergunta.</p>
+      <small>A partir de <b>{formatAcordas(fromPrice)} Açordas</b>{ownedCalls !== undefined && <> · {formatAcordas(ownedCalls)} {ownedCalls === 1 ? 'chamada disponível' : 'chamadas disponíveis'}</>}</small>
+    </div>
+    <span className={styles.callAidAction}><span>Escolher contacto</span><ChevronRight size={19}/></span>
+  </Link>
+}
+
 export function StoreSearch({ query, setQuery, sort, setSort, availability, setAvailability, count }: {
   query:string;setQuery:(q:string)=>void;sort:StoreSort;setSort:(s:StoreSort)=>void;availability:StoreAvailability;setAvailability:(s:StoreAvailability)=>void;count:number
 }) {

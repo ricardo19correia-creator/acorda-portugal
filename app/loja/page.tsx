@@ -18,7 +18,7 @@ import {
 import { TITLE_SHOP_CATALOG, type TitleItem, type TitleGroup, type TitleRarity, getTitleRarityBadge } from '@/data/shopTitles'
 import { shopArenas, ARENA_SHOP_CATALOG, ARENA_CATEGORIES_LIST, type ArenaItem, type ArenaRarity, type ArenaEffect, getArenaRarityBadge } from '@/data/shopArenas'
 import { ArenaEffectsLayer } from '@/components/ArenaEffectsLayer'
-import { StoreHeader, StoreHero, StoreGoal, StoreSectionTitle, StoreSearch, FeaturedCollection, GoalButton, isStoreTab, formatAcordas, foldShopSearch, type StoreTab, type StoreSort, type StoreAvailability } from '@/components/shop/storefront'
+import { StoreHeader, StoreHero, StoreGoal, StoreSectionTitle, StoreSearch, CallAidShortcut, FeaturedCollection, GoalButton, isStoreTab, formatAcordas, foldShopSearch, type StoreTab, type StoreSort, type StoreAvailability } from '@/components/shop/storefront'
 import storeStyles from '@/components/shop/storefront.module.css'
 import { SiteHeader } from '@/components/site-header'
 import { TAUNT_PACKS } from '@/data/tauntPacks'
@@ -1823,9 +1823,16 @@ function LojaContent() {
           </div>
         ) : activeTab === 'ajudas' ? (
           <section aria-label="Ajudas e utilidades">
-            <StoreSectionTitle eyebrow="EQUIPAMENTO" title="O teu arsenal" description="Escolhe as ferramentas que precisas. Cada pack adiciona utilizações reais ao inventário."/>
+            <StoreSectionTitle eyebrow="EQUIPAMENTO" title="O teu arsenal" description="Escolhe as ajudas que precisas para a próxima partida."/>
+            <CallAidShortcut
+              contactCount={CALL_CONTACTS.length}
+              fromPrice={Math.min(...CALL_CONTACTS.map(contact => contact.price))}
+              ownedCalls={signedIn && CALL_CONTACTS.every(contact => aidStatus[contact.id]?.stock !== undefined)
+                ? CALL_CONTACTS.reduce((total, contact) => total + getAidStock(contact.id), 0)
+                : undefined}
+            />
             {aidCards}
-            <div className={storeStyles.earnBar}><Zap size={22}/><div><b>As ajudas são consumíveis</b><p>Usa-as durante as partidas, quando precisares. Os contactos da Linha Nacional estão numa secção própria.</p></div><button className="text-sm font-bold text-emerald-200" type="button" onClick={()=>navigateShop('contactos')}>Ver contactos <ChevronRight size={15} className="inline"/></button></div>
+            <div className={storeStyles.earnBar}><Zap size={22}/><div><b>As ajudas são consumíveis</b><p>Cada pack adiciona utilizações ao inventário. Na ajuda do telefone, cada compra dá direito a uma chamada do contacto escolhido.</p></div></div>
           </section>
         ) : activeTab === 'molduras' && ANIMATED_FRAMES.length === 0 ? (
           /* Aviso Profissional Molduras Vivas Em Breve */

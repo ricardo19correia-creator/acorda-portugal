@@ -14,7 +14,7 @@ function load(file,mocks={}) {
   return mod.exports
 }
 const { AID_ARTWORK }=load('lib/aid-artwork.ts')
-const { STORE_TABS,isStoreTab,storeGoalProgress,foldShopSearch,StoreHeader,StoreHero,StoreGoal,GoalButton,StoreSearch }=load('components/shop/storefront.tsx',{
+const { STORE_TABS,isStoreTab,storeGoalProgress,foldShopSearch,StoreHeader,StoreHero,StoreGoal,GoalButton,StoreSearch,CallAidShortcut }=load('components/shop/storefront.tsx',{
   '@/lib/aid-artwork':{AID_ARTWORK},
   'next/link':({href,children,...rest})=>React.createElement('a',{href,...rest},children),
 })
@@ -58,6 +58,15 @@ html=render(StoreSearch,{query:'Açordas',setQuery:noop,sort:'preco-asc',setSort
 assert.match(html,/Pesquisar produtos/)
 assert.match(html,/5 produtos/)
 const contacts=load('lib/luna.ts',{'./call-contacts.json':require('../lib/call-contacts.json')})
+const allContacts=contacts.CALL_CONTACTS
+const phone=render(CallAidShortcut,{contactCount:allContacts.length,fromPrice:Math.min(...allContacts.map(c=>c.price)),ownedCalls:8})
+assert.match(phone,/data-aid="telefone"/)
+assert.match(phone,/Ajuda do telefone/)
+assert.match(phone,/27 contactos/)
+assert.match(phone,/8 chamadas disponíveis/)
+assert.match(phone,/href="\/loja\?tab=contactos"/)
+assert.match(phone,/Escolher contacto/)
+assert.doesNotMatch(render(CallAidShortcut,{contactCount:27,fromPrice:1000}),/chamadas disponíveis/)
 const {ContactStore}=load('components/quiz/call-directory.tsx',{'@/lib/luna':contacts,'@/lib/game-preferences':{}})
 html=render(ContactStore,{stocks:{AID_009:2},balance:997250750,buying:null,onBuy:noop,goalId:'AID_009',onGoal:noop,focusQuery:'Riky — O Fundador'})
 assert.match(html,/Guardar como objetivo|Retirar objetivo/)
@@ -69,6 +78,8 @@ assert.ok(page.includes("return 'destaques'"))
 assert.ok(page.includes("localStorage.setItem('ap_shop_goal_v1:' + ownerId"))
 assert.ok(page.includes('getAidStock(a.id)-getAidStock(b.id)'))
 assert.ok(page.includes("activeTab === 'contactos'"))
+assert.ok(page.includes("<CallAidShortcut"))
+assert.ok(page.includes("CALL_CONTACTS.every(contact => aidStatus[contact.id]?.stock !== undefined)"))
 assert.ok(page.includes('handleAction(item)'))
 assert.ok(page.includes('handleBuyCoinPack(prod)'))
 console.log('PASS: navigation, real balance goal progress, account-specific local goal, canonical aid art, contact focus, sorting/filter controls and original purchase paths.')
