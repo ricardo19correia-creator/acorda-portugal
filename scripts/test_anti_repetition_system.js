@@ -8,13 +8,22 @@ const path = require('path')
 const assert = require('assert')
 const ts = require('typescript')
 
+const modules = new Map()
 function requireTs(filePath) {
+  if (modules.has(filePath)) return modules.get(filePath).exports
   const code = fs.readFileSync(filePath, 'utf8')
   const result = ts.transpileModule(code, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
   })
   const m = { exports: {} }
+  modules.set(filePath,m)
   const customRequire = (id) => {
+    if (id === '@/lib/firebase' || id === './firebase') return {db:{},auth:{currentUser:null}}
+    if (id.startsWith('.')) {
+      const resolved = path.resolve(path.dirname(filePath), id)
+      if (fs.existsSync(resolved+'.ts')) return requireTs(resolved+'.ts')
+      if (fs.existsSync(resolved+'.tsx')) return requireTs(resolved+'.tsx')
+    }
     if (id.startsWith('@/')) {
       const resolved = path.join(__dirname, '..', id.replace('@/', ''))
       if (fs.existsSync(resolved + '.ts')) return requireTs(resolved + '.ts')
@@ -37,6 +46,8 @@ function requireTs(filePath) {
         doc: () => ({}),
         getDoc: async () => ({ exists: () => false, data: () => ({}) }),
         updateDoc: async () => {},
+        setDoc: async () => {},
+        increment: (n) => n,
         arrayUnion: (...items) => items,
         serverTimestamp: () => Date.now(),
       }
