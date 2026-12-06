@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect, useCallback, useRef } from 'react'
-import { Sparkles } from 'lucide-react'
+import { ChevronRight, Gift } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
 import { hasVaultSession } from './VaultSessionOnly'
 import {
@@ -146,7 +146,7 @@ function AuthenticatedDailyVault({
     triggerVaultHaptic('click')
 
     const claimPromise = claimDailyVault().catch(() => null)
-    if (!await pause(420)) return
+    if (!await pause(560)) return
     setAnimStage('RUMBLE')
     playVaultMechanismHum()
     triggerVaultHaptic('burst')
@@ -175,16 +175,16 @@ function AuthenticatedDailyVault({
       setActiveLock(lock)
       playVaultLockClick(lock)
       triggerVaultHaptic('lock')
-      if (!await pause(lock === 3 ? 520 : 420)) return
+      if (!await pause(lock === 3 ? 580 : 470)) return
     }
 
     // Let the same articulated door complete its real 3D swing before showing the prize.
     setAnimStage('DOOR_OPENING')
     playVaultLightBurst()
     triggerVaultHaptic('burst')
-    if (!await pause(1100)) return
+    if (!await pause(1500)) return
     setAnimStage('JACKPOT_REVEAL')
-    playVaultRewardFanfare()
+    playVaultRewardFanfare(claimResult.reward.type, claimResult.isDay7Special)
     triggerVaultHaptic('success')
     onRewardClaimed?.(claimResult.reward, claimResult.streak)
   }
@@ -234,7 +234,7 @@ function AuthenticatedDailyVault({
   }
 
   if (animStage !== 'IDLE') {
-    return <VaultCinema stage={animStage} locks={activeLock} reward={claimedReward} streak={currentStreak} reducedMotion={reducedMotion} onCollect={handleCollectReward} />
+    return <VaultCinema stage={animStage} locks={activeLock} reward={claimedReward} streak={currentStreak} reducedMotion={reducedMotion} special={Boolean(resultRef.current?.isDay7Special)} onCollect={handleCollectReward} />
   }
 
   return (
@@ -245,10 +245,12 @@ function AuthenticatedDailyVault({
       className={cn(styles.idle, variant === 'home' ? styles.idleHome : styles.idlePage, reducedMotion && styles.reduced)}
       aria-label="Cofre Diário disponível — tocar para abrir"
       title="Cofre Diário — tocar para abrir"
+      data-vault-entry="tesouro-v3"
     >
-      <span className={styles.idleHalo} aria-hidden="true" />
-      <VaultArtwork className={styles.idleArt} />
-      <span className={styles.idleTag}><span className={styles.availableDot}/><Sparkles aria-hidden="true" /> COFRE DIÁRIO</span>
+      <span className={styles.idleHalo} aria-hidden="true"/>
+      <span className={styles.idleWell}><VaultArtwork compact className={styles.idleArt}/></span>
+      <span className={styles.idleCopy}><span className={styles.idleTag}><span className={styles.availableDot}/> DISPONÍVEL</span><strong>COFRE DIÁRIO</strong><small><Gift size={11}/> Abrir recompensa</small></span>
+      <ChevronRight className={styles.idleArrow} aria-hidden="true"/>
     </button>
   )
 }

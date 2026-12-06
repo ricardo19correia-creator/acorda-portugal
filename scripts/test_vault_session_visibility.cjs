@@ -35,6 +35,9 @@ const vault = load('components/vault/InteractiveDailyVault.tsx', {
   '@/lib/sound-engine': {},
   '@/lib/utils': { cn: (...args) => args.filter(Boolean).join(' ') },
   'next/image': 'img',
+  './VaultArtwork': { VaultArtwork: () => null },
+  './VaultCinema': { VaultCinema: () => null },
+  './VaultCinema.module.css': {},
 })
 const account = { uid: 'account-a', isAnonymous: false }
 const anonymous = { uid: 'guest', isAnonymous: true }
@@ -81,3 +84,37 @@ assert.match(renderToStaticMarkup(React.createElement(CofrePage)), /Vault view/)
 auth = { authResolved: true, user: null }
 assert.equal(renderToStaticMarkup(React.createElement(CofrePage)), '')
 console.log('PASS: pending auth, visitors, anonymous sessions, signed-in accounts, account switch, logout and direct route.')
+
+const styles = new Proxy({}, { get: (_, key) => String(key) })
+const cn = (...args) => args.filter(Boolean).join(' ')
+const artwork = load('components/vault/VaultArtwork.tsx', {
+  '@/lib/utils': { cn }, './VaultCinema.module.css': styles,
+})
+const cinema = load('components/vault/VaultCinema.tsx', {
+  '@/lib/utils': { cn }, './VaultCinema.module.css': styles,
+  './VaultArtwork': artwork, 'react-dom': { createPortal: content => content },
+})
+const { OFFICIAL_VAULT_REWARDS } = load('lib/vault-config.ts', {})
+global.document = { body: {} }
+for (const reward of OFFICIAL_VAULT_REWARDS) {
+  const html = renderToStaticMarkup(React.createElement(cinema.VaultCinema, {
+    stage: 'JACKPOT_REVEAL', locks: 3, reward, streak: 7, special: true, reducedMotion: true, onCollect: noop,
+  }))
+  assert.match(html, /data-vault-design="tesouro-v3"/)
+  assert.ok(html.includes('RECOMPENSA ESPECIAL'))
+  assert.ok(html.includes('CONTINUAR'))
+  assert.ok(html.includes(reward.type === 'acordas' ? '+' + reward.amount : reward.shortLabel))
+  assert.ok(html.includes(reward.type === 'acordas' ? 'Adicionado à tua carteira' : 'Adicionado ao inventário'))
+  assert.ok(!html.includes('particleBurst'))
+}
+for (const stage of ['CINEMA_FOCUS', 'RUMBLE', 'LOCK_SEQUENCE', 'DOOR_OPENING']) {
+  const html = renderToStaticMarkup(React.createElement(cinema.VaultCinema, {
+    stage, locks: stage === 'DOOR_OPENING' ? 3 : 1, reward: null, streak: 0, reducedMotion: true, onCollect: noop,
+  }))
+  assert.match(html, /data-reveal="false"/)
+  assert.ok(!html.includes('ACORDAS RECEBIDAS'))
+  assert.ok(!html.includes('CONTINUAR'))
+  if(stage === 'DOOR_OPENING') assert.match(html, /data-open="true"/)
+}
+delete global.document
+console.log('PASS: closed/charging/lock/open stages and all seven official reward presentations, with no simulated claim or real account.')

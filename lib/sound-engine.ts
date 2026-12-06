@@ -435,170 +435,64 @@ export function triggerVaultHaptic(pattern: 'click' | 'lock' | 'burst' | 'succes
   } catch {}
 }
 
-/**
- * 1. Clique do Botão de Abertura do Cofre
- */
+// A short, original cinematic soundscape for the vault; each layer is quiet
+// enough to sum safely, with no external downloads or timers after unmount.
+function vaultTone(ctx:AudioContext, at:number, duration:number, startHz:number, endHz:number, level:number, type:OscillatorType='sine', cutoff=4000) {
+  const osc=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter()
+  osc.type=type;osc.frequency.setValueAtTime(startHz,at);osc.frequency.exponentialRampToValueAtTime(endHz,at+duration*.76)
+  filter.type='lowpass';filter.frequency.value=cutoff;filter.Q.value=.7
+  gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(level,at+Math.min(.075,duration*.18));gain.gain.exponentialRampToValueAtTime(.0001,at+duration)
+  osc.connect(filter);filter.connect(gain);gain.connect(ctx.destination)
+  osc.onended=()=>{osc.disconnect();filter.disconnect();gain.disconnect()};osc.start(at);osc.stop(at+duration+.01)
+}
+function vaultMetal(ctx:AudioContext, at:number, duration:number, frequency:number, volume:number, lowpass=false) {
+  const size=Math.max(1,Math.floor(ctx.sampleRate*duration)),buffer=ctx.createBuffer(1,size,ctx.sampleRate),samples=buffer.getChannelData(0)
+  for(let i=0;i<size;i++){const f=i/size;samples[i]=(Math.random()*2-1)*Math.pow(1-f,2)}
+  const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain()
+  source.buffer=buffer;filter.type=lowpass?'lowpass':'bandpass';filter.frequency.value=frequency;filter.Q.value=lowpass?.9:2.5
+  gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(volume,at+.008);gain.gain.exponentialRampToValueAtTime(.0001,at+duration)
+  source.connect(filter);filter.connect(gain);gain.connect(ctx.destination);source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect()};source.start(at)
+}
 export function playVaultButtonClick() {
-  if (!isSfxAllowed()) return
-  const ctx = getAudioContext()
-  if (!ctx) return
-  try {
-    const t = ctx.currentTime
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
-    osc.type = 'triangle'
-    osc.frequency.setValueAtTime(440, t)
-    osc.frequency.exponentialRampToValueAtTime(160, t + 0.08)
-
-    gain.gain.setValueAtTime(0.25, t)
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.09)
-
-    osc.connect(gain)
-    gain.connect(ctx.destination)
-    osc.start(t)
-    osc.stop(t + 0.09)
-  } catch {}
+  const ctx=getAudioContext();if(!ctx)return
+  try {const t=ctx.currentTime;vaultTone(ctx,t,.14,220,70,.15);vaultMetal(ctx,t,.11,1600,.08);vaultTone(ctx,t+.035,.18,659,620,.045,'triangle')}catch{}
 }
-
-/**
- * 2. Som de Mecanismo Interno a Rodar / Acumulação de Energia
- */
 export function playVaultMechanismHum() {
-  if (!isSfxAllowed()) return
-  const ctx = getAudioContext()
-  if (!ctx) return
+  const ctx=getAudioContext();if(!ctx)return
   try {
-    const t = ctx.currentTime
-    const osc = ctx.createOscillator()
-    const filter = ctx.createBiquadFilter()
-    const gain = ctx.createGain()
-
-    osc.type = 'sawtooth'
-    osc.frequency.setValueAtTime(90, t)
-    osc.frequency.linearRampToValueAtTime(180, t + 0.8)
-
-    filter.type = 'lowpass'
-    filter.frequency.setValueAtTime(300, t)
-    filter.frequency.linearRampToValueAtTime(900, t + 0.8)
-
-    gain.gain.setValueAtTime(0.01, t)
-    gain.gain.linearRampToValueAtTime(0.18, t + 0.4)
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.9)
-
-    osc.connect(filter)
-    filter.connect(gain)
-    gain.connect(ctx.destination)
-
-    osc.start(t)
-    osc.stop(t + 0.9)
-  } catch {}
+    const t=ctx.currentTime;vaultTone(ctx,t,1.05,43,82,.12);vaultTone(ctx,t,1.05,84,159,.075,'sawtooth',420);vaultMetal(ctx,t+.05,.88,420,.08,true)
+    for(let n=0;n<4;n++)vaultMetal(ctx,t+n*.17,.09,1050+n*120,.045)
+  }catch{}
 }
-
-/**
- * 3. Desbloqueio Mecânico das Trancas (CLIC 1, 2, 3)
- */
-export function playVaultLockClick(lockIndex: number) {
-  if (!isSfxAllowed()) return
-  const ctx = getAudioContext()
-  if (!ctx) return
+export function playVaultLockClick(lockIndex:number) {
+  const ctx=getAudioContext();if(!ctx)return
   try {
-    const t = ctx.currentTime
-    const baseFreq = 520 + lockIndex * 180 // Tom ascendente a cada tranca (CLIC, CLIC, CLIC)
-
-    // Componente metálica aguda
-    const oscMet = ctx.createOscillator()
-    const gainMet = ctx.createGain()
-    oscMet.type = 'square'
-    oscMet.frequency.setValueAtTime(baseFreq * 2, t)
-    oscMet.frequency.exponentialRampToValueAtTime(baseFreq * 4, t + 0.04)
-
-    gainMet.gain.setValueAtTime(0.2, t)
-    gainMet.gain.exponentialRampToValueAtTime(0.001, t + 0.06)
-
-    // Componente de impacto pesado
-    const oscThud = ctx.createOscillator()
-    const gainThud = ctx.createGain()
-    oscThud.type = 'sine'
-    oscThud.frequency.setValueAtTime(baseFreq, t)
-    oscThud.frequency.exponentialRampToValueAtTime(90, t + 0.12)
-
-    gainThud.gain.setValueAtTime(0.3, t)
-    gainThud.gain.exponentialRampToValueAtTime(0.001, t + 0.14)
-
-    oscMet.connect(gainMet)
-    gainMet.connect(ctx.destination)
-    oscThud.connect(gainThud)
-    gainThud.connect(ctx.destination)
-
-    oscMet.start(t)
-    oscMet.stop(t + 0.06)
-    oscThud.start(t)
-    oscThud.stop(t + 0.14)
-  } catch {}
+    const t=ctx.currentTime,base=260+lockIndex*105
+    vaultTone(ctx,t,.23,108,46,.18);vaultMetal(ctx,t,.13,650+lockIndex*200,.105)
+    vaultMetal(ctx,t+.045,.16,2200+lockIndex*300,.08)
+    vaultTone(ctx,t+.055,.27,base*2,base*2,.045,'triangle')
+    if(lockIndex===3)vaultTone(ctx,t+.12,.35,980,1100,.04)
+  }catch{}
 }
-
-/**
- * 4. Explosão de Luz e Abertura da Tampa
- */
 export function playVaultLightBurst() {
-  if (!isSfxAllowed()) return
-  const ctx = getAudioContext()
-  if (!ctx) return
+  const ctx=getAudioContext();if(!ctx)return
   try {
-    const t = ctx.currentTime
-
-    // Swell de luz
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
-    osc.type = 'sine'
-    osc.frequency.setValueAtTime(320, t)
-    osc.frequency.exponentialRampToValueAtTime(960, t + 0.35)
-
-    gain.gain.setValueAtTime(0.01, t)
-    gain.gain.linearRampToValueAtTime(0.28, t + 0.25)
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.6)
-
-    osc.connect(gain)
-    gain.connect(ctx.destination)
-    osc.start(t)
-    osc.stop(t + 0.6)
-  } catch {}
+    const t=ctx.currentTime;vaultTone(ctx,t,.85,82,34,.16);vaultMetal(ctx,t,.77,460,.1,true)
+    vaultTone(ctx,t+.07,1.1,196,783,.075,'triangle');vaultTone(ctx,t+.19,1.0,294,1175,.055)
+    for(let n=0;n<5;n++)vaultTone(ctx,t+.23+n*.09,.53,523.25*Math.pow(2,n/5),523.25*Math.pow(2,n/5),.035,'triangle')
+  }catch{}
 }
-
-/**
- * 5. Fanfarra Triunfal da Recompensa
- */
-export function playVaultRewardFanfare() {
-  if (!isSfxAllowed()) return
-  const ctx = getAudioContext()
-  if (!ctx) return
+export function playVaultRewardFanfare(kind:'acordas'|'aid'='acordas', special=false) {
+  const ctx=getAudioContext();if(!ctx)return
   try {
-    // Acordes maiores triunfais (F4, A4, C5, F5)
-    const chord = [349.23, 440.0, 523.25, 698.46]
-    chord.forEach((freq, idx) => {
-      const t = ctx.currentTime + idx * 0.08
-      const osc = ctx.createOscillator()
-      const gain = ctx.createGain()
-
-      osc.type = 'triangle'
-      osc.frequency.setValueAtTime(freq, t)
-
-      gain.gain.setValueAtTime(0.01, t)
-      gain.gain.linearRampToValueAtTime(0.24, t + 0.05)
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.8)
-
-      osc.connect(gain)
-      gain.connect(ctx.destination)
-
-      osc.start(t)
-      osc.stop(t + 0.8)
-    })
-
-    // Efeito de chuva de moedas no final
-    setTimeout(() => {
-      playGoldCoinsShower()
-    }, 280)
-  } catch {}
+    const t=ctx.currentTime,notes=[261.63,392,523.25,659.25,783.99,1046.5]
+    vaultTone(ctx,t,.9,65.41,65.41,.10)
+    notes.forEach((f,i)=>{vaultTone(ctx,t+i*.085,.92,f,f,.067,'triangle');vaultTone(ctx,t+i*.085,.63,f*2,f*2,.025)})
+    for(const f of [261.63,329.63,392,523.25])vaultTone(ctx,t+.37,1.12,f,f,.032,'sine')
+    if(kind==='acordas')for(let i=0;i<8;i++){vaultMetal(ctx,t+.25+i*.065,.18,2400+(i%4)*420,.037);vaultTone(ctx,t+.25+i*.065,.21,1300+(i%4)*190,1050+(i%4)*190,.019,'triangle')}
+    else for(let i=0;i<3;i++)vaultTone(ctx,t+.36+i*.13,.5,880+i*220,1175+i*220,.035)
+    if(special){vaultTone(ctx,t+.62,.85,1046.5,1046.5,.04,'triangle');vaultTone(ctx,t+.78,.8,1318.51,1318.51,.028)}
+  }catch{}
 }
 
 /**
