@@ -18,7 +18,7 @@ async function run(){
  try{
   for(let i=0;i<30;i++){try{const r=await fetch('http://127.0.0.1:'+port+'/arena-stage-qa?frame=1');if(r.ok)break}catch{};await delay(400)}
   browser=await puppeteer.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:true})
-  for(const [arena,width,height] of [['Coliseu',390,844],['Terreiro',360,740],['Fortaleza',320,640],['Evento',412,915],['Coliseu',844,390],['Coliseu',1366,768],['Terreiro',1920,1080]]){
+  for(const [arena,width,height] of [['Coliseu',390,844],['Terreiro',360,740],['Fortaleza',320,640],['Evento',412,915],['Coliseu',844,390],['Terreiro',1000,562],['Coliseu',1366,768],['Terreiro',1920,1080]]){
    const page=await browser.newPage();await page.setViewport({width,height,deviceScaleFactor:1})
    await page.goto('http://127.0.0.1:'+port+'/arena-stage-qa?frame=1&arena='+arena,{waitUntil:'domcontentloaded',timeout:30000})
    await page.waitForSelector('img[src*="/arena-stage/"]',{timeout:15000})
@@ -28,13 +28,13 @@ async function run(){
     const shell=document.querySelector('[class*="__shell"]')||document.querySelector('[class*="shell"]')
     const answers=Array.from(document.querySelectorAll('button[aria-label^="Opção "]'))
     const rect=art.getBoundingClientRect()
-    return {imageLoaded:art.naturalWidth>0,objectFit:getComputedStyle(art).objectFit,artWidth:Math.round(rect.width),artHeight:Math.round(rect.height),imageRatio:art.naturalWidth/art.naturalHeight,viewport:[innerWidth,innerHeight],shellScrollHeight:shell?.scrollHeight,shellHeight:shell?.clientHeight,answerCount:answers.length,lastAnswerBottom:Math.round(answers.at(-1)?.getBoundingClientRect().bottom||0),footerBottom:Math.round(document.querySelector('footer')?.getBoundingClientRect().bottom||0)}
+    return {imageLoaded:art.naturalWidth>0,objectFit:getComputedStyle(art).objectFit,artWidth:Math.round(rect.width),artHeight:Math.round(rect.height),imageRatio:art.naturalWidth/art.naturalHeight,viewport:[innerWidth,innerHeight],shellScrollHeight:shell?.scrollHeight,shellHeight:shell?.clientHeight,imageCount:document.querySelectorAll('img[src*="/arena-stage/"]').length,answerCount:answers.length,lastAnswerBottom:Math.round(answers.at(-1)?.getBoundingClientRect().bottom||0),footerBottom:Math.round(document.querySelector('footer')?.getBoundingClientRect().bottom||0)}
    })
    console.log('ARENA_QA_METRICS '+arena+' '+width+' '+JSON.stringify(metrics))
-   if(!metrics.imageLoaded||metrics.objectFit!=='cover'||metrics.answerCount!==4||metrics.artWidth<width-1||metrics.artHeight<height-1||metrics.footerBottom>height+5||metrics.shellScrollHeight>height+5)throw new Error('Arena layout failed: '+arena)
+   if(!metrics.imageLoaded||metrics.objectFit!=='cover'||metrics.answerCount!==4||metrics.imageCount!==1||metrics.artWidth<width-1||metrics.artHeight<height-1||metrics.footerBottom>height+5||metrics.shellScrollHeight>height+5)throw new Error('Arena layout failed: '+arena)
    if(arena==='Coliseu'&&(width===390||width===1366)){
-   if(width===1366)await page.setViewport({width:1000,height:562,deviceScaleFactor:1})
-   const jpeg=Buffer.from(await page.screenshot({type:'jpeg',quality:52})).toString('base64')
+   
+   const shot=await page.screenshot({type:'jpeg',quality:68}); const jpeg=Buffer.from(width===1366?await require('sharp')(Buffer.from(shot)).resize({width:900}).jpeg({quality:55}).toBuffer():shot).toString('base64')
    const key=arena+'-'+width
    for(let i=0,j=0;i<jpeg.length;i+=1500,j++)console.log('ARENA_QA_IMAGE '+key+' '+j+' '+jpeg.slice(i,i+1500))
    }
