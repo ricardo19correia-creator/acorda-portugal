@@ -12,8 +12,9 @@ service cloud.firestore {
     }
     function isAdmin() {
       return isAuthenticated() && (
-        request.auth.token.admin == true ||
-        exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid))
+        request.auth.token.get('admin', false) == true ||
+        (exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.get('active', false) == true)
       );
     }
 
@@ -47,7 +48,8 @@ service cloud.firestore {
 
     // Coleção de Utilizadores (Perfis, moedas, inventário e estatísticas)
     match /users/{userId} {
-      allow read: if true;
+      // Private account, wallet and identity; rankings use publicProfiles.
+      allow read: if isOwner(userId) || isAdmin();
       allow create: if isAuthenticated() && (isAdmin() || (isOwner(userId) && initialXpIsZero(request.resource.data))) && !exists(/databases/$(database)/documents/deleted_accounts/$(userId));
       allow update: if isAuthenticated() && !exists(/databases/$(database)/documents/deleted_accounts/$(userId)) && (
         (isOwner(userId) && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['vipEntitlements', 'dailyVault', 'exclusiveSessionId'])) && xpUnchanged()) ||
@@ -136,7 +138,7 @@ service cloud.firestore {
     // Presença pública em tempo real (100% Utilizadores Humanos Reais Autenticados)
     match /publicPresence/{userId} {
       allow read: if true;
-      allow create, update: if isAuthenticated() && (request.auth.uid == userId || request.resource.data.userId == request.auth.uid || isAdmin()) && !exists(/databases/$(database)/documents/deleted_accounts/$(userId));
+      allow create, update: if isAuthenticated() && (isOwner(userId) || isAdmin()) && !exists(/databases/$(database)/documents/deleted_accounts/$(userId));
       allow delete: if isOwner(userId) || isAdmin();
     }
 

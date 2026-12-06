@@ -1,53 +1,29 @@
 import { NextResponse } from 'next/server'
-import { db } from '@/lib/firebase'
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore'
+import { POST as feedbackPost } from '@/app/api/feedback/route'
 
 export const dynamic = 'force-dynamic'
 
+/** Question reports share the canonical support persistence path. Never claim
+ * success when neither Firestore nor the support system stored the report. */
 export async function POST(req: Request) {
-  try {
-    const body = await req.json()
-    const { 
-      type, 
-      description, 
-      userEmail, 
-      userId,
-      userDisplayName,
-      userAgent,
-      screenResolution,
-      url,
-      page
-    } = body
-
-    if (!description || typeof description !== 'string' || description.trim().length < 10) {
-      return NextResponse.json({ error: 'A descrição deve ter pelo menos 10 caracteres.' }, { status: 400 })
-    }
-
-    const reportData = {
-      type: type || 'Outro assunto',
-      description: description.trim(),
-      userEmail: userEmail || 'anónimo',
-      userId: userId || null,
-      userDisplayName: userDisplayName || null,
-      userAgent: userAgent || 'N/A',
-      screenResolution: screenResolution || 'N/A',
-      url: url || page || 'N/A',
-      page: page || url || 'N/A',
-      createdAt: serverTimestamp(),
-      status: 'pendente',
-      platform: 'web-mobile',
-    }
-
-    try {
-      await addDoc(collection(db, 'support_tickets'), reportData)
-      await addDoc(collection(db, 'reports'), reportData)
-    } catch (dbErr) {
-      console.log('Firebase report fallback:', reportData, dbErr)
-    }
-
-    return NextResponse.json({ success: true })
-  } catch (error: any) {
-    console.error('API Report Error:', error)
-    return NextResponse.json({ error: 'Ocorreu um erro ao registar o relatório.' }, { status: 500 })
+  const body = await req.json().catch(() => null)
+  if (!body || typeof body.description !== 'string' || body.description.trim().length < 10 || body.description.length > 3000) {
+    return NextResponse.json({ error: 'A descrição deve ter entre 10 e 3000 caracteres.' }, { status: 400 })
   }
+  const headers = new Headers(req.headers)
+  headers.set('Content-Type', 'application/json')
+  headers.delete('content-length')
+  return feedbackPost(new Request(req.url, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      type: 'pergunta',
+      title: 'Reporte de pergunta',
+      description: body.description,
+      location: typeof body.category === 'string' ? body.category.slice(0, 100) : 'Quiz',
+      pageUrl: typeof body.page === 'string' ? body.page.slice(0, 500) : '/jogar',
+      source: 'quiz',
+      // Identity is resolved from the current verified session, never body.userId.
+    }),
+  }))
 }

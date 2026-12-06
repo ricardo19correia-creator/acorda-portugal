@@ -1,8 +1,8 @@
 export const BUILD_INFO = {
-  version: '1.0.0-2150.1',
-  commit: 'operacao-2150-prod',
-  buildDate: '2026-09-03T17:21:00Z',
-  target: 'production',
+  version: '1.0.1-audit.1',
+  commit: process.env.VERCEL_GIT_COMMIT_SHA || 'local-audit',
+  buildDate: '2026-12-06',
+  target: process.env.VERCEL_ENV || 'local',
   platform: 'hybrid-web-android',
   firebaseProject: 'desafio-nacional-5fe71',
   presenceSystem: 'ACTIVE',

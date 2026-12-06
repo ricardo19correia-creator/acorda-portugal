@@ -1,7 +1,7 @@
 import { getAdminApp, getAdminFirestore, syncClockSkewIfAny } from '@/lib/firebase-admin'
 import { getAuth } from 'firebase-admin/auth'
 import { getStorage } from 'firebase-admin/storage'
-import { FieldValue } from 'firebase-admin/firestore'
+import { FieldPath, FieldValue } from 'firebase-admin/firestore'
 
 export interface DeletionSummary {
   uid: string
@@ -230,8 +230,8 @@ export async function deleteUserCompletely(uid: string, requesterEmail?: string)
     // Documentos que começam por `${uid}_`
     const limitsSnap = await db
       .collection('aid_purchase_limits')
-      .where(FieldValue.documentId(), '>=', `${uid}_`)
-      .where(FieldValue.documentId(), '<=', `${uid}_\uf8ff`)
+      .where(FieldPath.documentId(), '>=', `${uid}_`)
+      .where(FieldPath.documentId(), '<=', `${uid}_\uf8ff`)
       .get()
 
     if (!limitsSnap.empty) {

@@ -1,3 +1,4 @@
+import type { QueryDocumentSnapshot } from 'firebase-admin/firestore'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminFirestore, getAdminAuth } from '@/lib/firebase-admin'
@@ -274,7 +275,7 @@ export async function POST(request: NextRequest) {
       // 4.2 Chunks particionados de histórico
       const chunksSnap = await historyRootRef.collection('chunks').limit(5).get().catch(() => null)
       if (chunksSnap && !chunksSnap.empty) {
-        chunksSnap.forEach((chunkDoc) => {
+        chunksSnap.forEach((chunkDoc: QueryDocumentSnapshot) => {
           const cData = chunkDoc.data() || {}
           if (Array.isArray(cData.questionIds)) {
             cData.questionIds.forEach((id: any) => answeredIdsSet.add(String(id)))

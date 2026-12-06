@@ -1,3 +1,4 @@
+import type { Firestore, Transaction } from 'firebase-admin/firestore'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminAuth, getAdminFirestore } from '@/lib/firebase-admin'
@@ -10,10 +11,10 @@ export async function POST(request: NextRequest) {
     const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1]
     const user = token ? await verifyPlayerSession(request, token).catch(()=>null) : null
     if (!user?.uid) return NextResponse.json({error:'Sessão inválida.'},{status:401})
-    const db = getAdminFirestore()
+    const db: Firestore = getAdminFirestore()
     const source = db.collection('users').doc(user.uid)
     const mirror = db.collection('publicProfiles').doc(user.uid)
-    const progress = await db.runTransaction(async tx => {
+    const progress = await db.runTransaction(async (tx: Transaction) => {
       const [u,p] = await Promise.all([tx.get(source),tx.get(mirror)])
       if (!u.exists) return null
       const data = u.data() || {}

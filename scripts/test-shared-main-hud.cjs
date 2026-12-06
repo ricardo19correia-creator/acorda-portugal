@@ -14,8 +14,12 @@ for (const file of files) {
   assert.match(header, />ONLINE<\/span>/)
   assert.match(header, /aria-label="Abrir menu"/)
   assert.doesNotMatch(header, /aria-label="Voltar"|__secondary\b/)
-  // Desktop active highlighting is the ONLY route-specific part of the HUD.
-  const comparable = header.replace(/ aria-current="page"/g, '').replace(/ SiteHeader-module__\w+__desktopActive/g, '')
+  const menuId = header.match(/<dialog id="([^"]+)" data-ap-player-menu="true" aria-labelledby="([^"]+)"/)
+  assert.ok(menuId, file + ': menu dialog exists')
+  assert.ok(header.includes('aria-controls="' + menuId[1] + '"'))
+  assert.ok(header.includes('id="' + menuId[2] + '"'))
+  // Active highlighting and React useId values vary with the route tree.
+  const comparable = header.replace(/ aria-current="page"/g, '').replace(/ SiteHeader-module__\w+__desktopActive/g, '').replaceAll(menuId[1], 'menu-id')
   if (reference) assert.equal(comparable, reference, file + ': identical HUD markup')
   else reference = comparable
 }

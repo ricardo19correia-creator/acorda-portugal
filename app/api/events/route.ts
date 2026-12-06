@@ -1,3 +1,4 @@
+import type { QueryDocumentSnapshot } from 'firebase-admin/firestore'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminFirestore, getAdminAuth } from '@/lib/firebase-admin'
@@ -128,7 +129,7 @@ export async function GET(request: NextRequest) {
 
     const rawRanking: EventParticipant[] = []
     if (participantsSnap && !participantsSnap.empty) {
-      participantsSnap.forEach((docSnap) => {
+      participantsSnap.forEach((docSnap: QueryDocumentSnapshot) => {
         const data = docSnap.data() || {}
         const ep =
           typeof data.totalPoints === 'number'

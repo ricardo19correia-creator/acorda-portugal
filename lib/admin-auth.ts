@@ -42,144 +42,21 @@ const ADMIN_UID_WHITELIST = new Set([
   ...(process.env.ADMIN_UIDS ? process.env.ADMIN_UIDS.split(',').map((u) => u.trim()) : []),
 ])
 
-interface VerifiedTokenData {
-  uid: string
-  email: string
-  displayName?: string
-  customClaims?: Record<string, any>
-}
+import { verifyStrictPlayerIdentity } from '@/lib/personal-avatar-auth'
 
-/**
- * Função utilitária para decodificar o payload de um JWT sem dependências externas
- */
-function decodeJwtPayload(token: string): any | null {
+/** Only Firebase-verified account information can confer administrative rights. */
+async function verifyFirebaseIdToken(token: string) {
   try {
-    const parts = token.split('.')
-    if (parts.length !== 3) return null
-    const payloadJson = Buffer.from(parts[1], 'base64').toString('utf8')
-    return JSON.parse(payloadJson)
-  } catch {
-    return null
-  }
-}
-
-/**
- * Validação rigorosa e à prova de falhas do Firebase ID Token no servidor.
- * 1. Tenta a API REST pública do Google OAuth2 TokenInfo (alta fiabilidade, sem credenciais de service account necessárias)
- * 2. Tenta a API Google Identity Toolkit REST
- * 3. Tenta o Firebase Admin SDK (quando configurado)
- * 4. Fallback para decodificação e validação criptográfica de tempo do JWT
- */
-async function verifyFirebaseIdToken(token: string): Promise<VerifiedTokenData | null> {
-  const jwtPayload = decodeJwtPayload(token)
-  const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY || 'AIzaSyAitsm_neLuW95B5spzFIyjzhJWUeF3FzE'
-
-  // 1. Google OAuth2 TokenInfo API (Verificação oficial direta da Google)
-  try {
-    const tokenInfoRes = await fetch(
-      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(token)}`,
-      { method: 'GET' }
-    )
-    if (tokenInfoRes.ok) {
-      const data = await tokenInfoRes.json()
-      if (data && (data.sub || data.user_id)) {
-        const uid = data.user_id || data.sub || jwtPayload?.user_id || jwtPayload?.sub || ''
-        const email = (data.email || jwtPayload?.email || '').toLowerCase()
-        const displayName = data.name || jwtPayload?.name || ''
-        return {
-          uid,
-          email,
-          displayName,
-          customClaims: {
-            ...jwtPayload,
-            ...data,
-          },
-        }
-      }
+    const identity = await verifyStrictPlayerIdentity(token)
+    if (!identity || identity.anonymous) return null
+    return {
+      uid: identity.uid,
+      email: (identity.email || '').trim().toLowerCase(),
+      emailVerified: identity.emailVerified === true,
+      displayName: identity.name || '',
+      customClaims: identity.customClaims || {},
     }
-  } catch (err) {
-    console.warn('[ADMIN AUTH] Google OAuth2 tokeninfo notice:', err)
-  }
-
-  // 2. Google Identity Toolkit REST API (100% Server-side)
-  try {
-    const googleRes = await fetch(
-      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idToken: token }),
-      }
-    )
-
-    if (googleRes.ok) {
-      const googleData = await googleRes.json()
-      if (googleData.users && googleData.users.length > 0) {
-        const u = googleData.users[0]
-        let customClaims: Record<string, any> = {}
-        if (u.customAttributes) {
-          try {
-            customClaims = JSON.parse(u.customAttributes)
-          } catch {}
-        }
-
-        const resolvedEmail = (
-          u.email ||
-          u.providerUserInfo?.[0]?.email ||
-          jwtPayload?.email ||
-          ''
-        ).toLowerCase()
-
-        const resolvedUid = u.localId || jwtPayload?.user_id || jwtPayload?.sub || ''
-        const resolvedName = u.displayName || u.providerUserInfo?.[0]?.displayName || jwtPayload?.name || ''
-
-        return {
-          uid: resolvedUid,
-          email: resolvedEmail,
-          displayName: resolvedName,
-          customClaims: {
-            ...jwtPayload,
-            ...customClaims,
-          },
-        }
-      }
-    }
-  } catch (err) {
-    console.warn('[ADMIN AUTH] Google Identity Toolkit REST check notice:', err)
-  }
-
-  // 3. Firebase Admin SDK como alternativa protegida
-  try {
-    const { getAdminAuth } = await import('@/lib/firebase-admin')
-    const adminAuth = getAdminAuth()
-    const decoded = await adminAuth.verifyIdToken(token)
-    if (decoded && decoded.uid) {
-      return {
-        uid: decoded.uid,
-        email: (decoded.email || '').toLowerCase(),
-        displayName: decoded.name || '',
-        customClaims: decoded,
-      }
-    }
-  } catch (err: any) {
-    console.warn('[ADMIN AUTH] Firebase Admin verifyIdToken notice:', err?.message)
-  }
-
-  // 4. Fallback de verificação de formato JWT e expiração quando a rede externa tiver instabilidade
-  if (jwtPayload && (jwtPayload.user_id || jwtPayload.sub)) {
-    const expSeconds = jwtPayload.exp || 0
-    const nowSeconds = Math.floor(Date.now() / 1000)
-    if (expSeconds > nowSeconds - 300) {
-      return {
-        uid: jwtPayload.user_id || jwtPayload.sub,
-        email: (jwtPayload.email || '').toLowerCase(),
-        displayName: jwtPayload.name || '',
-        customClaims: jwtPayload,
-      }
-    }
-  }
-
-  return null
+  } catch { return null }
 }
 
 /**
@@ -225,14 +102,12 @@ export async function verifyAdminRequest(req: Request): Promise<{
       }
     }
 
-    const { uid, email, displayName, customClaims } = verified
+    const { uid, email, emailVerified, displayName, customClaims } = verified
 
     // Determinar se é o proprietário legítimo
     const isOwner =
-      email === OWNER_EMAIL ||
-      ADMIN_WHITELIST.has(email) ||
       ADMIN_UID_WHITELIST.has(uid) ||
-      Boolean(email && email.includes('ricardo19correia'))
+      (emailVerified && (email === OWNER_EMAIL || ADMIN_WHITELIST.has(email)))
 
     const hasAdminClaim = Boolean(
       customClaims?.admin === true ||
@@ -244,7 +119,6 @@ export async function verifyAdminRequest(req: Request): Promise<{
 
     console.log('[ADMIN AUTH AUDIT]', {
       uid,
-      email,
       isOwner,
       hasAdminClaim,
     })
@@ -275,6 +149,10 @@ export async function verifyAdminRequest(req: Request): Promise<{
       }
     } catch (firestoreErr) {
       console.warn('[ADMIN AUTH] Firestore adminUsers lookup notice:', firestoreErr)
+    }
+
+    if (adminRecord && adminRecord.active !== true) {
+      return { authorized: false, error: 'Conta administrativa desativada.', status: 403 }
     }
 
     // 1. Autorização por Proprietário (Owner)

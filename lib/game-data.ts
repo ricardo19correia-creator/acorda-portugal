@@ -242,6 +242,7 @@ export type UserProfile = {
   username?: string
   email: string
   photoURL: string
+  avatar?: string
   district: string
   districtLocked?: boolean
   city?: string
@@ -305,7 +306,7 @@ export type UserProfile = {
   inventory?: any
   equipped?: EquippedCosmetics
   lastVaultOpenedAt?: number | null
-  dailyVault?: Record<string, any>
+  dailyVault?: Record<string, any> | null
   dailyMissions?: {
     date: string
     questionsAnswered: number

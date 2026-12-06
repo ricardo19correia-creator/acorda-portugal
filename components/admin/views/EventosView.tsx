@@ -377,7 +377,7 @@ export function EventosView() {
           <div className="rounded-2xl bg-slate-950/60 border border-white/10 p-3.5 space-y-1">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Recompensa 1.º Lugar</span>
             <p className="font-mono text-xs font-bold text-emerald-400">
-              {selectedEvent.rewards?.firstPlace?.coins?.toLocaleString('pt-PT') || '15.000'} Acordas
+              {selectedEvent.rewards?.find(reward => reward.position === 1)?.acordas?.toLocaleString('pt-PT') ?? '—'} Acordas
             </p>
           </div>
         </div>

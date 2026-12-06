@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useRef, Suspense } from 'react'
 import { auth } from '@/lib/firebase'
 import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider } from 'firebase/auth'
+import { encryptNativeCredential, validNativeState } from '@/lib/native-auth-handoff'
 import { registerUserSession } from '@/lib/session-manager'
 import { CheckCircle2, Smartphone, ArrowRight, Loader2, AlertCircle } from 'lucide-react'
 import { AppBackground } from '@/components/AppBackground'
@@ -12,6 +13,8 @@ import { useSearchParams } from 'next/navigation'
 function AuthCallbackContent() {
   const searchParams = useSearchParams()
   const targetParam = searchParams.get('target') || '/jogar'
+  const nativeState = searchParams.get('state') || ''
+  const publicKey = searchParams.get('key') || ''
   const autoParam = searchParams.get('auto') === 'true'
 
   const [status, setStatus] = useState<'checking' | 'requesting_token' | 'redirecting' | 'manual_login' | 'error'>('checking')
@@ -28,48 +31,30 @@ function AuthCallbackContent() {
 
     try {
       if (!auth) throw new Error('Firebase Auth não inicializado.')
+      if (!validNativeState(nativeState) || !publicKey) throw new Error('Abre o jogo e tenta iniciar sessão novamente.')
       const provider = getGoogleAuthProvider()
       console.log('[AUTH CALLBACK] A executar signInWithPopup no browser...')
       const userCred = await signInWithPopup(auth, provider)
-      console.log('[AUTH CALLBACK] Sucesso signInWithPopup:', userCred.user.uid)
+      console.log('[AUTH CALLBACK] Login Google concluído.')
 
-      // Extrair credencial Google OAuth direta
-      const googleCredential = GoogleAuthProvider.credentialFromResult(userCred)
-      const googleIdToken = googleCredential?.idToken
-      const googleAccessToken = googleCredential?.accessToken
-
-      console.log('[AUTH CALLBACK] Google OAuth ID Token presente:', Boolean(googleIdToken))
-
-      if (googleIdToken) {
-        setUserEmail(userCred.user.email)
-        const deepLink = `acordaportugal://auth-callback?type=google_credential&idToken=${encodeURIComponent(googleIdToken)}&accessToken=${encodeURIComponent(googleAccessToken || '')}&target=${encodeURIComponent(targetParam)}`
-        console.log('[AUTH CALLBACK] Deep link oficial preparado')
-        setDeepLinkUrl(deepLink)
-        setStatus('redirecting')
-
-        try {
-          window.location.href = deepLink
-        } catch (navErr) {
-          console.warn('[AUTH CALLBACK] Redirecionamento automático bloqueado pelo navegador:', navErr)
-        }
-        return
-      }
-
-      // Fallback: se por algum motivo credentialFromResult não tiver idToken, obter token do utilizador
-      const idToken = await userCred.user.getIdToken(true)
-      const deepLink = `acordaportugal://auth-callback?type=google_credential&idToken=${encodeURIComponent(idToken)}&target=${encodeURIComponent(targetParam)}`
+      // Never pass a Firebase ID token as a Google OAuth credential.
+      const credential = GoogleAuthProvider.credentialFromResult(userCred)
+      if (!credential?.idToken && !credential?.accessToken) throw new Error('A Google não devolveu a credencial. Tenta novamente.')
+      const payload = await encryptNativeCredential(nativeState, publicKey, {
+        idToken: credential.idToken || null,
+        accessToken: credential.idToken ? null : credential.accessToken || null,
+      })
+      const deepLink = `acordaportugal://auth-callback?${new URLSearchParams({ type: 'encrypted_google', state: nativeState, payload })}`
+      setUserEmail(userCred.user.email)
       setDeepLinkUrl(deepLink)
       setStatus('redirecting')
-      try {
-        window.location.href = deepLink
-      } catch (navErr) {
-        console.warn('[AUTH CALLBACK] Redirecionamento automático bloqueado pelo navegador:', navErr)
-      }
+      window.location.href = deepLink
     } catch (err: any) {
       console.warn('[AUTH CALLBACK] Erro signInWithPopup:', err?.code, err?.message)
       setIsSigningIn(false)
       if (err?.code !== 'auth/popup-closed-by-user' && err?.code !== 'auth/cancelled-popup-request') {
         setErrorDetails(mapAuthErrorMessage(err))
+        setStatus('error')
       }
     }
   }

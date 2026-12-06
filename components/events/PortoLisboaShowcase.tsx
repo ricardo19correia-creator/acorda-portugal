@@ -11,12 +11,13 @@ import {
   type TrophyTeamSide,
 } from './PortoLisboaTrophy3D'
 import { PortoLisboaPrizeModal, OFFICIAL_PORTO_LISBOA_PRIZES } from './PortoLisboaPrizeModal'
+import type { EventStatus } from '@/lib/events-service'
 import { cn } from '@/lib/utils'
 
 interface PortoLisboaShowcaseProps {
   userTeam?: TrophyTeamSide
   userRankPosition?: number | null
-  eventStatus?: 'upcoming' | 'active' | 'ended'
+  eventStatus?: EventStatus
   className?: string
 }
 
