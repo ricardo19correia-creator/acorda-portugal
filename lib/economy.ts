@@ -1,4 +1,4 @@
-import { CALL_CONTACTS, LUNA_PRICE } from './luna'
+import { CALL_CONTACTS, callIdentity } from './luna'
 // Sistema oficial de economia dos € Acorda (Moeda Virtual) do Acorda Portugal
 // Esta moeda é 100% virtual, para uso exclusivo dentro do jogo, sem qualquer valor monetário real.
 
@@ -433,7 +433,7 @@ export const SHOP_CATALOG: ShopItem[] = [
     price: 900,
     icon: 'Timer',
   },
-  ...CALL_CONTACTS.map(contact=>({ id:contact.id, name:`Chamada · ${contact.name}`, description:'Uma chamada à personagem virtual.', category:'utilidade' as const, rarity:'lendario' as const, type:'consumable' as const, price:LUNA_PRICE, icon:'Phone' })),
+  ...CALL_CONTACTS.map(contact=>({ id:contact.id, name:`Chamada · ${contact.name}`, description:`Uma chamada · ${callIdentity(contact)}.`, category:'utilidade' as const, rarity:'lendario' as const, type:'consumable' as const, price:contact.price, icon:'Phone' })),
 ]
 
 // Fontes de Recompensa Centralizadas

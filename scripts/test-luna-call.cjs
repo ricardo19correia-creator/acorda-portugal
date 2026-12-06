@@ -32,7 +32,7 @@ const db={
   });chain=run.catch(()=>{});return run}
 }
 const auth=req=>req.headers.get('authorization')?{uid:req.headers.get('authorization')}:null
-const live=load('lib/luna-live.ts')
+const live=load('lib/luna-live.ts',{'./luna':luna})
 const listen=load('lib/luna-listen.ts',{'./luna-audio':{}})
 const route=load('app/api/luna/call/route.ts',{'next/server':{NextResponse:{json:(body,init)=>Response.json(body,init)}},'@/lib/firebase-admin':{getAdminFirestore:()=>db},'@/lib/exclusive-session':{verifyPlayerSession:auth},'@/lib/luna':luna,'@/lib/luna-live':live})
 async function request(body,uid='player') {
@@ -130,7 +130,7 @@ async function run(){
       return Response.json({text:'Qual é a capital?'})
     }
     if(url.endsWith('/chat/completions')){
-      assert.equal(body.store,false);assert.equal(body.model,'openai/gpt-4.1-mini')
+      assert.equal(body.store,false);assert.equal(body.model,'openai/gpt-4.1-mini');assert(body.messages[0].content.includes('caricatura visual não oficial'));assert(body.messages[0].content.includes('sem comentários partidários'))
       turns++
       if(turns===2){assert(body.messages.some(m=>m.role==='assistant'&&m.content==='É Lisboa.'));assert.equal(body.messages.at(-1).content,'Porquê?')}
       return Response.json({choices:[{message:{content:turns===1?'É Lisboa.':'É a capital de Portugal.'}}]})

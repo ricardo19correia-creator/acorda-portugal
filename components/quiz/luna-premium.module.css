@@ -147,3 +147,8 @@
 @media(min-width:741px) and (max-height:580px){.card,.chooser{padding:12px;gap:8px}.hero{min-height:120px;padding:12px}.portrait{width:82px;height:82px}.transcript{max-height:115px;min-height:80px}.conversation{padding:10px;gap:6px}.question{padding:9px;gap:6px}.chooserFeature{min-height:100px}.contactList{max-height:20dvh}}
 @media(prefers-reduced-motion:reduce){.card,.chooser,.hero::after,.chooserFeature::after,.orbit i,.portrait,.wave i,.timer,.callCta::after,.spin{animation:none!important}.progress i{transition:none}}
 .card[data-motion-off=true],.card[data-motion-off=true] .hero::after,.card[data-motion-off=true] .orbit i,.card[data-motion-off=true] .portrait,.card[data-motion-off=true] .wave i,.card[data-motion-off=true] .timer,.card[data-motion-off=true] .spin,.chooser[data-motion-off=true],.chooser[data-motion-off=true] .chooserFeature::after,.chooser[data-motion-off=true] .callCta::after,.chooser[data-motion-off=true] .spin{animation:none!important}
+
+.identityLabel,.rowIdentity{color:var(--contact)!important;font-size:9px!important;line-height:1.2;font-weight:750}
+.identityLabel{margin-top:5px}
+.featureContent h3{font-size:clamp(20px,5.6vw,32px);line-height:1.06;overflow-wrap:normal}
+.rowIdentity{margin-top:2px}

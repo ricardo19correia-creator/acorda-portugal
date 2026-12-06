@@ -29,7 +29,9 @@ for(const name of assets){
   assert(fs.existsSync(path.join(root,'public',decodeURIComponent(a.stage))),name)
 }
 assert.equal(luna.LUNA_PRICE,10000)
-assert.equal(luna.CALL_CONTACTS.length,15);assert.equal(new Set(luna.CALL_CONTACTS.map(c=>c.id)).size,15); for(const c of luna.CALL_CONTACTS){assert(fs.existsSync(path.join(root,'public',luna.callPortrait(c))));assert.equal(catalog.getShopCatalogItem(c.id).priceCoins,10000);assert(catalog.getShopCatalogItem(c.id).unlimitedPurchases)}
+assert.equal(luna.CALL_CONTACTS.length,15);assert.equal(new Set(luna.CALL_CONTACTS.map(c=>c.id)).size,15); for(const c of luna.CALL_CONTACTS){assert(fs.existsSync(path.join(root,'public',luna.callPortrait(c))));assert.equal(catalog.getShopCatalogItem(c.id).priceCoins,c.price);assert(Number.isSafeInteger(c.price)&&c.price>0);assert.equal(catalog.getShopCatalogItem(c.id).asset,luna.callPortrait(c));assert(catalog.getShopCatalogItem(c.id).unlimitedPurchases)}
+assert.equal(new Set(luna.CALL_CONTACTS.map(c=>c.price)).size,15);assert.equal(luna.CALL_CONTACTS.filter(c=>c.caricature).length,14)
+const price=id=>luna.getCallContact(id).price
 const item=catalog.getShopCatalogItem(luna.LUNA_AID_ID)
 assert.equal(item.priceCoins,10000);assert.equal(item.unlimitedPurchases,true);assert.equal(item.quantity,1)
 assert.equal(item.maxOwned,undefined);assert.equal(item.purchaseLimit24h,undefined)
@@ -62,21 +64,36 @@ async function run(){
  const rejected=await route.POST(req());assert.equal((await rejected.json()).error.code,'INSUFFICIENT_BALANCE')
  const status=await route.GET(new Request('https://localhost/api/shop/purchase',{headers:{authorization:'player'}})),s=(await status.json()).aids[luna.LUNA_AID_ID]
  assert.equal(s.stock,81);assert.equal(s.maxOwned,null);assert.equal(s.purchaseLimit24h,null);assert(!s.isStockFull&&!s.is24hLimitReached)
- docs.get('users/player').coins=30000
+ docs.get('users/player').coins=2*price('AID_010')+price('AID_011')
  assert.equal((await route.POST(req(1,'AID_010'))).status,409)
- let bought=await (await route.POST(req(10000,'AID_010'))).json();assert.equal(bought.stock,1);assert.equal(bought.deducted,10000)
- bought=await (await route.POST(req(10000,'AID_011'))).json();assert.equal(bought.stock,1)
- bought=await (await route.POST(req(10000,'AID_010'))).json();assert.equal(bought.stock,2)
+ assert.equal((await route.POST(req(10000,'AID_010'))).status,409)
+ let bought=await (await route.POST(req(price('AID_010'),'AID_010'))).json();assert.equal(bought.stock,1);assert.equal(bought.deducted,price('AID_010'))
+ bought=await (await route.POST(req(price('AID_011'),'AID_011'))).json();assert.equal(bought.stock,1);assert.equal(bought.deducted,price('AID_011'))
+ bought=await (await route.POST(req(price('AID_010'),'AID_010'))).json();assert.equal(bought.stock,2)
  assert.equal(docs.get('lunaInventory/player').quantity,81);assert.deepEqual(docs.get('lunaInventory/player').contacts,{AID_010:2,AID_011:1})
  const updated=(await (await route.GET(new Request('https://localhost/api/shop/purchase',{headers:{authorization:'player'}}))).json()).aids
  assert.equal(updated.AID_010.stock,2);assert.equal(updated.AID_011.stock,1);assert.equal(updated.AID_009.stock,81)
- docs.get('users/player').coins=10000
+ assert.equal(docs.get('users/player').coins,0)
+ docs.get('users/player').coins=price('AID_012')-1
+ assert.equal((await (await route.POST(req(price('AID_012'),'AID_012'))).json()).error.code,'INSUFFICIENT_BALANCE')
+ docs.get('users/player').coins=price('AID_012')
  const repeatKey='same-purchase-contact-test'
- const first=await (await route.POST(req(10000,'AID_012',repeatKey))).json();assert.equal(first.deducted,10000)
- const retry=await (await route.POST(req(10000,'AID_012',repeatKey))).json();assert.equal(retry.deducted,0);assert.equal(retry.stock,1);assert.equal(retry.idempotent,true)
+ const first=await (await route.POST(req(price('AID_012'),'AID_012',repeatKey))).json();assert.equal(first.deducted,price('AID_012'))
+ const retry=await (await route.POST(req(price('AID_012'),'AID_012',repeatKey))).json();assert.equal(retry.deducted,0);assert.equal(retry.stock,1);assert.equal(retry.idempotent,true)
  assert.equal(docs.get('users/player').coins,0);assert.equal(docs.get('lunaInventory/player').contacts.AID_012,1)
- assert.equal((await route.POST(req(10000,'AID_013',repeatKey))).status,400)
+ assert.equal((await route.POST(req(price('AID_013'),'AID_013',repeatKey))).status,400)
+ // Validate the canonical transaction for every contact, with a forged body
+ // price of one coin, exact funds, and a distinct idempotency key.
+ for(const c of luna.CALL_CONTACTS){
+   docs.get('users/player').coins=c.price
+   const before=luna.readCallStock(docs.get('lunaInventory/player'),c.id)
+   const purchase=await route.POST(req(c.price,c.id,'all-contacts-'+c.id))
+   const data=await purchase.json()
+   assert.equal(purchase.status,200,JSON.stringify(data))
+   assert.equal(data.deducted,c.price);assert.equal(data.stock,before+1)
+   assert.equal(docs.get('users/player').coins,0)
+ }
  assert.equal(limitReads,0);assert.equal(limitWrites,0)
- console.log('PASS: 51 arena profiles; 10 successive real route purchase simulations above old stock/day caps; canonical 10,000 price, balance rejection, no limit history writes, existing inventory preserved.')
+ console.log('PASS: 51 arena profiles; 10 successive real route purchase simulations above old stock/day caps; 15 distinct canonical contact prices, balance rejection, no limit history writes, existing inventory preserved.')
 }
 run().catch(e=>{console.error(e);process.exitCode=1})

@@ -36,7 +36,7 @@ export async function prepareLunaAudio(contactId=LUNA_AID_ID) {
   if (!loading.has(contactId)) loading.set(contactId,Promise.all(clips.map(async clip => {
     const key=clipKey(contactId,clip)
     if (decoded.has(key)) return
-    const base=contactId===LUNA_AID_ID ? '/audio/luna/' : '/audio/luna/'+contactId+'/'
+    const base=contactId===LUNA_AID_ID ? '/audio/luna/' : '/audio/luna/v2/'+contactId+'/'
     const response = await fetch(base+clip+'.wav', {signal: AbortSignal.timeout(6000)})
     if (!response.ok) throw new Error('O áudio do contacto está temporariamente indisponível.')
     const buffer = await ctx.decodeAudioData(await response.arrayBuffer())

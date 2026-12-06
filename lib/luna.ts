@@ -1,6 +1,6 @@
 import contacts from "./call-contacts.json"
 export const LUNA_AID_ID = 'AID_009'
-export const LUNA_PRICE = 10000
+export const LUNA_PRICE = contacts.find(c => c.id === LUNA_AID_ID)!.price
 export const LUNA_CALL_SECONDS = 30
 export const LUNA_MAX_TURNS = 2
 export const LUNA_INVENTORY = 'lunaInventory'
@@ -11,7 +11,13 @@ export type CallContact = typeof contacts[number]
 export const CALL_CONTACTS: readonly CallContact[] = contacts
 export const getCallContact = (id:unknown) => CALL_CONTACTS.find(contact => contact.id === id)
 export const isCallContact = (id:unknown) => Boolean(getCallContact(id))
-export const callPortrait = (contact:CallContact) => '/images/avatars/' + contact.portrait
+export const callPortrait = (contact:CallContact) => contact.portrait
+export const callIdentity = (contact:CallContact) => contact.caricature ? 'Caricatura IA · não oficial' : 'Personagem original · IA'
+export function callPersona(contact:CallContact) {
+  return contact.caricature
+    ? `És uma personagem de jogo inteiramente fictícia, uma caricatura visual não oficial inspirada em ${contact.name}, com especialidade em ${contact.specialty}. Não és essa pessoa, não a representas, não imitas a sua voz, opiniões, bordões ou personalidade, não alegas apoio ao jogo, nem inventas experiências, declarações ou posições políticas. Se te perguntarem, esclarece que és uma personagem IA não oficial. Ajuda exclusivamente com factos da pergunta do jogo, sem comentários partidários ou persuasão política.`
+    : `És Luna, personagem virtual original do Acorda Portugal, com especialidade em ${contact.specialty}. Nunca alegues ser uma pessoa real.`
+}
 export type CallStocks = Record<string,number>
 // Keep the old Luna quantity at its original path; newer contacts live in the
 // same protected document. Mirrors are for UI only, never inventory authority.

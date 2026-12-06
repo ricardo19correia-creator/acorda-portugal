@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { createPortal } from 'react-dom'
 import { Mic, MicOff, PhoneOff, PhoneCall, Send, Volume2, Loader2, ShieldCheck, Signal, Radio, AudioLines, Clock3, Sparkles, Pause, Headphones, MessageCircle, CircleHelp } from 'lucide-react'
 import { getGamePreference } from '@/lib/game-preferences'
-import { LUNA_MAX_TURNS, LUNA_AID_ID, getCallContact, type LunaSession } from '@/lib/luna'
+import { LUNA_MAX_TURNS, LUNA_AID_ID, getCallContact, callIdentity, type LunaSession } from '@/lib/luna'
 import { lunaRequest } from '@/hooks/use-luna-call'
 import { activateLunaAudio, playLunaAudio, playLiveAudio, stopLunaAudio, type LunaClip } from '@/lib/luna-audio'
 import styles from './luna-premium.module.css'
@@ -126,7 +126,7 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
   const duration=session.duration||30
   return createPortal(
     <div className={styles.overlay}>
-      <div className={styles.card} role="dialog" aria-modal="true" aria-label={'Linha Nacional — '+contact.name} tabIndex={-1} ref={dialog} style={{'--contact':contact.accent} as CSSProperties} data-call-state={callState} data-motion-off={motionOff} data-call-design="linha-nacional-v3">
+      <div className={styles.card} role="dialog" aria-modal="true" aria-label={'Linha Nacional — '+contact.name} tabIndex={-1} ref={dialog} style={{'--contact':contact.accent} as CSSProperties} data-call-state={callState} data-motion-off={motionOff} data-call-design="linha-nacional-v4">
         <header className={styles.top}>
           <div className={styles.brand}><div className={styles.brandIcon}><Radio size={20}/></div><div><span className={styles.eyebrow}>ACORDA PORTUGAL</span><h2>Linha Nacional <span>LIVE</span></h2></div></div>
           <div className={styles.timer} data-urgent={seconds<=7}><Clock3 size={15}/><strong>{String(seconds).padStart(2,'0')}</strong><span>SEG</span></div>
@@ -137,7 +137,7 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
             <section className={styles.hero} aria-label="Contacto ativo">
               <div className={styles.orbit} aria-hidden="true"><i/><i/><i/></div>
               <div className={styles.portrait}><ContactPortrait contact={contact}/><span className={styles.portraitDot}/></div>
-              <div className={styles.heroText}><div className={styles.channel}><Signal size={12}/>{ringing?'A ESTABELECER LIGAÇÃO':live?'EM DIRETO':'CANAL DE ÁUDIO'}</div><h3>{contact.name}</h3><span>{contact.specialty}</span><small>PERSONAGEM VIRTUAL · PT-PT</small></div>
+              <div className={styles.heroText}><div className={styles.channel}><Signal size={12}/>{ringing?'A ESTABELECER LIGAÇÃO':live?'EM DIRETO':'CANAL DE ÁUDIO'}</div><h3>{contact.name}</h3><span>{contact.specialty}</span><small>{callIdentity(contact).toUpperCase()} · PT-PT</small></div>
               <div className={styles.heroNumber} aria-hidden="true">01</div>
             </section>
             <div className={styles.signalPanel} role="status"><div className={styles.status}><b/>{state}</div><div className={styles.wave} aria-hidden="true" data-active={speaking||recording||voiceActive||busy||ringing}>{Array.from({length:21},(_,i)=><i key={i} style={{'--n':i} as CSSProperties}/>)}</div></div>
@@ -164,7 +164,7 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
               <button type="submit" disabled={locked||voiceActive||!text.trim()} aria-label="Enviar pergunta">{busy?<Loader2 size={19} className={styles.spin}/>:<Send size={19}/>}</button>
             </form>
             <footer className={styles.callFooter}><div className={styles.note}><ShieldCheck size={19}/><span><b>Partida em pausa</b><small>{turns} {turns===1?'intervenção restante':'intervenções restantes'}</small></span></div><button type="button" className={styles.hangup} disabled={closing} onClick={close} aria-label="Desligar e voltar ao jogo"><PhoneOff size={19}/>{closing?'A terminar…':'Desligar'}</button></footer>
-            <p className={styles.disclosure}>Personagem virtual fictícia, não uma pessoa real.{live?(voiceInput?' A voz é enviada à IA para gerar respostas.':' O texto é enviado à IA para gerar voz.'):session.ai?' A pergunta é processada por IA.':''}</p>
+            <p className={styles.disclosure}>{contact.caricature ? "Caricatura IA não oficial; não é a pessoa real nem a sua voz." : "Personagem virtual fictícia, não uma pessoa real."}{live?(voiceInput?' A voz é enviada à IA para gerar respostas.':' O texto é enviado à IA para gerar voz.'):session.ai?' A pergunta é processada por IA.':''}</p>
           </section>
         </div>
       </div>

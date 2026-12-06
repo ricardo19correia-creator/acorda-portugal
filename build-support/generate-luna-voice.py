@@ -11,7 +11,7 @@ out = root / "public" / "audio" / "luna"
 contacts = json.loads((root / "lib" / "call-contacts.json").read_text())
 clips = []
 for contact in contacts:
-    folder = out if contact["id"] == "AID_009" else out / contact["id"]
+    folder = out if contact["id"] == "AID_009" else out / "v2" / contact["id"]
     clips.append((folder / "hello.wav", contact["greeting"]))
     for letter in "ABCD":
         line = f'{contact["lead"]} Eu escolheria a opção {letter}. Boa sorte!'

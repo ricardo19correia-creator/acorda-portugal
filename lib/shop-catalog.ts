@@ -7,7 +7,7 @@
  * NENHUM preço deve ser hardcoded em componentes React ou rotas do servidor.
  */
 
-import { CALL_CONTACTS, LUNA_PRICE, callPortrait } from './luna'
+import { CALL_CONTACTS, callIdentity, callPortrait } from './luna'
 import { VIP_CATALOG } from '../src/data/vipCatalog'
 import { TITLE_SHOP_CATALOG } from '../src/data/shopTitles'
 import { OFFICIAL_EMOTES } from '../src/data/emotes'
@@ -159,10 +159,10 @@ export const AID_SHOP_ITEMS: ShopCatalogItem[] = [
   },
   ...CALL_CONTACTS.map((contact):ShopCatalogItem=>({
     id: contact.id, type:'aid', name: `Chamada · ${contact.name}`,
-    description:`${contact.title} · ${contact.specialty}. Uma conversa por voz IA de até 60 segundos quando a linha está disponível, uma vez por partida. Personagem virtual fictícia; pista gravada opcional.`,
-    rarity:'legendary', currency:'coins', priceCoins:LUNA_PRICE, consumable:true, quantity:1,
+    description:`${contact.title} · ${contact.specialty}. Uma conversa por voz IA de até 60 segundos quando a linha está disponível, uma vez por partida. ${callIdentity(contact)}; voz sintética e pista gravada opcional.`,
+    rarity:'legendary', currency:'coins', priceCoins:contact.price, consumable:true, quantity:1,
     unlockType:'purchase', asset:callPortrait(contact), active:true, category:'ajudas',
-    categoryTitle:'Linha Nacional', badgeText:'Linha Nacional · 1 chamada',
+    categoryTitle:'Linha Nacional', badgeText:contact.caricature?'Caricatura IA · 1 chamada':'Linha Nacional · 1 chamada',
     badgeColor:'bg-amber-500/20 text-amber-300 border-amber-500/40', icon:'☎',
     unlimitedPurchases:true,
   })),
