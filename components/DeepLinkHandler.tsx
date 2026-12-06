@@ -1,4 +1,5 @@
 'use client'
+import { withExclusiveLogin } from '@/lib/session-manager'
 
 import { useEffect } from 'react'
 import { signInWithCustomToken } from 'firebase/auth'
@@ -80,7 +81,7 @@ export default function DeepLinkHandler() {
         if (type === 'custom_token' && token) {
           console.log('[AUTH][FIREBASE] signInWithCustomToken START')
           try {
-            const userCred = await signInWithCustomToken(auth, token.trim())
+            const userCred = await withExclusiveLogin(() => signInWithCustomToken(auth, token.trim()))
             console.log('[AUTH][FIREBASE] signInWithCustomToken SUCCESS')
             loggedUser = userCred?.user
           } catch (customErr: any) {
@@ -93,7 +94,7 @@ export default function DeepLinkHandler() {
             console.log('[AUTH][GOOGLE] credential criada')
 
             console.log('[AUTH][FIREBASE] signInWithCredential START')
-            const userCred = await signInWithCredential(auth, credential)
+            const userCred = await withExclusiveLogin(() => signInWithCredential(auth, credential))
             console.log('[AUTH][FIREBASE] signInWithCredential SUCCESS')
             loggedUser = userCred?.user
           } catch (credErr: any) {
@@ -106,7 +107,7 @@ export default function DeepLinkHandler() {
           }
         }
 
-        const activeUser = loggedUser || auth.currentUser
+        const activeUser = loggedUser
         if (activeUser) {
           console.log('[AUTH][FIREBASE] currentUser EXISTS uid=', activeUser.uid, 'email=', activeUser.email || 'N/A')
 
@@ -116,8 +117,6 @@ export default function DeepLinkHandler() {
             await Browser.close()
           } catch {}
 
-          const { registerUserSession } = await import('@/lib/session-manager')
-          await registerUserSession(activeUser)
 
           console.log('[AUTH][STATE] authenticated uid=', activeUser.uid, 'email=', activeUser.email || 'N/A')
           console.log('[AUTH] A navegar para o destino:', target)

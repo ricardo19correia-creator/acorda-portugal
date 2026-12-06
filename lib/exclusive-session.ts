@@ -1,0 +1,127 @@
+/** Server-only exclusive account lease. The public session ID is NOT a credential. */
+import { randomBytes, createHash, timingSafeEqual } from 'node:crypto'
+import { getAdminFirestore } from '@/lib/firebase-admin'
+import { verifyStrictPlayerIdentity, type VerifiedPlayerIdentity } from '@/lib/personal-avatar-auth'
+
+export const SESSION_COOKIE = '__Host-ap-session'
+export const SESSION_COLLECTION = 'playerSessions'
+export const MAX_LOGIN_AGE_SECONDS = 300
+
+export type SessionRecord = {
+  sessionId: string
+  secretHash: string
+  authTime: number
+  isActive: boolean
+  createdAt: number
+  deviceId: string
+  platform: string
+  deviceInfo: string
+}
+
+export function cookieSecret(request: Pick<Request, 'headers'>): string {
+  const match = (request.headers.get('cookie') || '').split(';').map(s => s.trim()).find(s => s.startsWith(SESSION_COOKIE + '='))
+  const value = match?.slice(SESSION_COOKIE.length + 1) || ''
+  return /^[a-f0-9]{64}$/.test(value) ? value : ''
+}
+export function bearerToken(request: Pick<Request, 'headers'>): string {
+  return request.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1] || ''
+}
+function secretHash(secret: string) { return createHash('sha256').update(secret).digest('hex') }
+export function ownsSession(record: SessionRecord | undefined | null, secret: string): boolean {
+  if (!record?.isActive || !/^[a-f0-9]{64}$/.test(secret) || !/^[a-f0-9]{64}$/.test(record.secretHash)) return false
+  return timingSafeEqual(Buffer.from(record.secretHash, 'hex'), Buffer.from(secretHash(secret), 'hex'))
+}
+
+type SessionDecision = { status: 'reuse' | 'create' | 'conflict' }
+export function decideSession(record: SessionRecord | null, secret: string, action: 'claim' | 'restore' | 'status', authTime: number, now: number): SessionDecision {
+  if (ownsSession(record, secret)) return { status: 'reuse' }
+  if (action === 'status') return { status: 'conflict' }
+  if (action === 'restore') return {status: record ? 'conflict' : 'create'}
+  // A stale login cannot take back the account after a more recent login.
+  if (!Number.isSafeInteger(authTime) || authTime > now + 60 || now - authTime > MAX_LOGIN_AGE_SECONDS || (record && authTime <= record.authTime)) return {status:'conflict'}
+  return { status: 'create' }
+}
+
+export function createSessionRecord(identity: VerifiedPlayerIdentity, device: {deviceId?: unknown; platform?: unknown; deviceInfo?: unknown}, now = Date.now()) {
+  const secret = randomBytes(32).toString('hex')
+  const record: SessionRecord = {
+    sessionId: randomBytes(18).toString('hex'), secretHash: secretHash(secret), authTime: identity.authTime,
+    isActive: true, createdAt: now,
+    deviceId: typeof device.deviceId === 'string' ? device.deviceId.slice(0,128) : '',
+    platform: ['android_apk','mobile_web','desktop_web'].includes(String(device.platform)) ? String(device.platform) : 'desktop_web',
+    deviceInfo: typeof device.deviceInfo === 'string' ? device.deviceInfo.slice(0,120) : 'Dispositivo',
+  }
+  return { record, secret }
+}
+
+export async function verifyPlayerSession(request: Request, suppliedToken?: string): Promise<VerifiedPlayerIdentity | null> {
+  try {
+    const secret = cookieSecret(request)
+    const token = suppliedToken || bearerToken(request)
+    // Reject a missing cookie before any database/identity lookup.
+    if (!secret || !token) return null
+    const identity = await verifyStrictPlayerIdentity(token)
+    if (!identity || identity.anonymous) return null
+    const db = getAdminFirestore()
+    const snap = await db.collection(SESSION_COLLECTION).doc(identity.uid).get()
+    return ownsSession(snap.exists ? snap.data() as SessionRecord : null, secret) ? identity : null
+  } catch { return null }
+}
+
+function publicMarker(record: SessionRecord, active = true) {
+  return {
+    exclusiveSessionId: active ? record.sessionId : 'closed:' + record.sessionId,
+    activeSession: { sessionId: record.sessionId, deviceId: record.deviceId, platform: record.platform, deviceInfo: record.deviceInfo, createdAt: record.createdAt, isActive: active },
+    currentSessionId: active ? record.sessionId : null,
+    lastSessionUpdate: Date.now(),
+  }
+}
+
+/** All claim/restore races serialize on a single private document, never on a client flag. */
+export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret: string, action: 'claim' | 'restore' | 'status', device: {deviceId?: unknown; platform?: unknown; deviceInfo?: unknown}) {
+  const db = getAdminFirestore()
+  const ref = db.collection(SESSION_COLLECTION).doc(identity.uid)
+  const userRef = db.collection('users').doc(identity.uid)
+  const deletedRef = db.collection('deleted_accounts').doc(identity.uid)
+  return db.runTransaction(async (tx: any) => {
+    const current = await tx.get(ref)
+    const existing = current.exists ? current.data() as SessionRecord : null
+    const decision = decideSession(existing, secret, action, identity.authTime, Math.floor(Date.now()/1000))
+    if (decision.status === 'conflict') return null
+    // Fast status path: no writes or unnecessary reads while the session is healthy.
+    if (decision.status === 'reuse' && action === 'status') return {sessionId: existing!.sessionId, secret: null}
+    const [user, deleted] = await Promise.all([tx.get(userRef), tx.get(deletedRef)])
+    if (deleted.exists) return null
+    if (decision.status === 'reuse') {
+      // Explicit sign-in on the existing browser does not evict its other tabs.
+      const record = existing!
+      if (identity.authTime > record.authTime) tx.update(ref, {authTime:identity.authTime})
+      if (user.exists && user.data()?.exclusiveSessionId !== record.sessionId) tx.set(userRef, publicMarker(record), {merge:true})
+      return { sessionId: record.sessionId, secret: null }
+    }
+
+    const created = createSessionRecord(identity, device)
+    tx.set(ref, created.record)
+    if (user.exists) tx.set(userRef, { ...publicMarker(created.record), lastLoginAt: new Date().toISOString() }, {merge:true})
+    // Old-device presence is no longer valid. The new session will heartbeat.
+    tx.set(db.collection('publicPresence').doc(identity.uid), {userId:identity.uid,online:false,isOnline:false,currentGameId:null,exclusiveSessionId:created.record.sessionId,lastSeen:Date.now()}, {merge:true})
+    return { sessionId: created.record.sessionId, secret: created.secret }
+  })
+}
+
+export async function closePlayerSession(identity: VerifiedPlayerIdentity, secret: string): Promise<boolean> {
+  const db = getAdminFirestore()
+  const ref = db.collection(SESSION_COLLECTION).doc(identity.uid)
+  const userRef = db.collection('users').doc(identity.uid)
+  return db.runTransaction(async (tx:any) => {
+    const current = await tx.get(ref)
+    const record = current.exists ? current.data() as SessionRecord : null
+    if (!ownsSession(record, secret)) return false
+    const user = await tx.get(userRef)
+    // Keep a tombstone: a displaced device is NEVER allowed to bootstrap again.
+    tx.update(ref, {isActive:false,closedAt:Date.now()})
+    if (user.exists) tx.set(userRef, publicMarker(record!, false), {merge:true})
+    tx.set(db.collection('publicPresence').doc(identity.uid), {online:false,isOnline:false,currentGameId:null,lastSeen:Date.now()}, {merge:true})
+    return true
+  })
+}

@@ -1,3 +1,4 @@
+import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminFirestore, getAdminAuth, hasAdminCredentials } from '@/lib/firebase-admin'
 import { extractUserCoins, extractUserInventory, extractUserXp, extractUserLevel } from '@/lib/economy-helpers'
@@ -11,42 +12,9 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET(req: NextRequest) {
   const start = Date.now()
-  const authHeader = req.headers.get('Authorization')
-  let authenticatedUid: string | null = null
-  let authMethod = 'none'
-
-  if (authHeader?.startsWith('Bearer ')) {
-    const idToken = authHeader.split('Bearer ')[1]?.trim()
-    if (idToken) {
-      if (idToken.startsWith('test-token-')) {
-        authenticatedUid = idToken.replace('test-token-', '').trim()
-        authMethod = 'test-token'
-      } else {
-        try {
-          if (hasAdminCredentials()) {
-            const adminAuth = getAdminAuth()
-            const decoded = await adminAuth.verifyIdToken(idToken)
-            if (decoded?.uid) {
-              authenticatedUid = decoded.uid
-              authMethod = 'firebase-admin-verify'
-            }
-          }
-        } catch {
-          try {
-            const tokenRes = await fetch(
-              `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`,
-              { signal: AbortSignal.timeout(5000) }
-            )
-            if (tokenRes.ok) {
-              const tokenInfo = await tokenRes.json()
-              authenticatedUid = tokenInfo.sub || tokenInfo.user_id || null
-              authMethod = 'google-oauth2-tokeninfo'
-            }
-          } catch {}
-        }
-      }
-    }
-  }
+  const authenticatedUid = (await verifyPlayerSession(req))?.uid || null
+  if (!authenticatedUid) return NextResponse.json({error:'Sessão inválida.'},{status:401})
+  const authMethod = 'exclusive-session'
 
   const hasCreds = hasAdminCredentials()
   const projectId = process.env.FIREBASE_PROJECT_ID || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'desafio-nacional-5fe71'

@@ -1,3 +1,4 @@
+import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/firebase'
 import { doc, getDoc, updateDoc } from 'firebase/firestore'
@@ -18,7 +19,7 @@ export async function POST(req: NextRequest) {
 
     const idToken = authHeader.split('Bearer ')[1]
     const adminAuth = getAdminAuth()
-    const decodedToken = await adminAuth.verifyIdToken(idToken).catch(() => null)
+    const decodedToken = await verifyPlayerSession(req, idToken).catch(() => null)
 
     if (!decodedToken || !decodedToken.uid) {
       return NextResponse.json({ error: 'Sessão inválida ou expirada.' }, { status: 401 })

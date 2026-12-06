@@ -8,6 +8,7 @@
  * 4. Proteção contra duplo clique e idempotência
  */
 
+import { checkUserSession, isVerifiedSession } from '@/lib/session-manager'
 import { useConsumablePowerUp } from '@/lib/economy'
 import { calculate5050Eliminated, simulatePublicVote, generateQuestionClue } from '@/lib/powerup-helpers'
 import { extendDuelPlayerDeadline } from '@/lib/duel'
@@ -315,6 +316,10 @@ export async function consumeGameAid({
     }
   }
 
+  const sessionUser = auth.currentUser
+  const invalidSession = { success: false, remainingStock: currentStock, message: 'A sessão deste dispositivo já não está ativa. Inicia sessão novamente.' }
+  if (!sessionUser || sessionUser.uid !== userId || !isVerifiedSession(userId)) return invalidSession
+
   // 2. Obter Token Bearer de Autenticação do Firebase se disponível
   let idToken: string | null = null
   try {
@@ -365,8 +370,10 @@ export async function consumeGameAid({
       }
     }
 
-    // Se for modo solo e a API falhar, garantir persistência direta no Firestore
+    // Never use a Firestore fallback to bypass a revoked or unverified session.
+    if ([401,403,409].includes(res.status)) return invalidSession
     if (gameMode === 'solo') {
+      if (await checkUserSession(sessionUser) !== 'active') return invalidSession
       console.warn('[consumeGameAid] Servidor devolveu aviso em modo solo, aplicando fallback com persistência Firestore:', data.error)
       const remainingStock = Math.max(0, currentStock - 1)
       if (aidType === '5050') syncAidStockToLocalStorage({ stock5050: remainingStock })
@@ -408,7 +415,8 @@ export async function consumeGameAid({
     console.warn('[consumeGameAid] Servidor inacessível, a acionar fallback transacional do cliente:', apiErr)
   }
 
-  // 4. Fallback de Contingência Direto no Firestore (Offline ou Token Pendente)
+  // Contingency is allowed only with a fresh server-confirmed device.
+  if (await checkUserSession(sessionUser) !== 'active') return invalidSession
   try {
     const fallbackId =
       aidType === '5050'

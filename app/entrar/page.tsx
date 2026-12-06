@@ -1,5 +1,7 @@
 'use client'
 
+import { withExclusiveLogin } from '@/lib/session-manager'
+
 import { Suspense, useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -65,7 +67,7 @@ export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'lo
 
   // State
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(searchParams.get('session') === 'changed' ? 'A tua conta foi ligada noutro dispositivo. Por segurança, esta sessão foi terminada.' : null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
 
   // Hook que processa retorno do redirecionamento do Google de forma resiliente
@@ -105,11 +107,7 @@ export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'lo
 
     setLoading(true)
     try {
-      const userCred = await signInWithEmailAndPassword(auth, cleanEmail, cleanPassword)
-      if (userCred.user) {
-        const { registerUserSession } = await import('@/lib/session-manager')
-        await registerUserSession(userCred.user)
-      }
+      await withExclusiveLogin(() => signInWithEmailAndPassword(auth, cleanEmail, cleanPassword))
       // O useEffect acima irá verificar se precisa de onboarding ou redirecionar
     } catch (err: any) {
       setError(mapAuthErrorMessage(err))
@@ -170,21 +168,12 @@ export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'lo
 
     setLoading(true)
     try {
-      const userCredential = await createUserWithEmailAndPassword(auth, cleanEmail, cleanPassword)
-      const newUser = userCredential.user
-
-      if (newUser) {
-        // Update auth profile displayName
-        await updateProfile(newUser, {
-          displayName: cleanName,
-        })
-
-        // Criar documento padronizado com Avatar Oficial, Distrito e Cidade Permanentes
-        await createNewUserDocument(newUser, cleanDistrict, cleanCity, cleanName)
-
-        const { registerUserSession } = await import('@/lib/session-manager')
-        await registerUserSession(newUser)
-      }
+      await withExclusiveLogin(async () => {
+        const credential = await createUserWithEmailAndPassword(auth, cleanEmail, cleanPassword)
+        await updateProfile(credential.user, { displayName: cleanName })
+        await createNewUserDocument(credential.user, cleanDistrict, cleanCity, cleanName)
+        return credential
+      })
 
       const destination = getPostLoginRedirectTarget(redirectTarget)
       router.push(destination)

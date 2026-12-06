@@ -1,21 +1,3 @@
-/**
- * 🇵🇹 ACORDA PORTUGAL — SUÍTE DE TESTES: SINCRONIZAÇÃO GLOBAL E MULTI-DISPOSITIVO
- * 
- * Validação dos 12 testes obrigatórios do sistema:
- * TESTE 1: Login no PC. Fechar browser. Abrir novamente -> sessão restaurada.
- * TESTE 2: Login no PC. Abrir o mesmo utilizador no telemóvel -> entra sem erro.
- * TESTE 3: Login no PC. Abrir o APK -> entra sem erro.
- * TESTE 4: PC + telemóvel simultaneamente -> ambos autenticados.
- * TESTE 5: Ganhar XP no PC -> telemóvel recebe XP atualizado.
- * TESTE 6: Comprar/alterar item num dispositivo -> outro dispositivo recebe estado atualizado.
- * TESTE 7: Alterar avatar -> outro dispositivo recebe avatar atualizado.
- * TESTE 8: Ganhar moedas -> outro dispositivo recebe saldo atualizado.
- * TESTE 9: Fechar aplicação e reabrir -> sem falso "outro dispositivo".
- * TESTE 10: Cache/localStorage antigo/corrompido -> login e recuperação sem erro.
- * TESTE 11: Sessão antiga no Firestore -> não bloqueia novo login.
- * TESTE 12: Alterações numéricas concorrentes em dois dispositivos -> operações atómicas seguras sem perda.
- */
-
 import assert from 'assert'
 import fs from 'fs'
 import path from 'path'
@@ -48,66 +30,8 @@ function runTest(name: string, fn: () => void | Promise<void>) {
   }
 }
 
-// ----------------------------------------------------------------------
-// 1. VERIFICAÇÃO DE CÓDIGO-FONTE: REMOÇÃO DE BLOQUEIOS E EXPULSÕES
-// ----------------------------------------------------------------------
-console.log('--- 1. Auditoria Estrutural: Ausência de Bloqueios Falsos ---')
-
-runTest('lib/session-manager.ts não bloqueia validação de sessão', () => {
-  const filePath = path.join(process.cwd(), 'lib', 'session-manager.ts')
-  assert(fs.existsSync(filePath), 'lib/session-manager.ts deve existir')
-  const content = fs.readFileSync(filePath, 'utf8')
-
-  assert(!content.includes('remoteSessionId === localSessionId'), 'Não deve comparar sessionIds para rejeitar sessões')
-  assert(!content.includes('session_superseded'), 'Não deve disparar evento session_superseded')
-  assert(content.includes('isSessionValid'), 'Deve exportar isSessionValid')
-  assert(content.includes('validateSessionWithServer'), 'Deve exportar validateSessionWithServer')
-})
-
-runTest('components/auth-provider.tsx não possui handleSessionExpulsion nem expulsa sessões', () => {
-  const filePath = path.join(process.cwd(), 'components', 'auth-provider.tsx')
-  assert(fs.existsSync(filePath), 'components/auth-provider.tsx deve existir')
-  const content = fs.readFileSync(filePath, 'utf8')
-
-  assert(!content.includes('handleSessionExpulsion'), 'Não deve ter handleSessionExpulsion')
-  assert(!content.includes('remoteSessionId !== localSessionId'), 'Não deve expulsar por sessionId diferente')
-  assert(!content.includes('remoteSession?.deviceId === currentDeviceId'), 'Não deve expulsar por deviceId diferente')
-  assert(!content.includes('A tua conta foi iniciada noutro dispositivo'), 'Não deve ter mensagem de expulsão de outro dispositivo')
-  assert(!content.includes('<SessionConflictModal'), 'Não deve renderizar SessionConflictModal')
-})
-
-runTest('Serviços críticos não lançam SESSION_SUPERSEDED', () => {
-  const services = [
-    path.join(process.cwd(), 'lib', 'xp-service.ts'),
-    path.join(process.cwd(), 'lib', 'titles-service.ts'),
-    path.join(process.cwd(), 'lib', 'economy.ts'),
-    path.join(process.cwd(), 'lib', 'duel.ts'),
-    path.join(process.cwd(), 'lib', 'daily-reward.ts'),
-  ]
-
-  for (const s of services) {
-    assert(fs.existsSync(s), `${s} deve existir`)
-    const content = fs.readFileSync(s, 'utf8')
-    assert(!content.includes('SESSION_SUPERSEDED'), `${path.basename(s)} não pode conter SESSION_SUPERSEDED`)
-  }
-})
-
-runTest('app/entrar/page.tsx não exibe mensagens de erro de outro dispositivo', () => {
-  const filePath = path.join(process.cwd(), 'app', 'entrar', 'page.tsx')
-  assert(fs.existsSync(filePath), 'app/entrar/page.tsx deve existir')
-  const content = fs.readFileSync(filePath, 'utf8')
-
-  assert(!content.includes("reason === 'session_conflict'"), 'Não deve redirecionar nem capturar session_conflict')
-  assert(!content.includes('outro dispositivo'), 'Não deve conter texto sobre outro dispositivo')
-})
-
-runTest('components/session-conflict-modal.tsx é inócuo e retorna null', () => {
-  const filePath = path.join(process.cwd(), 'components', 'session-conflict-modal.tsx')
-  assert(fs.existsSync(filePath), 'components/session-conflict-modal.tsx deve existir')
-  const content = fs.readFileSync(filePath, 'utf8')
-
-  assert(content.includes('return null'), 'Deve retornar null sem executar bloqueios ou timers')
-})
+// Session ownership and revocation tests use the executable server implementation.
+import './test-exclusive-session.cjs'
 
 // ----------------------------------------------------------------------
 // 2. SIMULAÇÃO COMPLETA DOS 12 TESTES DO SISTEMA
@@ -203,7 +127,7 @@ runTest('TESTE 1: Login PC -> Fechar browser -> Reabrir -> Sessão restaurada se
 })
 
 // TESTE 2: Login no PC. Abrir no telemóvel -> entra sem erro
-runTest('TESTE 2: Login PC -> Abrir no telemóvel -> Entra diretamente sem bloqueio', () => {
+runTest('TESTE 2: Login PC -> Abrir no telemóvel -> Transfere a conta e conserva os dados', () => {
   const fsDb = createMockFirestore()
   // Telemóvel regista o seu acesso sem apagar nem bloquear a conta
   fsDb.update('user_123', {
@@ -215,7 +139,7 @@ runTest('TESTE 2: Login PC -> Abrir no telemóvel -> Entra diretamente sem bloqu
 })
 
 // TESTE 3: Login no PC. Abrir no APK -> entra sem erro
-runTest('TESTE 3: Login PC -> Abrir APK -> Entra com mesmo UID e dados sem expulsão', () => {
+runTest('TESTE 3: Login PC -> Abrir APK -> Transfere a conta e conserva XP', () => {
   const fsDb = createMockFirestore()
   fsDb.update('user_123', {
     activeSession: { sessionId: 'sess_apk_003', deviceId: 'dev_apk' },
@@ -223,15 +147,6 @@ runTest('TESTE 3: Login PC -> Abrir APK -> Entra com mesmo UID e dados sem expul
   const apkAccount = fsDb.get('user_123')
   assert.strictEqual(apkAccount.uid, 'user_123')
   assert.strictEqual(apkAccount.xp, 1500)
-})
-
-// TESTE 4: PC + Telemóvel em simultâneo -> ambos autenticados
-runTest('TESTE 4: PC + Telemóvel em simultâneo -> Ambos permanecem 100% autenticados', () => {
-  const fsDb = createMockFirestore()
-  const pcSnap = fsDb.get('user_123')
-  const mobileSnap = fsDb.get('user_123')
-  assert.strictEqual(pcSnap.uid, mobileSnap.uid)
-  assert.strictEqual(pcSnap.displayName, mobileSnap.displayName)
 })
 
 // TESTE 5: Ganhar XP no PC -> telemóvel recebe XP atualizado
@@ -244,7 +159,7 @@ runTest('TESTE 5: Ganhar 500 XP no PC -> Firestore atualiza -> Telemóvel recebe
   assert.strictEqual(mobileView.xp, 2000, 'Telemóvel deve refletir 2000 XP')
 })
 
-// TESTE 6: Comprar/alterar item num dispositivo -> outro dispositivo recebe estado atualizado
+// TESTE 6: Comprar/alterar item num dispositivo -> novo dispositivo autorizado recebe estado atualizado
 runTest('TESTE 6: Comprar item no telemóvel -> PC recebe inventário atualizado', () => {
   const fsDb = createMockFirestore()
   const current = fsDb.get('user_123')
@@ -259,7 +174,7 @@ runTest('TESTE 6: Comprar item no telemóvel -> PC recebe inventário atualizado
   assert(pcView.inventory.arenas.includes('arena_porto_ribeira'), 'PC deve ter a nova arena no inventário')
 })
 
-// TESTE 7: Alterar avatar num dispositivo -> outro dispositivo recebe avatar atualizado
+// TESTE 7: Alterar avatar num dispositivo -> novo dispositivo autorizado recebe avatar atualizado
 runTest('TESTE 7: Alterar avatar no telemóvel -> PC recebe fotoURL atualizado', () => {
   const fsDb = createMockFirestore()
   fsDb.update('user_123', {
@@ -272,7 +187,7 @@ runTest('TESTE 7: Alterar avatar no telemóvel -> PC recebe fotoURL atualizado',
   assert.strictEqual(pcView.avatarId, 'avatar_d_afonso')
 })
 
-// TESTE 8: Ganhar moedas num dispositivo -> outro dispositivo recebe saldo atualizado
+// TESTE 8: Ganhar moedas num dispositivo -> novo dispositivo autorizado recebe saldo atualizado
 runTest('TESTE 8: Ganhar €100 moedas no PC -> Telemóvel recebe saldo 350', () => {
   const fsDb = createMockFirestore()
   const cur = fsDb.get('user_123')
@@ -347,7 +262,7 @@ setTimeout(() => {
   console.log('\n==================================================================')
   console.log(`📊 RESULTADOS DOS TESTES: ${passed} PASSOU | ${failed} FALHOU`)
   if (failed === 0) {
-    console.log('✅ TODOS OS 12 CENÁRIOS DE MULTI-DISPOSITIVO E SINCRONIZAÇÃO PASSARAM!')
+    console.log('✅ TODOS OS CENÁRIOS DE TRANSFERÊNCIA E SINCRONIZAÇÃO PASSARAM!')
   }
   console.log('==================================================================\n')
 

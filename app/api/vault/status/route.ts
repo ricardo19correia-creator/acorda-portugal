@@ -1,3 +1,4 @@
+import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminFirestore, verifyFirebaseIdToken } from '@/lib/firebase-admin'
 import { calculateVaultStreak } from '@/lib/vault-config'
@@ -15,7 +16,7 @@ export async function GET(req: NextRequest) {
     }
 
     const token = authHeader.split('Bearer ')[1]?.trim()
-    const verified = await verifyFirebaseIdToken(token)
+    const verified = await verifyPlayerSession(req, token)
 
     if (!verified || !verified.uid) {
       return NextResponse.json(

@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useRef, Suspense } from 'react'
 import { auth } from '@/lib/firebase'
 import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider } from 'firebase/auth'
-import Link from 'next/link'
+import { registerUserSession } from '@/lib/session-manager'
 import { CheckCircle2, Smartphone, ArrowRight, Loader2, AlertCircle } from 'lucide-react'
 import { AppBackground } from '@/components/AppBackground'
 import { getGoogleAuthProvider, mapAuthErrorMessage } from '@/lib/auth-helpers'
@@ -127,12 +127,20 @@ function AuthCallbackContent() {
               </a>
             )}
 
-            <Link
-              href="/jogar"
+            <button
+              onClick={async () => {
+                if (!auth.currentUser) { window.location.replace('/entrar'); return }
+                try {
+                  await registerUserSession(auth.currentUser)
+                  window.location.replace('/jogar')
+                } catch {
+                  window.location.replace('/entrar')
+                }
+              }}
               className="text-xs font-bold text-slate-400 hover:text-white transition-colors mt-2"
             >
               Continuar no Navegador Web →
-            </Link>
+            </button>
           </>
         ) : status === 'requesting_token' ? (
           <>
@@ -221,12 +229,20 @@ function AuthCallbackContent() {
               )}
             </button>
 
-            <Link
-              href="/jogar"
+            <button
+              onClick={async () => {
+                if (!auth.currentUser) { window.location.replace('/entrar'); return }
+                try {
+                  await registerUserSession(auth.currentUser)
+                  window.location.replace('/jogar')
+                } catch {
+                  window.location.replace('/entrar')
+                }
+              }}
               className="text-xs font-bold text-slate-400 hover:text-white transition-colors mt-2"
             >
               Continuar no Navegador Web →
-            </Link>
+            </button>
           </>
         )}
       </div>

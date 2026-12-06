@@ -1,3 +1,4 @@
+import { withExclusiveLogin, releaseUserSession } from '@/lib/session-manager'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
@@ -371,10 +372,11 @@ export function ProfilePanel({
 
     try {
       setLoading(true)
-      const credential = await createUserWithEmailAndPassword(auth, email, password)
-      if (credential?.user) {
+      await withExclusiveLogin(async () => {
+        const credential = await createUserWithEmailAndPassword(auth, email, password)
         await updateProfile(credential.user, { displayName: name })
-      }
+        return credential
+      })
       setMessage('Conta criada com sucesso. Bem-vindo!')
       onAuthChangeRef.current?.()
     } catch (err: any) {
@@ -434,7 +436,7 @@ export function ProfilePanel({
 
     try {
       setLoading(true)
-      await signInWithEmailAndPassword(auth, email, password)
+      await withExclusiveLogin(() => signInWithEmailAndPassword(auth, email, password))
       setMessage('Sessão iniciada com sucesso.')
       onAuthChangeRef.current?.()
     } catch (err: any) {
@@ -478,6 +480,7 @@ export function ProfilePanel({
   const handleLogout = async () => {
     try {
       if (auth) {
+        if (auth.currentUser) await releaseUserSession(auth.currentUser)
         await signOut(auth)
       }
       onAuthChangeRef.current?.()

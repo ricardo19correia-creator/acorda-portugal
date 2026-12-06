@@ -14,6 +14,7 @@ const load=(file)=>{
   const baseRequire=m.require.bind(m)
   m.require=(id)=>{
     if(id==='server-only')return {}
+    if(id==='@/lib/exclusive-session')return {verifyPlayerSession:async(req,token)=>mockAdmin.getAdminAuth().verifyIdToken(token || req.headers.get('authorization')?.replace(/^Bearer /i,'')).catch(()=>null)}
     if(id==='@/lib/firebase-admin'||id==='./firebase-admin')return mockAdmin
     if(id==='@/lib/rankings')return {mapDocToRankingPlayer:(uid,data)=>({...data,uid})}
     if(id==='next/server')return {

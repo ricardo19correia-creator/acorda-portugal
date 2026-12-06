@@ -1,3 +1,4 @@
+import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { getStripeInstance, isStripeConfigured } from '@/lib/stripe'
 import { getVipProductById } from '@/src/data/vipCatalog'
@@ -16,45 +17,7 @@ function generateRequestId(): string {
  * Autenticação Server-Authoritative via Firebase Bearer ID Token
  */
 async function resolveAuthenticatedUserId(req: NextRequest): Promise<{ uid: string; email?: string } | null> {
-  const authHeader = req.headers.get('Authorization')
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return null
-  }
-
-  const idToken = authHeader.split('Bearer ')[1]?.trim()
-  if (!idToken) return null
-
-  // Suporte a ambiente de testes internos
-  if (idToken.startsWith('test-token-')) {
-    const rawUid = idToken.replace('test-token-', '').trim()
-    return rawUid ? { uid: rawUid, email: `${rawUid}@acordaportugal.test` } : null
-  }
-
-  // 1. Verificação oficial via Firebase Admin SDK
-  try {
-    const adminAuth = getAdminAuth()
-    const decoded = await adminAuth.verifyIdToken(idToken)
-    if (decoded?.uid) {
-      return { uid: decoded.uid, email: decoded.email }
-    }
-  } catch {
-    // 2. Fallback de verificação com endpoint Google OAuth
-    try {
-      const tokenRes = await fetch(
-        `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`,
-        { signal: AbortSignal.timeout(5000) }
-      )
-      if (tokenRes.ok) {
-        const tokenInfo = await tokenRes.json()
-        const uid = tokenInfo.sub || tokenInfo.user_id || null
-        if (uid) return { uid, email: tokenInfo.email }
-      }
-    } catch (oauthErr) {
-      console.warn('[CHECKOUT_AUTH_FAIL] Falha na validação de token OAuth:', oauthErr)
-    }
-  }
-
-  return null
+  return await verifyPlayerSession(req)
 }
 
 export async function POST(req: NextRequest) {

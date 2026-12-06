@@ -1,3 +1,4 @@
+import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { QuestionRegistry } from '@/lib/question-system/registry'
 import { isVerifiedAnswer } from '@/lib/xp-integrity'
 import { missionMatch, countSelectedAnswers } from '@/lib/daily-missions-core'
@@ -26,7 +27,7 @@ export async function POST(request: NextRequest) {
 
     const idToken = authHeader.split('Bearer ')[1]
     const adminAuth = getAdminAuth()
-    const decodedToken = await adminAuth.verifyIdToken(idToken).catch(() => null)
+    const decodedToken = await verifyPlayerSession(request, idToken).catch(() => null)
 
     if (!decodedToken || !decodedToken.uid) {
       return NextResponse.json({ error: 'Sessão inválida ou expirada.' }, { status: 401 })

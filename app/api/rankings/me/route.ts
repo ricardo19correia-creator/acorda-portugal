@@ -1,3 +1,4 @@
+import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminFirestore, getAdminAuth, hasAdminCredentials } from '@/lib/firebase-admin'
 import {
@@ -16,44 +17,7 @@ function generateRequestId(): string {
 }
 
 async function resolveAuthenticatedUserId(req: NextRequest): Promise<string | null> {
-  const authHeader = req.headers.get('Authorization')
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return null
-  }
-
-  const idToken = authHeader.split('Bearer ')[1]?.trim()
-  if (!idToken) return null
-
-  if (idToken.startsWith('test-token-')) {
-    return idToken.replace('test-token-', '').trim() || null
-  }
-
-  try {
-    const adminAuth = getAdminAuth()
-    const decoded = await adminAuth.verifyIdToken(idToken)
-    return decoded?.uid || null
-  } catch {
-    try {
-      const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY || 'AIzaSyAitsm_neLuW95B5spzFIyjzhJWUeF3FzE'
-      const tokenRes = await fetch(
-        `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${apiKey}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ idToken }),
-          signal: AbortSignal.timeout(5000),
-        }
-      )
-      if (tokenRes.ok) {
-        const data = await tokenRes.json()
-        return data.users?.[0]?.localId || null
-      }
-    } catch {
-      // Ignorar e retornar null
-    }
-  }
-
-  return null
+  return (await verifyPlayerSession(req))?.uid || null
 }
 
 /**

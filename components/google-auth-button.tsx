@@ -1,4 +1,5 @@
 'use client'
+import { withExclusiveLogin } from '@/lib/session-manager'
 
 import React, { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -10,7 +11,6 @@ import {
   setPostLoginRedirectTarget,
   sanitizeRedirectUrl,
   mapAuthErrorMessage,
-  registerUserSession,
 } from '@/lib/auth'
 
 interface GoogleAuthButtonProps {
@@ -74,10 +74,9 @@ export default function GoogleAuthButton({
       const provider = getGoogleAuthProvider()
 
       console.log('[AUTH] A iniciar login Google com signInWithPopup...')
-      const userCred = await signInWithPopup(auth, provider)
+      const userCred = await withExclusiveLogin(() => signInWithPopup(auth, provider))
 
       console.log('[AUTH] Login Google efetuado com sucesso:', userCred.user.uid)
-      await registerUserSession(userCred.user)
       const destination = getPostLoginRedirectTarget(safeTarget)
       router.push(destination)
     } catch (error: any) {

@@ -1,3 +1,4 @@
+import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminFirestore, getAdminAuth } from '@/lib/firebase-admin'
 import { FieldValue } from 'firebase-admin/firestore'
@@ -31,27 +32,7 @@ function getPurchaseDocId(purchaseToken: string): string {
  * Autentica o utilizador através do Firebase Bearer ID Token
  */
 async function resolveAuthenticatedUserId(req: NextRequest): Promise<string | null> {
-  const authHeader = req.headers.get('Authorization')
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return null
-  }
-
-  const idToken = authHeader.split('Bearer ')[1]?.trim()
-  if (!idToken) return null
-
-  // Suporte a scripts de teste de QA com tokens 'test-token-<uid>'
-  if (idToken.startsWith('test-token-')) {
-    return idToken.replace('test-token-', '').trim() || null
-  }
-
-  try {
-    const adminAuth = getAdminAuth()
-    const decoded = await adminAuth.verifyIdToken(idToken)
-    return decoded?.uid || null
-  } catch (err) {
-    console.warn('[AUTH_VERIFY_TOKEN_FAIL]', err)
-    return null
-  }
+  return (await verifyPlayerSession(req))?.uid || null
 }
 
 export async function POST(req: NextRequest) {
@@ -63,7 +44,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => ({}))
     const { productId, purchaseToken, packageName, userId: clientUserId } = body
 
-    const userId = authUid || (process.env.NODE_ENV !== 'production' ? clientUserId : null)
+    const userId = authUid
 
     if (!userId) {
       return NextResponse.json(

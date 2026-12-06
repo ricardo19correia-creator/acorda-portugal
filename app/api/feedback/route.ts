@@ -1,3 +1,4 @@
+import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextResponse } from 'next/server'
 import { verifyFirebaseIdToken, getAdminFirestore } from '@/lib/firebase-admin'
 import { sendFeedbackNotificationEmail, checkEmailConfig } from '@/lib/email-service'
@@ -58,7 +59,7 @@ export async function POST(req: Request) {
     if (authHeader.startsWith('Bearer ')) {
       const idToken = authHeader.replace('Bearer ', '').trim()
       if (idToken && idToken !== 'null' && idToken !== 'undefined') {
-        const verifiedAuth = await verifyFirebaseIdToken(idToken)
+        const verifiedAuth = await verifyPlayerSession(req, idToken)
         if (verifiedAuth && verifiedAuth.uid) {
           verifiedUid = verifiedAuth.uid
           verifiedEmailFromToken = verifiedAuth.email || null

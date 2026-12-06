@@ -1,3 +1,4 @@
+import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { FieldValue, Timestamp, type Firestore, type Transaction, type DocumentData } from 'firebase-admin/firestore'
 import { getAdminAuth, getAdminFirestore } from '@/lib/firebase-admin'
@@ -67,7 +68,7 @@ async function processBoard(request:NextRequest,claim?:{date:string;missionId:st
       if(claim)return json({error:'Inicia sessão para reclamar recompensas.'},401)
       return json({success:true,guest:true,...day,missions:missionProgress(selectDailyMissions('guest',day.date),[],{})})
     }
-    const token=await getAdminAuth().verifyIdToken(header.slice(7)).catch(()=>null)
+    const token=await verifyPlayerSession(request, header.slice(7)).catch(()=>null)
     if(!token?.uid || token.firebase?.sign_in_provider==='anonymous')return json({error:'Sessão inválida. Inicia sessão novamente.'},401)
     if(claim&&claim.date!==day.date)return json({error:'As missões renovaram. Consulta o novo ciclo.'},409)
     const uid=token.uid

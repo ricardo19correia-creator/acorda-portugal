@@ -1,3 +1,4 @@
+import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminAuth } from '@/lib/firebase-admin'
 import { equipAvatarServer } from '@/lib/avatar-service'
@@ -22,30 +23,7 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    let userId: string | null = null
-
-    // Suporte a mock/test tokens em testes automatizados
-    if (idToken.startsWith('test-token-')) {
-      userId = idToken.replace('test-token-', '').trim()
-    } else {
-      const adminAuth = getAdminAuth()
-      const decoded = await adminAuth.verifyIdToken(idToken).catch(() => null)
-      if (decoded?.uid) {
-        userId = decoded.uid
-      } else {
-        // Fallback de verificação OAuth se verifyIdToken falhar em ambiente serverless
-        try {
-          const tokenRes = await fetch(
-            `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`,
-            { signal: AbortSignal.timeout(5000) }
-          )
-          if (tokenRes.ok) {
-            const tokenInfo = await tokenRes.json()
-            userId = tokenInfo.sub || tokenInfo.user_id || null
-          }
-        } catch {}
-      }
-    }
+    const userId = (await verifyPlayerSession(req, idToken))?.uid || null
 
     if (!userId) {
       return NextResponse.json(

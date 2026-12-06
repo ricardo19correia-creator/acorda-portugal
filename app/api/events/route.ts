@@ -1,3 +1,4 @@
+import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminFirestore, getAdminAuth } from '@/lib/firebase-admin'
 import { FieldValue } from 'firebase-admin/firestore'
@@ -195,7 +196,7 @@ export async function GET(request: NextRequest) {
       const idToken = authHeader.split('Bearer ')[1]
       try {
         const adminAuth = getAdminAuth()
-        const decoded = await adminAuth.verifyIdToken(idToken).catch(() => null)
+        const decoded = await verifyPlayerSession(request, idToken).catch(() => null)
         if (decoded?.uid) {
           const userDocSnap = await participantsRef.doc(decoded.uid).get().catch(() => null)
           if (userDocSnap && userDocSnap.exists) {

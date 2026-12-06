@@ -1,28 +1,11 @@
+import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminFirestore, getAdminAuth, hasAdminCredentials } from '@/lib/firebase-admin'
 
 export const dynamic = 'force-dynamic'
 
 async function resolveUserId(req: NextRequest): Promise<string | null> {
-  const authHeader = req.headers.get('Authorization')
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return null
-  }
-
-  const idToken = authHeader.split('Bearer ')[1]?.trim()
-  if (!idToken) return null
-
-  if (idToken.startsWith('test-token-')) {
-    return idToken.replace('test-token-', '').trim() || null
-  }
-
-  try {
-    const adminAuth = getAdminAuth()
-    const decoded = await adminAuth.verifyIdToken(idToken)
-    return decoded?.uid || null
-  } catch {
-    return null
-  }
+  return (await verifyPlayerSession(req))?.uid || null
 }
 
 export async function GET(req: NextRequest) {

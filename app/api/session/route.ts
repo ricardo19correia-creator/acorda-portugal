@@ -1,0 +1,34 @@
+import { NextResponse } from 'next/server'
+import { bearerToken, cookieSecret, openPlayerSession, closePlayerSession, SESSION_COOKIE } from '@/lib/exclusive-session'
+import { verifyStrictPlayerIdentity } from '@/lib/personal-avatar-auth'
+
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+const headers = { 'Cache-Control': 'private, no-store' }
+const cookieOptions = { httpOnly:true, secure:true, sameSite:'lax' as const, path:'/', maxAge: 60*60*24*365 }
+
+export async function POST(request: Request) {
+  try {
+    const token = bearerToken(request)
+    if (!token) return NextResponse.json({ok:false,code:'AUTH_REQUIRED'}, {status:401,headers})
+    const data = await request.json().catch(()=>({}))
+    if (!['claim','restore','status','logout'].includes(data.action)) return NextResponse.json({ok:false,code:'INVALID_ACTION'}, {status:400,headers})
+    const identity = await verifyStrictPlayerIdentity(token)
+    if (!identity || identity.anonymous) return NextResponse.json({ok:false,code:'AUTH_REQUIRED'}, {status:401,headers})
+    const secret = cookieSecret(request)
+    if (data.action === 'logout') {
+      const closed = await closePlayerSession(identity, secret)
+      const response = NextResponse.json({ok:true,closed}, {headers})
+      // An old browser may clear only its own cookie, not the current lease.
+      response.cookies.set(SESSION_COOKIE, '', {...cookieOptions,maxAge:0})
+      return response
+    }
+    const result = await openPlayerSession(identity, secret, data.action, data)
+    if (!result) return NextResponse.json({ok:false,code:'SESSION_REPLACED',error:'Esta conta está ligada noutro dispositivo. Inicia sessão novamente para a utilizares aqui.'}, {status:409,headers})
+    const response = NextResponse.json({ok:true,sessionId:result.sessionId}, {headers})
+    if (result.secret) response.cookies.set(SESSION_COOKIE, result.secret, cookieOptions)
+    return response
+  } catch {
+    return NextResponse.json({ok:false,code:'SESSION_UNAVAILABLE',error:'Não foi possível verificar a sessão. Tenta novamente.'}, {status:503,headers})
+  }
+}

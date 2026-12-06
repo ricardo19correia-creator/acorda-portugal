@@ -1,3 +1,4 @@
+import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { randomBytes } from 'node:crypto'
 import { FieldValue, type Firestore } from 'firebase-admin/firestore'
 import { getAdminFirestore } from '@/lib/firebase-admin'
@@ -38,7 +39,7 @@ export async function POST(req: Request) {
   const token = req.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1]
   if (!token) return failure('Inicia sessão para alterar o teu avatar.', 401)
 
-  const session = await verifyPersonalAvatarSession(token)
+  const session = await verifyPlayerSession(req, token)
   if (!session) return failure('Sessão inválida ou expirada.', 401)
   if (session.anonymous) return failure('Cria uma conta para alterar o avatar.', 403)
   const { uid } = session

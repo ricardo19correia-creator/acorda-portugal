@@ -1,3 +1,4 @@
+import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyFirebaseIdToken } from '@/lib/firebase-admin'
 import { deleteUserCompletely } from '@/lib/account-deletion'
@@ -24,7 +25,7 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const verified = await verifyFirebaseIdToken(idToken)
+    const verified = await verifyPlayerSession(req, idToken)
     if (!verified || !verified.uid) {
       return NextResponse.json(
         { error: 'Sessão inválida ou expirada. Por favor autentica-te novamente.' },

@@ -1,3 +1,4 @@
+import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { FieldValue, type Firestore } from 'firebase-admin/firestore'
 import { getAdminAuth, getAdminFirestore } from '@/lib/firebase-admin'
@@ -14,7 +15,7 @@ async function processAchievements(request: NextRequest, claimId?: string) {
   try {
     const bearer = request.headers.get('authorization')
     if (!bearer?.startsWith('Bearer ')) return json({ error: 'Inicia sessão para consultar as tuas conquistas.' }, 401)
-    const token = await getAdminAuth().verifyIdToken(bearer.slice(7)).catch(() => null)
+    const token = await verifyPlayerSession(request, bearer.slice(7)).catch(() => null)
     if (!token?.uid || token.firebase?.sign_in_provider === 'anonymous') return json({ error: 'Sessão inválida. Inicia sessão novamente.' }, 401)
     const uid = token.uid
     const db: Firestore = getAdminFirestore()

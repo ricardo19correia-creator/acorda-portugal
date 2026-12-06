@@ -1,3 +1,4 @@
+import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { getStripeInstance, isStripeConfigured } from '@/lib/stripe'
 import { getVipProductById } from '@/src/data/vipCatalog'
@@ -6,33 +7,7 @@ import { getAdminFirestore, getAdminAuth } from '@/lib/firebase-admin'
 export const dynamic = 'force-dynamic'
 
 async function resolveAuthenticatedUserId(req: NextRequest): Promise<string | null> {
-  const authHeader = req.headers.get('Authorization')
-  if (!authHeader || !authHeader.startsWith('Bearer ')) return null
-
-  const idToken = authHeader.split('Bearer ')[1]?.trim()
-  if (!idToken) return null
-
-  if (idToken.startsWith('test-token-')) {
-    return idToken.replace('test-token-', '').trim() || null
-  }
-
-  try {
-    const adminAuth = getAdminAuth()
-    const decoded = await adminAuth.verifyIdToken(idToken)
-    return decoded?.uid || null
-  } catch {
-    try {
-      const tokenRes = await fetch(
-        `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`,
-        { signal: AbortSignal.timeout(5000) }
-      )
-      if (tokenRes.ok) {
-        const tokenInfo = await tokenRes.json()
-        return tokenInfo.sub || tokenInfo.user_id || null
-      }
-    } catch {}
-  }
-  return null
+  return (await verifyPlayerSession(req))?.uid || null
 }
 
 export async function GET(req: NextRequest) {

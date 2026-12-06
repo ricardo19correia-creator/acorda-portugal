@@ -6,6 +6,7 @@ let admin, fakeAuth
 const question={id:'q1',options:['Lisboa','Porto','Coimbra','Faro'],correctAnswer:0,category:'geografia',question:'Capital?'}
 Module._load=function(name,parent,main){
   if(name==='@/lib/firebase-admin') return admin
+  if(name==='@/lib/exclusive-session')return {verifyPlayerSession:async (req, token) => admin.getAdminAuth().verifyIdToken(token || req.headers.get('authorization')?.replace(/^Bearer /i,''))}
   if(name==='@/lib/question-system/registry')return {QuestionRegistry:{getInstance:()=>({getQuestionById:id=>id==='q1'?question:undefined})}}
   if(name==='@/lib/firebase')return {auth:fakeAuth}
   if(name.startsWith('@/'))name=path.join(root,name.slice(2))

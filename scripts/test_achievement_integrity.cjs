@@ -9,6 +9,7 @@ const originalLoad = Module._load
 let mockAdmin
 Module._load = function (name, parent, main) {
   if (name === '@/lib/firebase-admin') return mockAdmin
+  if(name==='@/lib/exclusive-session')return {verifyPlayerSession:async (req, token) => mockAdmin.getAdminAuth().verifyIdToken(token || req.headers.get('authorization')?.replace(/^Bearer /i,''))}
   if (name.startsWith('@/')) name = path.join(root, name.slice(2))
   return originalLoad.call(this, name, parent, main)
 }

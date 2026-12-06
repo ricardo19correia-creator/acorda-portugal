@@ -10,14 +10,14 @@ import { retryPendingXp } from '@/lib/pending-xp'
 import { performLogout } from '@/lib/auth-helpers'
 import type { UserProfile } from '@/lib/game-data'
 import { calculateLevelProgress } from '@/lib/progression'
-import { sendRealHeartbeat, markRealOffline, HEARTBEAT_INTERVAL_MS, type RealUserActivity } from '@/lib/real-presence'
+import { sendRealHeartbeat, HEARTBEAT_INTERVAL_MS, type RealUserActivity } from '@/lib/real-presence'
 import {
   getAvatarById,
   DEFAULT_AVATAR,
   STARTER_AVATAR_ID,
 } from '@/lib/avatars'
 
-import { registerUserSession } from '@/lib/session-manager'
+import { restoreUserSession, checkUserSession, getVerifiedSessionId, isVerifiedSession, markSessionTerminated, forgetVerifiedSession, isSessionTerminated, terminateLocalSession } from '@/lib/session-manager'
 import { isPersonalAvatarUrl } from '@/lib/personal-avatar'
 
 import {
@@ -185,6 +185,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const firestoreRetryCountRef = useRef(0)
   const firestoreRetryTimerRef = useRef<NodeJS.Timeout | null>(null)
   const currentUidRef = useRef<string | null>(null)
+
+  const [sessionGate, setSessionGate] = useState<'checking' | 'unavailable' | null>(null)
+  const sessionLockedRef = useRef(false)
+  const sessionEpoch = useRef(0)
+  const retrySessionRef = useRef<() => void>(() => {})
+  const invalidateExclusiveSession = useCallback((uid: string) => {
+    if (auth.currentUser?.uid !== uid || isSessionTerminated()) return
+    sessionEpoch.current++
+    sessionLockedRef.current = true
+    markSessionTerminated()
+    snapshotUnsubRef.current?.()
+    snapshotUnsubRef.current = null
+    currentUidRef.current = null
+    setUser(null)
+    setProfile(null)
+    setProfileLoading(false)
+    setNeedsDistrictSelection(false)
+    setAuthStatus('AUTH_UNAUTHENTICATED')
+    setSessionGate('checking')
+    try { clearForeignAccountCache(window.localStorage, null) } catch {}
+    void terminateLocalSession()
+  }, [])
 
   const retryProfile = useCallback(() => {
     if (firestoreRetryTimerRef.current) {
@@ -367,6 +389,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // 2. Função segura de subscrição ao perfil Firestore com Silent Retry
   const subscribeToUserProfile = useCallback((currentUser: User) => {
+    if (!isVerifiedSession(currentUser.uid)) return
     // Limpar listener anterior se existir
     if (snapshotUnsubRef.current) {
       snapshotUnsubRef.current()
@@ -410,7 +433,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         userDocRef,
         { includeMetadataChanges: true },
         async (docSnap) => {
-          if (currentUidRef.current !== currentUser.uid || auth.currentUser?.uid !== currentUser.uid || docSnap.metadata.hasPendingWrites) return
+          if (currentUidRef.current !== currentUser.uid || auth.currentUser?.uid !== currentUser.uid || docSnap.metadata.hasPendingWrites || !isVerifiedSession(currentUser.uid)) return
           firestoreRetryCountRef.current = 0
           if (firestoreRetryTimerRef.current) {
             clearTimeout(firestoreRetryTimerRef.current)
@@ -420,10 +443,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (docSnap.exists()) {
             const data = docSnap.data()
 
-            // Sincronização multi-dispositivo: a conta Firebase é a única autoridade.
-            // Todos os dispositivos (PC, Telemóvel, APK) acedem em simultâneo aos mesmos dados.
-            if (!data.activeSession?.sessionId && !data.currentSessionId) {
-              void registerUserSession(currentUser)
+            if (!docSnap.metadata.fromCache && typeof data.exclusiveSessionId === 'string' &&
+                data.exclusiveSessionId !== getVerifiedSessionId(currentUser.uid)) {
+              invalidateExclusiveSession(currentUser.uid)
+              return
             }
 
             const coinsVal = extractUserCoins(data)
@@ -845,6 +868,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         },
         (error) => {
+          if (!isVerifiedSession(currentUser.uid)) return
           console.warn('[AUTH] Oscilação transitória no Firestore para UID:', currentUser.uid, error)
           setAuthStatus('FIRESTORE_TEMPORARY_ERROR')
 
@@ -871,87 +895,114 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.warn('[AUTH] Erro ao iniciar listener Firestore:', listenerErr)
       setProfileLoading(false)
     }
-  }, [])
+  }, [invalidateExclusiveSession])
 
-  // 3. Listener Principal de Autenticação Firebase (Single Source of Truth)
+  // Firebase identity alone is insufficient: only the server-owned device may play.
   useEffect(() => {
-    console.log('[AUTH][STATE] loading')
-    console.log('[AUTH] A inicializar listener onAuthStateChanged do Firebase...')
-
-    let resolved = false
-    const safetyTimeout = setTimeout(() => {
-      if (!resolved) {
-        setAuthStatus((curr) => {
-          if (curr === 'AUTH_INITIALIZING') {
-            console.warn('[AUTH] Safety fallback timeout atingido (1500ms). Definindo AUTH_UNAUTHENTICATED.')
-            setProfileLoading(false)
-            return 'AUTH_UNAUTHENTICATED'
-          }
-          return curr
-        })
-      }
-    }, 1500)
-
-    const unsubscribeAuth = onAuthStateChanged(
-      auth,
-      (currentAuthUser) => {
-        resolved = true
-        clearTimeout(safetyTimeout)
-        console.log('[AUTH] onAuthStateChanged emitiu estado:', currentAuthUser ? `UID: ${currentAuthUser.uid}` : 'Não autenticado')
-
-        // Remove pre-v2 unowned wallet data on every auth transition, including expiry.
-        if (typeof window !== 'undefined') {
-          try { clearForeignAccountCache(window.localStorage, currentAuthUser?.uid ?? null) } catch {}
-        }
-        setUser(currentAuthUser)
-
-        if (currentAuthUser) {
-          console.log('[AUTH][STATE] authenticated uid=', currentAuthUser.uid, 'email=', currentAuthUser.email || 'N/A')
-          setAuthStatus('AUTHENTICATED')
-          setAuthInitializationError(null)
-          subscribeToUserProfile(currentAuthUser)
-        } else {
-          console.log('[AUTH][STATE] unauthenticated')
-          // Utilizador não autenticado
-          if (snapshotUnsubRef.current) {
-            snapshotUnsubRef.current()
-            snapshotUnsubRef.current = null
-          }
-          currentUidRef.current = null
-          setProfile(null)
-          setProfileLoading(false)
-          setProfileError(null)
-          setNeedsDistrictSelection(false)
-          setAuthStatus('AUTH_UNAUTHENTICATED')
-        }
-      },
-      (authErr) => {
-        resolved = true
-        clearTimeout(safetyTimeout)
-        console.error('[AUTH] Erro crítico no Firebase Auth:', authErr)
-        setAuthInitializationError(authErr?.message || 'Erro de autenticação')
-        setUser(null)
-        setProfile(null)
-        currentUidRef.current = null
-        snapshotUnsubRef.current?.()
-        snapshotUnsubRef.current = null
-        setAuthStatus('AUTH_ERROR_REAL')
-        setProfileLoading(false)
-      }
-    )
-
-    return () => {
-      clearTimeout(safetyTimeout)
-      unsubscribeAuth()
-      if (snapshotUnsubRef.current) {
-        snapshotUnsubRef.current()
-        snapshotUnsubRef.current = null
-      }
-      if (firestoreRetryTimerRef.current) {
-        clearTimeout(firestoreRetryTimerRef.current)
-      }
+    let retryTimer: ReturnType<typeof setTimeout> | undefined
+    let disposed = false
+    const reset = () => {
+      clearTimeout(retryTimer)
+      snapshotUnsubRef.current?.()
+      snapshotUnsubRef.current = null
+      currentUidRef.current = null
+      if (firestoreRetryTimerRef.current) clearTimeout(firestoreRetryTimerRef.current)
+      setUser(null)
+      setProfile(null)
+      setProfileError(null)
+      setNeedsDistrictSelection(false)
     }
-  }, [subscribeToUserProfile])
+    const unsubscribeAuth = onAuthStateChanged(auth, currentAuthUser => {
+      const epoch = ++sessionEpoch.current
+      reset()
+      if (!currentAuthUser || currentAuthUser.isAnonymous || window.location.pathname.startsWith('/auth/callback')) {
+        forgetVerifiedSession()
+        try { clearForeignAccountCache(window.localStorage, null) } catch {}
+        sessionLockedRef.current = false
+        setSessionGate(null)
+        setProfileLoading(false)
+        setAuthStatus('AUTH_UNAUTHENTICATED')
+        return
+      }
+      sessionLockedRef.current = true
+      setSessionGate('checking')
+      setProfileLoading(true)
+      try { clearForeignAccountCache(window.localStorage, currentAuthUser.uid) } catch {}
+      let checking = false
+      const verify = async () => {
+        if (checking || disposed || epoch !== sessionEpoch.current) return
+        checking = true
+        clearTimeout(retryTimer)
+        setSessionGate('checking')
+        const result = await restoreUserSession(currentAuthUser)
+        checking = false
+        if (disposed || epoch !== sessionEpoch.current || auth.currentUser?.uid !== currentAuthUser.uid) return
+        if (result === 'conflict') { invalidateExclusiveSession(currentAuthUser.uid); return }
+        if (result === 'unavailable') {
+          setSessionGate('unavailable')
+          retryTimer = setTimeout(verify, 5000)
+          return
+        }
+        sessionLockedRef.current = false
+        setSessionGate(null)
+        setUser(currentAuthUser)
+        setAuthStatus('AUTHENTICATED')
+        setAuthInitializationError(null)
+        subscribeToUserProfile(currentAuthUser)
+      }
+      retrySessionRef.current = () => { void verify() }
+      void verify()
+    }, error => {
+      ++sessionEpoch.current
+      reset()
+      setSessionGate(null)
+      setAuthInitializationError(error?.message || 'Erro de autenticação')
+      setAuthStatus('AUTH_ERROR_REAL')
+      setProfileLoading(false)
+    })
+    return () => {
+      disposed = true
+      ++sessionEpoch.current
+      reset()
+      unsubscribeAuth()
+    }
+  }, [subscribeToUserProfile, invalidateExclusiveSession])
+
+  useEffect(() => {
+    if (!user?.uid) return
+    let checking = false
+    let disposed = false
+    const verify = async (block = false) => {
+      if (checking || disposed) return
+      checking = true
+      if (block) {
+        sessionLockedRef.current = true
+        setSessionGate('checking')
+      }
+      const result = await checkUserSession(user)
+      checking = false
+      if (disposed || auth.currentUser?.uid !== user.uid) return
+      if (result === 'conflict') { invalidateExclusiveSession(user.uid); return }
+      sessionLockedRef.current = result !== 'active'
+      setSessionGate(result === 'active' ? null : 'unavailable')
+    }
+    const foreground = () => { if (document.visibilityState === 'visible') void verify(true) }
+    const offline = () => { sessionLockedRef.current = true; setSessionGate('unavailable') }
+    const timer = setInterval(() => { void verify() }, 10000)
+    retrySessionRef.current = () => { void verify(true) }
+    document.addEventListener('visibilitychange', foreground)
+    window.addEventListener('focus', foreground)
+    window.addEventListener('online', foreground)
+    window.addEventListener('offline', offline)
+    return () => {
+      disposed = true
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', foreground)
+      window.removeEventListener('focus', foreground)
+      window.removeEventListener('online', foreground)
+      window.removeEventListener('offline', offline)
+    }
+  }, [user?.uid, invalidateExclusiveSession])
 
   const pathname = usePathname()
   const isGameOrProfileRoute = Boolean(
@@ -989,7 +1040,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const triggerHeartbeat = useCallback((force = false) => {
     const currentUser = userRef.current
-    if (!currentUser?.uid) return
+    if (!currentUser?.uid || !isVerifiedSession(currentUser.uid) || sessionLockedRef.current) return
 
     const now = Date.now()
     if (!force && now - lastHeartbeatTimeRef.current < 8_000) {
@@ -1019,8 +1070,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user?.uid) return
 
-    const currentUid = user.uid
-
     // Heartbeat inicial forçado
     triggerHeartbeat(true)
 
@@ -1042,21 +1091,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       triggerHeartbeat(true)
     }
 
-    const handleUnload = () => {
-      markRealOffline(currentUid, false)
-    }
-
     document.addEventListener('visibilitychange', handleVisibilityOrFocus)
     window.addEventListener('focus', handleVisibilityOrFocus)
     window.addEventListener('online', handleNetworkOnline)
-    window.addEventListener('beforeunload', handleUnload)
 
     return () => {
       clearInterval(interval)
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus)
       window.removeEventListener('focus', handleVisibilityOrFocus)
       window.removeEventListener('online', handleNetworkOnline)
-      window.removeEventListener('beforeunload', handleUnload)
     }
   }, [user?.uid, triggerHeartbeat])
 
@@ -1079,7 +1122,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         refreshProfile,
       }}
     >
-      {children}
+      <div style={{ display: 'contents' }} inert={Boolean(sessionGate)}>{children}</div>
+      {sessionGate && (
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100000] bg-[#061217]/98 flex items-center justify-center p-6 text-center">
+          <div className="max-w-sm rounded-2xl border border-[#bca76b]/60 bg-[#102324] p-6 space-y-4 text-white">
+            <h2 className="text-xl font-bold text-[#e9ce8a]">{sessionGate === 'checking' ? 'A verificar a sessão…' : 'Ligação necessária'}</h2>
+            <p className="text-sm text-slate-200">Só podes jogar num dispositivo de cada vez. A confirmar a tua sessão para proteger a conta e o progresso.</p>
+            {sessionGate === 'unavailable' && <button className="w-full rounded-lg bg-[#dec47b] p-3 font-bold text-black" onClick={() => retrySessionRef.current()}>Tentar novamente</button>}
+            <button className="text-sm underline text-slate-300" onClick={() => void performLogout('/entrar')}>Terminar sessão</button>
+          </div>
+        </div>
+      )}
 
       {/* MODAL DE SELEÇÃO DE DISTRITO APENAS PARA UTILIZADORES AUTENTICADOS EM /jogar OU /perfil */}
       {needsDistrictSelection && user && isGameOrProfileRoute && (

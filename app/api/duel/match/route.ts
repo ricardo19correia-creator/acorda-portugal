@@ -1,3 +1,4 @@
+import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { findOrCreateMatchmakingRoom } from '@/lib/duel'
 import { getAdminAuth } from '@/lib/firebase-admin'
@@ -13,7 +14,7 @@ export async function POST(request: NextRequest) {
 
     const idToken = authHeader.split('Bearer ')[1]
     const adminAuth = getAdminAuth()
-    const decodedToken = await adminAuth.verifyIdToken(idToken).catch(() => null)
+    const decodedToken = await verifyPlayerSession(request, idToken).catch(() => null)
 
     if (!decodedToken || !decodedToken.uid) {
       return NextResponse.json({ error: 'Sessão inválida ou expirada. Inicia sessão novamente.' }, { status: 401 })

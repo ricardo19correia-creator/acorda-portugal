@@ -1,4 +1,5 @@
 'use client'
+import { withExclusiveLogin, releaseUserSession } from '@/lib/session-manager'
 
 import { useEffect } from 'react'
 import {
@@ -166,12 +167,7 @@ export const signInWithGoogle = async (): Promise<UserCredential> => {
 
   const provider = getGoogleAuthProvider()
   console.log('[AUTH] A iniciar signInWithPopup com Google...')
-  const cred = await signInWithPopup(auth, provider)
-  if (cred?.user) {
-    const { registerUserSession } = await import('@/lib/session-manager')
-    await registerUserSession(cred.user)
-  }
-  return cred
+  return withExclusiveLogin(() => signInWithPopup(auth, provider))
 }
 
 /**
@@ -188,12 +184,7 @@ export const handleGoogleLogin = async (redirectTarget = '/jogar'): Promise<User
 
   const provider = getGoogleAuthProvider()
   console.log('[AUTH] A iniciar signInWithPopup com Google para destino:', safeTarget)
-  const cred = await signInWithPopup(auth, provider)
-  if (cred?.user) {
-    const { registerUserSession } = await import('@/lib/session-manager')
-    await registerUserSession(cred.user)
-  }
-  return cred
+  return withExclusiveLogin(() => signInWithPopup(auth, provider))
 }
 
 /**
@@ -220,8 +211,7 @@ export async function performLogout(redirectUrl = '/'): Promise<void> {
   try {
     if (auth) {
       if (auth.currentUser?.uid) {
-        const { markRealOffline } = await import('@/lib/real-presence')
-        await markRealOffline(auth.currentUser.uid, true)
+        await releaseUserSession(auth.currentUser)
       }
       const { signOut } = await import('firebase/auth')
       await signOut(auth)
@@ -540,11 +530,11 @@ export async function linkPendingGoogleCredential(email: string, password: strin
     throw new Error('Firebase Auth não inicializado.')
   }
   const { signInWithEmailAndPassword, linkWithCredential } = await import('firebase/auth')
-  const userCred = await signInWithEmailAndPassword(auth, email.trim(), password)
-  if (pendingCredential && userCred.user) {
-    await linkWithCredential(userCred.user, pendingCredential)
-  }
-  return userCred
+  return withExclusiveLogin(async () => {
+    const userCred = await signInWithEmailAndPassword(auth, email.trim(), password)
+    if (pendingCredential && userCred.user) await linkWithCredential(userCred.user, pendingCredential)
+    return userCred
+  })
 }
 
 

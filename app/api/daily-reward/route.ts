@@ -1,3 +1,4 @@
+import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminAuth, getAdminFirestore } from '@/lib/firebase-admin'
 import { FieldValue } from 'firebase-admin/firestore'
@@ -9,7 +10,7 @@ export const dynamic = 'force-dynamic'
 export async function POST(request: NextRequest) {
   try {
     const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1]
-    const user = token ? await getAdminAuth().verifyIdToken(token).catch(()=>null) : null
+    const user = token ? await verifyPlayerSession(request, token).catch(()=>null) : null
     if (!user?.uid) return NextResponse.json({error:'Sessão inválida.'},{status:401})
     const uid = user.uid
     const db = getAdminFirestore()

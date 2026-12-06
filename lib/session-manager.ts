@@ -1,7 +1,7 @@
 'use client'
 
-import { doc, setDoc, serverTimestamp, getDocFromServer } from 'firebase/firestore'
-import { db, auth } from '@/lib/firebase'
+import { auth } from '@/lib/firebase'
+import type { User, UserCredential } from 'firebase/auth'
 
 export const ACTIVE_SESSION_STORAGE_KEY = 'ap_active_session_id'
 export const LEGACY_SESSION_STORAGE_KEY = 'active_session_id'
@@ -22,6 +22,8 @@ export interface ActiveSessionData {
 
 // Flag em memória para interromper imediatamente timers e chamadas quando a sessão for terminada
 let sessionTerminatedInMemory = false
+let verifiedSession: { uid: string; id: string } | null = null
+let interactiveLogin: Promise<void> | null = null
 
 export function isSessionTerminated(): boolean {
   return sessionTerminatedInMemory
@@ -29,6 +31,7 @@ export function isSessionTerminated(): boolean {
 
 export function markSessionTerminated(): void {
   sessionTerminatedInMemory = true
+  verifiedSession = null
 }
 
 export function resetSessionTerminated(): void {
@@ -153,108 +156,107 @@ export function clearLocalSession(): void {
   } catch {}
 }
 
-/**
- * Regista o acesso da sessão atual de forma não-bloqueante no Firestore e no armazenamento local.
- * Suporta múltiplos dispositivos e abas em simultâneo sob a mesma conta Firebase.
- */
-export async function registerUserSession(user: { uid: string }): Promise<string> {
-  if (!user?.uid) return ''
-  resetSessionTerminated()
 
-  const sessionId = generateNewSessionId()
-  const deviceId = getOrCreateDeviceId()
-  const { platform, deviceInfo } = getDeviceInfo()
+export type SessionResult = 'active' | 'conflict' | 'unavailable'
+export function isVerifiedSession(uid?: string | null): boolean {
+  return !!uid && !sessionTerminatedInMemory && verifiedSession?.uid === uid && auth.currentUser?.uid === uid
+}
+export function getVerifiedSessionId(uid?: string | null): string | null {
+  return isVerifiedSession(uid) ? verifiedSession!.id : null
+}
+export function forgetVerifiedSession() { verifiedSession = null }
 
-  // Guardar no armazenamento local para fins de telemetria/diagnóstico
-  setLocalSessionId(sessionId)
-
+async function requestSession(user: User, action: 'claim' | 'restore' | 'status' | 'logout'): Promise<SessionResult> {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 12000)
   try {
-    const sessionData: ActiveSessionData = {
-      sessionId,
-      deviceId,
-      platform,
-      deviceInfo,
-      createdAt: serverTimestamp(),
-      lastSeen: serverTimestamp(),
-      isActive: true,
-    }
-
-    const userRef = doc(db, 'users', user.uid)
-    await setDoc(
-      userRef,
-      {
-        activeSession: sessionData,
-        currentSessionId: sessionId, // Mantido para compatibilidade sem efeito de bloqueio
-        lastLoginAt: new Date().toISOString(),
-        lastSessionUpdate: serverTimestamp(),
-        lastPlatform: platform,
-        lastDeviceInfo: deviceInfo,
-      },
-      { merge: true }
-    )
-
-    console.log('[SESSION] Sessão registada com sucesso no Firebase (Multi-dispositivo ativo):', {
-      uid: user.uid,
-      platform,
-      deviceInfo,
+    if (auth.currentUser?.uid !== user.uid) return 'conflict'
+    const token = await user.getIdToken()
+    if (auth.currentUser?.uid !== user.uid) return 'conflict'
+    const result = await fetch('/api/session', {
+      method:'POST', credentials:'same-origin', cache:'no-store',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+      body:JSON.stringify({action,deviceId:getOrCreateDeviceId(),...getDeviceInfo()}),
+      signal:controller.signal,
     })
-  } catch (error) {
-    console.warn('[SESSION] Aviso ao registar sessão no Firestore:', error)
-  }
-
-  return sessionId
+    if (auth.currentUser?.uid !== user.uid) return 'conflict'
+    if (result.status === 401 || result.status === 409) return 'conflict'
+    if (!result.ok) return 'unavailable'
+    const data = await result.json()
+    if (action === 'logout') return data.ok && data.closed ? 'active' : 'conflict'
+    if (!data.ok || typeof data.sessionId !== 'string') return 'unavailable'
+    // A previous session must not resurrect after a newer verification invalidated it.
+    if (sessionTerminatedInMemory && action !== 'claim') return 'conflict'
+    verifiedSession = {uid:user.uid,id:data.sessionId}
+    setLocalSessionId(data.sessionId)
+    return 'active'
+  } catch { return 'unavailable' } finally { clearTimeout(timeout) }
 }
 
-/**
- * Valida a sessão local.
- * No modelo multi-dispositivo, qualquer dispositivo autenticado com a conta é válido.
- */
-export function isSessionValid(userData: any): boolean {
-  if (!userData) return false
-  return true
-}
-
-/**
- * Valida a existência do utilizador no servidor Firestore.
- * Não bloqueia por dispositivo nem compara sessionIds exclusivos.
- */
-export async function validateSessionWithServer(userId: string): Promise<boolean> {
-  if (!userId || typeof window === 'undefined') return false
-
+/** Login initiation is registered BEFORE Firebase emits onAuthStateChanged. */
+export async function withExclusiveLogin<T extends UserCredential>(login: () => Promise<T>): Promise<T> {
+  if (interactiveLogin) throw new Error('Já existe um início de sessão em curso.')
+  let done!: () => void
+  const flight = new Promise<void>(resolve => { done = resolve })
+  interactiveLogin = flight
   try {
-    const userRef = doc(db, 'users', userId)
-    const serverSnap = await getDocFromServer(userRef)
-    return serverSnap.exists()
-  } catch (err) {
-    console.warn('[SESSION] Aviso na verificação de conectividade com servidor:', err)
-    return true // Falhas momentâneas de rede não invalidam o utilizador
+    const credential = await login()
+    await registerUserSession(credential.user)
+    return credential
+  } finally {
+    if (interactiveLogin === flight) interactiveLogin = null
+    done()
   }
 }
 
-/**
- * Termina apenas a sessão do cliente local (ex.: logout explícito do utilizador).
- * Nunca bloqueia a conta global nem exibe mensagem de conflito de dispositivos.
- */
-export async function terminateLocalSession(
-  _reason?: string
-): Promise<void> {
+export async function registerUserSession(user: User): Promise<string> {
+  if (user.isAnonymous) return ''
+  resetSessionTerminated()
+  const result = await requestSession(user, 'claim')
+  if (result !== 'active') throw new Error(result === 'conflict' ? 'Inicia sessão novamente para confirmar este dispositivo.' : 'Não foi possível ativar a sessão. Verifica a ligação.')
+  return getVerifiedSessionId(user.uid) || ''
+}
+
+export async function restoreUserSession(user: User): Promise<SessionResult> {
+  if (interactiveLogin) await interactiveLogin
+  if (auth.currentUser?.uid !== user.uid || user.isAnonymous) return 'conflict'
+  resetSessionTerminated()
+  const result = await requestSession(user, 'restore')
+  if (result !== 'conflict') return result
+  await new Promise(resolve => setTimeout(resolve, 350))
+  if (auth.currentUser?.uid !== user.uid || isSessionTerminated()) return 'conflict'
+  return requestSession(user, 'restore')
+}
+
+export async function checkUserSession(user: User): Promise<SessionResult> {
+  if (!isVerifiedSession(user.uid)) return 'conflict'
+  return requestSession(user, 'status')
+}
+
+export async function releaseUserSession(user: User): Promise<boolean> {
+  const result = await requestSession(user, 'logout')
   markSessionTerminated()
   clearLocalSession()
-
-  if (typeof window !== 'undefined') {
-    try {
-      localStorage.removeItem(SESSION_CONFLICT_MESSAGE_KEY)
-      sessionStorage.removeItem(SESSION_CONFLICT_MESSAGE_KEY)
-    } catch {}
-  }
-
-  try {
-    if (auth && auth.currentUser) {
-      const { signOut } = await import('firebase/auth')
-      await signOut(auth)
-    }
-  } catch (err) {
-    console.warn('[SESSION] Erro ao executar signOut local:', err)
-  }
+  return result === 'active'
 }
 
+export function isSessionValid(userData: any): boolean {
+  const id = getVerifiedSessionId(auth.currentUser?.uid)
+  return !!id && userData?.exclusiveSessionId === id && userData?.activeSession?.isActive !== false
+}
+export async function validateSessionWithServer(userId: string): Promise<boolean> {
+  const user = auth.currentUser
+  return !!user && user.uid === userId && (await checkUserSession(user)) === 'active'
+}
+
+/** Local-only revocation. Never release or mark the NEW device offline. */
+export async function terminateLocalSession(reason = 'A tua conta foi ligada noutro dispositivo.'): Promise<void> {
+  markSessionTerminated()
+  clearLocalSession()
+  try { sessionStorage.setItem(SESSION_CONFLICT_MESSAGE_KEY, reason) } catch {}
+  try {
+    const { signOut } = await import('firebase/auth')
+    if (auth.currentUser) await signOut(auth)
+  } catch {}
+  if (typeof window !== 'undefined') window.location.replace('/entrar?session=changed')
+}

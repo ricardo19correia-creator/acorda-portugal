@@ -1,3 +1,4 @@
+import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminAuth, getAdminFirestore } from '@/lib/firebase-admin'
 import { mapDocToRankingPlayer } from '@/lib/rankings'
@@ -14,7 +15,7 @@ const headers={'Cache-Control':'private, no-store'}
 export async function POST(request:NextRequest) {
   try {
     const bearer=request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1]
-    const user=bearer?await getAdminAuth().verifyIdToken(bearer).catch(()=>null):null
+    const user=bearer?await verifyPlayerSession(request, bearer).catch(()=>null):null
     if(!user?.uid)return NextResponse.json({error:'Sessão inválida.'},{status:401,headers})
     const db=getAdminFirestore()
     const [snapshot,deleted]=await Promise.all([

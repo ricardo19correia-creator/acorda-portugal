@@ -1,3 +1,4 @@
+import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextResponse } from 'next/server'
 import { verifyFirebaseIdToken, getAdminFirestore } from '@/lib/firebase-admin'
 import { COMMUNITY_CATEGORIES, type CommunityCategory, type CommunityPost } from '@/types/community'
@@ -80,7 +81,7 @@ export async function POST(req: Request) {
     }
 
     const token = authHeader.replace('Bearer ', '').trim()
-    const verified = await verifyFirebaseIdToken(token)
+    const verified = await verifyPlayerSession(req, token)
     if (!verified || !verified.uid) {
       return NextResponse.json(
         { success: false, error: 'Sessão inválida ou expirada. Inicia sessão novamente.' },

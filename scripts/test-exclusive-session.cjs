@@ -1,0 +1,73 @@
+// Exclusive session integration: deterministic identity and serialized Firestore, no real users.
+const assert=require('node:assert/strict')
+const Module=require('node:module'),fs=require('node:fs'),path=require('node:path'),ts=require('typescript')
+const root=path.resolve(__dirname,'..'),load=Module._load
+const now=Math.floor(Date.now()/1000)
+const identities={
+ 'device-a':{uid:'alice',authTime:now-10,anonymous:false,firebase:{sign_in_provider:'password'}},
+ 'device-b':{uid:'alice',authTime:now,anonymous:false,firebase:{sign_in_provider:'google.com'}},
+ 'device-c':{uid:'bob',authTime:now,anonymous:false,firebase:{sign_in_provider:'password'}},
+ 'anonymous':{uid:'anon',authTime:now,anonymous:true,firebase:{sign_in_provider:'anonymous'}},
+}
+const data=new Map([['users/alice',{xp:267400,coins:42}],['users/bob',{xp:900}]])
+const snap=p=>({exists:data.has(p),data:()=>data.get(p)})
+const db={collection:c=>({doc:id=>({path:c+'/'+id,get:async()=>snap(c+'/'+id)})})}
+let queue=Promise.resolve()
+db.runTransaction=fn=>{
+ const next=queue.then(async()=>{
+  const writes=[]
+  const result=await fn({
+   get:async ref=>snap(ref.path),
+   set:(ref,value,options)=>writes.push(()=>data.set(ref.path,options?.merge?{...data.get(ref.path),...value}:value)),
+   update:(ref,value)=>writes.push(()=>data.set(ref.path,{...data.get(ref.path),...value})),
+  })
+  for(const write of writes)write()
+  return result
+ })
+ queue=next.catch(()=>{})
+ return next
+}
+Module._load=function(name,parent,main){
+ if(name==='@/lib/firebase-admin') return {getAdminFirestore:()=>db}
+ if(name==='@/lib/personal-avatar-auth') return {verifyStrictPlayerIdentity:async token=>identities[token]||null}
+ if(name.startsWith('@/')) name=path.join(root,name.slice(2))
+ return load.call(this,name,parent,main)
+}
+require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,f)
+const {POST}=require('../app/api/session/route.ts')
+const {verifyPlayerSession,SESSION_COOKIE}=require('../lib/exclusive-session.ts')
+function request(token,cookie,action){
+ return new Request('https://acordaportugal.pt/api/session',{method:'POST',headers:{...(token?{authorization:'Bearer '+token}:{}),...(cookie?{cookie}:{}),'content-type':'application/json'},body:JSON.stringify({action,deviceId:token})})
+}
+async function call(token,cookie,action){const response=await POST(request(token,cookie,action));return {status:response.status,body:await response.json(),cookie:response.headers.get('set-cookie')}}
+;(async()=>{
+ assert.equal((await call(null,null,'restore')).status,401)
+ assert.equal((await call('fake',null,'claim')).status,401)
+ assert.equal((await call('anonymous',null,'claim')).status,401)
+ const a=await call('device-a',null,'restore')
+ assert.equal(a.status,200);assert.ok(a.cookie.includes('HttpOnly'));assert.ok(a.cookie.includes('Secure'));assert.ok(a.cookie.includes('SameSite=lax'))
+ const cookieA=a.cookie.split(';')[0]
+ assert.equal(a.body.secret,undefined);assert.equal(data.get('users/alice').xp,267400)
+ assert.notEqual(data.get('playerSessions/alice').secretHash,cookieA.split('=')[1])
+ assert.equal((await call('device-a',cookieA,'restore')).body.sessionId,a.body.sessionId)
+ assert.equal((await verifyPlayerSession(request('device-a',cookieA,'status'))).uid,'alice')
+ assert.equal((await call('device-b',null,'restore')).status,409)
+ const b=await call('device-b',null,'claim')
+ const cookieB=b.cookie.split(';')[0]
+ assert.equal(b.status,200);assert.notEqual(b.body.sessionId,a.body.sessionId);assert.equal(data.get('users/alice').exclusiveSessionId,b.body.sessionId)
+ assert.equal(await verifyPlayerSession(request('device-a',cookieA,'status')),null)
+ assert.equal((await call('device-a',cookieA,'status')).status,409)
+ assert.equal((await call('device-a',cookieA,'restore')).status,409)
+ assert.equal((await call('device-a',cookieA,'claim')).status,409)
+ assert.equal((await call('device-a',cookieA,'logout')).body.closed,false)
+ assert.equal((await call('device-b',cookieB,'status')).status,200)
+ assert.equal(await verifyPlayerSession(request('device-b',SESSION_COOKIE+'='+b.body.sessionId,'status')),null)
+ const c=await call('device-c',null,'claim')
+ assert.equal(c.status,200);assert.equal(await verifyPlayerSession(request('device-c',cookieB,'status')),null)
+ assert.equal((await call('device-b',cookieB,'logout')).body.closed,true)
+ assert.equal((await call('device-b',cookieB,'restore')).status,409)
+ assert.equal((await call('device-a',cookieA,'restore')).status,409)
+ assert.equal(data.get('users/alice').xp,267400);assert.equal(data.get('users/alice').coins,42)
+ assert.equal((await call('device-c',c.cookie.split(';')[0],'status')).status,200)
+ console.log('PASS: login, migration, same-device restore, transfer, old-device refusal, logout tombstone, account isolation, XP/coins preserved')
+})().catch(err=>{console.error(err);process.exitCode=1})

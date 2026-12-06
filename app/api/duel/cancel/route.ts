@@ -1,3 +1,4 @@
+import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminApp, getAdminFirestore } from '@/lib/firebase-admin'
 import { getAuth } from 'firebase-admin/auth'
@@ -5,7 +6,7 @@ export const dynamic = 'force-dynamic'
 export async function POST(request: NextRequest) {
  try {
   const token=request.headers.get('Authorization')?.match(/^Bearer (.+)$/)?.[1]
-  const decoded=token?await getAuth(getAdminApp()).verifyIdToken(token).catch(()=>null):null
+  const decoded=token?await verifyPlayerSession(request, token).catch(()=>null):null
   if(!decoded)return NextResponse.json({error:'Não autorizado'},{status:401})
   const {duelId,action='surrender'}=await request.json()
   if(typeof duelId!=='string'||!duelId||duelId.includes('/')||!['surrender','heartbeat'].includes(action))return NextResponse.json({error:'Pedido inválido'},{status:400})

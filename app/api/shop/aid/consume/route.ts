@@ -1,3 +1,4 @@
+import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminFirestore, getAdminAuth } from '@/lib/firebase-admin'
 import { FieldValue } from 'firebase-admin/firestore'
@@ -81,51 +82,15 @@ function computeServerEffect(aidRule: any, questionData: any) {
 export async function POST(req: NextRequest) {
   try {
     // 1. Autenticação Segura via Firebase Admin Bearer Token
-    let userId: string | null = null
-    const authHeader = req.headers.get('Authorization')
-    if (authHeader?.startsWith('Bearer ')) {
-      const idToken = authHeader.split('Bearer ')[1]?.trim()
-      try {
-        const adminAuth = getAdminAuth()
-        const decoded = await adminAuth.verifyIdToken(idToken)
-        if (decoded?.uid) {
-          userId = decoded.uid
-        }
-      } catch (authErr) {
-        try {
-          const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY || 'AIzaSyAitsm_neLuW95B5spzFIyjzhJWUeF3FzE'
-          const tokenRes = await fetch(
-            `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${apiKey}`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ idToken }),
-              signal: AbortSignal.timeout(5000),
-            }
-          )
-          if (tokenRes.ok) {
-            const data = await tokenRes.json()
-            const u = data.users?.[0]
-            if (u?.localId) {
-              userId = u.localId
-            }
-          }
-        } catch {}
-      }
-    }
+    const userId = (await verifyPlayerSession(req))?.uid || null
 
     const body = await req.json().catch(() => ({}))
     const {
-      uid,
       aidId,
       gameMode = 'solo',
       questionData,
       duelId,
     } = body
-
-    if (!userId && uid && typeof uid === 'string') {
-      userId = uid.trim()
-    }
 
     if (!userId) {
       return NextResponse.json(

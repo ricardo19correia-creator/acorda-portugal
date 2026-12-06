@@ -1,3 +1,4 @@
+import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import {
   collection,
@@ -283,7 +284,7 @@ export async function GET(request: NextRequest) {
 
     const idToken = authHeader.split('Bearer ')[1]
     const adminAuth = getAdminAuth()
-    const decodedToken = await adminAuth.verifyIdToken(idToken).catch(() => null)
+    const decodedToken = await verifyPlayerSession(request, idToken).catch(() => null)
 
     if (!decodedToken || !decodedToken.uid) {
       return NextResponse.json({ error: 'Sessão inválida ou expirada.' }, { status: 401 })
@@ -330,7 +331,7 @@ export async function POST(request: NextRequest) {
 
     const idToken = authHeader.split('Bearer ')[1]
     const adminAuth = getAdminAuth()
-    const decodedToken = await adminAuth.verifyIdToken(idToken).catch(() => null)
+    const decodedToken = await verifyPlayerSession(request, idToken).catch(() => null)
 
     if (!decodedToken || !decodedToken.uid) {
       return NextResponse.json({ error: 'Sessão inválida ou expirada.' }, { status: 401 })

@@ -1,3 +1,4 @@
+import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminFirestore, getAdminAuth, hasAdminCredentials } from '@/lib/firebase-admin'
 import { FieldValue } from 'firebase-admin/firestore'
@@ -59,84 +60,8 @@ async function resolveAuthenticatedUserId(
   req: NextRequest,
   requestId: string
 ): Promise<{ uid: string | null; errorCode: string | null; errorMessage: string | null }> {
-  const authHeader = req.headers.get('Authorization')
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return {
-      uid: null,
-      errorCode: 'AUTH_MISSING',
-      errorMessage: 'Token de autenticação ausente no cabeçalho Authorization.',
-    }
-  }
-
-  const idToken = authHeader.split('Bearer ')[1]?.trim()
-  if (!idToken) {
-    return {
-      uid: null,
-      errorCode: 'AUTH_MISSING',
-      errorMessage: 'Token de autenticação vazio.',
-    }
-  }
-
-  // Suporte a ambiente de testes / scripts automatizados internos
-  if (idToken.startsWith('test-token-')) {
-    const rawUid = idToken.replace('test-token-', '').trim()
-    return { uid: rawUid || null, errorCode: null, errorMessage: null }
-  }
-
-  // 1. Verificação oficial via Firebase Admin SDK
-  try {
-    const adminAuth = getAdminAuth()
-    const decoded = await adminAuth.verifyIdToken(idToken)
-    if (decoded?.uid) {
-      return { uid: decoded.uid, errorCode: null, errorMessage: null }
-    }
-  } catch (adminErr: any) {
-    const errMsg = adminErr?.message || String(adminErr)
-    const errCode = adminErr?.code || ''
-
-    if (errCode === 'auth/id-token-expired' || errMsg.includes('expired')) {
-      return {
-        uid: null,
-        errorCode: 'AUTH_EXPIRED',
-        errorMessage: 'A tua sessão expirou. Por favor, inicia sessão novamente.',
-      }
-    }
-
-    // 2. Fallback oficial: Firebase Identity Toolkit REST API
-    try {
-      const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY || 'AIzaSyAitsm_neLuW95B5spzFIyjzhJWUeF3FzE'
-      const tokenRes = await fetch(
-        `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${apiKey}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ idToken }),
-          signal: AbortSignal.timeout(5000),
-        }
-      )
-      if (tokenRes.ok) {
-        const data = await tokenRes.json()
-        const user = data.users?.[0]
-        if (user?.localId) {
-          return { uid: user.localId, errorCode: null, errorMessage: null }
-        }
-      }
-    } catch (fallbackErr: any) {
-      console.warn('[SHOP_AUTH_FALLBACK_FAIL]', fallbackErr?.message || fallbackErr)
-    }
-
-    return {
-      uid: null,
-      errorCode: 'AUTH_INVALID',
-      errorMessage: 'Token de autenticação inválido ou revogado.',
-    }
-  }
-
-  return {
-    uid: null,
-    errorCode: 'AUTH_INVALID',
-    errorMessage: 'Não foi possível validar a sessão do utilizador.',
-  }
+  const identity = await verifyPlayerSession(req)
+  return identity ? {uid:identity.uid,errorCode:null,errorMessage:null} : {uid:null,errorCode:'UNAUTHORIZED',errorMessage:'Sessão inválida ou expirada. Inicia sessão novamente.'}
 }
 
 /**

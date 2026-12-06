@@ -5,7 +5,8 @@ import { getAdminCredentials } from '@/lib/firebase-admin'
  * The Auth Admin SDK's JWT dependency cannot load on some deployed Node runtimes.
  * Never use the application's legacy permissive ID-token verifier here.
  */
-export async function verifyPersonalAvatarSession(token: string): Promise<{ uid: string; anonymous: boolean } | null> {
+export type VerifiedPlayerIdentity = { uid: string; anonymous: boolean; authTime: number; email?: string; name?: string; picture?: string; firebase: { sign_in_provider: string } }
+export async function verifyStrictPlayerIdentity(token: string): Promise<VerifiedPlayerIdentity | null> {
   try {
     if (token.length > 16_384 || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token)) return null
     const [headerPart, claimsPart] = token.split('.')
@@ -32,15 +33,25 @@ export async function verifyPersonalAvatarSession(token: string): Promise<{ uid:
       cache: 'no-store',
       signal: AbortSignal.timeout(8000),
     })
+    if (response.status >= 500 || response.status === 429) throw new Error('AUTH_VERIFICATION_UNAVAILABLE')
     if (!response.ok) return null
     const data = await response.json()
     const account = Array.isArray(data.users) && data.users.length === 1 ? data.users[0] : null
     if (!account || account.localId !== claims.sub || account.disabled === true) return null
     const validSince = Number(account.validSince || 0)
     if (!Number.isFinite(validSince) || claims.auth_time < validSince) return null
-    return { uid: account.localId, anonymous: claims.firebase.sign_in_provider === 'anonymous' }
-  } catch {
-    // Network failures, unexpected replies and invalid tokens all fail closed.
-    return null
+    return { uid: account.localId, anonymous: claims.firebase.sign_in_provider === 'anonymous', authTime: claims.auth_time, email: typeof account.email === 'string' ? account.email : undefined, name: typeof account.displayName === 'string' ? account.displayName : undefined, picture: typeof account.photoUrl === 'string' ? account.photoUrl : undefined, firebase: { sign_in_provider: claims.firebase.sign_in_provider } }
+  } catch (error) {
+    // Invalid tokens are rejected. A transient verifier outage is distinguishable
+    // from an explicit revocation so the client can lock and retry.
+    if (error instanceof SyntaxError) return null
+    throw error
   }
+}
+
+export async function verifyPersonalAvatarSession(token: string): Promise<{ uid: string; anonymous: boolean } | null> {
+  try {
+    const identity = await verifyStrictPlayerIdentity(token)
+    return identity ? { uid: identity.uid, anonymous: identity.anonymous } : null
+  } catch { return null }
 }

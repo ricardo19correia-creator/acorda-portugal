@@ -53,7 +53,7 @@ console.log('[TEST 5] Fluxo de arranque em /jogar: PASS')
 const sessionMgrPath = path.join(process.cwd(), 'lib', 'session-manager.ts')
 assert(fs.existsSync(sessionMgrPath), 'lib/session-manager.ts deve existir')
 const sessionMgrContent = fs.readFileSync(sessionMgrPath, 'utf8')
-assert(sessionMgrContent.includes('setDoc'), 'registerUserSession deve utilizar setDoc merge')
+assert(sessionMgrContent.includes("requestSession(user, 'claim')") && sessionMgrContent.includes("requestSession(user, 'restore')"), 'Sessão deve ser validada no servidor; restore não pode substituir outra sessão')
 console.log('[TEST 6] Registo seguro de sessão única: PASS')
 
 console.log('\n============================================================')

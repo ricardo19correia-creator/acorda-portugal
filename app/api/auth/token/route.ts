@@ -1,3 +1,4 @@
+import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextResponse } from 'next/server'
 import { getApps, getApp, initializeApp, cert } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
@@ -38,28 +39,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'idToken is required' }, { status: 400 })
     }
 
-    let uid: string | null = null
-
-    // 1. Try verifyIdToken
-    try {
-      const app = getAdminApp()
-      const adminAuth = getAuth(app)
-      const decoded = await adminAuth.verifyIdToken(idToken)
-      uid = decoded.uid
-    } catch {
-      // 2. Fallback to Google OAuth tokeninfo endpoint
-      try {
-        const tokenRes = await fetch(
-          `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`
-        )
-        if (tokenRes.ok) {
-          const data = await tokenRes.json()
-          uid = data.sub || data.user_id || null
-        }
-      } catch (e) {
-        console.error('Failed to verify tokeninfo:', e)
-      }
-    }
+    const uid = (await verifyPlayerSession(req, idToken))?.uid || null
 
     if (!uid) {
       return NextResponse.json({ error: 'Invalid or expired idToken' }, { status: 401 })

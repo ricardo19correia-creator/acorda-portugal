@@ -40,12 +40,17 @@ service cloud.firestore {
         && request.resource.data.get('level', user.get('level', 1)) == user.get('level', 1);
     }
 
+    // Private exclusive-session credentials are accessible only to Firebase Admin.
+    match /playerSessions/{uid} {
+      allow read, write: if false;
+    }
+
     // Coleção de Utilizadores (Perfis, moedas, inventário e estatísticas)
     match /users/{userId} {
       allow read: if true;
       allow create: if isAuthenticated() && (isAdmin() || (isOwner(userId) && initialXpIsZero(request.resource.data))) && !exists(/databases/$(database)/documents/deleted_accounts/$(userId));
       allow update: if isAuthenticated() && !exists(/databases/$(database)/documents/deleted_accounts/$(userId)) && (
-        (isOwner(userId) && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['vipEntitlements', 'dailyVault'])) && xpUnchanged()) ||
+        (isOwner(userId) && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['vipEntitlements', 'dailyVault', 'exclusiveSessionId'])) && xpUnchanged()) ||
         isAdmin()
       );
       allow delete: if isOwner(userId) || isAdmin();

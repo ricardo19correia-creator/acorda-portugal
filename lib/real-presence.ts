@@ -1,3 +1,4 @@
+import { getVerifiedSessionId } from '@/lib/session-manager'
 import { doc, setDoc, serverTimestamp, collection, query, orderBy, onSnapshot, limit } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { DEFAULT_AVATAR } from '@/lib/avatars'
@@ -170,6 +171,8 @@ export async function sendRealHeartbeat(
   _source?: unknown
 ): Promise<void> {
   if (!user?.uid) return // Apenas humanos autenticados reais
+  const exclusiveSessionId = getVerifiedSessionId(user.uid)
+  if (!exclusiveSessionId) return
 
   // Bloqueio rigoroso: contas marcadas como eliminadas NUNCA enviam heartbeat
   if (typeof window !== 'undefined' && (
@@ -209,6 +212,7 @@ export async function sendRealHeartbeat(
 
     const payload = {
       userId: user.uid,
+      exclusiveSessionId,
       sessionId: tabId,
       currentSessionId: tabId,
       currentDeviceId: deviceId,
@@ -231,6 +235,7 @@ export async function sendRealHeartbeat(
       updatedAt: serverTimestamp(),
     }
 
+    if (getVerifiedSessionId(user.uid) !== exclusiveSessionId) return
     await setDoc(presenceRef, payload, { merge: true })
 
     if (process.env.NODE_ENV === 'development') {
