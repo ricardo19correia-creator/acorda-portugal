@@ -29,8 +29,8 @@ for(const name of assets){
   assert(fs.existsSync(path.join(root,'public',decodeURIComponent(a.stage))),name)
 }
 assert.equal(luna.LUNA_PRICE,10000)
-assert.equal(luna.CALL_CONTACTS.length,15);assert.equal(new Set(luna.CALL_CONTACTS.map(c=>c.id)).size,15); for(const c of luna.CALL_CONTACTS){assert(fs.existsSync(path.join(root,'public',luna.callPortrait(c))));assert.equal(catalog.getShopCatalogItem(c.id).priceCoins,c.price);assert(Number.isSafeInteger(c.price)&&c.price>0);assert.equal(catalog.getShopCatalogItem(c.id).asset,luna.callPortrait(c));assert(catalog.getShopCatalogItem(c.id).unlimitedPurchases)}
-assert.equal(new Set(luna.CALL_CONTACTS.map(c=>c.price)).size,15);assert.equal(luna.CALL_CONTACTS.filter(c=>c.caricature).length,14)
+assert.equal(luna.CALL_CONTACTS.length,27);assert.equal(new Set(luna.CALL_CONTACTS.map(c=>c.id)).size,27); for(const c of luna.CALL_CONTACTS){assert(fs.existsSync(path.join(root,'public',luna.callPortrait(c))));assert.equal(catalog.getShopCatalogItem(c.id).priceCoins,c.price);assert(Number.isSafeInteger(c.price)&&c.price>0);assert.equal(catalog.getShopCatalogItem(c.id).asset,luna.callPortrait(c));assert(catalog.getShopCatalogItem(c.id).unlimitedPurchases)}
+assert.equal(new Set(luna.CALL_CONTACTS.map(c=>c.price)).size,27);assert.equal(luna.CALL_CONTACTS.filter(c=>c.caricature).length,26)
 const price=id=>luna.getCallContact(id).price
 const item=catalog.getShopCatalogItem(luna.LUNA_AID_ID)
 assert.equal(item.priceCoins,10000);assert.equal(item.unlimitedPurchases,true);assert.equal(item.quantity,1)
@@ -94,6 +94,6 @@ async function run(){
    assert.equal(docs.get('users/player').coins,0)
  }
  assert.equal(limitReads,0);assert.equal(limitWrites,0)
- console.log('PASS: 51 arena profiles; 10 successive real route purchase simulations above old stock/day caps; 15 distinct canonical contact prices, balance rejection, no limit history writes, existing inventory preserved.')
+ console.log('PASS: 51 arena profiles; 10 successive real route purchase simulations above old stock/day caps; 27 distinct canonical contact prices, balance rejection, no limit history writes, existing inventory preserved.')
 }
 run().catch(e=>{console.error(e);process.exitCode=1})

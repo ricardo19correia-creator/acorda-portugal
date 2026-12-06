@@ -108,7 +108,7 @@ async function run(){
   assert.equal(luna.playerCallName('email@example.pt','Jogador','Maria'),'Maria')
   assert.equal(luna.playerCallName('12345','<script>','Jogador'),'')
   const greetings=luna.CALL_CONTACTS.flatMap(c=>c.greetings.map((_,i)=>luna.callGreeting(c,'Ricardo',i)))
-  assert.equal(greetings.length,45);assert.equal(new Set(greetings).size,45);assert(greetings.every(g=>g.includes('Ricardo')&&!g.includes('{')))
+  assert.equal(greetings.length,81);assert.equal(new Set(greetings).size,81);assert.equal(new Set(luna.CALL_CONTACTS.map(c=>c.studioVoice)).size,27);assert(greetings.every(g=>g.includes('Ricardo')&&!g.includes('{')))
   assert.equal(luna.callGreeting(luna.getCallContact('AID_012'),'Ricardo',0),'Então, Ricardo! Tudo bem contigo? Conta lá, de que precisas?')
   assert.equal(luna.callGreeting(luna.getCallContact('AID_012'),'',0),'Então! Tudo bem contigo? Conta lá, de que precisas?')
   // Voice detection: noise/silence alone must never submit; a spoken segment
@@ -128,7 +128,7 @@ async function run(){
   assert.equal(segments.length,1);assert.deepEqual(speaking,[true,false]);assert(live.validVoiceAudio(segments[0]));assert(Buffer.from(segments[0],'base64').length<49000)
   for(let i=0;i<40;i++)vad.feed(voice,false)
   assert.equal(segments.length,1)
-  docs.set('lunaInventory/player',{quantity:3,contacts:{AID_010:2}})
+  docs.set('lunaInventory/player',{quantity:3,contacts:{AID_010:2},liveDay:new Date().toISOString().slice(0,10),liveRequests:999})
   process.env.AI_GATEWAY_API_KEY='mock-gateway'
   const prepare={...start,action:'prepare-live',matchId:'live-match',contactId:'AID_010'}
   let providerFailure=true, studioFailure=false, turns=0, speechRequests=[], directCalls=0, transcriptionCalls=0, directFailure=false, directMalformed=false
@@ -181,12 +181,23 @@ async function run(){
     providerFailure=false
     // Each contact has its own documented synthetic studio voice. Test every
     // request payload without contacting a paid provider or consuming stock.
-    assert.equal(new Set(luna.CALL_CONTACTS.map(c=>c.studioVoice)).size,15)
+    assert.equal(new Set(luna.CALL_CONTACTS.map(c=>c.studioVoice)).size,27)
     for(const c of luna.CALL_CONTACTS){
       const result=await live.prepareCallSpeech('mock-gateway',c,'Olá! Qual é a pergunta?')
       assert.equal(result.engine,'studio');assert.equal(result.audio,segments[0])
       assert.deepEqual(speechRequests.at(-1),{model:'google/gemini-3.8-flash-lite-tts',voice:c.studioVoice})
     }
+    // Legacy per-player counters must not block owned calls, even after 12 attempts.
+    for(let i=0;i<13;i++){
+      if(docs.get('lunaInventory/player').livePreparation)docs.get('lunaInventory/player').livePreparation.createdAt=0
+      const retry=await request({...prepare,matchId:'preparation-'+i})
+      assert.equal(retry.status,200,JSON.stringify(retry))
+      assert.equal(docs.get('lunaInventory/player').contacts.AID_010,2)
+    }
+    assert.equal(docs.get('lunaInventory/player').liveRequests,999)
+    docs.get('lunaInventory/player').livePreparation.createdAt=0
+    process.env.LUNA_LIVE_DAILY_REQUESTS='0'
+    try{assert.equal((await request(prepare)).status,503);assert.equal(docs.get('lunaInventory/player').contacts.AID_010,2)}finally{delete process.env.LUNA_LIVE_DAILY_REQUESTS}
     const ready=await request({...prepare,playerName:'Intruso'})
     assert.equal(ready.status,200);assert(ready.greetingAudio);assert.match(ready.greetingText,/Ricardo/);assert(!ready.greetingText.includes('Intruso'));assert.equal(docs.get('lunaInventory/player').contacts.AID_010,2)
     assert.equal((await request({...prepare,action:'start',live:true,nonce:'fake'})).status,409)
@@ -227,6 +238,6 @@ async function run(){
     assert.equal(malformed.pipeline,'separate');assert.equal(transcriptionCalls,3);assert.equal(directCalls,3)
     await request({action:'end',callId:fallbackCall.callId})
   }finally{global.fetch=originalFetch;delete process.env.AI_GATEWAY_API_KEY}
-  console.log('Luna: Verificações aprovadas (autorização, estoque real, idempotência, limite de turnos, resposta local, deadline, isolamento entre jogadores e limite global da IA simulada, 15 vozes, 45 saudações personalizadas, deteção de fala rápida, resposta direta, alternativa automática e atalho sem pedido de geração).')
+  console.log('Luna: Verificações aprovadas (autorização, estoque real, idempotência, limite de turnos, resposta local, deadline, isolamento entre jogadores e limite global da IA simulada, 27 vozes, 81 saudações personalizadas, 13 preparações sem limite individual, deteção de fala rápida, resposta direta, alternativa automática e atalho sem pedido de geração).')
 }
 run().catch(e=>{console.error(e);process.exitCode=1})

@@ -152,3 +152,7 @@
 .identityLabel{margin-top:5px}
 .featureContent h3{font-size:clamp(20px,5.6vw,32px);line-height:1.06;overflow-wrap:normal}
 .rowIdentity{margin-top:2px}
+/* The active call also keeps natural height when Android has a short viewport. */
+.card>.top,.card>.progress,.card>.callLayout{flex-shrink:0}
+.callContext>*,.conversation>*{flex-shrink:0;min-width:0}
+.heroText{overflow-wrap:anywhere}

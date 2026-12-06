@@ -36,7 +36,10 @@ export async function POST(req:Request) {
     const userRef = db.collection('users').doc(uid)
     const token=gatewayToken(req)
     const budgetRef=db.collection('lunaDailyBudget').doc(new Date().toISOString().slice(0,10))
-    const maximum=Math.max(0,Math.min(1000,Number(process.env.LUNA_LIVE_DAILY_REQUESTS || 100) || 0))
+    // The only daily safety budget is service-wide and configurable; players'
+    // purchased calls do not expire or have a personal daily usage limit.
+    const configuredLimit=Number(process.env.LUNA_LIVE_DAILY_REQUESTS??1000)
+    const maximum=Number.isFinite(configuredLimit)?Math.max(0,Math.min(100000,Math.floor(configuredLimit))):1000
     if (body.action === 'prepare-live') {
       const {mode,matchId,index,contactId}=body
       const contact=getCallContact(contactId)
@@ -48,12 +51,10 @@ export async function POST(req:Request) {
         const data=stock.data(),now=Date.now(),used=Number(budget.data()?.liveRequests||0)
         if(!user.exists||call.exists||readCallStock(data,contactId)<=0)throw new CallError('Não tens uma chamada disponível nesta partida.')
         if(now-Number(data?.livePreparation?.createdAt||0)<10000)throw new CallError('Aguarda alguns segundos antes de voltar a ligar.',429)
-        if(used>=maximum)throw new CallError('A linha de voz IA está temporariamente ocupada. Nenhuma ajuda foi gasta.',503)
-        const daily=data?.liveDay===budgetRef.id?Number(data?.liveRequests||0):0
-        if(daily>=12)throw new CallError('Limite diário de ligações IA atingido. Nenhuma ajuda foi gasta.',429)
+        if(used>=maximum)throw new CallError('A linha de voz IA está temporariamente indisponível. A tua chamada continua no inventário. Tenta mais tarde ou escolhe a pista gravada.',503)
         const profile=user.data()
         const name=playerCallName(profile?.displayName,profile?.name,identity.name,profile?.nickname)
-        tx.set(stockRef,{liveDay:budgetRef.id,liveRequests:daily+1,livePreparation:{nonce,callId,index,contactId,status:'preparing',playerName:name,createdAt:now,expiresAt:now+30000}},{merge:true})
+        tx.set(stockRef,{livePreparation:{nonce,callId,index,contactId,status:'preparing',playerName:name,createdAt:now,expiresAt:now+30000}},{merge:true})
         tx.set(budgetRef,{liveRequests:used+1},{merge:true})
         return name
       })
