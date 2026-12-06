@@ -25,3 +25,6 @@ scratch/
 *.jks
 
 .env*
+
+# Uncropped, optimized game arena compositions built from official sources
+public/arena-stage/

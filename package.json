@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node build-support/prepare-luna-voice.cjs && next build",
+    "build": "node build-support/prepare-arena-art.cjs && node build-support/prepare-luna-voice.cjs && next build",
     "start": "next start",
     "lint": "eslint .",
     "cap:sync": "cap sync android",

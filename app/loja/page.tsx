@@ -45,7 +45,9 @@ import {
   sanitizeTitleName,
 } from '@/lib/titles'
 import { AID_SHOP_ITEMS } from '@/lib/shop-catalog'
-import { LUNA_AID_ID, LUNA_DAILY_PURCHASE_LIMIT } from '@/lib/luna'
+import { LUNA_AID_ID } from '@/lib/luna'
+import { ArenaGamePreview } from '@/components/quiz/arena-game-preview'
+import { getArenaPresentation } from '@/lib/arena-presentation'
 import { googlePlayBillingService, type BillingProductDisplay, type BillingPurchaseState } from '@/lib/google-play-billing'
 import { GOOGLE_PLAY_PRODUCTS } from '@/config/google-play-products'
 
@@ -223,13 +225,13 @@ const OTHER_SHOP_ITEMS: ShopItem[] = AID_SHOP_ITEMS.map((aid) => ({
   name: aid.name,
   category: 'ajudas',
   description: aid.description,
-  price: `${aid.priceCoins?.toLocaleString('pt-PT')} Moedas`,
+  price: `${aid.priceCoins?.toLocaleString('pt-PT')} ${aid.id === LUNA_AID_ID ? 'Açordas' : 'Moedas'}`,
   priceValue: aid.priceCoins || 0,
   image: aid.asset || '/assets/shop/aids/aid-50-50.webp',
   badge: aid.badgeText || 'Ajuda',
   badgeColor: aid.badgeColor,
   icon: aid.icon || '✨',
-  maxOwned: aid.maxOwned || 50,
+  maxOwned: aid.unlimitedPurchases ? undefined : aid.maxOwned || 50,
 }))
 
 const SHOP_ITEMS: ShopItem[] = [...AVATAR_SHOP_ITEMS, ...FRAME_SHOP_ITEMS, ...ARENA_SHOP_ITEMS, ...TITLE_SHOP_ITEMS, ...TAUNT_SHOP_ITEMS, ...OTHER_SHOP_ITEMS]
@@ -461,10 +463,11 @@ function LojaContent() {
     id?: string
     name?: string
     stock: number
-    maxOwned: number
+    maxOwned: number | null
     purchasesLast24h: number
-    purchaseLimit24h: number
-    remainingPurchases24h: number
+    purchaseLimit24h: number | null
+    remainingPurchases24h: number | null
+    unlimitedPurchases?: boolean
     is24hLimitReached?: boolean
     isStockFull?: boolean
   }>>({})
@@ -916,11 +919,11 @@ function LojaContent() {
       const currentAidStock = getAidStock(item.id)
       const st = aidStatus[item.id]
       const maxLimit = st?.maxOwned || item.maxOwned || 50
-      if (currentAidStock >= maxLimit) {
+      if (item.id !== LUNA_AID_ID && currentAidStock >= maxLimit) {
         showToast(`Inventário cheio para «${item.name}». Já possuis ${currentAidStock} unidades (limite: ${maxLimit} un.).`, 'error')
         return
       }
-      if (st && st.remainingPurchases24h <= 0) {
+      if (item.id !== LUNA_AID_ID && st && st.remainingPurchases24h !== null && st.remainingPurchases24h <= 0) {
         showToast(`Limite de ${st.purchaseLimit24h} compras desta ajuda nas últimas 24 horas atingido.`, 'error')
         return
       }
@@ -976,12 +979,13 @@ function LojaContent() {
               id: item.id,
               name: item.name,
               stock: json.stock,
-              maxOwned: json.maxOwned || maxLimit,
+              maxOwned: item.id === LUNA_AID_ID ? null : json.maxOwned || maxLimit,
+              unlimitedPurchases: item.id === LUNA_AID_ID,
               purchasesLast24h: json.purchasesLast24h,
               purchaseLimit24h: json.purchaseLimit24h,
               remainingPurchases24h: json.remainingPurchases24h,
-              is24hLimitReached: json.remainingPurchases24h === 0,
-              isStockFull: json.stock >= (json.maxOwned || maxLimit),
+              is24hLimitReached: item.id !== LUNA_AID_ID && json.remainingPurchases24h === 0,
+              isStockFull: item.id !== LUNA_AID_ID && json.stock >= (json.maxOwned || maxLimit),
             },
           }))
         }
@@ -1981,11 +1985,11 @@ function LojaContent() {
                 const aidStock = typeof st?.stock === 'number' ? st.stock : getAidStock(item.id)
                 const maxLimit = typeof st?.maxOwned === 'number' ? st.maxOwned : (item.maxOwned || 50)
                 const purchases24h = typeof st?.purchasesLast24h === 'number' ? st.purchasesLast24h : 0
-                const limit24h = typeof st?.purchaseLimit24h === 'number' ? st.purchaseLimit24h : item.id === LUNA_AID_ID ? LUNA_DAILY_PURCHASE_LIMIT : 3
+                const limit24h = typeof st?.purchaseLimit24h === 'number' ? st.purchaseLimit24h : 3
                 const remaining24h = typeof st?.remainingPurchases24h === 'number' ? st.remainingPurchases24h : Math.max(0, limit24h - purchases24h)
 
-                const is24hLimitReached = Boolean(st?.is24hLimitReached || remaining24h <= 0 || purchases24h >= limit24h)
-                const isStockFull = Boolean(st?.isStockFull || aidStock >= maxLimit)
+                const is24hLimitReached = item.id !== LUNA_AID_ID && Boolean(st?.is24hLimitReached || remaining24h <= 0 || purchases24h >= limit24h)
+                const isStockFull = item.id !== LUNA_AID_ID && Boolean(st?.isStockFull || aidStock >= maxLimit)
                 const hasEnoughCoins = userBalance >= item.priceValue
                 const isDisabled = is24hLimitReached || isStockFull || !hasEnoughCoins
 
@@ -2018,7 +2022,7 @@ function LojaContent() {
                         </span>
 
                         <span className="text-[11px] font-bold text-slate-400">
-                          Tens: <strong className={isStockFull ? 'text-amber-400 font-black' : 'text-cyan-300'}>{aidStock}</strong> / {maxLimit}
+                          Tens: <strong className={isStockFull ? 'text-amber-400 font-black' : 'text-cyan-300'}>{aidStock}</strong>{item.id !== LUNA_AID_ID && <> / {maxLimit}</>}
                         </span>
                       </div>
 
@@ -2063,7 +2067,7 @@ function LojaContent() {
                           <span>{item.price}</span>
                         </div>
                         <span className="text-[10px] font-bold text-slate-400">
-                          Hoje: <strong className={is24hLimitReached ? 'text-rose-400 font-black' : 'text-amber-300'}>{purchases24h}</strong> / {limit24h}
+                          {item.id === LUNA_AID_ID ? <strong className="text-emerald-300">Compras ilimitadas</strong> : <>Hoje: <strong className={is24hLimitReached ? 'text-rose-400 font-black' : 'text-amber-300'}>{purchases24h}</strong> / {limit24h}</>}
                         </span>
                       </div>
 
@@ -2263,9 +2267,10 @@ function LojaContent() {
                           style={{ aspectRatio: item.aspectRatio || 1.7917 }}
                         >
                           <img 
-                            src={item.image || (item as any).shopImage || ''} 
-                            alt={item.name} 
-                            className="h-full w-full object-cover transition-transform duration-500 group-hover/arena:scale-105 block" 
+                            src={getArenaPresentation(item.image || item.shopImage).stage}
+                            onError={e => { if (!e.currentTarget.dataset.fallback) { e.currentTarget.dataset.fallback='true'; e.currentTarget.src=item.image || item.shopImage || '' } }}
+                            alt={item.name}
+                            className="h-full w-full object-contain block"
                           />
                           
                           {/* Botão de Testar */}
@@ -2386,11 +2391,11 @@ function LojaContent() {
                           const aidStock = typeof st?.stock === 'number' ? st.stock : getAidStock(item.id)
                           const maxLimit = typeof st?.maxOwned === 'number' ? st.maxOwned : (item.maxOwned || 50)
                           const purchases24h = typeof st?.purchasesLast24h === 'number' ? st.purchasesLast24h : 0
-                          const limit24h = typeof st?.purchaseLimit24h === 'number' ? st.purchaseLimit24h : item.id === LUNA_AID_ID ? LUNA_DAILY_PURCHASE_LIMIT : 3
+                          const limit24h = typeof st?.purchaseLimit24h === 'number' ? st.purchaseLimit24h : 3
                           const remaining24h = typeof st?.remainingPurchases24h === 'number' ? st.remainingPurchases24h : Math.max(0, limit24h - purchases24h)
 
-                          const is24hLimitReached = Boolean(st?.is24hLimitReached || remaining24h <= 0 || purchases24h >= limit24h)
-                          const isStockFull = Boolean(st?.isStockFull || aidStock >= maxLimit)
+                          const is24hLimitReached = item.id !== LUNA_AID_ID && Boolean(st?.is24hLimitReached || remaining24h <= 0 || purchases24h >= limit24h)
+                          const isStockFull = item.id !== LUNA_AID_ID && Boolean(st?.isStockFull || aidStock >= maxLimit)
                           const isDisabled = is24hLimitReached || isStockFull
 
                           return (
@@ -2401,10 +2406,10 @@ function LojaContent() {
                                   <span>{item.price}</span>
                                 </div>
                                 <span className="text-[11px] font-bold text-slate-400 mt-0.5">
-                                  Tens: <strong className={isStockFull ? 'text-amber-400 font-black' : 'text-cyan-400'}>{aidStock}</strong> / {maxLimit}
+                                  Tens: <strong className={isStockFull ? 'text-amber-400 font-black' : 'text-cyan-400'}>{aidStock}</strong>{item.id !== LUNA_AID_ID && <> / {maxLimit}</>}
                                 </span>
                                 <span className="text-[10px] font-bold text-slate-400">
-                                  Compras últimas 24h: <strong className={is24hLimitReached ? 'text-rose-400 font-black' : 'text-amber-300'}>{purchases24h}</strong> / {limit24h}
+                                  {item.id === LUNA_AID_ID ? <strong className="text-emerald-300">Compras ilimitadas</strong> : <>Compras últimas 24h: <strong className={is24hLimitReached ? 'text-rose-400 font-black' : 'text-amber-300'}>{purchases24h}</strong> / {limit24h}</>}
                                 </span>
                               </div>
 
@@ -2464,65 +2469,12 @@ function LojaContent() {
         {/* MODAL DE PRÉ-VISUALIZAÇÃO DE ARENA COM EFEITOS DINÂMICOS */}
         {previewArenaItem && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
-            <div className="relative w-full max-w-3xl overflow-hidden rounded-3xl border border-blue-500/40 bg-slate-950 shadow-[0_0_50px_rgba(59,130,246,0.3)]">
-              {/* Arena Background Layer com Enquadramento Perfeito */}
-              <div 
-                className="relative w-full overflow-hidden flex flex-col justify-between p-6 bg-slate-950 max-h-[70vh]"
-                style={{
-                  aspectRatio: (previewArenaItem as any).aspectRatio || 1.7917,
-                }}
-              >
-                <img
-                  src={(previewArenaItem as any).gameBackground || previewArenaItem.image || (previewArenaItem as any).shopImage || ''}
-                  alt={previewArenaItem.name}
-                  className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
-                />
-                
-                {/* Header Preview */}
-                <div className="relative z-20 flex items-center justify-between">
-                  <span className={`px-3 py-1 rounded-xl text-xs font-black uppercase tracking-wider border shadow-md backdrop-blur-md ${
-                    previewArenaItem.badgeColor || 'bg-blue-500/20 text-blue-300 border-blue-500/40'
-                  }`}>
-                    {previewArenaItem.badge} • {previewArenaItem.avatarCategoryLabel}
-                  </span>
-                  
-                  <button
-                    onClick={() => setPreviewArenaItem(null)}
-                    className="p-2 rounded-xl bg-black/60 border border-white/20 text-white hover:bg-black/90 transition cursor-pointer backdrop-blur-md"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-
-                {/* Mock Question Preview HUD */}
-                <div className="relative z-20 max-w-lg mx-auto w-full rounded-2xl bg-slate-950/80 border border-white/15 p-4 backdrop-blur-md text-center shadow-2xl space-y-2">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400">
-                    SIMULAÇÃO DE DUELO 1V1
-                  </span>
-                  <h4 className="text-sm sm:text-base font-bold text-white leading-tight">
-                    Qual foi a primeira capital de Portugal após a fundação da nacionalidade?
-                  </h4>
-                  <div className="grid grid-cols-2 gap-2 pt-1">
-                    <div className="rounded-xl border border-emerald-500/60 bg-emerald-500/20 py-2 text-xs font-bold text-emerald-300">
-                      A) Guimarães ✓
-                    </div>
-                    <div className="rounded-xl border border-white/10 bg-black/40 py-2 text-xs font-medium text-slate-300">
-                      B) Coimbra
-                    </div>
-                  </div>
-                </div>
-
-                {/* Footer Info */}
-                <div className="relative z-20 flex items-center justify-between text-xs text-slate-300">
-                  <span className="bg-black/60 px-3 py-1 rounded-xl border border-white/10 backdrop-blur-md">
-                    Efeito: <strong className="text-white capitalize">{previewArenaItem.effect || 'Partículas'}</strong>
-                  </span>
-                  <span className="bg-black/60 px-3 py-1 rounded-xl border border-white/10 backdrop-blur-md">
-                    {previewArenaItem.isExclusive ? 'Mérito / Conquista' : previewArenaItem.price}
-                  </span>
-                </div>
+            <div className="relative w-full max-w-3xl max-h-[92dvh] overflow-y-auto rounded-2xl border border-amber-300/40 bg-slate-950 shadow-[0_0_40px_rgba(218,170,75,0.2)]">
+              <div className="flex items-center justify-between gap-2 p-3 border-b border-amber-300/30 bg-slate-950">
+                <span className="text-[11px] font-black uppercase tracking-widest text-amber-200">Experimentar arena · {previewArenaItem.badge}</span>
+                <button type="button" aria-label="Fechar pré-visualização" onClick={()=>setPreviewArenaItem(null)} className="p-2 rounded-full bg-white/10 border border-white/20 text-white"><X className="w-5 h-5"/></button>
               </div>
-
+              <ArenaGamePreview key={previewArenaItem.id} path={previewArenaItem.image || previewArenaItem.shopImage} name={previewArenaItem.name}/>
               {/* Action Bar */}
               <div className="p-6 bg-slate-900 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div>

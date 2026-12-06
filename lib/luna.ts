@@ -1,8 +1,6 @@
 export const LUNA_AID_ID = 'AID_009'
-export const LUNA_PRICE = 4000
+export const LUNA_PRICE = 10000
 export const LUNA_CALL_SECONDS = 30
-export const LUNA_MAX_STOCK = 5
-export const LUNA_DAILY_PURCHASE_LIMIT = 2
 export const LUNA_MAX_TURNS = 2
 export const LUNA_INVENTORY = 'lunaInventory'
 export type LunaQuestion = {

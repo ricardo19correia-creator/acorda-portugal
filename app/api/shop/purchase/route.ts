@@ -95,13 +95,14 @@ export async function GET(req: NextRequest) {
       const aidStatusMap: Record<string, any> = {}
       for (const aid of AID_SHOP_ITEMS) {
         const canonicalId = aid.id
-        const maxLimit = aid.maxOwned || AID_MAX_OWNED_LIMIT
-        const limit24h = aid.purchaseLimit24h || AID_PURCHASE_DAILY_LIMIT
+        const maxLimit = aid.unlimitedPurchases ? null : aid.maxOwned || AID_MAX_OWNED_LIMIT
+        const limit24h = aid.unlimitedPurchases ? null : aid.purchaseLimit24h || AID_PURCHASE_DAILY_LIMIT
         aidStatusMap[canonicalId] = {
           id: canonicalId,
           name: aid.name,
           stock: 0,
           maxOwned: maxLimit,
+          unlimitedPurchases: Boolean(aid.unlimitedPurchases),
           purchasesLast24h: 0,
           purchaseLimit24h: limit24h,
           remainingPurchases24h: limit24h,
@@ -127,13 +128,14 @@ export async function GET(req: NextRequest) {
       const aidStatusMap: Record<string, any> = {}
       for (const aid of AID_SHOP_ITEMS) {
         const canonicalId = aid.id
-        const maxLimit = aid.maxOwned || AID_MAX_OWNED_LIMIT
-        const limit24h = aid.purchaseLimit24h || AID_PURCHASE_DAILY_LIMIT
+        const maxLimit = aid.unlimitedPurchases ? null : aid.maxOwned || AID_MAX_OWNED_LIMIT
+        const limit24h = aid.unlimitedPurchases ? null : aid.purchaseLimit24h || AID_PURCHASE_DAILY_LIMIT
         aidStatusMap[canonicalId] = {
           id: canonicalId,
           name: aid.name,
           stock: 0,
           maxOwned: maxLimit,
+          unlimitedPurchases: Boolean(aid.unlimitedPurchases),
           purchasesLast24h: 0,
           purchaseLimit24h: limit24h,
           remainingPurchases24h: limit24h,
@@ -169,8 +171,8 @@ export async function GET(req: NextRequest) {
 
     for (const aid of AID_SHOP_ITEMS) {
       const canonicalId = aid.id
-      const maxLimit = aid.maxOwned || AID_MAX_OWNED_LIMIT
-      const limit24h = aid.purchaseLimit24h || AID_PURCHASE_DAILY_LIMIT
+      const maxLimit = aid.unlimitedPurchases ? null : aid.maxOwned || AID_MAX_OWNED_LIMIT
+      const limit24h = aid.unlimitedPurchases ? null : aid.purchaseLimit24h || AID_PURCHASE_DAILY_LIMIT
 
       // 1. Obter Stock Atual
       const aidDoc = await (canonicalId === LUNA_AID_ID ? db.collection(LUNA_INVENTORY).doc(userId) : userRef.collection('aid_inventory').doc(canonicalId)).get().catch(() => null)
@@ -191,7 +193,7 @@ export async function GET(req: NextRequest) {
       }
 
       // 2. Obter Compras nas últimas 24h
-      const limitDoc = await db.collection('aid_purchase_limits').doc(`${userId}_${canonicalId}`).get().catch(() => null)
+      const limitDoc = aid.unlimitedPurchases ? null : await db.collection('aid_purchase_limits').doc(`${userId}_${canonicalId}`).get().catch(() => null)
       let purchasesLast24h = 0
       if (limitDoc && limitDoc.exists) {
         const rawPurchases = limitDoc.data()?.purchases || []
@@ -201,18 +203,19 @@ export async function GET(req: NextRequest) {
         purchasesLast24h = recent.reduce((sum: number, p: any) => sum + (Number(p.purchaseCount ?? 1)), 0)
       }
 
-      const remainingPurchases24h = Math.max(0, limit24h - purchasesLast24h)
+      const remainingPurchases24h = limit24h === null ? null : Math.max(0, limit24h - purchasesLast24h)
 
       aidStatusMap[canonicalId] = {
         id: canonicalId,
         name: aid.name,
         stock,
         maxOwned: maxLimit,
+          unlimitedPurchases: Boolean(aid.unlimitedPurchases),
         purchasesLast24h,
         purchaseLimit24h: limit24h,
         remainingPurchases24h,
-        is24hLimitReached: purchasesLast24h >= limit24h,
-        isStockFull: stock >= maxLimit,
+        is24hLimitReached: limit24h !== null && purchasesLast24h >= limit24h,
+        isStockFull: maxLimit !== null && stock >= maxLimit,
       }
 
       // Preencher também para os aliases principais para compatibilidade direta no frontend
@@ -456,6 +459,9 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    const unlimitedPurchases = Boolean(item.unlimitedPurchases)
+    const purchaseLimit = unlimitedPurchases ? null : item.purchaseLimit24h || AID_PURCHASE_DAILY_LIMIT || 3
+    const stockLimit = unlimitedPurchases ? null : item.maxOwned || AID_MAX_OWNED_LIMIT || 50
     const itemPrice = Math.round(item.priceCoins ?? 0)
     auditLog.catalogPrice = itemPrice
     const isFree = item.currency === 'free' || itemPrice === 0
@@ -548,10 +554,11 @@ export async function POST(req: NextRequest) {
         isConsumable,
         quantityAdded: quantityToAdd,
         stock: quantityToAdd,
-        maxOwned: item.maxOwned || AID_MAX_OWNED_LIMIT || 50,
+        maxOwned: stockLimit,
+        unlimitedPurchases,
         purchasesLast24h: quantityToAdd,
-        purchaseLimit24h: item.purchaseLimit24h || AID_PURCHASE_DAILY_LIMIT || 3,
-        remainingPurchases24h: Math.max(0, (item.purchaseLimit24h || AID_PURCHASE_DAILY_LIMIT || 3) - quantityToAdd),
+        purchaseLimit24h: purchaseLimit,
+        remainingPurchases24h: purchaseLimit === null ? null : Math.max(0, purchaseLimit - quantityToAdd),
         requestId,
       })
     }
@@ -610,8 +617,8 @@ export async function POST(req: NextRequest) {
 
       if (isConsumable) {
         // 1. Validar limite móvel de 24 horas (máximo 3 compras por produto em 24h móveis)
-        const limitSnap = await transaction.get(limitDocRef)
-        if (limitSnap.exists) {
+        const limitSnap = unlimitedPurchases ? null : await transaction.get(limitDocRef)
+        if (limitSnap?.exists) {
           const rawList = limitSnap.data()?.purchases || []
           recentPurchases = rawList.filter(
             (p: any) => typeof p.timestampMs === 'number' && p.timestampMs > cutoff24h
@@ -622,8 +629,8 @@ export async function POST(req: NextRequest) {
           )
         }
 
-        const limit24h = item.purchaseLimit24h || AID_PURCHASE_DAILY_LIMIT || 3
-        if (purchasesLast24h + 1 > limit24h) {
+        const limit24h = purchaseLimit
+        if (limit24h !== null && purchasesLast24h + 1 > limit24h) {
           const err: any = new Error(
             `Limite de ${limit24h} compras deste produto nas últimas 24 horas atingido.`
           )
@@ -657,8 +664,13 @@ export async function POST(req: NextRequest) {
           }
         }
 
-        const maxLimit = item.maxOwned || AID_MAX_OWNED_LIMIT || 50
-        if (currentAidStock + quantityToAdd > maxLimit) {
+        if (isLuna && (!Number.isSafeInteger(currentAidStock) || currentAidStock < 0 || !Number.isSafeInteger(currentAidStock + quantityToAdd))) {
+          const err: any = new Error('Inventário inválido. Contacta o suporte.')
+          err.code = 'INVALID_INVENTORY'
+          throw err
+        }
+        const maxLimit = stockLimit
+        if (maxLimit !== null && currentAidStock + quantityToAdd > maxLimit) {
           const err: any = new Error(
             `Inventário cheio para «${item.name}». Já possuis ${currentAidStock} unidades (limite máximo: ${maxLimit} un.). Usa algumas antes de comprar mais.`
           )
@@ -699,7 +711,7 @@ export async function POST(req: NextRequest) {
           ...recentPurchases,
           { timestampMs: nowMs, purchaseCount: 1, quantity: quantityToAdd },
         ]
-        transaction.set(
+        if (!unlimitedPurchases) transaction.set(
           limitDocRef,
           {
             userId,
@@ -794,7 +806,7 @@ export async function POST(req: NextRequest) {
 
       const newStock = currentAidStock + quantityToAdd
       const finalPurchases24h = purchasesLast24h + quantityToAdd
-      const limit24h = item.purchaseLimit24h || AID_PURCHASE_DAILY_LIMIT || 3
+      const limit24h = purchaseLimit
 
       return {
         alreadyOwned: false,
@@ -807,10 +819,11 @@ export async function POST(req: NextRequest) {
         isConsumable,
         quantityAdded: quantityToAdd,
         stock: newStock,
-        maxOwned: item.maxOwned || AID_MAX_OWNED_LIMIT || 50,
-        purchasesLast24h: finalPurchases24h,
+        maxOwned: stockLimit,
+        unlimitedPurchases,
+        purchasesLast24h: unlimitedPurchases ? 0 : finalPurchases24h,
         purchaseLimit24h: limit24h,
-        remainingPurchases24h: Math.max(0, limit24h - finalPurchases24h),
+        remainingPurchases24h: limit24h === null ? null : Math.max(0, limit24h - finalPurchases24h),
       }
     })
 
@@ -857,6 +870,7 @@ export async function POST(req: NextRequest) {
       quantityAdded: result.quantityAdded,
       stock: result.stock,
       maxOwned: result.maxOwned,
+      unlimitedPurchases: result.unlimitedPurchases,
       purchasesLast24h: result.purchasesLast24h,
       purchaseLimit24h: result.purchaseLimit24h,
       remainingPurchases24h: result.remainingPurchases24h,
