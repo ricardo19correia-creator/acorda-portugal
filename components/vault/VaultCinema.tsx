@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowRight, Check, ShieldCheck, Flame, Lock, Sparkles, Trophy, Wallet, Backpack, ChevronRight } from 'lucide-react'
+import { ArrowRight, Check, ShieldCheck, Flame, Lock, Sparkles, Trophy, Wallet, Backpack, ChevronRight, Gift } from 'lucide-react'
 import type { VaultRewardInfo } from '@/lib/vault-service'
 import { cn } from '@/lib/utils'
 import { VaultArtwork } from './VaultArtwork'
+import { getVaultRewardPresentation } from './reward-presentation'
 import type { VaultAnimStage } from './InteractiveDailyVault'
 import styles from './VaultCinema.module.css'
 
@@ -27,20 +28,14 @@ interface Props {
   onCollect: () => void
 }
 
-function rewardArt(reward:VaultRewardInfo) {
-  if(reward.type==='acordas')return '/assets/shop/acordas/acordas_500.webp'
-  if(reward.aidId==='AID_004')return '/assets/shop/aids/aid-congelar-tempo.webp'
-  if(reward.aidId==='AID_003')return '/assets/shop/aids/aid-publico.webp'
-  return '/assets/shop/aids/aid-5050.webp'
-}
-
 export function VaultCinema({stage, locks, reward, streak, special, reducedMotion, onCollect}: Props) {
   const dialog=useRef<HTMLDivElement>(null)
   const collect=useRef<HTMLButtonElement>(null)
   const exit=stage==='DISSOLVE_EXIT'
   const reveal=stage==='JACKPOT_REVEAL'||exit
   const open=stage==='DOOR_OPENING'||reveal
-  const rewardKind=reward?.type==='acordas'?'gold':reward?.aidId==='AID_003'?'violet':'cyan'
+  const prize = reward ? getVaultRewardPresentation(reward) : null
+  const rewardKind=!reveal||reward?.type==='acordas'?'gold':prize?.effect==='audience'?'violet':'cyan'
   const progress=stage==='CINEMA_FOCUS'?12:stage==='RUMBLE'?26:stage==='LOCK_SEQUENCE'?30+locks*15:stage==='DOOR_OPENING'?88:100
 
   useEffect(()=>{
@@ -61,8 +56,15 @@ export function VaultCinema({stage, locks, reward, streak, special, reducedMotio
     }
   },[])
   useEffect(()=>{if(stage==='JACKPOT_REVEAL')collect.current?.focus({preventScroll:true})},[stage])
+  // Load only the actual prize as soon as the server has selected it, before
+  // the door animation completes. Do not fetch/render seven large images at once.
+  useEffect(() => {
+    if (!prize?.image) return
+    const img = new Image()
+    img.src = prize.image
+  }, [prize?.image])
 
-  return createPortal(<div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="vault-cinema-title" data-stage={stage} data-vault-design="armilar-v4" data-reveal={reveal} data-reward={rewardKind} data-special={Boolean(special)} className={cn(styles.overlay,exit&&styles.exit,reducedMotion&&styles.reduced)} onKeyDown={e=>{
+  return createPortal(<div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="vault-cinema-title" data-stage={stage} data-vault-design="reliquia-v5" data-reveal={reveal} data-reward={rewardKind} data-prize={reveal ? prize?.effect : undefined} style={reveal && prize ? {'--accent':prize.accent,'--prize-soft':prize.softAccent} as CSSProperties : undefined} data-special={Boolean(special)} className={cn(styles.overlay,exit&&styles.exit,reducedMotion&&styles.reduced)} onKeyDown={e=>{
     if(e.key==='Tab'){e.preventDefault();if(reveal&&!exit)collect.current?.focus({preventScroll:true});else dialog.current?.focus({preventScroll:true})}
     if(e.key==='Escape'&&stage==='JACKPOT_REVEAL')onCollect()
   }}>
@@ -98,21 +100,31 @@ export function VaultCinema({stage, locks, reward, streak, special, reducedMotio
             <div className={styles.progress} role="progressbar" aria-label="Progresso da abertura" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><i style={{width:progress+'%'}}/></div>
           </div>
         </div>
-        {reveal&&reward&&<div className={styles.reveal}>
-          <div className={styles.rewardPanel}>
-            <div className={styles.rewardTop}><Trophy size={16}/> {special?'PRÉMIO DE SEQUÊNCIA':'RECOMPENSA DIÁRIA'}</div>
+        {reveal&&reward&&prize&&<div className={styles.reveal} key={reward.id}>
+          <div className={styles.rewardPanel} data-reward-id={reward.id}>
+            <div className={styles.rewardTop}><Trophy size={15}/> {special?'Prémio de sequência':prize.label}</div>
             <div className={styles.rewardShowcase}>
-              <div className={styles.rewardOrbit} aria-hidden="true"><i/><i/></div>
-              <div className={styles.rewardArt} data-kind={reward.type}><img src={rewardArt(reward)} alt="" width={512} height={512}/></div>
               <div className={styles.rewardSpot} aria-hidden="true"/>
+              <div className={styles.prizeRays} aria-hidden="true"/>
+              <div className={styles.rewardOrbit} aria-hidden="true"><i/><i/><i/></div>
+              <div className={styles.prizePlatform} aria-hidden="true"><i/><i/><i/></div>
+              <div className={styles.prizeCore} aria-hidden="true">
+                <div className={styles.rewardArt} data-kind={reward.type}>
+                  {prize.image ? <img src={prize.image} alt="" width={560} height={560} decoding="async" draggable={false}/> : <Gift size={100} strokeWidth={1.4}/>}
+                </div>
+              </div>
+              <div className={styles.prizeShockwave} aria-hidden="true"/>
               <Sparkles className={styles.rewardStar} size={22} aria-hidden="true"/>
+              {!reducedMotion&&<div className={styles.prizeMotes} aria-hidden="true">{Array.from({length:12},(_,i)=><i key={i} style={{'--mx':(12+(i*29)%80)+'%','--my':(8+(i*31)%82)+'%','--md':(i%5)*.24+'s'} as CSSProperties}/>)}</div>}
             </div>
-            <div className={styles.rewardReceived}><Check size={12}/> {reward.type==='acordas'?'ACORDAS RECEBIDAS':'AJUDA RECEBIDA'}</div>
-            <h3 className={styles.rewardValue}>{reward.type==='acordas'?('+'+reward.amount.toLocaleString('pt-PT')):reward.shortLabel}</h3>
-            <div className={styles.rewardAmount}>{reward.type==='acordas'?'ACORDAS':reward.amount+' '+(reward.amount===1?'UNIDADE':'UNIDADES')}</div>
-            {!!reward.description&&<p className={styles.rewardDesc}>{reward.description}</p>}
-            <div className={styles.rewardReceipt}>{reward.type==='acordas'?<Wallet size={16}/>:<Backpack size={16}/>} <span>{reward.type==='acordas'?'Adicionado à tua carteira':'Adicionado ao inventário'}</span><Check size={15}/></div>
-            {streak>0&&<div className={styles.streak}><Flame size={15}/><span>{streak} {streak===1?'dia consecutivo':'dias consecutivos'}</span><div className={styles.streakDots} aria-hidden="true">{Array.from({length:7},(_,i)=><i key={i} data-filled={i<(streak%7||7)}/>)}</div></div>}
+            <div className={styles.rewardDetails}>
+              <div className={styles.rewardReceived}><Check size={12}/> {reward.type==='acordas'?'ACORDAS RECEBIDAS':'AJUDA RECEBIDA'}</div>
+              <h3 className={styles.rewardValue}>{reward.type==='acordas'?('+'+reward.amount.toLocaleString('pt-PT')):reward.shortLabel}</h3>
+              <div className={styles.rewardAmount}>{reward.type==='acordas'?'ACORDAS':reward.amount+' '+(reward.amount===1?'UNIDADE':'UNIDADES')}</div>
+              {!!reward.description&&<p className={styles.rewardDesc}>{reward.description}</p>}
+              <div className={styles.rewardReceipt}>{reward.type==='acordas'?<Wallet size={16}/>:<Backpack size={16}/>} <span>{reward.type==='acordas'?'Adicionado à tua carteira':'Adicionado ao inventário'}</span><Check size={15}/></div>
+              {streak>0&&<div className={styles.streak}><Flame size={15}/><span>{streak} {streak===1?'dia consecutivo':'dias consecutivos'}</span><div className={styles.streakDots} aria-hidden="true">{Array.from({length:7},(_,i)=><i key={i} data-filled={i<(streak%7||7)}/>)}</div></div>}
+            </div>
           </div>
           <button type="button" ref={collect} disabled={exit} onClick={onCollect} className={styles.collect}>CONTINUAR <ArrowRight size={20} aria-hidden="true"/></button>
           <p className={styles.saved}><ShieldCheck size={13}/> Recompensa guardada na tua conta.</p>
@@ -120,8 +132,8 @@ export function VaultCinema({stage, locks, reward, streak, special, reducedMotio
       </div>
       {!reveal&&<div className={styles.cinemaFooter}><span><i/> LINHA DE SEGURANÇA ATIVA</span><span>TESOURO NACIONAL <ChevronRight size={11}/></span></div>}
     </div>
-    {reveal&&reward&&!reducedMotion&&<div className={styles.particles} aria-hidden="true">{Array.from({length:44},(_,i)=>{
-      const angle=i/44*Math.PI*2, distance=140+(i%6)*31,coin=reward.type==='acordas'&&i%3!==0
+    {reveal&&reward&&prize&&!reducedMotion&&<div className={styles.particles} aria-hidden="true">{Array.from({length:prize.particles},(_,i)=>{
+      const angle=i/prize.particles*Math.PI*2, distance=140+(i%6)*31,coin=reward.type==='acordas'&&i%3!==0
       return <i key={i} className={cn(styles.particle,!coin&&styles.spark)} style={{'--tx':Math.cos(angle)*distance+'px','--ty':Math.sin(angle)*distance-55+'px','--rot':(i%2===0?1:-1)*(150+(i%7)*55)+'deg','--delay':(i%7)*.035+'s'} as CSSProperties}/>
     })}</div>}
   </div>,document.body)
