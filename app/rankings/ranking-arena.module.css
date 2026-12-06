@@ -233,3 +233,236 @@
 .shareAction{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid #fff0bc;border-radius:10px;color:#18251d;background:linear-gradient(179deg,#fff1bc,#e8bf72 52%,#ba8740);box-shadow:inset 0 1px 0 #fff8df,0 3px 0 #75552c,0 4px 14px #e6ba5944;font-weight:900;font-size:12px;white-space:nowrap;cursor:pointer}
 .shareAction:active{transform:translateY(2px);box-shadow:inset 0 1px 5px #8f663e}
 .shareAction:focus-visible{outline:2px solid #90f6c6;outline-offset:3px}
+
+/* HALL DA GLÓRIA · edição premium. Permanent artwork is reused so the
+   redesigned surface adds only one small vector, without changing rankings. */
+.shell{
+  --gold:#f2d394;
+  --mint:#a2e8cc;
+  --muted:#aec3ba;
+  --line:#9db6a832;
+  background:radial-gradient(ellipse at 50% 0%,#1a342baa 0,transparent 58%),linear-gradient(180deg,#06141185,#081518ed 46%,#08171bfa);
+}
+.arena{width:min(1220px,100%);padding:16px clamp(12px,2.4vw,27px) 25px}
+.hero{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,29%);gap:10px 20px;align-items:center;
+  min-height:220px;padding:22px 24px 18px;margin:0 0 14px;border:1px solid #c8ab717f;border-radius:22px;
+  background:#10231f;box-shadow:0 12px 28px #0007,inset 0 1px 0 #f6e0a832;
+}
+.heroImage{
+  background:linear-gradient(90deg,#0a1c1cf7 0%,#0a1d1be6 35%,#0b211f97 59%,#0b201f38 82%,#10181768),url('/images/match-throne-bg.jpg') right 47%/43% auto no-repeat,linear-gradient(120deg,#14382e,#0d1d23);
+}
+.hero::before{background:radial-gradient(ellipse at 88% 40%,#d0a86036,transparent 46%);inset:0;pointer-events:none}
+.hero::after{width:34%;height:2px;background:linear-gradient(90deg,transparent,#eacc869c);box-shadow:none}
+.flagRail{height:3px;box-shadow:0 0 16px #f4ca7766}
+.flagRail::after{animation:none}
+.heroContent{grid-column:1;align-self:center;min-width:0}
+.eyebrow{font-size:10px;letter-spacing:1.75px;color:#d9c696;gap:7px;line-height:1.45}
+.heroDivider{height:10px;opacity:.7}
+.hero h1{
+  font-size:clamp(34px,5.3vw,67px);line-height:1.01;font-weight:950;letter-spacing:-.06em;
+  color:#fff9ea;margin:9px 0 9px;white-space:normal;text-shadow:0 4px 20px #0009!important;
+}
+.hero h1 em{background:linear-gradient(#fff5cf 6%,#ecd095 48%,#bd8947 100%);background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 6px #b58b3b40)}
+.hero p{font-size:clamp(12px,1.5vw,15px);color:#c6d9d0;line-height:1.45;max-width:380px}
+.heroArt{grid-column:2;grid-row:1;display:grid;place-items:center;position:relative;align-self:stretch;min-width:0}
+.heroArt::after{content:"";position:absolute;inset:auto 4% 3% 4%;height:16%;border-radius:50%;background:radial-gradient(ellipse,#ecbc6342,transparent 70%);pointer-events:none;z-index:-1}
+.heroArt .heroTrophy{display:block;width:min(100%,206px);height:auto;max-height:210px;filter:drop-shadow(0 9px 15px #0009);margin:0}
+.heroActions{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 44px auto;align-items:center;gap:8px;margin:0;max-width:540px}
+.liveState{height:40px;min-width:0;white-space:normal;line-height:1.25;gap:7px;padding:7px 10px;border:1px solid #8cc6af48;border-radius:10px;background:#0a1c1cde;color:#bce5d2;font-size:12px;box-shadow:inset 0 1px 0 #91c9b518}
+.onlineDot,.waitDot,.liveDot{flex:none;width:7px;height:7px}
+.iconAction{width:44px;height:44px;min-height:44px;border-radius:10px;background:linear-gradient(#203330,#101e22);border-color:#b4a57760;box-shadow:inset 0 1px 0 #e1cc9720}
+.iconAction svg{width:18px;height:18px}
+.shareAction,.goldButton{min-height:44px;border-radius:11px;background:linear-gradient(180deg,#fff1bf,#e7bd77 55%,#ce9e50);border:1px solid #fff0c1;border-bottom:3px solid #99713d;color:#172820!important;box-shadow:0 5px 16px #b1813f24,inset 0 1px 0 #fff8df;font-weight:850;font-size:13px}
+.shareAction{padding:0 15px;gap:8px}
+.shareAction:active,.goldButton:active{transform:translateY(1px);box-shadow:0 2px 5px #0005,inset 0 1px 0 #fff8df}
+.tabs{gap:6px;padding:6px;margin-bottom:19px;border-radius:16px;background:linear-gradient(180deg,#132a2a,#0a1c21);border-color:#829f8d45;box-shadow:0 6px 18px #0004}
+.tab,.tabActive{min-height:56px;padding:9px 4px;gap:7px;flex-direction:column;border-radius:11px;font-size:12px;line-height:1.25;letter-spacing:-.01em;white-space:normal;text-align:center}
+.tab svg,.tabActive svg{width:22px;height:22px}
+.tab{color:#b4c6bf}
+.tabActive{color:#fff3cb;border-color:#d6b674aa;background:radial-gradient(ellipse at 50% 0%,#bda46d43,transparent 85%),linear-gradient(#30413a,#152a27);box-shadow:0 3px 8px #0005,inset 0 1px 0 #e8cf9840}
+.tabActive::after{height:3px;left:33%;right:33%;bottom:0;border-radius:4px 4px 0 0;background:#f9dda0;box-shadow:0 0 12px #fbcb72}
+.tabActive svg{color:#f5d490}
+.layout{grid-template-columns:minmax(0,1fr) minmax(275px,340px);gap:18px}
+.boardHeader{margin:0 0 12px;gap:10px;align-items:center;padding:0 1px}
+.boardHeader>div:first-child{min-width:0}
+.boardHeader .smallCaps{display:block;font-size:10px;letter-spacing:1.65px;color:#e3c88e}
+.boardHeader h2{font-size:clamp(24px,3vw,34px);line-height:1.1;letter-spacing:-.045em;color:#fbf5e8;margin:4px 0 0;overflow-wrap:anywhere}
+.boardCount{flex:none;gap:8px;border-radius:12px;padding:8px 11px;background:linear-gradient(145deg,#173b31,#0a2427);border-color:#67a99064;box-shadow:inset 0 1px 0 #c5e1b715}
+.boardCountIcon{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#7edeb31a;border:1px solid #8cdbb642}
+.boardCount strong,.boardCount small{display:block;line-height:1.1}.boardCount strong{font-size:20px;letter-spacing:-.03em;color:#e2fff0}.boardCount small{font-size:10px;color:#b0d1c5;margin-top:3px}
+.podiumStage{border-radius:20px;border:1px solid #bca1647d;background:#0b1c20;padding:15px 14px 0;box-shadow:0 10px 26px #0007,inset 0 1px 0 #f3d9a121}
+.stageHeading{gap:10px;align-items:center;padding:0 1px 12px;border-bottom:1px solid #cab77e2e;letter-spacing:0}
+.stageHeading>span:first-child{gap:9px;min-width:0}
+.stageIcon{width:39px;height:39px;display:grid;place-items:center;color:#f6d490;background:linear-gradient(150deg,#72572d55,#18312b);border:1px solid #c5a87388;border-radius:12px;flex:none;box-shadow:inset 0 1px 0 #f6ddab42}
+.stageHeading strong{display:block;font-family:var(--font-display),system-ui,sans-serif;font-size:16px;line-height:1.2;font-weight:900;color:#f7e4b7}
+.stageHeading small{display:block;font-size:11px;line-height:1.25;margin-top:2px;color:#a8beb3;font-weight:500;letter-spacing:0}
+.stageUnit{display:flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid #b8bd9b44;background:#0c1d21ba;border-radius:999px;color:#d6d5bd;font-size:10px;font-weight:850;white-space:nowrap;letter-spacing:.55px;text-transform:uppercase}
+.stageUnit i{height:4px;width:4px;background:#d8b975;border-radius:50%}
+.spotlights{
+  background:radial-gradient(ellipse 42% 72% at 50% 10%,#eac1703b,transparent 74%),linear-gradient(180deg,#081719d6 5%,#0c2221bb 38%,#0a1a1ddd 70%,#071619f8 100%),url('/images/lobby-armilar-landscape.webp') center 48%/cover;
+}
+.spotlights::after{height:90px;opacity:.5;background:repeating-linear-gradient(0deg,#cfaa6836 0 1px,transparent 1px 15px),repeating-linear-gradient(90deg,#b3b79f28 0 1px,transparent 1px 42px)}
+.podium{grid-template-columns:minmax(0,1fr) minmax(0,1.09fr) minmax(0,1fr);gap:10px;padding-top:16px;align-items:end}
+.gold{--metal:#ffe0a0;--metal2:#c59351;--metal3:#5d472d;--metalGlow:#e9ba605c;--rankHeight:125px;--face:#241f19}
+.silver{--metal:#daedf3;--metal2:#819bab;--metal3:#354953;--metalGlow:#a7d6e548;--rankHeight:103px;--face:#17282e}
+.bronze{--metal:#edb58e;--metal2:#ae7852;--metal3:#604335;--metalGlow:#d38a4c40;--rankHeight:92px;--face:#2e221f}
+.podiumPlace{animation:appear .35s ease-out both;position:relative}
+.crownMark{width:32px;height:32px;margin:1px 0 6px;border:1px solid var(--metal2);border-radius:50%;background:linear-gradient(145deg,var(--metal3),#132125);box-shadow:inset 0 1px 0 #ffffff35,0 5px 11px #0005;filter:none}
+.crownMark svg{width:19px;height:19px;fill:transparent}
+.champion .crownMark{width:42px;height:42px;border:1px solid #dec18b;background:linear-gradient(155deg,#a17b3d,#343529 48%,#192e29);margin-bottom:8px;box-shadow:0 0 22px #edba6d47,inset 0 1px 0 #ffefbf7d}
+.champion .crownMark svg{width:26px;height:26px;fill:#d7ac5633;filter:none}
+.halo{width:clamp(65px,8.5vw,94px);height:clamp(65px,8.5vw,94px);border:2px solid var(--metal2);box-shadow:0 0 0 3px #102024,0 0 0 4px var(--metal2),0 0 21px var(--metalGlow);background:radial-gradient(circle,var(--metal3),#081316)}
+.halo::after{inset:-8px;border:1px dashed var(--metal2);opacity:.5}
+.champion .halo{width:clamp(80px,11vw,119px);height:clamp(80px,11vw,119px);border:2px solid #f4d28d;box-shadow:0 0 0 3px #312d23,0 0 0 5px #c79a5275,0 0 28px #e6ba5e71,inset 0 0 12px #f5ca75}
+.champion .halo::after{animation:none;border-style:solid;border-color:#edc37c45}
+.podiumIdentity{min-height:56px;margin-top:13px;padding:0 1px 8px;gap:3px;position:relative;justify-content:center}
+.playerName,.vacant{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis;white-space:normal;word-break:normal;overflow-wrap:anywhere;font-weight:850;line-height:1.14;font-size:clamp(12px,1.5vw,17px);max-height:2.28em;padding:1px 0}
+.champion .playerName{color:#fff6dd;font-size:clamp(13px,1.75vw,19px)}
+.podiumDistrict{font-size:11px;line-height:1.2;color:#b4c5bd}
+.podiumYou{position:absolute;top:-8px;right:4px;transform:translateY(-100%);background:#123d32;border:1px solid #81d1a96e;color:#a2f2d1;border-radius:5px;padding:3px 5px;font-size:9px;font-weight:900;line-height:1;box-shadow:0 3px 7px #0008}
+.pedestal{
+  height:var(--rankHeight);border-radius:11px 11px 5px 5px;border:1px solid var(--metal2);border-bottom-color:var(--metal3);
+  padding:12px 5px 5px;background:linear-gradient(90deg,#ffffff1c 0 5%,transparent 6% 94%,#0007 95%),linear-gradient(150deg,var(--metal3),var(--face) 38%,#0c1b21 93%);
+  box-shadow:inset 0 1px 0 var(--metal),inset 0 0 25px var(--metalGlow),0 6px 10px #0009;isolation:isolate;
+}
+.pedestal::before,.pedestal::after{top:12px;bottom:4px;width:1px;opacity:.55;background:linear-gradient(var(--metal),transparent 82%);pointer-events:none}
+.pedestal::before{left:6px}.pedestal::after{right:6px}
+.pedestalTop{height:9px;top:0;left:0;right:0;background:linear-gradient(90deg,var(--metal3),var(--metal) 20%,var(--metal2) 53%,var(--metal) 82%,var(--metal3));clip-path:polygon(5% 0,95% 0,100% 100%,0 100%);box-shadow:none;opacity:.85}
+.champion .pedestalTop::before{animation:none}
+.champion .pedestal{border-color:#dfb46c;box-shadow:0 0 20px #cba05b26,inset 0 1px 0 #fff1bd,inset 0 0 28px #c3934751,0 6px 10px #0009}
+.pedestalFace{display:grid;grid-template-rows:auto 1fr auto;align-items:center;justify-items:center;gap:2px;min-width:0;height:100%;width:100%;position:relative;z-index:1}
+.medalNumber{font-size:25px;line-height:1.05;letter-spacing:-.075em;font-weight:950;text-shadow:0 2px 3px #0009}
+.medalNumber small{font-size:12px;letter-spacing:0}
+.champion .medalNumber{font-size:35px}
+.podiumScoreGroup{min-width:0;align-self:center;display:flex;flex-direction:column;align-items:center;width:100%}
+.podiumScore{font-size:clamp(14px,2.4vw,25px);max-width:100%;white-space:normal;overflow-wrap:anywhere;letter-spacing:-.045em;line-height:1.03;color:#fff4dc;margin:0;font-variant-numeric:tabular-nums}
+.champion .podiumScore{font-size:clamp(16px,2.7vw,29px);color:#fff0c7}
+.podiumUnit{font-size:9px;color:#d3d9cf;letter-spacing:.9px;font-weight:750;margin-top:4px;line-height:1.1;text-transform:uppercase}
+.medalLabel{width:100%;padding:5px 0 2px;margin:0;line-height:1;font-size:8px;letter-spacing:1.6px;font-weight:850;color:var(--metal);border-top:1px solid color-mix(in srgb,var(--metal2) 37%,transparent)}
+.stageFloor{height:16px;display:flex;align-items:center;justify-content:center;gap:9%;position:relative;margin:0 -14px;background:linear-gradient(180deg,#152524,#061518);border-top:1px solid #d5b67543;box-shadow:inset 0 1px 0 #e9c9890e}
+.stageFloor i{height:2px;width:18%;background:linear-gradient(90deg,transparent,#8fc7c7,transparent);box-shadow:0 0 8px #bcf1d636}
+.stageFloor i:nth-child(2){height:3px;background:linear-gradient(90deg,transparent,#eec775,transparent);box-shadow:0 0 10px #ebbf6655}
+.stageFloor i:last-child{background:linear-gradient(90deg,transparent,#c18055,transparent)}
+
+.personal,.districtPreview,.table,.seasonPanel,.territories{border-radius:18px;border-color:#8faaa34b;background:linear-gradient(150deg,#14302d,#0c2123 50%,#0b1b20);box-shadow:0 7px 20px #0005,inset 0 1px 0 #e1eece0a}
+.personal{padding:15px;border-color:#71c5a579;background:radial-gradient(ellipse at 0% 0%,#2c6c4a4b,transparent 66%),linear-gradient(155deg,#14352f,#0b2325 65%,#0d1d23)}
+.personalHeading{gap:9px;margin:0 0 13px;color:#ace4cb;letter-spacing:0}
+.personalIcon{display:grid;place-items:center;border:1px solid #9de8be63;background:linear-gradient(150deg,#3b805e61,#122d29);border-radius:12px;width:41px;height:41px;flex:none;box-shadow:inset 0 1px 0 #beebd82c}
+.personalHeading>div{min-width:0;flex:1}
+.personalHeading>div>strong{display:block;font-family:var(--font-display),system-ui,sans-serif;font-size:17px;font-weight:850;line-height:1.12;color:#d3f5e4}
+.personalHeading>div>small{display:block;margin-top:3px;font-size:11px;color:#a5c6b7}
+.personalIdentity{gap:10px;padding:11px 0;border-top:1px solid #b4e2c927}
+.personalIdentity>div:nth-child(2)>strong{font-size:14px;line-height:1.3}
+.personalIdentity small{font-size:11px}
+.yourScore{font-size:17px;text-align:right;line-height:1.15;letter-spacing:-.025em;font-variant-numeric:tabular-nums;color:#f5db9b}
+.yourScore small{display:block;color:#b9cbbf;font-size:9px;letter-spacing:.8px;margin-top:4px}
+.personalStats{gap:7px;margin:3px 0 12px}
+.personalStats>div{min-height:79px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px solid #9fc2ad39;border-radius:10px;padding:9px 3px;background:linear-gradient(145deg,#1c3e36a1,#091e22);box-shadow:inset 0 1px 0 #c5e2ce15}
+.personalStats>div:first-child{border-color:#c5a56a75;background:linear-gradient(145deg,#51422c76,#0f2627)}
+.personalStats svg{color:#a5d9c6}.personalStats>div:first-child svg{color:#e6c286}
+.personalStats span{font-size:9px;letter-spacing:.65px;color:#bdd1c6}
+.personalStats strong{font-size:24px;font-weight:950;line-height:1.05;letter-spacing:-.04em}
+.rival{padding:11px 0 0;gap:10px}.rival strong{font-size:12px;color:#e3f7e8}.rival small{font-size:11px;color:#b5cbc0}
+.targetButton{width:44px;height:44px;border-radius:10px;background:linear-gradient(145deg,#285449,#122d2c);box-shadow:inset 0 1px 0 #afd8c02b}
+.join{gap:10px;line-height:1.35}.join strong{font-size:14px}.join p{font-size:12px}
+.table{margin-top:15px}
+.tableTitle{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 14px 10px}
+.tableTitle>span{display:flex;align-items:center;gap:8px;color:#f0d494}
+.tableTitle strong{font-size:18px;line-height:1.1;font-family:var(--font-display),system-ui,sans-serif;color:#f6e8c5;font-weight:850}
+.tableTitle small{color:#bbc9be;font-size:11px;border:1px solid #aeb8a73d;background:#132b2b;padding:6px 8px;border-radius:100px;white-space:nowrap}
+.tableTools{padding:6px 14px 13px;gap:9px}
+.viewButtons{flex:1;gap:4px;padding:4px;background:#091b20;border-radius:11px}
+.viewButtons button{flex:1;justify-content:center;min-height:39px;border-radius:8px;font-size:12px;gap:6px;padding:6px 8px}
+.viewButtons button[aria-pressed=true]{color:#ccf7e1;background:linear-gradient(#2c6250,#1b3d35);box-shadow:inset 0 0 0 1px #7fcbab72}
+.search{min-height:45px;padding:9px 12px;gap:9px;border-radius:10px;border-color:#8baaa755;background:#081b23}
+.search input{font-size:14px}.search:focus-within{border-color:#a8e8d0;box-shadow:0 0 0 3px #a8e8d014}.search button{min-width:30px;min-height:30px}
+.tableLegend{padding:10px 41px 10px 14px;grid-template-columns:37px minmax(0,1fr) auto;gap:13px;background:#10292a;font-size:10px;color:#adcbc1}
+.row{grid-template-columns:35px 41px minmax(0,1fr) max-content 28px;gap:10px;padding:11px 13px;min-height:67px;background:linear-gradient(90deg,#193a3530,transparent);border-bottom:1px solid #91b9a91d}
+.row:nth-child(even){background:#102a2a70}
+.currentRow,.currentRow:nth-child(even){background:linear-gradient(90deg,#2c6b527d,#15342e);box-shadow:inset 3px 0 #7ee6ba}
+.rowRank{display:grid;place-items:center;min-height:33px;border:1px solid #9fb9a633;border-radius:9px;background:#091d2290;color:#c1d3cb;font-size:15px;letter-spacing:-.035em}
+.rowRank[data-rank="1"]{border-color:#dbb66a;color:#ffe0a1;background:#61503555}
+.rowRank[data-rank="2"]{border-color:#a0bbc288;background:#30434d99}
+.rowRank[data-rank="3"]{border-color:#b67f5c99;background:#583e2e99}
+.rowAvatar{width:41px!important;height:41px!important}
+.rowIdentity{min-height:44px;justify-content:center}.rowName{font-size:14px;line-height:1.23}.rowMeta{font-size:11px;margin-top:4px;gap:5px}
+.rowScore{max-width:115px}.rowScore strong{font-size:17px;color:#f7d99d;letter-spacing:-.045em}.rowScore>span{font-size:9px;margin-top:5px;line-height:1.2}
+.rowOpen{width:28px;min-height:44px;border-radius:8px;color:#9ebeb2}
+.rowOpen:hover{background:#98d2bd17}
+.you{border-radius:4px;padding:3px 4px;font-size:8px;color:#b9f1d7}
+.loadMore{min-height:48px;color:#bce6d7;font-size:13px;background:linear-gradient(180deg,#1b3a36,#10292c)}
+.emptyState{padding:27px 14px}.emptyState strong,.loadingPanel h2{font-size:17px}
+.loadingPanel{min-height:270px;border-radius:19px}.loadingPanel p,.emptyState p{font-size:13px}
+.districtPreview{padding:15px}.districtPreview .sectionHeading{font-size:14px;color:#f2d18a}.miniTerritory{min-height:54px;padding:9px 4px;gap:8px}.miniTerritory>strong{font-size:17px}.miniTerritory>span{font-size:13px;color:#eaf1e9}.miniTerritory b{font-size:11px}.outlineButton{min-height:43px;border-radius:10px;font-size:12px}
+.seasonPanel{border-color:#bba16c7d;padding:18px}
+.seasonHero{gap:14px;padding:10px 9px 17px;border-radius:13px;background:radial-gradient(ellipse at 14% 40%,#d5a35b33,transparent 64%),linear-gradient(130deg,#28392f,#0d2427);border:1px solid #c0a76e45;align-items:center}
+.seasonHero .heroTrophy{width:clamp(80px,18%,170px);height:auto;max-height:145px;margin:0}
+.seasonHero>div{min-width:0}
+.seasonHero h2{font-family:var(--font-display),system-ui,sans-serif;font-size:clamp(23px,3.8vw,42px);line-height:1.05;color:#f5dc9e;letter-spacing:-.04em;margin-top:5px}
+.seasonHero p{line-height:1.45}.seasonHero small{line-height:1.35;display:block}
+.seasonStats{gap:9px;margin:13px 0}.seasonStats>div{padding:12px;border-radius:12px;background:linear-gradient(145deg,#20382e,#0b2025);border-color:#bca16c4b}
+.seasonStats span{font-size:10px}.seasonStats strong{font-size:clamp(15px,2.3vw,23px)}
+.rewardGrid{gap:9px}.reward{padding:13px;border-radius:12px;background:linear-gradient(150deg,#20332b,#0c2025);border-color:#afb79842;gap:10px}.reward>svg{color:#eed298;filter:drop-shadow(0 2px 5px #0006)}.reward>div>strong{font-size:13px}.reward span{font-size:12px}.reward small{font-size:11px}.reward>b{font-size:13px}.reward>b small{font-size:9px;color:#c2b98e}
+.notice{border-radius:10px;padding:11px 12px;font-size:12px;line-height:1.45}
+.footer{line-height:1.45;margin:18px 0 0;color:#aac0b6;font-size:11px}
+
+/* Territorial mode retains the official atlas and all data/geometry; unify the
+   material, spacing and interactive targets with the rest of the hall. */
+.conquestV2{padding:14px;margin-bottom:16px;border:1px solid #b4b37b77;background:radial-gradient(ellipse at 25% 0%,#3559418c,transparent 66%),linear-gradient(145deg,#132d2b,#0b2025);border-radius:19px}
+.conquestHeader{gap:10px;padding-bottom:11px}
+.conquestCrest{border-radius:11px;box-shadow:inset 0 1px 0 #ffe8ad47,0 4px 11px #0006}
+.conquestHeader h2{font-size:clamp(19px,2.7vw,28px);line-height:1.15;letter-spacing:-.035em}
+.conquestHeader p{line-height:1.4}
+.conquestLive{border-radius:8px}
+.conquestNational{gap:7px;margin-bottom:12px}
+.conquestNational>div{border-radius:10px;padding:9px 7px;background:linear-gradient(150deg,#28493c,#0c2426);border-color:#b4b68b49}
+.conquestNational>div>span{color:#bfd2c5}
+.atlasFrame{border-radius:13px;box-shadow:inset 0 1px 0 #d9e8c12a,0 7px 15px #0005}
+.atlasReadout{border-radius:9px;padding:9px;background:linear-gradient(135deg,#295a47,#102a2a)}
+.atlasViews button,.atlasLayers button,.islandChips button{min-height:36px;border-radius:8px}
+.conquestDetailTitle,.conquestObjective,.conquestLeader,.conquestComparison,.conquestChange,.conquestHome,.conquestLeaderboard,.conquestStats>div,.conquestStandings,.conquestLocate,.conquestPlay{border-radius:11px}
+.conquestDetail{gap:9px}.conquestStats{gap:7px}.conquestStats>div{padding:10px}.conquestObjective,.conquestLeader{padding:12px}.conquestObjective p,.conquestHome p{font-size:12px}.conquestStandings,.conquestPlay,.conquestLocate{min-height:43px}
+.conquestHome{padding:12px;gap:9px}.conquestLeaderboard{margin-top:12px}.conquestLeaderTitle{padding:11px}.conquestLeaderboard>button:not(.conquestAll){min-height:48px;padding:9px}.conquestAll{min-height:43px}.territoryList button{min-height:43px;border-radius:8px}
+.conquestFoot{line-height:1.6;font-size:10px}
+@media(min-width:1000px){.hero{min-height:236px}.heroContent{padding:4px 0}.heroActions{max-width:500px}.podiumStage{padding:19px 19px 0}.podium{gap:15px;padding-top:24px}.stageFloor{margin:0 -19px;height:18px}.gold{--rankHeight:143px}.silver{--rankHeight:117px}.bronze{--rankHeight:104px}.podiumIdentity{min-height:62px}.sidebar{gap:15px}}
+@media(max-width:800px){
+  .arena{padding:11px 10px 20px}.hero{grid-template-columns:minmax(0,1fr) minmax(90px,31%);gap:10px 9px;min-height:174px;padding:16px 14px 13px;border-radius:18px;margin-bottom:11px}
+  .heroImage{background:linear-gradient(90deg,#0a1c1cf7 0%,#0a1d1bdc 37%,#0b221f72 75%,#10181755),url('/images/match-throne-bg.jpg') right 48%/56% auto no-repeat,linear-gradient(120deg,#153b30,#0c2228)}
+  .hero h1{font-size:clamp(28px,7vw,47px);line-height:1.02;white-space:normal;margin:7px 0 7px;letter-spacing:-.06em}
+  .hero h1 span,.hero h1 em{display:inline-block}
+  .hero p{font-size:12px;line-height:1.4}
+  .eyebrow{font-size:9px;letter-spacing:1px;gap:5px}
+  .heroArt .heroTrophy{width:min(100%,158px);max-height:145px}
+  .heroActions{grid-template-columns:minmax(0,1fr) 43px auto;gap:6px;width:100%;max-width:none}
+  .liveState{font-size:11px;line-height:1.3;height:43px;padding:6px 9px}
+  .shareAction{font-size:12px;padding:0 12px;min-height:43px}.iconAction{width:43px;height:43px}
+  .tabs{margin-bottom:16px;padding:5px;gap:4px;border-radius:14px}.tab,.tabActive{min-height:56px;padding:7px 3px;font-size:11px;gap:5px}.tab svg,.tabActive svg{width:21px;height:21px}
+  .layout{grid-template-columns:minmax(0,1fr);gap:12px}.personalMobile{margin-top:12px}.boardHeader{margin-bottom:10px}.boardHeader .smallCaps{font-size:9px;letter-spacing:1.25px}.boardHeader h2{font-size:clamp(22px,6.1vw,31px)}
+  .boardCount{padding:7px 9px;gap:6px}.boardCountIcon{width:29px;height:29px;border-radius:8px}.boardCount strong{font-size:18px}
+  .podiumStage{padding:13px 12px 0;border-radius:17px}.stageHeading{padding-bottom:10px}.stageIcon{width:34px;height:34px;border-radius:10px}.stageHeading strong{font-size:15px}.stageHeading small{font-size:10px}.stageUnit{font-size:9px;padding:6px 8px}
+  .podium{gap:6px;padding-top:14px}.gold{--rankHeight:108px}.silver{--rankHeight:90px}.bronze{--rankHeight:81px}
+  .halo{width:clamp(59px,14vw,85px);height:clamp(59px,14vw,85px)}.champion .halo{width:clamp(72px,18vw,104px);height:clamp(72px,18vw,104px)}
+  .crownMark{width:27px;height:27px;margin-bottom:5px}.crownMark svg{width:16px;height:16px}.champion .crownMark{width:35px;height:35px;margin-bottom:6px}.champion .crownMark svg{width:22px;height:22px}
+  .podiumIdentity{min-height:58px;margin-top:11px;padding-bottom:7px}.playerName,.vacant{font-size:clamp(12px,3.2vw,15px)}.champion .playerName{font-size:clamp(13px,3.5vw,17px)}.podiumDistrict{font-size:10px}
+  .podiumYou{right:1px;top:-5px;font-size:8px}
+  .pedestal{padding:10px 4px 4px;border-radius:9px 9px 4px 4px}.pedestalTop{height:7px}.medalNumber{font-size:22px}.champion .medalNumber{font-size:29px}.podiumScore{font-size:clamp(13px,3.8vw,19px)}.champion .podiumScore{font-size:clamp(15px,4.3vw,22px)}
+  .podiumUnit{font-size:8px;margin-top:3px}.medalLabel{font-size:8px;letter-spacing:1px;padding:4px 0 2px}.stageFloor{margin:0 -12px;height:14px}
+  .personal{padding:13px;border-radius:16px}.personalHeading{margin-bottom:11px}.personalHeading>div>strong{font-size:16px}.personalIcon{width:36px;height:36px}.personalStats{margin:3px 0 10px}.personalStats>div{min-height:69px;padding:7px 3px}.personalStats strong{font-size:22px}
+  .table{margin-top:12px;border-radius:16px}.tableTitle{padding:13px 12px 8px}.tableTools{padding:6px 12px 11px}.tableTitle strong{font-size:17px}.search{flex-basis:100%}.tableLegend{padding:9px 34px 9px 12px;grid-template-columns:30px minmax(0,1fr) auto;gap:9px}
+  .row{grid-template-columns:29px 35px minmax(0,1fr) max-content 23px;gap:7px;padding:9px 10px;min-height:63px}.rowAvatar{width:35px!important;height:35px!important}.rowRank{font-size:14px;min-height:30px}.rowName{font-size:13px}.rowMeta{font-size:10px;gap:3px}.rowScore strong{font-size:15px}.rowOpen{width:23px}
+  .conquestV2{padding:12px;border-radius:16px}.conquestHeader h2{font-size:clamp(18px,4.5vw,23px)}.conquestHeader p{font-size:11px}.conquestNational>div{padding:8px 5px}.conquestDetail{gap:7px}.conquestStats>div{padding:9px}.conquestObjective,.conquestLeader{padding:10px}.conquestHome{padding:10px}.conquestFoot{font-size:9px}
+}
+@media(max-width:380px){
+  .arena{padding-inline:8px}.hero{padding:13px 11px 11px;grid-template-columns:minmax(0,1fr) minmax(79px,29%);gap:8px}.hero h1{font-size:clamp(26px,7.3vw,32px)}.hero p{font-size:11px}.eyebrow{font-size:8px;letter-spacing:.7px;gap:4px}
+  .heroActions{gap:5px;grid-template-columns:minmax(0,1fr) 40px auto}.iconAction{width:40px}.liveState{font-size:10px;padding:6px 7px}.shareAction{padding:0 9px;font-size:11px;gap:5px}.shareAction svg{width:16px}
+  .tab,.tabActive{font-size:10px;min-height:53px}.tab svg,.tabActive svg{width:19px;height:19px}
+  .boardCount{padding:6px 7px;gap:5px}.boardCountIcon{width:25px;height:25px}.boardCountIcon svg{width:15px}
+  .podiumStage{padding:11px 8px 0}.stageFloor{margin:0 -8px}.stageHeading strong{font-size:14px}.stageHeading small{font-size:9px}.stageUnit{padding:6px;font-size:8px}
+  .podium{gap:5px}.halo{width:53px;height:53px}.champion .halo{width:65px;height:65px}.podiumIdentity{min-height:57px}.gold{--rankHeight:101px}.silver{--rankHeight:86px}.bronze{--rankHeight:80px}.podiumScore{font-size:13px}.champion .podiumScore{font-size:16px}.medalLabel{font-size:7px;letter-spacing:.7px}
+  .personal{padding:11px}.personalStats{gap:5px}.personalStats span{font-size:8px}.yourScore{font-size:15px}.personalIdentity>div:nth-child(2)>strong{font-size:13px}
+  .row{grid-template-columns:25px 32px minmax(0,1fr) max-content 19px;gap:5px;padding:9px 8px}.rowAvatar{width:32px!important;height:32px!important}.rowScore strong{font-size:14px}.rowName{font-size:12px}.rowMeta{font-size:9px}.rowOpen{width:19px}
+  .conquestV2{padding:9px}
+}
+@media(max-width:340px){.hero h1{font-size:25px}.heroArt .heroTrophy{max-height:100px}.hero h1 span,.hero h1 em{display:block}.boardCount small{display:block}.row{grid-template-columns:25px 31px minmax(0,1fr) max-content}.row .rowOpen{display:none}.stageHeading small{display:none}.podiumIdentity{min-height:55px}.podiumScore{font-size:12px}.champion .podiumScore{font-size:14px}.tab,.tabActive{font-size:9px}.yourScore{font-size:14px}.conquestHeader h2{font-size:17px}}
+@media(prefers-reduced-motion:reduce){.podiumPlace,.flagRail::after,.champion .halo::after,.champion .pedestalTop::before{animation:none!important}}
