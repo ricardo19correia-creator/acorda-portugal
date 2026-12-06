@@ -1,13 +1,13 @@
 'use client'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { auth, db } from '@/lib/firebase'
-import { doc, onSnapshot } from 'firebase/firestore'
-import { LUNA_AID_ID, type LunaSession } from '@/lib/luna'
+import { collection, onSnapshot } from 'firebase/firestore'
+import { LUNA_AID_ID, CALL_CONTACTS, getCallContact, type CallStocks, type LunaSession } from '@/lib/luna'
 import { prepareLunaAudio } from '@/lib/luna-audio'
 
 export async function lunaRequest(body?: object, signal?:AbortSignal) {
   const token=await auth.currentUser?.getIdToken()
-  if (!token) throw new Error('Inicia sessão para usar a Luna.')
+  if (!token) throw new Error('Inicia sessão para usar a Linha Nacional.')
   const response=await fetch('/api/luna/call',{
     method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',signal,
     headers:{Authorization:`Bearer ${token}`,...(body?{'Content-Type':'application/json'}:{})},
@@ -18,53 +18,67 @@ export async function lunaRequest(body?: object, signal?:AbortSignal) {
   return data
 }
 
-export function useLunaCall(uid:string|undefined,mode:'solo'|'duel',matchId:string|undefined,index:number,question:any) {
-  const [stock,setStock]=useState(0), [session,setSession]=useState<LunaSession|null>(null)
+function normalizeStocks(data:any):CallStocks {
+  return Object.fromEntries(CALL_CONTACTS.map(c=>{
+    const n=Number(data?.stocks?.[c.id] ?? (c.id===LUNA_AID_ID ? data?.stock : 0))
+    return [c.id,Number.isSafeInteger(n)&&n>0?n:0]
+  }))
+}
+export function useLunaCall(uid:string|undefined,mode:'solo'|'duel',matchId:string|undefined,index:number,question:any,canSelect=true) {
+  const [stocks,setStocks]=useState<CallStocks>({}), [session,setSession]=useState<LunaSession|null>(null)
   const [pending,setPending]=useState(false), [used,setUsed]=useState(false), [error,setError]=useState('')
-  const active=useRef<LunaSession|null>(null), busy=useRef(false)
+  const [chooser,setChooser]=useState(false), [openingId,setOpeningId]=useState<string|null>(null)
+  const active=useRef<LunaSession|null>(null), busy=useRef(false), refreshGeneration=useRef(0)
   const scopeKey=`${uid || ''}:${matchId || ''}`
-  const current=useRef({scopeKey,index})
-  current.current={scopeKey,index}
+  const current=useRef({scopeKey,index,canSelect})
+  current.current={scopeKey,index,canSelect}
   const close=useCallback(async()=>{
     const old=active.current
     if(!old) return
     active.current=null
-    // Keep the modal/clock locked until the duel deadline is restored.
     try { await lunaRequest({action:'end',callId:old.callId},AbortSignal.timeout(4500)) } catch {}
     setSession(s=>s?.callId===old.callId?null:s)
   },[])
   useEffect(()=>{
-    setStock(0);setUsed(false);setError('');setSession(null);active.current=null
+    setStocks({});setUsed(false);setError('');setSession(null);setChooser(false);active.current=null
     let cancelled=false
     if(!uid) return
     const refresh=async()=>{
-      try {const data=await lunaRequest(undefined,AbortSignal.timeout(5000));if(!cancelled)setStock(Math.max(0,Number(data.stock)||0))}
+      const generation=++refreshGeneration.current
+      try {const data=await lunaRequest(undefined,AbortSignal.timeout(5000));if(!cancelled&&generation===refreshGeneration.current)setStocks(normalizeStocks(data))}
       catch { /* No trusted stock available. */ }
     }
     void refresh()
-    const un=onSnapshot(doc(db,'users',uid,'aid_inventory',LUNA_AID_ID),()=>void refresh(),()=>{})
+    // One listener, rather than fifteen; only server-authenticated stocks are used.
+    const un=onSnapshot(collection(db,'users',uid,'aid_inventory'),()=>void refresh(),()=>{})
     const refreshEvent=()=>void refresh()
     window.addEventListener('inventory_updated',refreshEvent);window.addEventListener('focus',refreshEvent)
     return ()=>{cancelled=true;un();window.removeEventListener('inventory_updated',refreshEvent);window.removeEventListener('focus',refreshEvent);const old=active.current;if(old){active.current=null;void lunaRequest({action:'end',callId:old.callId},AbortSignal.timeout(4500)).catch(()=>{})}}
   },[uid,scopeKey])
   const sessionIndex=useRef(index)
-  useEffect(()=>{ if(active.current && sessionIndex.current!==index)void close() },[index,close])
+  useEffect(()=>{setChooser(false);if(active.current && sessionIndex.current!==index)void close()},[index,close])
+  useEffect(()=>{if(!canSelect&&!pending)setChooser(false)},[canSelect,pending])
   useEffect(()=>{if(!error)return;const t=setTimeout(()=>setError(''),5000);return ()=>clearTimeout(t)},[error])
-  const start=useCallback(async()=>{
-    if(!uid || !matchId || !question || !stock || used || busy.current || active.current) return
-    busy.current=true;setPending(true);setError('')
+  const stock=Object.values(stocks).reduce((a,b)=>a+b,0)
+  const open=useCallback(()=>{if(uid&&matchId&&canSelect&&!used&&!busy.current&&!active.current)setChooser(true)},[uid,matchId,canSelect,used])
+  const dismiss=useCallback(()=>{if(!busy.current)setChooser(false)},[])
+  const start=useCallback(async(contactId:string)=>{
+    if(!uid || !matchId || !question || !stocks[contactId] || !getCallContact(contactId) || !canSelect || used || busy.current || active.current) return
+    busy.current=true;setPending(true);setOpeningId(contactId);setError('')
     const startScope=scopeKey, startIndex=index
     try {
-      // Never spend a call before its greeting and all four answers can actually play.
-      try { await prepareLunaAudio() } catch { throw new Error('Não foi possível ativar o áudio da Luna. Nenhuma ajuda foi gasta. Tenta novamente.') }
-      if(current.current.scopeKey!==startScope || current.current.index!==startIndex)return
-      const data=await lunaRequest({action:'start',mode,matchId,index,question},AbortSignal.timeout(7000))
+      // Verify selected contact's audio before spending exactly one call.
+      try { await prepareLunaAudio(contactId) } catch { throw new Error('Não foi possível ativar o áudio do contacto. Nenhuma ajuda foi gasta. Tenta novamente.') }
+      if(current.current.scopeKey!==startScope || current.current.index!==startIndex || !current.current.canSelect)return
+      const data=await lunaRequest({action:'start',mode,matchId,index,question,contactId},AbortSignal.timeout(7000))
       if(current.current.scopeKey!==startScope || current.current.index!==startIndex){
         void lunaRequest({action:'end',callId:data.callId}).catch(()=>{});return
       }
-      setStock(data.stock);setUsed(true);active.current=data;sessionIndex.current=index;setSession(data)
-    } catch(e) { if(current.current.scopeKey===startScope)setError(e instanceof Error?e.message:'A Luna não conseguiu atender.') }
-    finally {busy.current=false;setPending(false)}
-  },[uid,matchId,question,stock,used,mode,index,scopeKey])
-  return {stock,session,pending,used,error,start,close,blocked:pending||Boolean(session)}
+      ++refreshGeneration.current
+      setStocks(s=>data.stocks?normalizeStocks(data):{...s,[contactId]:data.stock})
+      setUsed(true);active.current=data;sessionIndex.current=index;setChooser(false);setSession(data)
+    } catch(e) { if(current.current.scopeKey===startScope)setError(e instanceof Error?e.message:'O contacto não conseguiu atender.') }
+    finally {busy.current=false;setPending(false);setOpeningId(null)}
+  },[uid,matchId,question,stocks,canSelect,used,mode,index,scopeKey])
+  return {stock,stocks,session,chooser,openingId,pending,used,error,open,dismiss,start,close,blocked:pending||Boolean(session)}
 }

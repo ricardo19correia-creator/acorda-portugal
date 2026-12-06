@@ -31,3 +31,6 @@ public/arena-stage/
 
 # Original cinematic match score generated from source at build time
 public/audio/match/
+
+# Verified fictional character voice clips generated at build time
+public/audio/luna/

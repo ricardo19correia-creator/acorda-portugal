@@ -62,6 +62,7 @@ import { AidPreviewModal } from '@/components/quiz/aid-preview-modal'
 import { CANONICAL_AIDS } from '@/lib/aid-service'
 import { useLunaCall } from '@/hooks/use-luna-call'
 import { LunaCallModal } from '@/components/quiz/luna-call-modal'
+import { CallChooser } from '@/components/quiz/call-directory'
 import { useGameAids } from '@/hooks/use-game-aids'
 import { GameExitControl } from '@/components/game-exit-modal'
 import { playEmoteSound } from '@/lib/sound-engine'
@@ -781,7 +782,7 @@ export function QuizScreen({
   const luna = useLunaCall(user?.uid, 'solo', gameId, step, q ? {
     id:q.id, question:q.question || q.pergunta, options:q.options,
     correct:q.correct || (['A','B','C','D'][q.correctAnswer ?? 0]), explanation:q.explanation || q.explicacao || '',
-  } : null)
+  } : null, phase === 'answering' && selected === null && visualReady && !isFrozen && seconds>0)
   const { playCue, stopCue } = useMatchSoundscape(Boolean(user && q) && phase !== 'finished' && !isFinalizingMatch, luna.blocked || !visualReady || showCinematicIntro ? 'quiet' : phase === 'revealed' ? 'revealed' : selected !== null ? 'locking' : seconds <= WARNING_TIME_THRESHOLD && !isFrozen ? 'urgent' : 'thinking')
   const lunaPauseStart = useRef<number|null>(null)
   useEffect(()=>{
@@ -1621,7 +1622,7 @@ export function QuizScreen({
               <div className={matchStyles.aidArea}>
                 {(aidToast || luna.error) && <div className={matchStyles.toast} role="status">{luna.error || aidToast}</div>}
                 <QuizPowerUpsBar
-                  stockLuna={luna.stock} lunaUsed={luna.used} onUseLuna={()=>void luna.start()}
+                  stockLuna={luna.stock} lunaUsed={luna.used} onUseLuna={luna.open}
                   stock5050={aidStocks.stock5050} stockFreeze={aidStocks.stockFreeze} stockPublicVote={aidStocks.stockPublicVote}
                   used5050={eliminatedOptions.length > 0} usedPublicVote={publicVoteResults !== null}
                   isFrozen={isFrozen} freezeTimeLeft={freezeTimeLeft} isProcessing={isHelpProcessing || luna.pending}
@@ -1652,6 +1653,7 @@ export function QuizScreen({
           <p className={matchStyles.beta}>Beta público · Em desenvolvimento</p>
         </div>
 
+        {luna.chooser && <CallChooser stocks={luna.stocks} pending={luna.pending} openingId={luna.openingId} error={luna.error} onClose={luna.dismiss} onSelect={id=>void luna.start(id)}/>}
         {luna.session && <LunaCallModal session={luna.session} onClose={luna.close}/>}
         {/* MODAL DE CONFIRMAÇÃO DE DESISTÊNCIA */}
         {isExitModalOpen && (

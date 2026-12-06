@@ -147,7 +147,7 @@ export function QuizPowerUpsBar({
     { kind: '5050', label: '50/50', count: count5050, enabled: canUse5050, active: used5050, used: used5050, action: handleClick5050, icon: <span>50/50</span> },
     { kind: 'publicVote', label: 'Pista Histórica', count: countPublicVote, enabled: canUsePublicVote, active: usedPublicVote, used: usedPublicVote, action: handleClickPublicVote, icon: <Users /> },
     { kind: 'freeze', label: 'Congelar Tempo', count: countFreeze, enabled: canUseFreeze, active: isFrozen, used: false, action: handleClickFreeze, icon: <Snowflake /> },
-    ...(onUseLuna ? [{kind:'luna',label:'Luna',count:stockLuna,enabled:!isGloballyDisabled&&!isFrozen&&!lunaUsed&&stockLuna>0,active:lunaUsed,used:lunaUsed,action:onUseLuna,icon:<PhoneCall/>}] : []),
+    ...(onUseLuna ? [{kind:'luna',label:'Ligar',count:stockLuna,enabled:!isGloballyDisabled&&!isFrozen&&!lunaUsed,active:lunaUsed,used:lunaUsed,action:onUseLuna,icon:<PhoneCall/>}] : []),
   ]
 
   return (

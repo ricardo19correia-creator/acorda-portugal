@@ -9,7 +9,7 @@ function load(file, dependencies={}) {
   new Function('require','exports','module',code)(name=>name in dependencies?dependencies[name]:require(name),module.exports,module)
   return module.exports
 }
-const luna=load('lib/luna.ts')
+const luna=load('lib/luna.ts',{'./call-contacts.json':{default:require('../lib/call-contacts.json')}})
 const docs=new Map()
 const ref=(p)=>({path:p,collection:(n)=>({doc:(id)=>ref(p+'/'+n+'/'+id)}),async get(){return snap(p)}})
 const snap=p=>({exists:docs.has(p),data:()=>structuredClone(docs.get(p))})
@@ -70,7 +70,16 @@ async function run(){
   await request({action:'end',callId:duel.callId})
   assert.equal(docs.get('duels/duel1').playerA.questionDeadline,restored)
   assert.equal((await request({...start,matchId:'match-2'})).status,409)
-  docs.set('lunaInventory/player',{quantity:2})
+  docs.set('lunaInventory/player',{quantity:2,contacts:{AID_010:2,AID_011:1}})
+  const all=await route.GET(new Request('https://localhost/api/luna/call',{headers:{authorization:'player'}}))
+  const inv=await all.json();assert.equal(inv.stock,2);assert.equal(inv.stocks.AID_010,2);assert.equal(inv.stocks.AID_011,1)
+  assert.equal((await request({...start,matchId:'multi-contact',contactId:'fake'})).status,400)
+  const contactCall=await request({...start,matchId:'multi-contact',contactId:'AID_010'})
+  assert.equal(contactCall.status,200);assert.equal(contactCall.contactId,'AID_010');assert.equal(contactCall.stocks.AID_010,1)
+  assert.equal(docs.get('lunaInventory/player').quantity,2);assert.equal(docs.get('lunaInventory/player').contacts.AID_011,1)
+  assert.equal((await request({...start,matchId:'multi-contact',contactId:'AID_011'})).status,409)
+  const contactTurn=await request({action:'turn',callId:contactCall.callId,text:'Ajuda'});assert.match(contactTurn.text,/Pelos factos/);assert.equal(contactTurn.voiceClip,'a')
+  await request({action:'end',callId:contactCall.callId})
   process.env.LUNA_OPENAI_API_KEY='mock-key-test'
   process.env.LUNA_DAILY_AI_TURNS='1'
   const originalFetch=global.fetch

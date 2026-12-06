@@ -1,4 +1,5 @@
-import { LUNA_AID_ID, LUNA_INVENTORY } from '@/lib/luna'
+import { createHash } from 'node:crypto'
+import { LUNA_INVENTORY, isCallContact, readCallStock, callStockUpdate } from '@/lib/luna'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminFirestore, getAdminAuth, hasAdminCredentials } from '@/lib/firebase-admin'
@@ -168,6 +169,7 @@ export async function GET(req: NextRequest) {
     const cutoff24h = nowMs - 24 * 60 * 60 * 1000
 
     const aidStatusMap: Record<string, any> = {}
+    const callInventory = await db.collection(LUNA_INVENTORY).doc(userId).get().catch(() => null)
 
     for (const aid of AID_SHOP_ITEMS) {
       const canonicalId = aid.id
@@ -175,10 +177,11 @@ export async function GET(req: NextRequest) {
       const limit24h = aid.unlimitedPurchases ? null : aid.purchaseLimit24h || AID_PURCHASE_DAILY_LIMIT
 
       // 1. Obter Stock Atual
-      const aidDoc = await (canonicalId === LUNA_AID_ID ? db.collection(LUNA_INVENTORY).doc(userId) : userRef.collection('aid_inventory').doc(canonicalId)).get().catch(() => null)
+      const isContact = isCallContact(canonicalId)
+      const aidDoc = isContact ? callInventory : await userRef.collection('aid_inventory').doc(canonicalId).get().catch(() => null)
       let stock = 0
       if (aidDoc && aidDoc.exists) {
-        stock = Number(aidDoc.data()?.quantity || 0)
+        stock = isContact ? readCallStock(aidDoc.data(),canonicalId) : Number(aidDoc.data()?.quantity || 0)
       } else {
         // Fallback para campos legados
         if (canonicalId === 'AID_002') stock = Number(consumablesData.help5050 || inv.consumable_50_50 || inv.help5050 || 0)
@@ -188,7 +191,7 @@ export async function GET(req: NextRequest) {
         else if (canonicalId === 'AID_005') stock = Number(consumablesData.secondChance || inv.aid_second_chance || 0)
         else if (canonicalId === 'AID_006') stock = Number(consumablesData.tripleElimination || inv.aid_triple_elimination || 0)
         else if (canonicalId === 'AID_007') stock = Number(consumablesData.fastAnswer || inv.aid_fast_answer || 0)
-        else if (canonicalId === LUNA_AID_ID) stock = 0
+        else if (isContact) stock = 0
         else if (canonicalId === 'AID_008') stock = Number(consumablesData.streakProtection || inv.consumable_protecao_streak || 0)
       }
 
@@ -464,8 +467,8 @@ export async function POST(req: NextRequest) {
     const stockLimit = unlimitedPurchases ? null : item.maxOwned || AID_MAX_OWNED_LIMIT || 50
     const itemPrice = Math.round(item.priceCoins ?? 0)
     // A cached shop must never charge a player 10,000 when it still displays 4,000.
-    if (item.id === LUNA_AID_ID && body.expectedPriceCoins !== itemPrice) {
-      return NextResponse.json({ok:false,success:false,error:{code:'PRICE_CHANGED',message:'O preço da Luna foi atualizado para 10.000 Açordas. Atualiza a loja antes de comprar.'},requestId},{status:409})
+    if (isCallContact(item.id) && body.expectedPriceCoins !== itemPrice) {
+      return NextResponse.json({ok:false,success:false,error:{code:'PRICE_CHANGED',message:'O preço da chamada mudou. Atualiza a loja antes de comprar.'},requestId},{status:409})
     }
     auditLog.catalogPrice = itemPrice
     const isFree = item.currency === 'free' || itemPrice === 0
@@ -500,7 +503,9 @@ export async function POST(req: NextRequest) {
     const db = getAdminFirestore()
     const userRef = db.collection('users').doc(userId)
 
-    if (idempotencyKey && hasAdminCreds) {
+    // New contact purchases use a deterministic ledger key inside the same transaction.
+    const contactPurchaseRef = isCallContact(item.id) && idempotencyKey ? db.collection('coin_transactions').doc('call_'+createHash('sha256').update(JSON.stringify([userId,idempotencyKey])).digest('hex')) : null
+    if (idempotencyKey && hasAdminCreds && !contactPurchaseRef) {
       const existingTxSnap = await db
         .collection('coin_transactions')
         .where('userId', '==', userId)
@@ -578,6 +583,14 @@ export async function POST(req: NextRequest) {
       const userData = userSnap.data() || {}
       const currentCoins = extractUserCoins(userData)
       safeLogPurchaseStep('BALANCE_READ', { requestId, userId, currentCoins })
+      if (contactPurchaseRef) {
+        const previous = await transaction.get(contactPurchaseRef)
+        if (previous.exists) {
+          if(previous.data()?.productId!==item.id) {const err:any=new Error('Pedido de compra já usado para outro contacto.');err.code='REQUEST_CONFLICT';throw err}
+          const trusted = await transaction.get(db.collection(LUNA_INVENTORY).doc(userId))
+          return {alreadyOwned:false,idempotent:true,itemId:item.id,productId:item.id,name:item.name,deducted:0,remainingCoins:currentCoins,transactionId:contactPurchaseRef.id,isConsumable:true,quantityAdded:0,stock:readCallStock(trusted.data(),item.id),maxOwned:null,unlimitedPurchases:true,purchasesLast24h:0,purchaseLimit24h:null,remainingPurchases24h:null}
+        }
+      }
 
       // A. Cosméticos Permanentes: Verificar se já possui
       if (!isConsumable) {
@@ -616,7 +629,8 @@ export async function POST(req: NextRequest) {
       const limitDocRef = db.collection('aid_purchase_limits').doc(`${userId}_${canonicalAidId}`)
 
       let currentAidStock = 0
-      const isLuna = canonicalAidId === LUNA_AID_ID
+      const isLuna = isCallContact(canonicalAidId)
+      let callInventoryData:any = null
       const aidRef = isLuna ? db.collection(LUNA_INVENTORY).doc(userId) : userRef.collection('aid_inventory').doc(canonicalAidId)
 
       if (isConsumable) {
@@ -645,7 +659,8 @@ export async function POST(req: NextRequest) {
         // 2. Validar limite de stock acumulado (maxOwned: 50)
         const aidSnap = await transaction.get(aidRef)
         if (aidSnap.exists) {
-          currentAidStock = Number(aidSnap.data()?.quantity || 0)
+          callInventoryData = isLuna ? aidSnap.data() : null
+          currentAidStock = isLuna ? readCallStock(callInventoryData,canonicalAidId) : Number(aidSnap.data()?.quantity || 0)
         } else {
           const inv = userData.inventory || {}
           if (item.aliases) {
@@ -705,7 +720,7 @@ export async function POST(req: NextRequest) {
           {
             userId,
             aidId: canonicalAidId,
-            quantity: isLuna ? currentAidStock + quantityToAdd : FieldValue.increment(quantityToAdd),
+            ...(isLuna ? callStockUpdate(callInventoryData,canonicalAidId,currentAidStock+quantityToAdd) : {quantity:FieldValue.increment(quantityToAdd)}),
             updatedAt: FieldValue.serverTimestamp(),
           },
           { merge: true }
@@ -780,7 +795,7 @@ export async function POST(req: NextRequest) {
       transaction.update(userRef, userUpdatePayload)
 
       // E. Transação Financeira Imutável em coin_transactions
-      const txRef = db.collection('coin_transactions').doc()
+      const txRef = contactPurchaseRef || db.collection('coin_transactions').doc()
       const txPayload = {
         transactionId: txRef.id,
         userId,
@@ -861,7 +876,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       success: true,
-      message: isFree
+      idempotent: Boolean(result.idempotent),
+      message: result.idempotent ? 'Compra já processada. Nenhuma Açorda adicional foi descontada.' : isFree
         ? `«${item.name}» desbloqueado com sucesso!`
         : `«${item.name}» adquirido com sucesso por 🪙 ${itemPrice.toLocaleString('pt-PT')} Moedas!`,
       itemId: item.id,

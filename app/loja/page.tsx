@@ -45,7 +45,8 @@ import {
   sanitizeTitleName,
 } from '@/lib/titles'
 import { AID_SHOP_ITEMS } from '@/lib/shop-catalog'
-import { LUNA_AID_ID } from '@/lib/luna'
+import { CALL_CONTACTS, isCallContact } from '@/lib/luna'
+import { ContactStore } from '@/components/quiz/call-directory'
 import { ArenaGamePreview } from '@/components/quiz/arena-game-preview'
 import { getArenaPresentation } from '@/lib/arena-presentation'
 import { googlePlayBillingService, type BillingProductDisplay, type BillingPurchaseState } from '@/lib/google-play-billing'
@@ -225,7 +226,7 @@ const OTHER_SHOP_ITEMS: ShopItem[] = AID_SHOP_ITEMS.map((aid) => ({
   name: aid.name,
   category: 'ajudas',
   description: aid.description,
-  price: `${aid.priceCoins?.toLocaleString('pt-PT')} ${aid.id === LUNA_AID_ID ? 'Açordas' : 'Moedas'}`,
+  price: `${aid.priceCoins?.toLocaleString('pt-PT')} ${isCallContact(aid.id) ? 'Açordas' : 'Moedas'}`,
   priceValue: aid.priceCoins || 0,
   image: aid.asset || '/assets/shop/aids/aid-50-50.webp',
   badge: aid.badgeText || 'Ajuda',
@@ -497,7 +498,7 @@ function LojaContent() {
 
   const getAidStock = (itemId: string): number => {
     if (aidStatus[itemId]?.stock !== undefined) return aidStatus[itemId].stock
-    if (itemId === LUNA_AID_ID) return 0
+    if (isCallContact(itemId)) return 0
     if (itemId === 'AID_002' || itemId === 'aid_50_50' || itemId === 'ajuda_5050' || itemId === 'consumable_50_50' || itemId === 'help5050') return consumables.help5050 || 0
     if (itemId === 'AID_003' || itemId === 'aid_public_vote' || itemId === 'HELP_005' || itemId === 'ajuda_publico' || itemId === 'consumable_public_vote' || itemId === 'publicVote') return consumables.publicVote || 0
     if (itemId === 'AID_004' || itemId === 'aid_freeze_time' || itemId === 'ajuda_congelar' || itemId === 'consumable_congelar_tempo' || itemId === 'freezeTime') return consumables.freezeTime || 0
@@ -921,11 +922,11 @@ function LojaContent() {
       const currentAidStock = getAidStock(item.id)
       const st = aidStatus[item.id]
       const maxLimit = st?.maxOwned || item.maxOwned || 50
-      if (item.id !== LUNA_AID_ID && currentAidStock >= maxLimit) {
+      if (!isCallContact(item.id) && currentAidStock >= maxLimit) {
         showToast(`Inventário cheio para «${item.name}». Já possuis ${currentAidStock} unidades (limite: ${maxLimit} un.).`, 'error')
         return
       }
-      if (item.id !== LUNA_AID_ID && st && st.remainingPurchases24h !== null && st.remainingPurchases24h <= 0) {
+      if (!isCallContact(item.id) && st && st.remainingPurchases24h !== null && st.remainingPurchases24h <= 0) {
         showToast(`Limite de ${st.purchaseLimit24h} compras desta ajuda nas últimas 24 horas atingido.`, 'error')
         return
       }
@@ -984,13 +985,13 @@ function LojaContent() {
               id: item.id,
               name: item.name,
               stock: json.stock,
-              maxOwned: item.id === LUNA_AID_ID ? null : json.maxOwned || maxLimit,
-              unlimitedPurchases: item.id === LUNA_AID_ID,
+              maxOwned: isCallContact(item.id) ? null : json.maxOwned || maxLimit,
+              unlimitedPurchases: isCallContact(item.id),
               purchasesLast24h: json.purchasesLast24h,
               purchaseLimit24h: json.purchaseLimit24h,
               remainingPurchases24h: json.remainingPurchases24h,
-              is24hLimitReached: item.id !== LUNA_AID_ID && json.remainingPurchases24h === 0,
-              isStockFull: item.id !== LUNA_AID_ID && json.stock >= (json.maxOwned || maxLimit),
+              is24hLimitReached: !isCallContact(item.id) && json.remainingPurchases24h === 0,
+              isStockFull: !isCallContact(item.id) && json.stock >= (json.maxOwned || maxLimit),
             },
           }))
         }
@@ -1983,9 +1984,11 @@ function LojaContent() {
               </p>
             </div>
 
-            {/* Os 3 Cards Exclusivos */}
+            <ContactStore stocks={Object.fromEntries(CALL_CONTACTS.map(c=>[c.id,getAidStock(c.id)]))} balance={userBalance} buying={buyingAid} onBuy={id=>{const item=OTHER_SHOP_ITEMS.find(x=>x.id===id);if(item)void handleAction(item)}}/>
+            <h3 className="text-lg font-bold text-amber-100 mt-7 mb-3 self-start">Outras ajudas</h3>
+            {/* Packs tradicionais */}
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 landscape:grid-cols-3 gap-4 sm:gap-6 w-full">
-              {OTHER_SHOP_ITEMS.map((item) => {
+              {OTHER_SHOP_ITEMS.filter(item=>!isCallContact(item.id)).map((item) => {
                 const st = aidStatus[item.id]
                 const aidStock = typeof st?.stock === 'number' ? st.stock : getAidStock(item.id)
                 const maxLimit = typeof st?.maxOwned === 'number' ? st.maxOwned : (item.maxOwned || 50)
@@ -1993,14 +1996,14 @@ function LojaContent() {
                 const limit24h = typeof st?.purchaseLimit24h === 'number' ? st.purchaseLimit24h : 3
                 const remaining24h = typeof st?.remainingPurchases24h === 'number' ? st.remainingPurchases24h : Math.max(0, limit24h - purchases24h)
 
-                const is24hLimitReached = item.id !== LUNA_AID_ID && Boolean(st?.is24hLimitReached || remaining24h <= 0 || purchases24h >= limit24h)
-                const isStockFull = item.id !== LUNA_AID_ID && Boolean(st?.isStockFull || aidStock >= maxLimit)
+                const is24hLimitReached = !isCallContact(item.id) && Boolean(st?.is24hLimitReached || remaining24h <= 0 || purchases24h >= limit24h)
+                const isStockFull = !isCallContact(item.id) && Boolean(st?.isStockFull || aidStock >= maxLimit)
                 const hasEnoughCoins = userBalance >= item.priceValue
                 const isDisabled = is24hLimitReached || isStockFull || !hasEnoughCoins || buyingAid!==null
 
                 const isAid5050 = item.id === 'AID_002'
                 const isAidPublic = item.id === 'AID_003'
-                const isAidLuna = item.id === LUNA_AID_ID
+                const isAidLuna = isCallContact(item.id)
 
                 return (
                   <div
@@ -2027,7 +2030,7 @@ function LojaContent() {
                         </span>
 
                         <span className="text-[11px] font-bold text-slate-400">
-                          Tens: <strong className={isStockFull ? 'text-amber-400 font-black' : 'text-cyan-300'}>{aidStock}</strong>{item.id !== LUNA_AID_ID && <> / {maxLimit}</>}
+                          Tens: <strong className={isStockFull ? 'text-amber-400 font-black' : 'text-cyan-300'}>{aidStock}</strong>{!isCallContact(item.id) && <> / {maxLimit}</>}
                         </span>
                       </div>
 
@@ -2072,7 +2075,7 @@ function LojaContent() {
                           <span>{item.price}</span>
                         </div>
                         <span className="text-[10px] font-bold text-slate-400">
-                          {item.id === LUNA_AID_ID ? <strong className="text-emerald-300">Compras ilimitadas</strong> : <>Hoje: <strong className={is24hLimitReached ? 'text-rose-400 font-black' : 'text-amber-300'}>{purchases24h}</strong> / {limit24h}</>}
+                          {isCallContact(item.id) ? <strong className="text-emerald-300">Compras ilimitadas</strong> : <>Hoje: <strong className={is24hLimitReached ? 'text-rose-400 font-black' : 'text-amber-300'}>{purchases24h}</strong> / {limit24h}</>}
                         </span>
                       </div>
 
@@ -2399,8 +2402,8 @@ function LojaContent() {
                           const limit24h = typeof st?.purchaseLimit24h === 'number' ? st.purchaseLimit24h : 3
                           const remaining24h = typeof st?.remainingPurchases24h === 'number' ? st.remainingPurchases24h : Math.max(0, limit24h - purchases24h)
 
-                          const is24hLimitReached = item.id !== LUNA_AID_ID && Boolean(st?.is24hLimitReached || remaining24h <= 0 || purchases24h >= limit24h)
-                          const isStockFull = item.id !== LUNA_AID_ID && Boolean(st?.isStockFull || aidStock >= maxLimit)
+                          const is24hLimitReached = !isCallContact(item.id) && Boolean(st?.is24hLimitReached || remaining24h <= 0 || purchases24h >= limit24h)
+                          const isStockFull = !isCallContact(item.id) && Boolean(st?.isStockFull || aidStock >= maxLimit)
                           const isDisabled = is24hLimitReached || isStockFull || buyingAid!==null
 
                           return (
@@ -2411,10 +2414,10 @@ function LojaContent() {
                                   <span>{item.price}</span>
                                 </div>
                                 <span className="text-[11px] font-bold text-slate-400 mt-0.5">
-                                  Tens: <strong className={isStockFull ? 'text-amber-400 font-black' : 'text-cyan-400'}>{aidStock}</strong>{item.id !== LUNA_AID_ID && <> / {maxLimit}</>}
+                                  Tens: <strong className={isStockFull ? 'text-amber-400 font-black' : 'text-cyan-400'}>{aidStock}</strong>{!isCallContact(item.id) && <> / {maxLimit}</>}
                                 </span>
                                 <span className="text-[10px] font-bold text-slate-400">
-                                  {item.id === LUNA_AID_ID ? <strong className="text-emerald-300">Compras ilimitadas</strong> : <>Compras últimas 24h: <strong className={is24hLimitReached ? 'text-rose-400 font-black' : 'text-amber-300'}>{purchases24h}</strong> / {limit24h}</>}
+                                  {isCallContact(item.id) ? <strong className="text-emerald-300">Compras ilimitadas</strong> : <>Compras últimas 24h: <strong className={is24hLimitReached ? 'text-rose-400 font-black' : 'text-amber-300'}>{purchases24h}</strong> / {limit24h}</>}
                                 </span>
                               </div>
 

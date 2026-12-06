@@ -1,3 +1,4 @@
+import contacts from "./call-contacts.json"
 export const LUNA_AID_ID = 'AID_009'
 export const LUNA_PRICE = 10000
 export const LUNA_CALL_SECONDS = 30
@@ -6,15 +7,33 @@ export const LUNA_INVENTORY = 'lunaInventory'
 export type LunaQuestion = {
   id: string; question: string; options: {key:string; text:string}[]; correct:string; explanation:string
 }
-export type LunaSession = { callId:string; expiresAt:number; stock:number; ai:boolean }
+export type CallContact = typeof contacts[number]
+export const CALL_CONTACTS: readonly CallContact[] = contacts
+export const getCallContact = (id:unknown) => CALL_CONTACTS.find(contact => contact.id === id)
+export const isCallContact = (id:unknown) => Boolean(getCallContact(id))
+export const callPortrait = (contact:CallContact) => '/images/avatars/' + contact.portrait
+export type CallStocks = Record<string,number>
+// Keep the old Luna quantity at its original path; newer contacts live in the
+// same protected document. Mirrors are for UI only, never inventory authority.
+export function readCallStock(data:any,id:string) {
+  const count=Number(id===LUNA_AID_ID ? data?.quantity : data?.contacts?.[id])
+  return Number.isSafeInteger(count)&&count>0 ? count : 0
+}
+export function callStockUpdate(data:any,id:string,quantity:number) {
+  return id===LUNA_AID_ID ? {quantity} : {contacts:{...(data?.contacts||{}),[id]:quantity}}
+}
+export function readCallStocks(data:any):CallStocks {
+  return Object.fromEntries(CALL_CONTACTS.map(contact=>[contact.id,readCallStock(data,contact.id)]))
+}
+export type LunaSession = { callId:string; expiresAt:number; stock:number; ai:boolean; contactId?:string }
 export function normalizeLunaQuestion(raw: any): LunaQuestion | null {
   if (!raw || typeof raw.question !== 'string' || !Array.isArray(raw.options) || raw.options.length !== 4) return null
   const options = raw.options.map((o:any) => ({key:String(o?.key || ''), text:String(o?.text || '').trim().slice(0,600)}))
   if (options.some((o:any) => !o.text || !/^[ABCD]$/.test(o.key)) || new Set(options.map((o:any) => o.key)).size !== 4 || !options.some((o:any) => o.key === raw.correct)) return null
   return {id:String(raw.id || '').slice(0,120), question:raw.question.slice(0,1500), options, correct:raw.correct, explanation:typeof raw.explanation === 'string' ? raw.explanation.slice(0,600) : ''}
 }
-export function localLunaReply(q:LunaQuestion, turn:number) {
+export function localLunaReply(q:LunaQuestion, turn:number, contactId=LUNA_AID_ID) {
   const answer = q.options.find(o => o.key === q.correct)?.text || q.correct
   if (turn > 1) return q.explanation ? `Repara: ${q.explanation} Eu escolheria a opção ${q.correct}.` : `Das quatro alternativas, a minha escolha continua a ser a opção ${q.correct}, ${answer}. Confia no teu instinto!`
-  return `Ora deixa-me pensar… Eu escolheria a opção ${q.correct}: ${answer}. ${q.explanation || 'É a alternativa indicada para esta pergunta. Boa sorte!'}`
+  return `${contactId===LUNA_AID_ID ? "Ora deixa-me pensar…" : getCallContact(contactId)?.lead || "Vamos pensar."} Eu escolheria a opção ${q.correct}: ${answer}. ${q.explanation || 'É a alternativa indicada para esta pergunta. Boa sorte!'}`
 }

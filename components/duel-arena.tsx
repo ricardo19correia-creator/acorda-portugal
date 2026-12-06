@@ -88,6 +88,7 @@ import {
 } from '@/lib/aid-service'
 import { useLunaCall } from '@/hooks/use-luna-call'
 import { LunaCallModal } from '@/components/quiz/luna-call-modal'
+import { CallChooser } from '@/components/quiz/call-directory'
 import { useGameAids } from '@/hooks/use-game-aids'
 import { AidPreviewModal } from '@/components/quiz/aid-preview-modal'
 import {
@@ -534,7 +535,7 @@ export function DuelArena({
     },
   })
 
-  const luna = useLunaCall(user?.uid,'duel',duel?.id,currentQIndex,currentQuestion)
+  const luna = useLunaCall(user?.uid,'duel',duel?.id,currentQIndex,currentQuestion, feedback===null && !isSubmitting && selectedOption===null && !isFrozen && timeLeft>0 && !isFinishedForMe)
   useEffect(() => {
     if (duel?.status !== 'playing' && duel?.status !== 'matched') pendingAnswerRef.current = null
   }, [duel?.status])
@@ -1344,7 +1345,7 @@ export function DuelArena({
             {/* Barra das Ajudas (Abaixo das Respostas) */}
             <div className="flex justify-center w-full mt-1">
               <QuizPowerUpsBar
-                stockLuna={luna.stock} lunaUsed={luna.used} onUseLuna={()=>void luna.start()}
+                stockLuna={luna.stock} lunaUsed={luna.used} onUseLuna={luna.open}
                 stock5050={aidStocks.stock5050}
                 stockFreeze={aidStocks.stockFreeze}
                 stockPublicVote={aidStocks.stockPublicVote}
@@ -1363,6 +1364,7 @@ export function DuelArena({
         </div>
 
         {/* ========================================================= */}
+        {luna.chooser && <CallChooser stocks={luna.stocks} pending={luna.pending} openingId={luna.openingId} error={luna.error} onClose={luna.dismiss} onSelect={id=>void luna.start(id)}/>}
         {luna.session && <LunaCallModal session={luna.session} onClose={luna.close}/>}
         {/* MODAL DE PRÉ-VISUALIZAÇÃO / CONFIRMAÇÃO DE AJUDA 1V1      */}
         {/* ========================================================= */}

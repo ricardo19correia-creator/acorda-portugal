@@ -1,10 +1,12 @@
 'use client'
+import { getCallContact, LUNA_AID_ID } from './luna'
 
 export type LunaClip = 'hello' | 'a' | 'b' | 'c' | 'd'
 const clips: LunaClip[] = ['hello', 'a', 'b', 'c', 'd']
 let context: AudioContext | undefined
-const decoded = new Map<LunaClip, AudioBuffer>()
-let loading: Promise<void> | undefined
+const decoded = new Map<string, AudioBuffer>()
+const loading = new Map<string,Promise<void>>()
+const clipKey=(id:string,clip:LunaClip)=>id+':'+clip
 let current: AudioBufferSourceNode | undefined
 let generation = 0
 
@@ -27,20 +29,21 @@ export async function activateLunaAudio() {
   if (ctx.state !== 'running') throw new Error('O som está bloqueado. Toca novamente na Luna.')
 }
 
-export async function prepareLunaAudio() {
+export async function prepareLunaAudio(contactId=LUNA_AID_ID) {
+  if(!getCallContact(contactId))throw new Error('Contacto indisponível.')
   await activateLunaAudio()
   const ctx = getContext()
-  if (decoded.size === clips.length) return
-  if (!loading) loading = Promise.all(clips.map(async clip => {
-    if (decoded.has(clip)) return
-    const response = await fetch('/audio/luna/' + clip + '.wav', {signal: AbortSignal.timeout(6000)})
-    if (!response.ok) throw new Error('O áudio da Luna está temporariamente indisponível.')
-    const data = await response.arrayBuffer()
-    const buffer = await ctx.decodeAudioData(data)
-    if (buffer.duration < 1) throw new Error('O áudio da Luna está indisponível.')
-    decoded.set(clip, buffer)
-  })).then(() => {}).finally(() => { loading = undefined })
-  await loading
+  if (!loading.has(contactId)) loading.set(contactId,Promise.all(clips.map(async clip => {
+    const key=clipKey(contactId,clip)
+    if (decoded.has(key)) return
+    const base=contactId===LUNA_AID_ID ? '/audio/luna/' : '/audio/luna/'+contactId+'/'
+    const response = await fetch(base+clip+'.wav', {signal: AbortSignal.timeout(6000)})
+    if (!response.ok) throw new Error('O áudio do contacto está temporariamente indisponível.')
+    const buffer = await ctx.decodeAudioData(await response.arrayBuffer())
+    if (buffer.duration < 1) throw new Error('O áudio do contacto está indisponível.')
+    decoded.set(key, buffer)
+  })).then(() => {}).finally(() => { loading.delete(contactId) }))
+  await loading.get(contactId)
   if (ctx.state !== 'running') throw new Error('O som está bloqueado neste dispositivo.')
 }
 
@@ -54,7 +57,7 @@ export function stopLunaAudio() {
   }
 }
 
-export async function playLunaAudio(clip: LunaClip, base64: string | undefined, onEnd: () => void) {
+export async function playLunaAudio(clip: LunaClip, base64: string | undefined, onEnd: () => void, contactId=LUNA_AID_ID) {
   stopLunaAudio()
   const request = generation
   const ctx = getContext()
@@ -66,11 +69,13 @@ export async function playLunaAudio(clip: LunaClip, base64: string | undefined, 
       buffer = await ctx.decodeAudioData(bytes.buffer)
     } catch { /* If generative audio cannot decode, the verified clip still works. */ }
   }
-  buffer ||= decoded.get(clip)
+  const isFallback=!buffer
+  buffer ||= decoded.get(clipKey(contactId,clip))
   if (request !== generation) return false
   if (!buffer) throw new Error('A mensagem de voz não está disponível.')
   const source = ctx.createBufferSource()
   source.buffer = buffer
+  if(isFallback)source.playbackRate.value=getCallContact(contactId)?.rate || 1
   source.connect(ctx.destination)
   current = source
   source.onended = () => {
