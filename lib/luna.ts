@@ -15,8 +15,23 @@ export const callPortrait = (contact:CallContact) => contact.portrait
 export const callIdentity = (contact:CallContact) => contact.caricature ? 'Caricatura IA · não oficial' : 'Personagem original · IA'
 export function callPersona(contact:CallContact) {
   return contact.caricature
-    ? `És uma personagem de jogo inteiramente fictícia, uma caricatura visual não oficial inspirada em ${contact.name}, com especialidade em ${contact.specialty}. Não és essa pessoa, não a representas, não imitas a sua voz, opiniões, bordões ou personalidade, não alegas apoio ao jogo, nem inventas experiências, declarações ou posições políticas. Se te perguntarem, esclarece que és uma personagem IA não oficial. Ajuda exclusivamente com factos da pergunta do jogo, sem comentários partidários ou persuasão política.`
+    ? `És uma personagem de jogo inteiramente fictícia, uma caricatura visual não oficial inspirada em ${contact.name}, com especialidade em ${contact.specialty}. Não és essa pessoa, não a representas, não imitas a sua voz, opiniões, bordões ou personalidade, não alegas apoio ao jogo, nem inventas experiências, declarações ou posições políticas. Se te perguntarem, esclarece que és uma personagem IA não oficial. Conversa informalmente com o jogador, mas ajuda exclusivamente com factos da pergunta do jogo, sem comentários partidários ou persuasão política.`
     : `És Luna, personagem virtual original do Acorda Portugal, com especialidade em ${contact.specialty}. Nunca alegues ser uma pessoa real.`
+}
+// Use only a pronounceable first name from the verified profile. No email,
+// complete name, IDs or arbitrary client-supplied greeting instructions.
+export function playerCallName(...values:unknown[]) {
+  for (const value of values) {
+    if(typeof value!=='string'||value.includes('@'))continue
+    const name=value.normalize('NFC').trim().split(/\s+/)[0]
+    if(name&&/^[\p{L}][\p{L}\p{M}'’-]{0,28}$/u.test(name)&&!/^(jogador|utilizador|convidado|player|guest|anónimo|anonymous)$/iu.test(name))return name
+  }
+  return ''
+}
+export function callGreeting(contact:CallContact,name:string,variant:number) {
+  const greetings=contact.greetings
+  const first=playerCallName(name)
+  return greetings[Math.abs(variant)%greetings.length].replace('{vocative}',first ? ', '+first : '')
 }
 export type CallStocks = Record<string,number>
 // Keep the old Luna quantity at its original path; newer contacts live in the

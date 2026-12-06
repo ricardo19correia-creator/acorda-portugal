@@ -52,12 +52,12 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
     const previous=document.body.style.overflow;document.body.style.overflow='hidden'
     let ringAudio:AudioContext|undefined
     if(getGamePreference('sfx')){
-      try {ringAudio=new AudioContext();const a=ringAudio.createOscillator(),gain=ringAudio.createGain();a.type='sine';a.frequency.value=425;gain.gain.setValueAtTime(.035,ringAudio.currentTime);gain.gain.setValueAtTime(0,ringAudio.currentTime+.36);gain.gain.setValueAtTime(.035,ringAudio.currentTime+.55);gain.gain.setValueAtTime(0,ringAudio.currentTime+.91);a.connect(gain);gain.connect(ringAudio.destination);a.start();a.stop(ringAudio.currentTime+.95);void ringAudio.resume().catch(()=>{})} catch {}
+      try {ringAudio=new AudioContext();const a=ringAudio.createOscillator(),gain=ringAudio.createGain();a.type='sine';a.frequency.value=425;gain.gain.setValueAtTime(.035,ringAudio.currentTime);gain.gain.setValueAtTime(0,ringAudio.currentTime+.28);if(!live){gain.gain.setValueAtTime(.035,ringAudio.currentTime+.55);gain.gain.setValueAtTime(0,ringAudio.currentTime+.91);}a.connect(gain);gain.connect(ringAudio.destination);a.start();a.stop(ringAudio.currentTime+(live?.3:.95));void ringAudio.resume().catch(()=>{})} catch {}
     }
-    const ring=setTimeout(()=>{if(!alive.current||closed.current)return;setRinging(false);setReply(session.greetingText||contact.greeting);void say('hello',session.greetingAudio)},1100)
+    const ring=setTimeout(()=>{if(!alive.current||closed.current)return;setRinging(false);setReply(session.greetingText||contact.greeting);void say('hello',session.greetingAudio)},live?350:1100)
     const tick=setInterval(()=>{const n=Math.max(0,Math.ceil((session.expiresAt-Date.now())/1000));setSeconds(n);if(n===0)close()},150)
     return ()=>{alive.current=false;clearInterval(tick);clearTimeout(ring);if(ringAudio)void ringAudio.close().catch(()=>{});controller.current?.abort();rec.current?.();stopLunaAudio();window.removeEventListener('keydown',onKey);document.body.style.overflow=previous;focusBefore.current?.focus()}
-  },[session.expiresAt,say,close,contact.greeting,session.greetingAudio,session.greetingText])
+  },[session.expiresAt,say,close,contact.greeting,session.greetingAudio,session.greetingText,live])
   listenAllowed.current=live&&captureReady&&!muted&&!ringing&&!busy&&!speaking&&!audioError&&!closing&&turns>0&&seconds>3
   useEffect(()=>{
     if(!live||!session.microphone)return
@@ -119,7 +119,7 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
   }
   if(typeof document==='undefined')return null
   const locked=ringing||closing||busy||recording||(live&&speaking)||turns<=0||seconds<=0
-  const state=closing?'A desligar':ringing?'A estabelecer ligação':(recording||voiceActive)?'A ouvir-te':busy?'A analisar a pergunta':speaking?'A falar':live?(turns<=0?'Fim das intervenções':muted?'Microfone desligado':audioError?'Som bloqueado':!voiceInput?'Escreve · resposta por voz':captureReady?'À escuta · fala naturalmente':'A preparar microfone'):'Na linha'
+  const state=closing?'A desligar':ringing?'A estabelecer ligação':(recording||voiceActive)?'A ouvir-te':busy?'A pensar na resposta':speaking?'A falar':live?(turns<=0?'Fim das intervenções':muted?'Microfone desligado':audioError?'Som bloqueado':!voiceInput?'Escreve · resposta por voz':captureReady?'À escuta · fala naturalmente':'A preparar microfone'):'Na linha'
   const motionOff=getGamePreference('reducedMotion')
   const callState=closing?'ending':ringing?'connecting':busy?'thinking':speaking?'speaking':(recording||voiceActive)?'listening':'connected'
   const askQuestion=()=>void send('Ajuda-me com a pergunta atual. Qual das quatro opções escolherias e porquê?')

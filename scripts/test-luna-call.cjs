@@ -42,7 +42,7 @@ async function request(body,uid='player') {
 const q={id:'q',question:'Capital de Portugal?',options:[{key:'A',text:'Lisboa'},{key:'B',text:'Porto'},{key:'C',text:'Braga'},{key:'D',text:'Faro'}],correct:'A',explanation:'Lisboa é a capital de Portugal.'}
 async function run(){
   delete process.env.LUNA_OPENAI_API_KEY
-  docs.set('users/player',{inventory:{AID_009:999}})
+  docs.set('users/player',{displayName:'Ricardo Moreira',inventory:{AID_009:999}})
   docs.set('lunaInventory/player',{quantity:2})
   assert.equal(luna.normalizeLunaQuestion({...q,correct:'E'}),null)
   assert.equal(luna.normalizeLunaQuestion({...q,options:[q.options[0],q.options[0],q.options[2],q.options[3]]}),null)
@@ -101,6 +101,16 @@ async function run(){
     const exhausted=await request({action:'turn',callId:generative.callId,text:'Confirma'})
     assert.equal(exhausted.mode,'local');assert.equal(upstream,1)
   } finally {global.fetch=originalFetch;delete process.env.LUNA_OPENAI_API_KEY;delete process.env.LUNA_DAILY_AI_TURNS}
+  // All contacts have three distinct, safe and pronounceable greetings.
+  assert.equal(luna.playerCallName('Ricardo Moreira'),'Ricardo')
+  assert.equal(luna.playerCallName('Riky Moreira'),'Riky')
+  assert.equal(luna.playerCallName('Álvaro Silva'),'Álvaro')
+  assert.equal(luna.playerCallName('email@example.pt','Jogador','Maria'),'Maria')
+  assert.equal(luna.playerCallName('12345','<script>','Jogador'),'')
+  const greetings=luna.CALL_CONTACTS.flatMap(c=>c.greetings.map((_,i)=>luna.callGreeting(c,'Ricardo',i)))
+  assert.equal(greetings.length,45);assert.equal(new Set(greetings).size,45);assert(greetings.every(g=>g.includes('Ricardo')&&!g.includes('{')))
+  assert.equal(luna.callGreeting(luna.getCallContact('AID_012'),'Ricardo',0),'Então, Ricardo! Tudo bem contigo? Conta lá, de que precisas?')
+  assert.equal(luna.callGreeting(luna.getCallContact('AID_012'),'',0),'Então! Tudo bem contigo? Conta lá, de que precisas?')
   // Voice detection: noise/silence alone must never submit; a spoken segment
   // is submitted after a natural pause, and disabled input cannot submit.
   let segments=[], speaking=[]
@@ -109,14 +119,19 @@ async function run(){
   for(let i=0;i<70;i++)vad.feed(silence,true)
   assert.equal(segments.length,0)
   for(let i=0;i<30;i++)vad.feed(voice,true)
-  for(let i=0;i<40;i++)vad.feed(silence,true)
-  assert.equal(segments.length,1);assert.deepEqual(speaking,[true,false]);assert(live.validVoiceAudio(segments[0]))
+  for(let i=0;i<12;i++)vad.feed(silence,true)
+  assert.equal(segments.length,0) // a brief natural mid-sentence pause
+  for(let i=0;i<15;i++)vad.feed(voice,true)
+  for(let i=0;i<20;i++)vad.feed(silence,true)
+  assert.equal(segments.length,0)
+  for(let i=0;i<3;i++)vad.feed(silence,true) // normal turn ends within 460 ms
+  assert.equal(segments.length,1);assert.deepEqual(speaking,[true,false]);assert(live.validVoiceAudio(segments[0]));assert(Buffer.from(segments[0],'base64').length<49000)
   for(let i=0;i<40;i++)vad.feed(voice,false)
   assert.equal(segments.length,1)
   docs.set('lunaInventory/player',{quantity:3,contacts:{AID_010:2}})
   process.env.AI_GATEWAY_API_KEY='mock-gateway'
   const prepare={...start,action:'prepare-live',matchId:'live-match',contactId:'AID_010'}
-  let providerFailure=true, studioFailure=false, turns=0, speechRequests=[]
+  let providerFailure=true, studioFailure=false, turns=0, speechRequests=[], directCalls=0, transcriptionCalls=0, directFailure=false, directMalformed=false
   global.fetch=async (url,options)=>{
     assert.equal(options.headers.Authorization,'Bearer mock-gateway')
     const body=JSON.parse(options.body)
@@ -137,11 +152,21 @@ async function run(){
       return Response.json({audio:segments[0]})
     }
     if(url.endsWith('/transcription-model')){
-      assert.equal(body.mediaType,'audio/wav');assert(live.validVoiceAudio(body.audio))
+      transcriptionCalls++;assert.equal(body.mediaType,'audio/wav');assert(live.validVoiceAudio(body.audio))
       return Response.json({text:'Qual é a capital?'})
     }
     if(url.endsWith('/chat/completions')){
-      assert.equal(body.store,false);assert.equal(body.model,'openai/gpt-4.1-mini');assert(body.messages[0].content.includes('caricatura visual não oficial'));assert(body.messages[0].content.includes('sem comentários partidários'))
+      assert.equal(body.store,false);assert(body.messages[0].content.includes('caricatura visual não oficial'));assert(body.messages[0].content.includes('sem comentários partidários'))
+      assert(body.messages[0].content.includes('"Ricardo"'));assert(body.messages[0].content.includes('Não forces a resposta do jogo quando apenas te cumprimenta'))
+      assert(!body.messages[0].content.includes('Ricardo Moreira'))
+      if(body.model==='google/gemini-2.5-flash-lite'){
+        directCalls++;const audio=body.messages.at(-1).content[0];assert.equal(audio.type,'input_audio');assert.equal(audio.input_audio.format,'wav');assert(live.validVoiceAudio(audio.input_audio.data))
+        if(directFailure)return Response.json({error:'unsupported audio'},{status:400})
+        if(directMalformed)return Response.json({choices:[{message:{content:'not JSON'}}]})
+        turns++
+        return Response.json({choices:[{message:{content:JSON.stringify({heard:'Qual é a capital?',reply:'É Lisboa.'})}}]})
+      }
+      assert.equal(body.model,'openai/gpt-4.1-mini')
       turns++
       if(turns===2){assert(body.messages.some(m=>m.role==='assistant'&&m.content==='É Lisboa.'));assert.equal(body.messages.at(-1).content,'Porquê?')}
       return Response.json({choices:[{message:{content:turns===1?'É Lisboa.':'É a capital de Portugal.'}}]})
@@ -162,23 +187,25 @@ async function run(){
       assert.equal(result.engine,'studio');assert.equal(result.audio,segments[0])
       assert.deepEqual(speechRequests.at(-1),{model:'google/gemini-3.8-flash-lite-tts',voice:c.studioVoice})
     }
-    const ready=await request(prepare)
-    assert.equal(ready.status,200);assert(ready.greetingAudio);assert.equal(docs.get('lunaInventory/player').contacts.AID_010,2)
+    const ready=await request({...prepare,playerName:'Intruso'})
+    assert.equal(ready.status,200);assert(ready.greetingAudio);assert.match(ready.greetingText,/Ricardo/);assert(!ready.greetingText.includes('Intruso'));assert.equal(docs.get('lunaInventory/player').contacts.AID_010,2)
     assert.equal((await request({...prepare,action:'start',live:true,nonce:'fake'})).status,409)
     const activated=await request({...prepare,action:'start',live:true,nonce:ready.nonce})
     assert.equal(activated.status,200);assert.equal(activated.live,true);assert.equal(activated.maxTurns,4)
     assert.equal(docs.get('lunaInventory/player').contacts.AID_010,1)
-    assert.equal(docs.get('lunaCalls/'+activated.callId).voiceEngine,'studio')
+    assert.equal(docs.get('lunaCalls/'+activated.callId).voiceEngine,'studio');assert.equal(docs.get('lunaCalls/'+activated.callId).playerName,'Ricardo');assert.equal(docs.get('lunaInventory/player').livePreparation.playerName,'')
     const first=await request({action:'live-turn',callId:activated.callId,audio:segments[0]})
-    assert.equal(first.status,200);assert.equal(first.heard,'Qual é a capital?');assert.equal(first.turnsLeft,3)
+    assert.equal(first.status,200);assert.equal(first.heard,'Qual é a capital?');assert.equal(first.turnsLeft,3);assert.equal(directCalls,1);assert.equal(transcriptionCalls,0);assert.equal(docs.get('lunaCalls/'+activated.callId).voicePipeline,'direct')
     const second=await request({action:'live-turn',callId:activated.callId,text:'Porquê?'})
     assert.equal(second.status,200);assert.equal(second.turnsLeft,2);assert.equal(speechRequests.at(-1).voice,luna.getCallContact('AID_010').studioVoice)
+    const fast=await request({action:'live-turn',callId:activated.callId,text:'Ajuda-me com a pergunta atual. Qual das quatro opções escolherias e porquê?'})
+    assert.equal(fast.status,200);assert.match(fast.text,/opção A, Lisboa/);assert.equal(turns,2)
     providerFailure=true
     assert.equal((await request({action:'live-turn',callId:activated.callId,text:'Explica'})).status,503)
-    assert.equal(docs.get('lunaCalls/'+activated.callId).turns,2)
+    assert.equal(docs.get('lunaCalls/'+activated.callId).turns,3)
     assert.equal(docs.get('lunaCalls/'+activated.callId).pendingTurn,null)
     await request({action:'end',callId:activated.callId})
-    assert.deepEqual(docs.get('lunaCalls/'+activated.callId).history,[])
+    assert.deepEqual(docs.get('lunaCalls/'+activated.callId).history,[]);assert.equal(docs.get('lunaCalls/'+activated.callId).playerName,'')
     providerFailure=false;studioFailure=true
     docs.get('lunaInventory/player').livePreparation.createdAt=0
     const alternate={...prepare,matchId:'fallback-match'}
@@ -188,10 +215,18 @@ async function run(){
     const fallbackCall=await request({...alternate,action:'start',live:true,nonce:fallback.nonce})
     assert.equal(fallbackCall.status,200);assert.equal(docs.get('lunaCalls/'+fallbackCall.callId).voiceEngine,'classic')
     studioFailure=false
-    const alternateTurn=await request({action:'live-turn',callId:fallbackCall.callId,text:'Qual é a capital?'})
-    assert.equal(alternateTurn.status,200);assert.equal(speechRequests.at(-1).model,'openai/tts-1')
+    directFailure=true
+    const alternateTurn=await request({action:'live-turn',callId:fallbackCall.callId,audio:segments[0]})
+    assert.equal(alternateTurn.status,200);assert.equal(speechRequests.at(-1).model,'openai/tts-1');assert.equal(directCalls,2);assert.equal(transcriptionCalls,1)
+    assert.equal(docs.get('lunaCalls/'+fallbackCall.callId).voicePipeline,'separate')
+    directFailure=false
+    const nextTurn=await request({action:'live-turn',callId:fallbackCall.callId,audio:segments[0]})
+    assert.equal(nextTurn.status,200);assert.equal(directCalls,2);assert.equal(transcriptionCalls,2)
+    directMalformed=true
+    const malformed=await live.liveResponse('mock-gateway',luna.getCallContact('AID_010'),q,[],'',segments[0],'classic','Ricardo')
+    assert.equal(malformed.pipeline,'separate');assert.equal(transcriptionCalls,3);assert.equal(directCalls,3)
     await request({action:'end',callId:fallbackCall.callId})
   }finally{global.fetch=originalFetch;delete process.env.AI_GATEWAY_API_KEY}
-  console.log('Luna: Verificações aprovadas (autorização, estoque real, idempotência, limite de turnos, resposta local, deadline, isolamento entre jogadores e limite global da IA simulada, 15 vozes de estúdio únicas e alternativa consistente).')
+  console.log('Luna: Verificações aprovadas (autorização, estoque real, idempotência, limite de turnos, resposta local, deadline, isolamento entre jogadores e limite global da IA simulada, 15 vozes, 45 saudações personalizadas, deteção de fala rápida, resposta direta, alternativa automática e atalho sem pedido de geração).')
 }
 run().catch(e=>{console.error(e);process.exitCode=1})

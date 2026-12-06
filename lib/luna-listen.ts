@@ -30,7 +30,15 @@ export function voiceDetector(rate:number,onSpeech:(active:boolean)=>void,onAudi
       return
     }
     chunks.push(frame);total+=seconds;silent=voice?0:silent+seconds
-    if(silent>=.68||total>=6.5){const utterance=total-silent>.24?wavFrom(chunks,rate):'';reset();if(utterance)onAudio(utterance)}
+    // Faster endpoint for a normal phrase. Short utterances get slightly
+    // longer to accommodate a restart; retain enough silence for recognition.
+    const pause=total-silent<.5?.52:.42
+    if(silent>=pause||total>=6.5){
+      let trim=Math.floor(Math.max(0,silent-.12)*rate)
+      while(trim>0&&chunks.length){const last=chunks[chunks.length-1];if(trim>=last.length){trim-=last.length;chunks.pop()}else{chunks[chunks.length-1]=last.subarray(0,last.length-trim);trim=0}}
+      const utterance=total-silent>.24?wavFrom(chunks,rate):''
+      reset();if(utterance)onAudio(utterance)
+    }
   }
   return {feed,reset}
 }

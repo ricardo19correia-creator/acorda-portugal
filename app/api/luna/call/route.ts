@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createHash, randomUUID } from 'node:crypto'
 import { getAdminFirestore } from '@/lib/firebase-admin'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
-import { callPersona, LUNA_AID_ID, LUNA_CALL_SECONDS, LUNA_INVENTORY, LUNA_MAX_TURNS, normalizeLunaQuestion, previewLunaQuestion, localLunaReply, getCallContact, readCallStocks, readCallStock, callStockUpdate } from '@/lib/luna'
+import { callPersona, playerCallName, callGreeting, LUNA_AID_ID, LUNA_CALL_SECONDS, LUNA_INVENTORY, LUNA_MAX_TURNS, normalizeLunaQuestion, previewLunaQuestion, localLunaReply, getCallContact, readCallStocks, readCallStock, callStockUpdate } from '@/lib/luna'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -43,7 +43,7 @@ export async function POST(req:Request) {
       if(!contact||!['solo','duel'].includes(mode)||typeof matchId!=='string'||!/^[\w.:-]{1,150}$/.test(matchId)||!Number.isInteger(index)||index<0||index>100||!normalizeLunaQuestion(body.question))return fail('Partida inválida.')
       if(!token)return fail('A voz IA está temporariamente indisponível. Nenhuma chamada foi gasta.',503)
       const callId=keyOf(uid,mode,matchId), nonce=randomUUID()
-      await db.runTransaction(async(tx:any)=>{
+      const playerName=await db.runTransaction(async(tx:any)=>{
         const [stock,user,call,budget]=await Promise.all([tx.get(stockRef),tx.get(userRef),tx.get(db.collection('lunaCalls').doc(callId)),tx.get(budgetRef)])
         const data=stock.data(),now=Date.now(),used=Number(budget.data()?.liveRequests||0)
         if(!user.exists||call.exists||readCallStock(data,contactId)<=0)throw new CallError('Não tens uma chamada disponível nesta partida.')
@@ -51,10 +51,13 @@ export async function POST(req:Request) {
         if(used>=maximum)throw new CallError('A linha de voz IA está temporariamente ocupada. Nenhuma ajuda foi gasta.',503)
         const daily=data?.liveDay===budgetRef.id?Number(data?.liveRequests||0):0
         if(daily>=12)throw new CallError('Limite diário de ligações IA atingido. Nenhuma ajuda foi gasta.',429)
-        tx.set(stockRef,{liveDay:budgetRef.id,liveRequests:daily+1,livePreparation:{nonce,callId,index,contactId,status:'preparing',createdAt:now,expiresAt:now+30000}},{merge:true})
+        const profile=user.data()
+        const name=playerCallName(profile?.displayName,profile?.name,identity.name,profile?.nickname)
+        tx.set(stockRef,{liveDay:budgetRef.id,liveRequests:daily+1,livePreparation:{nonce,callId,index,contactId,status:'preparing',playerName:name,createdAt:now,expiresAt:now+30000}},{merge:true})
         tx.set(budgetRef,{liveRequests:used+1},{merge:true})
+        return name
       })
-      const greetingText=contact.greeting
+      const greetingText=callGreeting(contact,playerName,parseInt(nonce.slice(0,8),16))
       let greetingAudio:string, voiceEngine:CallVoiceEngine
       try {const speech=await prepareCallSpeech(token,contact,greetingText);greetingAudio=speech.audio;voiceEngine=speech.engine}
       catch {return fail('A ligação à IA não está disponível neste momento. Nenhuma chamada foi gasta.',503)}
@@ -99,10 +102,10 @@ export async function POST(req:Request) {
         if(live&&(!token||!prep||prep.status!=='ready'||prep.nonce!==body.nonce||prep.callId!==callId||prep.index!==index||prep.contactId!==contactId||prep.expiresAt<=now))throw new CallError('A ligação ainda não está pronta. Nenhuma chamada foi gasta.')
         const expiresAt=now+duration*1000
         const remaining=quantity-1
-        tx.set(stockRef,{userId:uid,...callStockUpdate(stockData,contactId,remaining),...(live?{livePreparation:{...prep,status:'consumed'}}:{}),updatedAt:now},{merge:true})
+        tx.set(stockRef,{userId:uid,...callStockUpdate(stockData,contactId,remaining),...(live?{livePreparation:{...prep,status:'consumed',playerName:''}}:{}),updatedAt:now},{merge:true})
         tx.set(userRef.collection('aid_inventory').doc(contactId),{userId:uid,aidId:contactId,quantity:remaining,updatedAt:now},{merge:true})
         tx.update(userRef,{[`inventory.${contactId}`]:remaining})
-        tx.create(callRef,{uid,mode,matchId,index,question,contactId,role,expiresAt,status:'active',turns:0,live,voiceEngine:live&&prep?.voiceEngine==='studio'?'studio':'classic',history:[],createdAt:now})
+        tx.create(callRef,{uid,mode,matchId,index,question,contactId,role,expiresAt,status:'active',turns:0,live,voiceEngine:live&&prep?.voiceEngine==='studio'?'studio':'classic',playerName:live?playerCallName(prep?.playerName):'',voicePipeline:'direct',history:[],createdAt:now})
         if (duelRef && role) tx.update(duelRef,{[`${role}.questionDeadline`]:deadline+duration*1000})
         return {callId,contactId,expiresAt,stock:remaining,stocks:{...readCallStocks(stockData),[contactId]:remaining},ai:live||aiEnabled(),live,duration,maxTurns,question:previewLunaQuestion(question)}
       })
@@ -121,7 +124,7 @@ export async function POST(req:Request) {
           const ref=db.collection('duels').doc(call.matchId), d=(await tx.get(ref)).data(), player=d?.[call.role]
           if (player?.uid===uid && !player.finished && player.currentQuestionIndex===call.index && typeof player.questionDeadline==='number') tx.update(ref,{[`${call.role}.questionDeadline`]:player.questionDeadline-unused})
         }
-        tx.update(callRef,{status:'ended',endedAt:now,history:[],pendingTurn:null})
+        tx.update(callRef,{status:'ended',endedAt:now,history:[],playerName:'',pendingTurn:null})
       })
       return NextResponse.json({success:true})
     }
@@ -144,14 +147,14 @@ export async function POST(req:Request) {
       try{
         const contact=getCallContact(call.contactId)||getCallContact(LUNA_AID_ID)!
         const history:LiveMessage[]=Array.isArray(call.history)?call.history.slice(-6):[]
-        const response=await liveResponse(token,contact,call.question,history,input,recorded,call.voiceEngine==='studio'?'studio':'classic')
+        const response=await liveResponse(token,contact,call.question,history,input,recorded,call.voiceEngine==='studio'?'studio':'classic',playerCallName(call.playerName),call.voicePipeline==='separate'?'separate':'direct')
         const turnsLeft=await db.runTransaction(async(tx:any)=>{
           const current=(await tx.get(callRef)).data()
           if(!current||current.pendingTurn?.nonce!==nonce||current.status!=='active'||current.expiresAt<=Date.now())throw new CallError('A chamada terminou.')
-          tx.update(callRef,{turns:current.turns+1,pendingTurn:null,history:[...history,{role:'user',content:response.heard},{role:'assistant',content:response.text}].slice(-6)})
+          tx.update(callRef,{turns:current.turns+1,pendingTurn:null,voicePipeline:response.pipeline,history:[...history,{role:'user',content:response.heard},{role:'assistant',content:response.text}].slice(-6)})
           return LIVE_MAX_TURNS-current.turns-1
         })
-        return NextResponse.json({success:true,...response,mode:'ai',turnsLeft})
+        return NextResponse.json({success:true,heard:response.heard,text:response.text,audio:response.audio,mode:'ai',turnsLeft})
       }catch(error){
         await db.runTransaction(async(tx:any)=>{const c=(await tx.get(callRef)).data();if(c?.pendingTurn?.nonce===nonce)tx.update(callRef,{pendingTurn:null})})
         if(error instanceof CallError)throw error
