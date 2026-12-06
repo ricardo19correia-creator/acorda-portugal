@@ -18,7 +18,8 @@ import {
   STARTER_AVATAR_ID,
 } from '@/lib/avatars'
 
-import { restoreUserSession, checkUserSession, getVerifiedSessionId, isVerifiedSession, markSessionTerminated, forgetVerifiedSession, isSessionTerminated, terminateLocalSession } from '@/lib/session-manager'
+import { restoreUserSession, checkUserSession, getSessionConfirmedAt, getVerifiedSessionId, isVerifiedSession, markSessionTerminated, forgetVerifiedSession, isSessionTerminated, terminateLocalSession } from '@/lib/session-manager'
+import { SESSION_CHECK_INTERVAL_MS, SESSION_OFFLINE_DEBOUNCE_MS, sessionConfirmationRemaining, sessionRetryDelay } from '@/lib/session-recovery'
 import { isPersonalAvatarUrl } from '@/lib/personal-avatar'
 
 import {
@@ -971,36 +972,77 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!user?.uid) return
-    let checking = false
-    let disposed = false
-    const verify = async (block = false) => {
-      if (checking || disposed) return
+    let checking = false, disposed = false, failures = 0
+    let nextCheck: ReturnType<typeof setTimeout> | undefined
+    let deadline: ReturnType<typeof setTimeout> | undefined
+    let offlineTimer: ReturnType<typeof setTimeout> | undefined
+    const current = () => !disposed && auth.currentUser?.uid === user.uid && !isSessionTerminated()
+    const block = () => {
+      if(!current())return
+      sessionLockedRef.current=true
+      setSessionGate('unavailable')
+    }
+    const armDeadline=()=>{
+      clearTimeout(deadline)
+      const remaining=sessionConfirmationRemaining(getSessionConfirmedAt(user.uid))
+      if(remaining===0)block()
+      else deadline=setTimeout(block,remaining)
+    }
+    const schedule=(delay:number)=>{
+      clearTimeout(nextCheck)
+      if(current())nextCheck=setTimeout(()=>void verify(),delay)
+    }
+    const verify = async () => {
+      if (checking || !current()) return
+      clearTimeout(nextCheck)
       checking = true
-      if (block) {
-        sessionLockedRef.current = true
-        setSessionGate('checking')
-      }
+      // A focus event is not a logout. Keep the currently verified device
+      // interactive until its existing short confirmation window expires.
+      armDeadline()
       const result = await checkUserSession(user)
       checking = false
-      if (disposed || auth.currentUser?.uid !== user.uid) return
+      if (!current()) return
       if (result === 'conflict') { invalidateExclusiveSession(user.uid); return }
-      sessionLockedRef.current = result !== 'active'
-      setSessionGate(result === 'active' ? null : 'unavailable')
+      if(result === 'active'){
+        failures=0
+        if(navigator.onLine===false)block()
+        else{sessionLockedRef.current=false;setSessionGate(null)}
+        armDeadline()
+        schedule(SESSION_CHECK_INTERVAL_MS)
+      }else{
+        failures++
+        if(navigator.onLine===false||sessionConfirmationRemaining(getSessionConfirmedAt(user.uid))===0)block()
+        // Fast, bounded automatic recovery. No new permission is granted
+        // locally; the private lease is still checked by the server.
+        schedule(sessionRetryDelay(failures))
+      }
     }
-    const foreground = () => { if (document.visibilityState === 'visible') void verify(true) }
-    const offline = () => { sessionLockedRef.current = true; setSessionGate('unavailable') }
-    const timer = setInterval(() => { void verify() }, 10000)
-    retrySessionRef.current = () => { void verify(true) }
+    const foreground = () => {
+      if(document.visibilityState==='visible')void verify()
+    }
+    const online = () => {
+      clearTimeout(offlineTimer)
+      void verify()
+    }
+    const offline = () => {
+      clearTimeout(offlineTimer)
+      offlineTimer=setTimeout(()=>{if(navigator.onLine===false)block()},SESSION_OFFLINE_DEBOUNCE_MS)
+    }
+    armDeadline()
+    schedule(SESSION_CHECK_INTERVAL_MS)
+    retrySessionRef.current = () => { void verify() }
     document.addEventListener('visibilitychange', foreground)
     window.addEventListener('focus', foreground)
-    window.addEventListener('online', foreground)
+    window.addEventListener('online', online)
     window.addEventListener('offline', offline)
     return () => {
       disposed = true
-      clearInterval(timer)
+      clearTimeout(nextCheck)
+      clearTimeout(deadline)
+      clearTimeout(offlineTimer)
       document.removeEventListener('visibilitychange', foreground)
       window.removeEventListener('focus', foreground)
-      window.removeEventListener('online', foreground)
+      window.removeEventListener('online', online)
       window.removeEventListener('offline', offline)
     }
   }, [user?.uid, invalidateExclusiveSession])
@@ -1140,8 +1182,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {sessionGate && (
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100000] bg-[#061217]/98 flex items-center justify-center p-6 text-center">
           <div className="max-w-sm rounded-2xl border border-[#bca76b]/60 bg-[#102324] p-6 space-y-4 text-white">
-            <h2 className="text-xl font-bold text-[#e9ce8a]">{sessionGate === 'checking' ? 'A verificar a sessão…' : 'Ligação necessária'}</h2>
-            <p className="text-sm text-slate-200">Só podes jogar num dispositivo de cada vez. A confirmar a tua sessão para proteger a conta e o progresso.</p>
+            <h2 className="text-xl font-bold text-[#e9ce8a]">{sessionGate === 'checking' ? 'A verificar a sessão…' : 'A recuperar a ligação…'}</h2>
+            <p className="text-sm text-slate-200">{sessionGate === 'checking' ? 'A confirmar o teu dispositivo para proteger a conta e o progresso.' : 'Não foi possível confirmar a ligação neste momento. O jogo tenta reconectar automaticamente; não precisas de sair da conta.'}</p>
             {sessionGate === 'unavailable' && <button className="w-full rounded-lg bg-[#dec47b] p-3 font-bold text-black" onClick={() => retrySessionRef.current()}>Tentar novamente</button>}
             <button className="text-sm underline text-slate-300" onClick={() => void performLogout('/entrar')}>Terminar sessão</button>
           </div>

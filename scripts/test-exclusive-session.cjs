@@ -12,8 +12,9 @@ const identities={
 const data=new Map([['users/alice',{xp:267400,coins:42}],['users/bob',{xp:900}]])
 const snap=p=>({exists:data.has(p),data:()=>data.get(p)})
 const db={collection:c=>({doc:id=>({path:c+'/'+id,get:async()=>snap(c+'/'+id)}),where:(field,op,value)=>({get:async()=>({docs:[...data.entries()].filter(([k,v])=>k.startsWith(c+'/')&&v[field]>value).map(([k])=>snap(k))})})})}
-let queue=Promise.resolve()
+let queue=Promise.resolve(),transactions=0,identityUnavailable=false
 db.runTransaction=fn=>{
+ transactions++
  const next=queue.then(async()=>{
   const writes=[]
   const result=await fn({
@@ -29,7 +30,7 @@ db.runTransaction=fn=>{
 }
 Module._load=function(name,parent,main){
  if(name==='@/lib/firebase-admin') return {getAdminFirestore:()=>db}
- if(name==='@/lib/personal-avatar-auth') return {verifyStrictPlayerIdentity:async token=>identities[token]||null}
+ if(name==='@/lib/personal-avatar-auth') return {verifyStrictPlayerIdentity:async token=>{if(identityUnavailable)throw new Error('Temporary outage');return identities[token]||null}}
  if(name.startsWith('@/')) name=path.join(root,name.slice(2))
  return load.call(this,name,parent,main)
 }
@@ -58,6 +59,16 @@ async function call(token,cookie,action){const response=await POST(request(token
  assert.notEqual(data.get('playerSessions/alice').secretHash,cookieA.split('=')[1])
  assert.equal((await call('device-a',cookieA,'restore')).body.sessionId,a.body.sessionId)
  assert.equal((await verifyPlayerSession(request('device-a',cookieA,'status'))).uid,'alice')
+ const priorTransactions=transactions
+ assert.equal((await call('device-a',cookieA,'status')).status,200)
+ assert.equal(transactions,priorTransactions,'Periodic status must be a read only')
+ identityUnavailable=true
+ const outage=await call('device-a',cookieA,'status')
+ assert.equal(outage.status,503);assert.equal(outage.body.code,'SESSION_UNAVAILABLE')
+ identityUnavailable=false
+ assert.equal((await call('device-a',cookieA,'status')).body.sessionId,a.body.sessionId,'Recovery preserves the original lease')
+ assert.equal(data.get('users/alice').xp,267400)
+
  assert.equal((await call('device-b',null,'restore')).status,409)
  assert.equal((await heartbeat(null,null,1)).status,401)
  assert.equal((await heartbeat('device-a',cookieA,1)).status,200)

@@ -23,7 +23,8 @@ export interface ActiveSessionData {
 
 // Flag em memória para interromper imediatamente timers e chamadas quando a sessão for terminada
 let sessionTerminatedInMemory = false
-let verifiedSession: { uid: string; id: string } | null = null
+let verifiedSession: { uid: string; id: string; confirmedAt: number } | null = null
+let statusFlight: { uid:string; id:string; promise:Promise<SessionResult> } | null = null
 let interactiveLogin: Promise<void> | null = null
 
 export function isSessionTerminated(): boolean {
@@ -165,37 +166,62 @@ export function isVerifiedSession(uid?: string | null): boolean {
 export function getVerifiedSessionId(uid?: string | null): string | null {
   return isVerifiedSession(uid) ? verifiedSession!.id : null
 }
+export function getSessionConfirmedAt(uid?:string|null):number {
+  return isVerifiedSession(uid) ? verifiedSession!.confirmedAt : 0
+}
 export function forgetVerifiedSession() {
   const prior = verifiedSession
   verifiedSession = null
+  statusFlight = null
   if (prior && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(PRESENCE_SESSION_ENDED, {detail:prior}))
 }
 
+// Bound the token refresh as well as the HTTP call; a stuck mobile Firebase
+// refresh must not leave the recovery button or background poll locked forever.
+function beforeAbort<T>(promise:Promise<T>,signal:AbortSignal):Promise<T> {
+  return new Promise((resolve,reject)=>{
+    if(signal.aborted){reject(new Error('SESSION_TIMEOUT'));return}
+    const abort=()=>reject(new Error('SESSION_TIMEOUT'))
+    signal.addEventListener('abort',abort,{once:true})
+    promise.then(resolve,reject).finally(()=>signal.removeEventListener('abort',abort))
+  })
+}
 async function requestSession(user: User, action: 'claim' | 'restore' | 'status' | 'logout'): Promise<SessionResult> {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 12000)
   try {
     if (auth.currentUser?.uid !== user.uid) return 'conflict'
-    const token = await user.getIdToken()
-    if (auth.currentUser?.uid !== user.uid) return 'conflict'
-    const result = await fetch('/api/session', {
-      method:'POST', credentials:'same-origin', cache:'no-store',
-      headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
-      body:JSON.stringify({action,deviceId:getOrCreateDeviceId(),...getDeviceInfo()}),
-      signal:controller.signal,
-    })
-    if (auth.currentUser?.uid !== user.uid) return 'conflict'
-    if (result.status === 401 || result.status === 409) return 'conflict'
-    if (!result.ok) return 'unavailable'
-    const data = await result.json()
-    if (action === 'logout') return data.ok && data.closed ? 'active' : 'conflict'
-    if (!data.ok || typeof data.sessionId !== 'string') return 'unavailable'
-    // A previous session must not resurrect after a newer verification invalidated it.
-    if (sessionTerminatedInMemory && action !== 'claim') return 'conflict'
-    verifiedSession = {uid:user.uid,id:data.sessionId}
-    setLocalSessionId(data.sessionId)
-    return 'active'
-  } catch { return 'unavailable' } finally { clearTimeout(timeout) }
+    for(let attempt=0;attempt<2;attempt++){
+      const token = await beforeAbort(user.getIdToken(attempt===1),controller.signal)
+      if (auth.currentUser?.uid !== user.uid) return 'conflict'
+      const result = await fetch('/api/session', {
+        method:'POST', credentials:'same-origin', cache:'no-store',
+        headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+        body:JSON.stringify({action,deviceId:getOrCreateDeviceId(),...getDeviceInfo()}),
+        signal:controller.signal,
+      })
+      if (auth.currentUser?.uid !== user.uid) return 'conflict'
+      // A server-confirmed handoff is immediate. A 401 can be an expired ID
+      // token: refresh once rather than log a legitimate player out.
+      if(result.status===409)return 'conflict'
+      if(result.status===401&&attempt===0&&action!=='logout')continue
+      if(result.status===401)return 'conflict'
+      if(!result.ok)return 'unavailable'
+      const data=await beforeAbort(result.json(),controller.signal)
+      if(auth.currentUser?.uid!==user.uid)return 'conflict'
+      if(action==='logout')return data.ok&&data.closed?'active':'conflict'
+      if(!data.ok||typeof data.sessionId!=='string')return 'unavailable'
+      if(sessionTerminatedInMemory&&action!=='claim')return 'conflict'
+      verifiedSession={uid:user.uid,id:data.sessionId,confirmedAt:Date.now()}
+      setLocalSessionId(data.sessionId)
+      return 'active'
+    }
+    return 'unavailable'
+  } catch (error) {
+    const code=(error as {code?:string})?.code
+    if(code&&['auth/user-disabled','auth/user-token-expired','auth/invalid-user-token','auth/user-not-found'].includes(code))return 'conflict'
+    return 'unavailable'
+  } finally {clearTimeout(timeout)}
 }
 
 /** Login initiation is registered BEFORE Firebase emits onAuthStateChanged. */
@@ -235,7 +261,12 @@ export async function restoreUserSession(user: User): Promise<SessionResult> {
 
 export async function checkUserSession(user: User): Promise<SessionResult> {
   if (!isVerifiedSession(user.uid)) return 'conflict'
-  return requestSession(user, 'status')
+  const id=getVerifiedSessionId(user.uid)!
+  if(statusFlight?.uid===user.uid&&statusFlight.id===id)return statusFlight.promise
+  const flight={uid:user.uid,id,promise:requestSession(user,'status')}
+  statusFlight=flight
+  try{return await flight.promise}
+  finally{if(statusFlight===flight)statusFlight=null}
 }
 
 export async function releaseUserSession(user: User): Promise<boolean> {

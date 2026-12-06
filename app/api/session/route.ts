@@ -8,6 +8,7 @@ const headers = { 'Cache-Control': 'private, no-store' }
 const cookieOptions = { httpOnly:true, secure:true, sameSite:'lax' as const, path:'/', maxAge: 60*60*24*365 }
 
 export async function POST(request: Request) {
+  let stage: 'identity' | 'lease' = 'identity'
   try {
     const token = bearerToken(request)
     if (!token) return NextResponse.json({ok:false,code:'AUTH_REQUIRED'}, {status:401,headers})
@@ -15,6 +16,7 @@ export async function POST(request: Request) {
     if (!['claim','restore','status','logout'].includes(data.action)) return NextResponse.json({ok:false,code:'INVALID_ACTION'}, {status:400,headers})
     const identity = await verifyStrictPlayerIdentity(token)
     if (!identity || identity.anonymous) return NextResponse.json({ok:false,code:'AUTH_REQUIRED'}, {status:401,headers})
+    stage = 'lease'
     const secret = cookieSecret(request)
     if (data.action === 'logout') {
       const closed = await closePlayerSession(identity, secret)
@@ -29,6 +31,8 @@ export async function POST(request: Request) {
     if (result.secret) response.cookies.set(SESSION_COOKIE, result.secret, cookieOptions)
     return response
   } catch {
+    // Safe diagnosis: no credentials, player IDs, cookies or provider bodies.
+    console.warn('[SESSION] Temporary verification failure:', stage)
     return NextResponse.json({ok:false,code:'SESSION_UNAVAILABLE',error:'Não foi possível verificar a sessão. Tenta novamente.'}, {status:503,headers})
   }
 }

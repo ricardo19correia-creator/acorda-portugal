@@ -26,16 +26,34 @@ export async function verifyStrictPlayerIdentity(token: string): Promise<Verifie
 
     // Same public web API key used by the application's Firebase Auth client.
     const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY || 'AIzaSyAitsm_neLuW95B5spzFIyjzhJWUeF3FzE'
-    const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ idToken: token }),
-      cache: 'no-store',
-      signal: AbortSignal.timeout(8000),
-    })
-    if (response.status >= 500 || response.status === 429) throw new Error('AUTH_VERIFICATION_UNAVAILABLE')
-    if (!response.ok) return null
-    const data = await response.json()
+    // A provider outage is not an invalid credential. Retry transient network
+    // and 5xx failures once within a bounded budget; avoid retrying a quota
+    // response or treating a configuration error as an account takeover.
+    const url = `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`
+    let data: any
+    for (let attempt=0;attempt<2;attempt++) {
+      let response: Response
+      try {
+        response = await fetch(url, {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({idToken:token}), cache:'no-store',
+          signal:AbortSignal.timeout(attempt===0?3000:4000),
+        })
+      } catch {
+        if(attempt===0)continue
+        throw new Error('AUTH_VERIFICATION_UNAVAILABLE')
+      }
+      if(response.status>=500&&attempt===0)continue
+      if(response.status>=500||response.status===429)throw new Error('AUTH_VERIFICATION_UNAVAILABLE')
+      try {data=await response.json()} catch {throw new Error('AUTH_VERIFICATION_UNAVAILABLE')}
+      if(!response.ok){
+        const code=typeof data?.error?.message==='string'?data.error.message.split(' : ')[0]:''
+        if(['INVALID_ID_TOKEN','TOKEN_EXPIRED','USER_DISABLED','USER_NOT_FOUND','CREDENTIAL_TOO_OLD_LOGIN_AGAIN'].includes(code))return null
+        throw new Error('AUTH_VERIFICATION_UNAVAILABLE')
+      }
+      break
+    }
+    if(!data||!Array.isArray(data.users))throw new Error('AUTH_VERIFICATION_UNAVAILABLE')
     const account = Array.isArray(data.users) && data.users.length === 1 ? data.users[0] : null
     if (!account || account.localId !== claims.sub || account.disabled === true) return null
     const validSince = Number(account.validSince || 0)

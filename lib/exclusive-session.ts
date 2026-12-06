@@ -82,6 +82,13 @@ function publicMarker(record: SessionRecord, active = true) {
 export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret: string, action: 'claim' | 'restore' | 'status', device: {deviceId?: unknown; platform?: unknown; deviceInfo?: unknown}) {
   const db = getAdminFirestore()
   const ref = db.collection(SESSION_COLLECTION).doc(identity.uid)
+  // A read-only heartbeat needs neither a transaction nor a commit. Always
+  // check the private, authoritative lease; never trust a public ID or cache.
+  if (action === 'status') {
+    const current = await ref.get()
+    const existing = current.exists ? current.data() as SessionRecord : null
+    return ownsSession(existing, secret) ? {sessionId:existing!.sessionId,secret:null} : null
+  }
   const userRef = db.collection('users').doc(identity.uid)
   const deletedRef = db.collection('deleted_accounts').doc(identity.uid)
   return db.runTransaction(async (tx: any) => {
@@ -89,8 +96,6 @@ export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret
     const existing = current.exists ? current.data() as SessionRecord : null
     const decision = decideSession(existing, secret, action, identity.authTime, Math.floor(Date.now()/1000))
     if (decision.status === 'conflict') return null
-    // Fast status path: no writes or unnecessary reads while the session is healthy.
-    if (decision.status === 'reuse' && action === 'status') return {sessionId: existing!.sessionId, secret: null}
     const [user, deleted] = await Promise.all([tx.get(userRef), tx.get(deletedRef)])
     if (deleted.exists) return null
     if (decision.status === 'reuse') {
