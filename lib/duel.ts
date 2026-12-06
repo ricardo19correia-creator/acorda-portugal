@@ -443,7 +443,12 @@ export async function findOrCreateMatchmakingRoom(
     : getRandomArena()
 
   const meritRequest=getMeritArena(selectedArena.id)||getMeritArena(options?.arenaImage)
-  if(meritRequest&&!canUseMeritArena(selectedArena.id,profile))selectedArena=OFFICIAL_ARENAS[0]
+  if(getMeritArena(selectedArena.id)){
+    // The host may be passed only a lightweight profile by the lobby.
+    // Read the real inventory rather than rejecting a legitimate reward.
+    const owned=await getDoc(doc(db,'users',user.uid)).then(snapshot=>canUseMeritArena(selectedArena.id,snapshot.data())).catch(()=>false)
+    if(!owned)selectedArena=OFFICIAL_ARENAS[0]
+  }
   const chosenArenaId = selectedArena.id
   const chosenArenaImage = meritRequest?selectedArena.image:options?.arenaImage || selectedArena.image
   const chosenArenaName = meritRequest?selectedArena.name:options?.arenaName || selectedArena.name
@@ -846,7 +851,12 @@ export async function createDuelRoom(
     : getRandomArena()
 
   const meritRequest=getMeritArena(selectedArena.id)||getMeritArena(options?.arenaImage)
-  if(meritRequest&&!canUseMeritArena(selectedArena.id,profile))selectedArena=OFFICIAL_ARENAS[0]
+  if(getMeritArena(selectedArena.id)){
+    // The host may be passed only a lightweight profile by the lobby.
+    // Read the real inventory rather than rejecting a legitimate reward.
+    const owned=await getDoc(doc(db,'users',user.uid)).then(snapshot=>canUseMeritArena(selectedArena.id,snapshot.data())).catch(()=>false)
+    if(!owned)selectedArena=OFFICIAL_ARENAS[0]
+  }
   const chosenArenaId = selectedArena.id
   const chosenArenaImage = meritRequest?selectedArena.image:options?.arenaImage || selectedArena.image
   const chosenArenaName = meritRequest?selectedArena.name:options?.arenaName || selectedArena.name
