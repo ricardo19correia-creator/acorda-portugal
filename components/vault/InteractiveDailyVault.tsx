@@ -237,15 +237,34 @@ function AuthenticatedDailyVault({
     return <VaultCinema stage={animStage} locks={activeLock} reward={claimedReward} streak={currentStreak} reducedMotion={reducedMotion} special={Boolean(resultRef.current?.isDay7Special)} onCollect={handleCollectReward} />
   }
 
+  if (variant === 'home') return (
+    <button
+      type="button"
+      onClick={handleTriggerOpen}
+      disabled={isLoading || isOpening}
+      className={cn(styles.arenaVault, reducedMotion && styles.reduced)}
+      aria-label="Cofre diário disponível — abrir recompensa"
+      title="Cofre diário — abrir recompensa"
+      data-vault-entry="armilar-v4"
+    >
+      <span className={styles.arenaVaultWell} aria-hidden="true">
+        <span className={styles.arenaVaultLight}/>
+        <VaultArtwork compact className={styles.arenaVaultArt}/>
+      </span>
+      <span className={styles.arenaVaultName}><span className={styles.availableDot}/> Cofre diário</span>
+      <span className={styles.arenaVaultHint}>Abrir <ChevronRight size={10}/></span>
+    </button>
+  )
+
   return (
     <button
       type="button"
       onClick={handleTriggerOpen}
       disabled={isLoading || isOpening}
-      className={cn(styles.idle, variant === 'home' ? styles.idleHome : styles.idlePage, reducedMotion && styles.reduced)}
+      className={cn(styles.idle, styles.idlePage, reducedMotion && styles.reduced)}
       aria-label="Cofre Diário disponível — tocar para abrir"
       title="Cofre Diário — tocar para abrir"
-      data-vault-entry="tesouro-v3"
+      data-vault-entry="armilar-v4"
     >
       <span className={styles.idleHalo} aria-hidden="true"/>
       <span className={styles.idleWell}><VaultArtwork compact className={styles.idleArt}/></span>

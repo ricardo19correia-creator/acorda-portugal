@@ -62,7 +62,7 @@ export function VaultCinema({stage, locks, reward, streak, special, reducedMotio
   },[])
   useEffect(()=>{if(stage==='JACKPOT_REVEAL')collect.current?.focus({preventScroll:true})},[stage])
 
-  return createPortal(<div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="vault-cinema-title" data-stage={stage} data-vault-design="tesouro-v3" data-reveal={reveal} data-reward={rewardKind} data-special={Boolean(special)} className={cn(styles.overlay,exit&&styles.exit,reducedMotion&&styles.reduced)} onKeyDown={e=>{
+  return createPortal(<div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="vault-cinema-title" data-stage={stage} data-vault-design="armilar-v4" data-reveal={reveal} data-reward={rewardKind} data-special={Boolean(special)} className={cn(styles.overlay,exit&&styles.exit,reducedMotion&&styles.reduced)} onKeyDown={e=>{
     if(e.key==='Tab'){e.preventDefault();if(reveal&&!exit)collect.current?.focus({preventScroll:true});else dialog.current?.focus({preventScroll:true})}
     if(e.key==='Escape'&&stage==='JACKPOT_REVEAL')onCollect()
   }}>
@@ -73,7 +73,7 @@ export function VaultCinema({stage, locks, reward, streak, special, reducedMotio
       <header className={styles.heading}>
         <div className={styles.brandLine}><img src="/logo-oficial.png" width={52} height={52} alt=""/><span>ACORDA PORTUGAL <small>• TESOURO NACIONAL</small></span><i/></div>
         <div className={styles.kicker}>{special&&reveal?'RECOMPENSA ESPECIAL · 7.º DIA':'ACESSO AO TESOURO'}</div>
-        <h2 id="vault-cinema-title">{reveal?'TESOURO CONQUISTADO':'COFRE DIÁRIO'}</h2>
+        <h2 id="vault-cinema-title">{reveal?'Recompensa conquistada':'Cofre diário'}</h2>
         <p role="status" aria-live="polite" className={styles.phase}><span/>{PHASES[stage]}</p>
       </header>
       <div className={styles.presentation}>
@@ -82,11 +82,12 @@ export function VaultCinema({stage, locks, reward, streak, special, reducedMotio
             <div className={styles.platform} aria-hidden="true"><i/><i/><i/></div>
             <div className={styles.ring} aria-hidden="true"/>
             <div className={styles.beams} aria-hidden="true"/>
+            <div className={styles.aurora} aria-hidden="true"><i/><i/></div>
             <div className={styles.scan} aria-hidden="true"/>
             <VaultArtwork open={open} locks={locks} className={styles.stageArt}/>
             <div className={styles.shockwave} aria-hidden="true"/>
             {stage==='LOCK_SEQUENCE'&&!reducedMotion&&<span key={locks} className={styles.lockPulse} aria-hidden="true"/>}
-            {open&&!reducedMotion&&<div className={styles.sparks} aria-hidden="true">{Array.from({length:18},(_,i)=><i key={i} style={{'--x':((i%6)-2.5)*45+'px','--y':-55-(i%7)*24+'px','--delay':(i%6)*.06+'s'} as CSSProperties}/>)}</div>}
+            {open&&!reducedMotion&&<div className={styles.sparks} aria-hidden="true">{Array.from({length:24},(_,i)=><i key={i} style={{'--x':((i%6)-2.5)*45+'px','--y':-55-(i%7)*24+'px','--delay':(i%6)*.06+'s'} as CSSProperties}/>)}</div>}
           </div>
           <div className={styles.security}>
             <div className={styles.meterLabel}><span><ShieldCheck size={14}/> MECANISMO DE SEGURANÇA</span><b>{open?'DESBLOQUEADO':locks+'/3'}</b></div>
@@ -99,7 +100,7 @@ export function VaultCinema({stage, locks, reward, streak, special, reducedMotio
         </div>
         {reveal&&reward&&<div className={styles.reveal}>
           <div className={styles.rewardPanel}>
-            <div className={styles.rewardTop}><Trophy size={16}/> {special?'PRÉMIO DE SEQUÊNCIA':'RECOMPENSA DIÁRIA'} <span>01</span></div>
+            <div className={styles.rewardTop}><Trophy size={16}/> {special?'PRÉMIO DE SEQUÊNCIA':'RECOMPENSA DIÁRIA'}</div>
             <div className={styles.rewardShowcase}>
               <div className={styles.rewardOrbit} aria-hidden="true"><i/><i/></div>
               <div className={styles.rewardArt} data-kind={reward.type}><img src={rewardArt(reward)} alt="" width={512} height={512}/></div>
@@ -119,8 +120,8 @@ export function VaultCinema({stage, locks, reward, streak, special, reducedMotio
       </div>
       {!reveal&&<div className={styles.cinemaFooter}><span><i/> LINHA DE SEGURANÇA ATIVA</span><span>TESOURO NACIONAL <ChevronRight size={11}/></span></div>}
     </div>
-    {reveal&&reward&&!reducedMotion&&<div className={styles.particles} aria-hidden="true">{Array.from({length:36},(_,i)=>{
-      const angle=i/36*Math.PI*2, distance=140+(i%6)*31,coin=reward.type==='acordas'&&i%3!==0
+    {reveal&&reward&&!reducedMotion&&<div className={styles.particles} aria-hidden="true">{Array.from({length:44},(_,i)=>{
+      const angle=i/44*Math.PI*2, distance=140+(i%6)*31,coin=reward.type==='acordas'&&i%3!==0
       return <i key={i} className={cn(styles.particle,!coin&&styles.spark)} style={{'--tx':Math.cos(angle)*distance+'px','--ty':Math.sin(angle)*distance-55+'px','--rot':(i%2===0?1:-1)*(150+(i%7)*55)+'deg','--delay':(i%7)*.035+'s'} as CSSProperties}/>
     })}</div>}
   </div>,document.body)

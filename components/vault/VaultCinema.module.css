@@ -184,3 +184,61 @@
 @keyframes sparkUp{0%{opacity:0;transform:translate(10px,15px) scale(.7)}17%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.2)}}
 @keyframes scan{0%,100%{top:12%;opacity:0}18%,72%{opacity:.85}85%{top:86%;opacity:0}}
 @keyframes searchlight{from{transform:rotate(-22deg)}to{transform:rotate(18deg)}}
+
+/* ARMILAR • same physical obsidian-and-emerald safe, miniature and full-size. */
+.art{aspect-ratio:1}
+.door{transform-origin:81.8% 51%}
+.doorFace{clip-path:polygon(17% 19.8%,24% 19.5%,75% 19.5%,83% 24%,83% 79%,76% 83.5%,24% 83.5%,17% 79%)}
+.doorOpen{transform:rotateY(101deg)}
+.wheel{clip-path:circle(22.5% at 50% 50.2%);transform-origin:50% 50.2%}
+.wheelLight{left:28%;top:28.2%;width:44%;height:44%;box-shadow:0 0 21px #8cf7aa99,inset 0 0 16px #65f8ae55}
+.doorBolts{left:79%;top:32%;height:37%}
+.cavityGlow{left:17%;top:20%;width:66%;height:63%;background:radial-gradient(ellipse at 50% 65%,#fff5b0d1,#ffca6c49 33%,transparent 73%)}
+.cavityRay{left:3%;top:-2%;width:95%;height:93%;background:conic-gradient(from 230deg at 50% 65%,transparent 0deg,#ffdfa433 20deg,#fff1b866 45deg,transparent 71deg,transparent 360deg)}
+.arenaVault{position:absolute;z-index:22;right:1%;bottom:3%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;width:clamp(72px,24%,120px);min-height:44px;background:transparent;border:0;color:#ffefba;font-weight:800;isolation:isolate;cursor:pointer;text-shadow:0 1px 5px #000,0 1px 9px #000;touch-action:manipulation;transition:filter .25s,transform .25s}
+.arenaVaultWell{position:relative;display:grid;place-items:center;width:min(100%,85px,57cqh);aspect-ratio:1;isolation:isolate}
+.arenaVaultWell::after{content:'';position:absolute;z-index:-1;bottom:-4%;left:-6%;right:-6%;height:15%;border:1px solid #e1c68a9c;border-radius:50%;background:radial-gradient(ellipse,#42dbad75,#183b2d8e 45%,#9678456a 49%,#101817a8 62%,transparent 74%);box-shadow:0 2px 6px #0009,0 0 14px #2ce3a047}
+.arenaVaultLight{position:absolute;inset:-12% -14%;background:radial-gradient(ellipse at 50% 72%,#56ebad50,transparent 64%);z-index:-1;animation:idleGlow 4s ease-in-out infinite}
+.arenaVaultArt{width:100%;filter:drop-shadow(0 3px 4px #000d);transition:transform .25s}
+.arenaVaultName{font-size:clamp(9px,2.4vw,12px);line-height:1.05;white-space:nowrap;display:flex;align-items:center;gap:4px}
+.arenaVaultHint{display:flex;align-items:center;gap:1px;font-size:9px;color:#d4ffeb;font-weight:650;line-height:1}
+.arenaVault:focus-visible{outline:2px solid #e9ffd7;outline-offset:3px;border-radius:9px}
+.arenaVault:hover:not(:disabled){filter:brightness(1.13)}
+.arenaVault:hover:not(:disabled) .arenaVaultArt{transform:translateY(-3px)}
+.arenaVault:active:not(:disabled){transform:scale(.97)}
+.arenaVault:disabled{opacity:.6;cursor:wait}
+@media(min-width:768px){.arenaVaultWell{width:min(100%,104px,57cqh)}}
+@media(max-height:720px) and (max-width:767px),(max-height:700px) and (min-width:600px) and (min-aspect-ratio:1/1){.arenaVault{gap:2px}.arenaVaultWell{width:min(100%,65px,61cqh)}.arenaVaultHint{display:none}.arenaVaultName{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.arenaVaultLight{animation:none}.arenaVault,.arenaVaultArt{transition:none}}
+.idlePage{border-radius:16px;clip-path:none;border-color:#c5ab7278;background:#10221c}
+.idlePage::before{border-radius:15px;clip-path:none}
+.idlePage .idleWell{background:radial-gradient(ellipse,#6feebc26,transparent 75%)}
+.idlePage .idleArt{max-width:112px}
+.backdrop{background-image:linear-gradient(180deg,#071014e3,#071910df 42%,#06090bf4),url('/images/lobby-armilar-landscape.webp')}
+@media(max-aspect-ratio:1/1){.backdrop{background-image:linear-gradient(180deg,#061014e8,#041a15d6 50%,#050c0df2),url('/images/lobby-armilar-portrait.webp')}}
+.heading h2{font-style:normal;text-transform:none;font-family:var(--font-display),system-ui,sans-serif;letter-spacing:-.043em;font-size:clamp(27px,6.6vw,48px)}
+.phase{border-radius:20px;letter-spacing:.045em;font-size:11px;padding-inline:12px}
+.stageArt{width:min(80vw,420px,50dvh)}
+.platform{height:14%;border-color:#e7ce9580;box-shadow:0 3px 0 #63431b,0 5px 0 #0b130d,0 7px 0 #318b6d,0 9px 16px #000b}
+.aurora{position:absolute;inset:0;pointer-events:none;z-index:3;opacity:0;display:grid;place-items:center}
+.aurora i{position:absolute;width:74%;aspect-ratio:1;border-radius:50%;border:1px solid #fff4bb93;box-shadow:0 0 18px #ffcf7e7d,inset 0 0 22px #ffcf7e32;mask-image:linear-gradient(120deg,transparent,#000 20%,#000 46%,transparent 75%);transform:rotateY(30deg) rotateX(42deg)}
+.aurora i+i{width:84%;transform:rotateY(-35deg) rotateX(-35deg);border-color:#96ffd2a0}
+.opened .aurora{animation:auroraRise 1.6s cubic-bezier(.15,.83,.3,1) both}
+@keyframes auroraRise{0%{opacity:0;transform:scale(.4) rotate(-35deg)}24%{opacity:1}100%{opacity:0;transform:scale(1.47) rotate(35deg)}}
+.beams{background:repeating-conic-gradient(from 5deg at 50% 52%,transparent 0deg 14deg,#ffe6a86e 17deg 22deg,transparent 25deg 44deg);mask-image:radial-gradient(ellipse at 50% 52%,#000 0%,#0007 40%,transparent 75%)}
+.security{border-radius:18px;border:1px solid #d5ba7e40;background:linear-gradient(145deg,#172e26c2,#0b1718e6);box-shadow:0 7px 24px #0006}
+.meterItem{border-radius:9px;border-color:#b59c6740}
+.meterDone{border-color:#78eebc75}
+.rewardPanel{border-radius:22px;clip-path:none;border:1px solid color-mix(in srgb,var(--accent) 53%,transparent);background:#101d20;box-shadow:0 12px 40px #0007,0 0 30px color-mix(in srgb,var(--accent) 12%,transparent)}
+.rewardPanel::before{inset:0;clip-path:none;border-radius:inherit;background:radial-gradient(ellipse at 50% 17%,color-mix(in srgb,var(--accent) 20%,#142b28),#0d1a1d 54%,#081416 100%)}
+.rewardPanel::after{background:linear-gradient(118deg,transparent 29%,#fff9df14 48%,transparent 65%);mask-image:none;opacity:.8;transform:translateX(-130%);animation:prizeShine 2.8s .25s ease-out both}
+@keyframes prizeShine{to{transform:translateX(130%)}}
+.rewardTop{justify-content:center;letter-spacing:.11em}
+.rewardOrbit i:first-child{border-width:2px;box-shadow:0 0 26px color-mix(in srgb,var(--accent) 30%,transparent);transform:rotateX(19deg)}
+.rewardOrbit i:nth-child(2){border-style:dotted}
+.rewardSpot{background:radial-gradient(ellipse,color-mix(in srgb,var(--accent) 35%,transparent),transparent 66%)}
+.rewardArt{filter:drop-shadow(0 8px 11px #000b) drop-shadow(0 0 10px color-mix(in srgb,var(--accent) 30%,transparent))}
+.collect{clip-path:none;border-radius:12px;border:1px solid #e8c17a;background:linear-gradient(120deg,#f9e3aa,#c89a51);box-shadow:0 4px 0 #77501b,0 7px 16px #0008}
+.collect::before{clip-path:none;border-radius:10px;background:linear-gradient(#fff0bd,#e6b561 75%,#cc9648)}
+.overlay[data-special=true][data-reveal=true] .rewardPanel{background:#121d1d;border-color:#f8db95}
+@media(prefers-reduced-motion:reduce){.aurora,.rewardPanel::after{animation:none!important}}

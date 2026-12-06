@@ -171,3 +171,16 @@
   .mainHeader .frame { padding-block: 2px; }
 }
 :global(html.ap-arena-match) .mainHeader { display: none; }
+
+/* Armilar: one continuous, quiet premium glass instrument panel. */
+.header{--hud-frame-height:58px;background:#07110f;box-shadow:0 3px 12px #0007}
+.frame::before{clip-path:none;background:linear-gradient(90deg,#4b8064,#c4a66880 50%,#94645c)}
+.frame::after{clip-path:none;inset:0 0 1px;background:radial-gradient(ellipse at 10% 0,#2449387d,transparent 60%),linear-gradient(110deg,#0d201b,#0d171a 63%,#171719);box-shadow:none}
+.control,.back{clip-path:none;border:1px solid #d9c18c24;border-radius:11px;background:#ffffff08}
+.control::before,.back::before{clip-path:none;background:transparent;box-shadow:none}
+.online{border-color:#5cebb127;background:#4ad19d0a}
+.balance{border-color:#d6b66e2e;background:#e6c77e0a}
+.menuButton,.back{border-color:transparent;background:transparent}
+.menuOpen{background:#ffffff0b}
+.menuPanel{border-color:#d7c08d40;border-radius:0 0 16px 16px}
+@media (max-height:560px) and (max-width:599px),(max-height:700px) and (min-width:600px) and (min-aspect-ratio:1/1){.mainHeader{--hud-frame-height:48px}}

@@ -100,7 +100,7 @@ for (const reward of OFFICIAL_VAULT_REWARDS) {
   const html = renderToStaticMarkup(React.createElement(cinema.VaultCinema, {
     stage: 'JACKPOT_REVEAL', locks: 3, reward, streak: 7, special: true, reducedMotion: true, onCollect: noop,
   }))
-  assert.match(html, /data-vault-design="tesouro-v3"/)
+  assert.match(html, /data-vault-design="armilar-v4"/)
   assert.ok(html.includes('RECOMPENSA ESPECIAL'))
   assert.ok(html.includes('CONTINUAR'))
   assert.ok(html.includes(reward.type === 'acordas' ? '+' + reward.amount : reward.shortLabel))

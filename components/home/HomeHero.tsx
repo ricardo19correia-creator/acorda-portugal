@@ -14,7 +14,7 @@ interface HomeHeroProps {
 
 export function HomeHero({ onStartGame, children }: HomeHeroProps) {
   return (
-    <section aria-label="Menu principal" className={styles.hero}>
+    <section aria-label="Menu principal" className={styles.hero} data-lobby-design="armilar-v4">
       <div className={styles.title}>
         <p className={styles.eyebrow}><span />O desafio de uma nação<span /></p>
         <h1 className={styles.titleText}><span>ACORDA</span><span>PORTUGAL</span></h1>
@@ -22,6 +22,16 @@ export function HomeHero({ onStartGame, children }: HomeHeroProps) {
         <p className={styles.subtitle}>Desafio Nacional</p>
       </div>
       <div className={styles.stage}>
+        <div className={styles.armillary} aria-hidden="true">
+          <div className={styles.holoAura} />
+          <div className={styles.holoPedestal}><i/><i/></div>
+          <div className={styles.holoBeam} />
+          <div className={styles.holoGlobe}>
+            <div className={styles.holoOrbit}><i/><i/></div>
+            <img className={styles.holoImage} src="/images/lobby-armillary.webp" alt="" width={512} height={512} draggable={false} />
+            <span className={styles.holoGlimmer}/>
+          </div>
+        </div>
         <MusicControl lobby />
         {children}
       </div>

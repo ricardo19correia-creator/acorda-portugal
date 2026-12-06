@@ -177,3 +177,52 @@
   .home, .homeFrame, .home .lobby { flex: 1 0 auto; }
   .home .hero { flex: 1 0 auto; }
 }
+
+/* ARMILAR — a living bronze/emerald stage, not a collection of floating panels. */
+.home .lobby{max-width:800px}
+.home .hud{border-color:#e7cf9a34;border-radius:16px;background:linear-gradient(112deg,#091d1ce8,#0b1118ed);box-shadow:0 6px 25px #0005,inset 0 1px 0 #f2d69a12}
+.home .profileLink{border-radius:11px;border-color:#e6cd9630}
+.home .eyebrow{letter-spacing:.24em;font-weight:750}
+.home .titleText{filter:drop-shadow(0 2px 0 #53320d) drop-shadow(0 4px 8px #000a)}
+.home .titleText span{background-image:linear-gradient(112deg,transparent 34%,#fff8dfbb 46%,#fffdf3 51%,transparent 61%),linear-gradient(180deg,#fff3cb 0%,#d1a256 46%,#fff1c4 58%,#b98133 100%);background-size:290% 100%,100% 100%;background-position:140% 0,0 0;animation:titleSweep 12s ease-in-out infinite}
+.home .titleText span+span{animation-delay:.15s}
+@keyframes titleSweep{0%,52%{background-position:140% 0,0 0}77%,100%{background-position:-80% 0,0 0}}
+.home .stage{container-type:size;isolation:isolate}
+.armillary{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center;isolation:isolate}
+.holoAura{position:absolute;left:50%;bottom:4%;width:min(59%,340px);height:92%;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 64%,#39e5ba36,transparent 68%);animation:ambientBreathe 5.5s ease-in-out infinite}
+.holoPedestal{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);width:clamp(72px,37%,240px);height:clamp(9px,7cqh,20px);border:1px solid #e6ce9390;border-radius:50%;background:radial-gradient(ellipse,#adffdc8c 0%,#176a51b5 19%,#152722d4 45%,#d3a76485 48%,#151f1ec0 52%,transparent 70%);box-shadow:0 2px 15px #26dfb144}
+.holoPedestal i{position:absolute;inset:-22% -12%;border:1px solid #96ffce70;border-radius:50%;animation:pedestalPulse 4.5s ease-out infinite}
+.holoPedestal i+i{animation-delay:2.25s}
+.holoBeam{position:absolute;left:50%;bottom:8%;width:clamp(60px,31%,205px);height:74%;transform:translateX(-50%);clip-path:polygon(5% 0,95% 0,63% 100%,37% 100%);background:linear-gradient(0deg,#95ffd95c,#29d8aa1b 37%,transparent 88%);mix-blend-mode:screen;opacity:.65}
+.holoGlobe{position:absolute;bottom:10%;left:50%;width:min(49%,83cqh,246px);aspect-ratio:1;transform:translateX(-50%);animation:globeFloat 7s ease-in-out infinite;isolation:isolate}
+.holoImage{position:relative;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 12px #61f1b94c) drop-shadow(0 5px 9px #0008);transform:perspective(500px) rotateY(-7deg);animation:armilarTurn 15s ease-in-out infinite}
+.holoOrbit{position:absolute;inset:5%;border-radius:50%;border:1px solid #d6ffe33b;transform:rotate(-18deg) scaleY(.55);box-shadow:0 0 12px #47f6c252}
+.holoOrbit i{position:absolute;inset:0;border-radius:50%;border:1px dashed #e8c88789;animation:orbitTravel 21s linear infinite}
+.holoOrbit i+i{inset:-12%;border:1px dotted #70ffbf80;animation-direction:reverse;animation-duration:29s}
+.holoGlimmer{position:absolute;inset:0;border-radius:50%;background:radial-gradient(ellipse at 25% 35%,#f9ffe452,transparent 7%);mix-blend-mode:screen;opacity:.65;animation:ambientBreathe 6s ease-in-out infinite}
+@keyframes armilarTurn{0%,100%{transform:perspective(500px) rotateY(-9deg) rotate(-2deg)}50%{transform:perspective(500px) rotateY(9deg) rotate(2deg)}}
+@keyframes globeFloat{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-4px)}}
+@keyframes orbitTravel{to{transform:rotate(360deg)}}
+@keyframes ambientBreathe{0%,100%{opacity:.55}50%{opacity:.96}}
+@keyframes pedestalPulse{0%{opacity:.65;transform:scale(.85)}85%,100%{opacity:0;transform:scale(1.33)}}
+.home .primaryWrap{max-width:500px;padding-inline:5px}
+.home .primary{clip-path:none;border:1px solid #e6c982;border-radius:14px;color:#1b2018;background:linear-gradient(120deg,#90c6a9,#f7dfa1 27%,#9c793a 59%,#fce5a9 77%,#c06e58);box-shadow:0 6px 0 #5c3c21,0 10px 24px #000b,0 0 20px #ecbf6c35;overflow:hidden}
+.home .primaryFill{border-radius:11px;inset:2px;background:linear-gradient(180deg,#fff5d5 0%,#f4d18a 27%,#e0ad5d 72%,#cb9145 100%);box-shadow:inset 0 1px 0 #fff8de,inset 0 -3px 4px #75501845}
+.home .primaryFill::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 25%,#fffdee82 49%,transparent 65%);transform:translateX(-130%);animation:buttonEnergy 6s ease-in-out infinite}
+@keyframes buttonEnergy{0%,33%{transform:translateX(-130%)}75%,100%{transform:translateX(130%)}}
+.home .primary:active{transform:translateY(3px);box-shadow:0 2px 0 #5c3c21,0 4px 10px #000a}
+.home .paths{gap:9px;max-width:580px}
+.home .tile{clip-path:none;border:1px solid var(--tile-border);border-radius:13px;background:#081412;box-shadow:0 4px 14px #0009,inset 0 1px 0 #fff2;overflow:hidden;gap:3px}
+.home .tileSurface{inset:0;border-radius:inherit;background:radial-gradient(ellipse at 50% 5%,var(--tile-light),transparent 75%),linear-gradient(160deg,#14221ed9,#070f14 85%)}
+.home .tile::after{height:1.5px;bottom:0;left:32%;width:36%;opacity:.9}
+.home .green{--tile-border:#6adbb958;--tile-light:#176c5590}
+.home .red{--tile-border:#dc78835b;--tile-light:#71303f8f}
+.home .gold{--tile-border:#e6c98859;--tile-light:#6f55258c}
+.home .tileIcon{width:clamp(31px,8vw,42px);height:clamp(31px,8vw,42px);filter:drop-shadow(0 3px 3px #0009)}
+.home .tileLabel{font-weight:780;letter-spacing:0;text-transform:none;font-size:clamp(11px,3vw,15px)}
+.home .tileSub{font-weight:650;font-size:9px;letter-spacing:.1em;color:#d4d7cc}
+@media(max-height:720px) and (max-width:767px){.home .tileIcon{width:26px;height:26px}.home .tile{gap:2px;padding:4px 2px}}
+@media(max-height:700px) and (min-width:600px) and (min-aspect-ratio:1/1){.home .lobby{max-width:1050px}.home .tileIcon{width:26px;height:26px}.home .tileLabel{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.home .titleText span,.holoAura,.holoPedestal i,.holoGlobe,.holoImage,.holoOrbit i,.holoGlimmer,.home .primaryFill::after{animation:none!important}.holoPedestal i{opacity:.35}}
+:global(.ap-home-ambient){background:radial-gradient(ellipse at 47% 65%,#63e8a019,transparent 32%),linear-gradient(114deg,transparent 30%,#ffe4b516 50%,transparent 67%);mix-blend-mode:screen;animation:ambientBreathe 9s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){:global(.ap-home-ambient){animation:none}}

@@ -70,3 +70,19 @@
 @media (min-width:768px) { .frame { padding-inline:12px;gap:5px; } .label{font-size:12px;} }
 @media (min-width:1280px) { .dock{display:none;} }
 @media (prefers-reduced-motion:reduce) { .neonRail::after,.bottomRail::after{animation:none;transform:translateX(110%);} .tab,.icon,.statusMark{transition:none;} }
+
+/* A unified floating-glass dock, retaining exactly the five touch targets. */
+.dock{background:linear-gradient(180deg,#0e201e,#090f13);box-shadow:0 -4px 22px #000a,0 -1px 0 #d9c58f28}
+.frame{clip-path:none;background:transparent;padding-block:4px;gap:3px}
+.frame::before{inset:0;clip-path:none;background:radial-gradient(ellipse at 50% 0,#27403760,transparent 70%),linear-gradient(100deg,#101d1c,#0c1318 52%,#1d171a);box-shadow:none}
+.frame::after{display:none}
+.neonRail{height:1px;left:0;right:0;top:0;opacity:.7}
+.bottomRail{display:none}
+.tab{border:1px solid transparent;border-radius:12px;background:transparent;box-shadow:none;color:#d3d9d4}
+.tab::after{display:none}
+.tab::before{opacity:.45}
+.statusMark{opacity:0}
+.active{border-color:#d7ffec15;background:radial-gradient(ellipse at 50% 0,rgba(var(--dock-rgb),.19),transparent 100%);box-shadow:none}
+.active .statusMark{opacity:1;left:31%;width:38%;height:2px}
+.active .label{color:#d8fff1;text-shadow:none}
+.label{font-weight:750}
