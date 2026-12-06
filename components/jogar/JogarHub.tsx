@@ -34,7 +34,6 @@ import { useEconomy } from '@/context/economy-context'
 import { calculateLevelProgress } from '@/lib/progression'
 import { UserAvatar } from '@/components/UserAvatar'
 import { AuthWallModal } from '@/components/auth-wall-modal'
-import { GlobalBackButton } from '@/components/navigation/GlobalBackButton'
 import { safeRandomUUID, cn } from '@/lib/utils'
 import { useDailyMissions } from '@/hooks/use-daily-missions'
 import styles from './JogarHub.module.css'
@@ -139,35 +138,6 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
 
   return (
     <div className={styles.hub}>
-      {/* ========================================================================= */}
-      {/* 0. NAVEGAÇÃO SUPERIOR & INDICADOR DE TRANSMISSÃO                          */}
-      {/* ========================================================================= */}
-      <div className={styles.nav}>
-        <GlobalBackButton showAlways={true} fallbackUrl="/" />
-
-        <div className="flex items-center gap-2">
-          <div className={styles.live}>
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-            </span>
-            <span className="font-bold text-emerald-400">EM TRANSMISSÃO</span>
-            <span className="text-white/20">|</span>
-            <span className="text-slate-300 font-semibold hidden sm:inline">ARENA OFICIAL</span>
-            <span className="text-xs">🇵🇹</span>
-          </div>
-
-          <Link
-            href="/beta"
-            title="Versão de Competição Nacional"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 border border-amber-500/30 text-[10px] font-mono text-amber-300 hover:border-amber-400 transition-colors"
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-            <span className="font-bold">BETA</span>
-          </Link>
-        </div>
-      </div>
-
       {/* A mesma arena cinematográfica e o mesmo comando dourado do menu principal. */}
       <section aria-label="Arena Principal: Palco Nacional" className={styles.hero}>
         <div className={cn(lobby.title, styles.title)}>

@@ -3,12 +3,6 @@
   padding: 10px 12px 18px; display: flex; flex-direction: column; gap: 16px;
   color: #fff3da; isolation: isolate;
 }
-.nav { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
-.live {
-  display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border: 1px solid #44cba65c;
-  background: #051d18ec; color: #84f0cf; border-radius: 6px; font-size: 9px;
-  font-family: var(--font-display), sans-serif; font-weight: 800; white-space: nowrap;
-}
 .hero { display: flex; flex-direction: column; align-items: center; text-align: center; position: relative; }
 .title { padding-top: 5px; }
 .heroTitle { font-size: clamp(2.4rem, 11vw, 4.8rem); max-width: 100%; line-height: .96; }
@@ -61,7 +55,6 @@
   .modeIcon { width: 30px; height: 30px; }
   .hud { padding: 16px; }
   .metrics { padding-top: 0; border: 0; flex-shrink: 0; }
-  .live { font-size: 11px; }
 }
 @media (max-width: 380px) {
   .hub { padding-inline: 8px; gap: 12px; }

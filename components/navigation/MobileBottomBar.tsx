@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { isMatchActiveFromRoute } from '@/lib/game-active-state'
-import { MAIN_NAVIGATION, currentMainSection, hasStandalonePlayNavigation } from '@/lib/main-navigation'
+import { MAIN_NAVIGATION, currentMainSection } from '@/lib/main-navigation'
 import { DockIcon } from './DockIcon'
 import styles from './MobileBottomBar.module.css'
 
@@ -64,7 +64,6 @@ export function MobileBottomBar() {
     <nav
       id="mobile-bottom-dock"
       aria-label="Navegação principal do jogo"
-      data-desktop-lobby={hasStandalonePlayNavigation(pathname) ? 'true' : undefined}
       className={styles.dock}
     >
       <div className={styles.frame}>

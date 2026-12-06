@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { QuizPage } from '@/components/quiz/page'
 import { JogarHub } from '@/components/jogar/JogarHub'
+import { SiteHeader } from '@/components/site-header'
 import { resolveArenaForGame, PORTO_LISBOA_OFFICIAL_ARENA } from '@/src/data/arenaCatalog'
 import { AppBackground } from '@/components/AppBackground'
 import { useAuth } from '@/components/auth-provider'
@@ -267,7 +268,7 @@ function JogarContainer() {
   }, [arenaParam, effectiveCategory, equippedArena, profile, rawCategoryParam, eventId, rawEventId])
 
   if (!authResolved && !user) {
-    return null
+    return isMatch ? null : <SiteHeader />
   }
 
   // 🔒 BLOQUEIO DE VISITANTES DURANTE UMA PARTIDA ATIVA
@@ -308,17 +309,20 @@ function JogarContainer() {
 
   // 2. CENTRAL DE JOGO (LOBBY): Interface limpa, rápida e premium
   return (
-    <div className="relative flex-1 min-h-0 w-full isolate overflow-x-hidden bg-transparent text-white flex flex-col justify-between">
-      <AppBackground />
-      <main className="relative z-10 w-full flex-1 min-h-0 flex flex-col justify-start bg-transparent">
-        <JogarHub
-          onStartClassicMatch={(gameId) => {
-            const nextId = gameId || safeRandomUUID()
-            router.push(`/jogar?gameType=normal&cat=desafio-nacional&game=${nextId}`)
-          }}
-        />
-      </main>
-    </div>
+    <>
+      <SiteHeader />
+      <div className="relative flex-1 min-h-0 w-full isolate overflow-x-hidden bg-transparent text-white flex flex-col justify-between">
+        <AppBackground />
+        <main className="relative z-10 w-full flex-1 min-h-0 flex flex-col justify-start bg-transparent">
+          <JogarHub
+            onStartClassicMatch={(gameId) => {
+              const nextId = gameId || safeRandomUUID()
+              router.push(`/jogar?gameType=normal&cat=desafio-nacional&game=${nextId}`)
+            }}
+          />
+        </main>
+      </div>
+    </>
   )
 }
 
@@ -330,11 +334,12 @@ export default function JogarPage() {
     <JogarErrorBoundary>
       <Suspense
         fallback={
-          <div className="min-h-screen bg-[#050706] p-4 relative">
-            <div className="max-w-5xl mx-auto px-4 py-6">
-              <GlobalBackButton showAlways={true} fallbackUrl="/" variant="standalone" />
+          <>
+            <SiteHeader />
+            <div className="flex-1 grid place-items-center py-16" role="status" aria-label="A carregar">
+              <div className="h-8 w-8 rounded-full border-2 border-amber-400 border-t-transparent animate-spin" />
             </div>
-          </div>
+          </>
         }
       >
         <JogarContainer />

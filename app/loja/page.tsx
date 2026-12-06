@@ -19,7 +19,7 @@ import { TITLE_SHOP_CATALOG, type TitleItem, type TitleGroup, type TitleRarity, 
 import { shopArenas, ARENA_SHOP_CATALOG, ARENA_CATEGORIES_LIST, type ArenaItem, type ArenaRarity, type ArenaEffect, getArenaRarityBadge } from '@/data/shopArenas'
 import { ArenaEffectsLayer } from '@/components/ArenaEffectsLayer'
 import { AppBackground } from '@/components/AppBackground'
-import { GlobalBackButton } from '@/components/navigation/GlobalBackButton'
+import { SiteHeader } from '@/components/site-header'
 import { TAUNT_PACKS } from '@/data/tauntPacks'
 import { OFFICIAL_EMOTES, DEFAULT_EQUIPPED_EMOTES, getEmoteRarityBadge } from '@/src/data/emotes'
 import { playEmoteSound } from '@/lib/sound-engine'
@@ -1375,11 +1375,9 @@ function LojaContent() {
 
       {/* CONTEÚDO DA LOJA POR CIMA */}
       <div className="relative z-10 w-full max-w-6xl flex flex-col items-center">
-        {/* Navigation & Feedback Toast */}
-        <div className="w-full flex items-center justify-between mb-4">
-          <GlobalBackButton showAlways={true} fallbackUrl="/" variant="standalone" />
-
-          {feedbackMessage && (
+        {/* Feedback for shop actions, separate from the shared HUD. */}
+        {feedbackMessage && (
+          <div className="w-full flex justify-end mb-4">
             <div className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all shadow-xl animate-fade-in ${
               feedbackMessage.type === 'success' 
                 ? 'bg-emerald-500/90 text-slate-950 border border-emerald-400' 
@@ -1387,8 +1385,8 @@ function LojaContent() {
             }`}>
               {feedbackMessage.text}
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Store Header Banner */}
         <div className="w-full max-w-6xl bg-gradient-to-r from-slate-900 via-slate-900/90 to-slate-950 border border-slate-800 rounded-2xl p-6 mb-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-2xl backdrop-blur-md">
@@ -2777,18 +2775,17 @@ function LojaContent() {
 
 export default function LojaPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4 relative">
-          <div className="absolute top-4 left-4 z-20">
-            <GlobalBackButton showAlways={true} fallbackUrl="/" variant="standalone" />
+    <>
+      <SiteHeader />
+      <Suspense
+        fallback={
+          <div className="flex-1 min-h-0 flex items-center justify-center py-16" role="status" aria-label="A carregar loja">
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-emerald-500" />
           </div>
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-emerald-500" />
-        </div>
-      }
-    >
-      <LojaContent />
-    </Suspense>
+        }
+      >
+        <LojaContent />
+      </Suspense>
+    </>
   )
 }
-

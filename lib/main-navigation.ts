@@ -16,7 +16,11 @@ export function currentMainSection(pathname: string | null): MainNavId | undefin
   ))?.id
 }
 
-/** The play hub has its own arena heading, not a desktop SiteHeader. */
-export function hasStandalonePlayNavigation(pathname: string | null): boolean {
-  return pathname === '/jogar'
+/**
+ * Exact root destinations share the full home HUD. Subpages retain their
+ * contextual back button (including shop purchase results and event details).
+ */
+export function isMainDestination(pathname: string | null): boolean {
+  const path = (pathname || '/').replace(/\/+$/, '') || '/'
+  return MAIN_NAVIGATION.some(item => item.href === path)
 }

@@ -84,15 +84,6 @@
 .home .title, .home .primaryWrap { flex-shrink: 0; }
 .home .stage { flex: 1 1 0; min-height: clamp(60px,12dvh,106px); }
 
-/* Opening these menus must not add height to the lobby itself. */
-.home :global(#mobile-menu) {
-  position: absolute; top: 100%; left: 0; right: 0;
-  max-height: calc(100dvh - 8rem - env(safe-area-inset-bottom,0px));
-  overflow-y: auto; overscroll-behavior: contain;
-}
-@media (max-width: 1023px) {
-  .home :global(#mobile-menu) { display: block; }
-}
 .footer {
   position: relative; z-index: 30; flex: 0 0 auto; display: flex; align-items: center;
   justify-content: center; gap: 8px; width: 100%; max-width: 760px;
@@ -132,7 +123,6 @@
   .home .tagline { margin-bottom: 4px; }
 }
 @media (max-height: 560px) and (max-width: 599px) {
-  .homeFrame > header > div:first-child { height: 48px; }
   .home .lobby { gap: 4px; padding-block: 4px 2px; }
   .home .titleText { font-size: clamp(1.7rem,8vw,2.25rem); }
   .home .titleText span { padding-bottom: 2px; }
@@ -149,7 +139,6 @@
 /* Landscape and short desktop windows: put the game controls alongside
    the title instead of stacking every element vertically. */
 @media (max-height: 700px) and (min-width: 600px) and (min-aspect-ratio: 1/1) {
-  .homeFrame > header > div:first-child { height: 48px; }
   .home .lobby {
     display: grid; grid-template-columns: minmax(0,1.05fr) minmax(0,1fr);
     grid-template-rows: minmax(0,1fr) minmax(0,1fr); align-items: center;

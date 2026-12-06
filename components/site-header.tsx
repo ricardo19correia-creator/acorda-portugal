@@ -36,12 +36,12 @@ import { HeaderOnlineBadge } from '@/components/header-online-badge'
 import { GlobalBackButton } from '@/components/navigation/GlobalBackButton'
 import { DEFAULT_AVATAR } from '@/lib/avatars'
 import { cn } from '@/lib/utils'
-import { MAIN_NAVIGATION, currentMainSection } from '@/lib/main-navigation'
+import { MAIN_NAVIGATION, currentMainSection, isMainDestination } from '@/lib/main-navigation'
 import styles from './SiteHeader.module.css'
 
 export function SiteHeader() {
   const pathname = usePathname()
-  const isHome = !pathname || pathname === '/' || pathname === ''
+  const isMain = isMainDestination(pathname)
   const { user, profile, authResolved } = useAuth()
   const canSeeVault = hasVaultSession({ user, authResolved })
   const { formattedCoins, isBalancePulsing, isLoaded: isEconomyLoaded } = useEconomy()
@@ -111,10 +111,10 @@ export function SiteHeader() {
   }
 
   return (
-    <header className={cn(styles.header, scrolled && styles.scrolled)} data-arena-header="true">
+    <header className={cn(styles.header, isMain && styles.mainHeader, scrolled && styles.scrolled)} data-arena-header="true" data-main-hud={isMain ? 'true' : undefined}>
       <div className={styles.frame}>
-        <div className={cn(styles.identity, !isHome && styles.secondary)}>
-          {!isHome && <GlobalBackButton variant="header" iconOnly className={styles.back} />}
+        <div className={cn(styles.identity, !isMain && styles.secondary)}>
+          {!isMain && <GlobalBackButton variant="header" iconOnly className={styles.back} />}
           <Link
             href="/"
             onClick={handleLogoClick}

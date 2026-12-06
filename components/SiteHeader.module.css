@@ -2,6 +2,9 @@
    the bottom dock, with clipped corners instead of separate generic pills. */
 .header {
   position: sticky;
+  width: 100%;
+  flex: 0 0 auto;
+  --hud-frame-height: 64px;
   top: 0;
   z-index: 50;
   padding-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
@@ -16,7 +19,7 @@
   align-items: center;
   justify-content: space-between;
   gap: clamp(4px, 1.5vw, 14px);
-  height: 64px;
+  height: var(--hud-frame-height);
   max-width: 1680px;
   margin-inline: auto;
   padding: 5px max(9px, env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px)) 5px max(9px, env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
@@ -117,7 +120,7 @@
 .desktopNav, .desktopLogin, .desktopPlay { display: none; }
 .menuPanel {
   position: absolute; top: 100%; left: 0; right: 0;
-  max-height: calc(100dvh - 64px - env(safe-area-inset-bottom, 0px));
+  max-height: calc(100dvh - var(--hud-frame-height) - env(safe-area-inset-bottom, 0px));
   background: linear-gradient(135deg,#10251bfa,#050b08fa);
   border: 1px solid #c5a15e80;
   border-top: 0; box-shadow: 0 15px 40px #000b;
@@ -156,3 +159,15 @@
 
 .guestLogin { padding-inline: 8px; font-size: 10px; font-weight: 900; letter-spacing: .03em; flex-shrink: 0; }
 .guestLogin svg { flex-shrink: 0; }
+
+
+/* The five main destinations use precisely the same responsive HUD geometry. */
+.mainHeader .menuPanel {
+  max-height: calc(100dvh - var(--hud-frame-height) - var(--ap-dock-height, 64px) - max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)) - max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));
+}
+@media (max-height: 560px) and (max-width: 599px),
+       (max-height: 700px) and (min-width: 600px) and (min-aspect-ratio: 1/1) {
+  .mainHeader { --hud-frame-height: 48px; }
+  .mainHeader .frame { padding-block: 2px; }
+}
+:global(html.ap-arena-match) .mainHeader { display: none; }

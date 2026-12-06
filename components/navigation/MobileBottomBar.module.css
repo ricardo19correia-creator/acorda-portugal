@@ -68,5 +68,5 @@
 @media (max-width:320px) { .frame { padding-inline:4px; } .label { font-size:9px; } }
 @media (orientation:landscape) and (max-height:450px) { .frame{padding-block:3px;gap:4px;} .tab{flex-direction:row;gap:6px;min-height:44px;} .iconWell{width:32px;height:30px;} .icon{width:30px;height:30px;} .label{font-size:10px;} }
 @media (min-width:768px) { .frame { padding-inline:12px;gap:5px; } .label{font-size:12px;} }
-@media (min-width:1280px) { .dock{display:none;} .dock[data-desktop-lobby='true']{display:block;} .dock[data-desktop-lobby='true'] .frame{max-width:970px;margin-inline:auto;} }
+@media (min-width:1280px) { .dock{display:none;} }
 @media (prefers-reduced-motion:reduce) { .neonRail::after,.bottomRail::after{animation:none;transform:translateX(110%);} .tab,.icon,.statusMark{transition:none;} }
