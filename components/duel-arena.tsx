@@ -76,6 +76,8 @@ import { cleanQuestionPrompt } from '@/src/lib/cleanPrompt'
 import { generateQuestionClue } from '@/lib/powerup-helpers'
 import { QuizPowerUpsBar } from '@/components/quiz/quiz-powerups-bar'
 import { AnswerOption, type AnswerState } from '@/components/quiz/answer-option'
+import matchStyles from '@/components/quiz/match-arena.module.css'
+import { MusicControl } from '@/context/AudioContext'
 import {
   CANONICAL_AIDS,
   type AidType,
@@ -1047,15 +1049,20 @@ export function DuelArena({
           : 'bg-flag-red shadow-[0_0_15px_rgba(244,63,94,0.8)] animate-pulse'
 
     return (
-      <div className="min-h-[100dvh] w-full flex flex-col justify-between p-2.5 sm:p-4 pb-8 sm:pb-6 safe-area-x max-w-lg landscape:max-w-5xl mx-auto select-none animate-rise">
-        <div className="w-full flex-1 flex flex-col justify-between gap-3 sm:gap-4 landscape:grid landscape:grid-cols-2 landscape:gap-5 landscape:items-center my-auto">
+      <div className={matchStyles.duel} data-match-stage="palco-da-nacao-duelo">
+        <div className={matchStyles.duelTitle}>
+          <img src="/brand/logo.png" alt="Acorda Portugal" />
+          <span>Duelo Nacional · 1v1</span>
+          <MusicControl match />
+        </div>
+        <div className="w-full flex flex-col justify-center gap-3 sm:gap-4 landscape:grid landscape:grid-cols-2 landscape:gap-5 landscape:items-center">
           {/* COLUNA ESQUERDA (LANDSCAPE): VS HEADER + PERGUNTA */}
           <div className="w-full flex flex-col gap-2 sm:gap-3 justify-center">
             {/* ========================================================= */}
             {/* 1. TOPO: VS HEADER + REAGIR + TEMPO (SHRINK-0)            */}
             {/* ========================================================= */}
             <div className="w-full shrink-0">
-              <div className="card-game flex items-center justify-between gap-2 rounded-2xl py-1.5 px-3 shadow-lg border border-white/15 relative overflow-visible bg-slate-900/90">
+              <div className={cn(matchStyles.duelHud, "flex items-center justify-between gap-2 relative overflow-visible")}>
                 {/* 1v1 VFX OVERLAYS CLIPPED INSIDE INNER CONTAINER */}
                 <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
                   {/* 1v1 VFX OVERLAY: Raio Lusitano */}
@@ -1139,7 +1146,7 @@ export function DuelArena({
                       VS
                     </span>
                     <span className="font-mono text-[10px] font-black text-gold">
-                      Q{currentQIndex + 1}/10
+                      {currentQIndex + 1}/10
                     </span>
                   </div>
 
@@ -1214,7 +1221,7 @@ export function DuelArena({
               {/* Barra de Tempo TV Integrada */}
               <div className="flex flex-col gap-1 mt-1.5 w-full px-0.5">
                 <div className="flex items-center justify-between text-xs font-mono font-black">
-                  <span className="text-[10px] sm:text-[11px] uppercase tracking-wider text-slate-400 font-bold">
+                  <span className="text-[10px] sm:text-[11px] uppercase tracking-wider text-amber-100 font-bold">
                     {isFrozen ? 'Tempo Congelado' : 'Temporizador'}
                   </span>
                   <div
@@ -1226,7 +1233,7 @@ export function DuelArena({
                           ? 'border-rose-500 bg-rose-950/90 text-rose-300 shadow-[0_0_15px_rgba(244,63,94,0.7)] animate-pulse'
                           : timeLeft <= 15
                             ? 'border-amber-500/70 bg-amber-950/70 text-amber-300'
-                            : 'border-blue-500/40 bg-[#0c1b3d]/90 text-sky-300'
+                            : 'border-emerald-500/40 bg-emerald-950/90 text-emerald-200'
                     )}
                   >
                     {isFrozen ? (
@@ -1259,7 +1266,7 @@ export function DuelArena({
                       isFrozen
                         ? 'bg-cyan-300 shadow-[0_0_12px_rgba(34,211,238,0.9)] animate-pulse'
                         : timeLeft > 15
-                          ? 'bg-gradient-to-r from-blue-600 via-blue-500 to-cyan-400 shadow-[0_0_10px_rgba(56,189,248,0.4)]'
+                          ? 'bg-gradient-to-r from-emerald-600 via-emerald-400 to-emerald-200 shadow-[0_0_10px_rgba(52,211,153,0.4)]'
                           : timeLeft > WARNING_TIME_THRESHOLD
                             ? 'bg-gradient-to-r from-amber-500 to-yellow-400 shadow-[0_0_10px_rgba(245,158,11,0.5)]'
                             : 'bg-gradient-to-r from-rose-600 to-red-500 shadow-[0_0_15px_rgba(244,63,94,0.9)] animate-pulse'
@@ -1274,7 +1281,7 @@ export function DuelArena({
             {/* 2. CENTRO: PAINEL DA PERGUNTA (O CENTRO DO DUELO)         */}
             {/* ========================================================= */}
             <div className="py-2 w-full flex flex-col items-center justify-center relative">
-              <div className="national-show-panel w-full min-h-[110px] sm:min-h-[140px] md:min-h-[160px] p-5 sm:p-8 md:p-10 flex flex-col justify-center items-center text-center rounded-2xl sm:rounded-3xl shadow-[0_12px_40px_rgba(0,0,0,0.8),0_0_30px_rgba(30,58,138,0.25)] border border-blue-500/30 bg-[#0c1836]/95 backdrop-blur-2xl">
+              <div className={cn(matchStyles.duelQuestion, "w-full min-h-[110px] sm:min-h-[140px] md:min-h-[160px] p-4 sm:p-7 flex flex-col justify-center items-center text-center")}>
                 <h1 className="text-base sm:text-xl md:text-2xl lg:text-[25px] font-black text-center leading-relaxed text-white tracking-wide break-words hyphens-auto w-full drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">
                   {cleanQuestionPrompt(currentQuestion?.question || '')}
                 </h1>
@@ -1303,7 +1310,7 @@ export function DuelArena({
             )}
 
             {/* Grelha de Portas de Competição (1 coluna mobile portrait, 2 colunas landscape/tablet) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 landscape:grid-cols-2 gap-2 sm:gap-2.5 w-full">
+            <div className={matchStyles.options}>
               {currentQuestion?.options.map((opt, idx) => {
                 const isSelected = selectedOption === opt.key
                 const isCorrectOption = opt.key === currentQuestion.correct
