@@ -463,6 +463,10 @@ export async function POST(req: NextRequest) {
     const purchaseLimit = unlimitedPurchases ? null : item.purchaseLimit24h || AID_PURCHASE_DAILY_LIMIT || 3
     const stockLimit = unlimitedPurchases ? null : item.maxOwned || AID_MAX_OWNED_LIMIT || 50
     const itemPrice = Math.round(item.priceCoins ?? 0)
+    // A cached shop must never charge a player 10,000 when it still displays 4,000.
+    if (item.id === LUNA_AID_ID && body.expectedPriceCoins !== itemPrice) {
+      return NextResponse.json({ok:false,success:false,error:{code:'PRICE_CHANGED',message:'O preço da Luna foi atualizado para 10.000 Açordas. Atualiza a loja antes de comprar.'},requestId},{status:409})
+    }
     auditLog.catalogPrice = itemPrice
     const isFree = item.currency === 'free' || itemPrice === 0
     const isConsumable = Boolean(item.consumable || item.type === 'aid' || item.type === 'utility')

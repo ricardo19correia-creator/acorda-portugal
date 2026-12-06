@@ -8,6 +8,7 @@ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'arena-render-'))
 const install=spawnSync('npm',['install','--prefix',tmp,'--no-save','--no-audit','--no-fund','puppeteer-core@23.11.1','@sparticuz/chromium@131.0.1'],{stdio:'inherit',timeout:120000})
 if(install.status!==0)throw new Error('QA Chromium install failed')
 const puppeteer=require(path.join(tmp,'node_modules','puppeteer-core'))
+process.env.AWS_EXECUTION_ENV="AWS_Lambda_nodejs22.x" // match the AL2023 bundled system libraries in this test process
 const chromium=require(path.join(tmp,'node_modules','@sparticuz/chromium'))
 const port=3333
 const server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-p',String(port),'-H','127.0.0.1'],{stdio:['ignore','inherit','inherit'],env:process.env})

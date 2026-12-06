@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, Suspense } from 'react'
+import React, { useState, useEffect, useRef, Suspense } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, Sparkles, User, Layers, Zap, Trophy, Globe, Check, Filter, MessageSquare, Eye, X, Coins, RotateCw, ShieldCheck, AlertTriangle, Loader2 } from 'lucide-react'
@@ -459,6 +459,8 @@ function LojaContent() {
     fastAnswer: 0,
     streakProtection: 0,
   })
+  const aidPurchaseInFlight=useRef(false)
+  const [buyingAid,setBuyingAid]=useState<string|null>(null)
   const [aidStatus, setAidStatus] = useState<Record<string, {
     id?: string
     name?: string
@@ -928,6 +930,8 @@ function LojaContent() {
         return
       }
 
+      if(aidPurchaseInFlight.current)return
+      aidPurchaseInFlight.current=true;setBuyingAid(item.id)
       try {
         const purchaseUser = auth.currentUser
         const idToken = await purchaseUser?.getIdToken().catch(() => null)
@@ -953,6 +957,7 @@ function LojaContent() {
           body: JSON.stringify({
             productId: item.id,
             itemId: item.id,
+            expectedPriceCoins: item.priceValue,
             idempotencyKey,
           }),
         })
@@ -999,7 +1004,7 @@ function LojaContent() {
       } catch (e: any) {
         showToast(e.message || 'Erro de comunicação ao comprar.', 'error')
         return
-      }
+      } finally { aidPurchaseInFlight.current=false;setBuyingAid(null) }
     }
 
     // 2. COSMÉTICOS (EQUIPAR SE DESBLOQUEADO, COMPRAR SE NÃO)
@@ -1991,7 +1996,7 @@ function LojaContent() {
                 const is24hLimitReached = item.id !== LUNA_AID_ID && Boolean(st?.is24hLimitReached || remaining24h <= 0 || purchases24h >= limit24h)
                 const isStockFull = item.id !== LUNA_AID_ID && Boolean(st?.isStockFull || aidStock >= maxLimit)
                 const hasEnoughCoins = userBalance >= item.priceValue
-                const isDisabled = is24hLimitReached || isStockFull || !hasEnoughCoins
+                const isDisabled = is24hLimitReached || isStockFull || !hasEnoughCoins || buyingAid!==null
 
                 const isAid5050 = item.id === 'AID_002'
                 const isAidPublic = item.id === 'AID_003'
@@ -2090,7 +2095,7 @@ function LojaContent() {
                                     : "bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-amber-400/25"
                         )}
                       >
-                        {is24hLimitReached
+                        {buyingAid===item.id ? 'A processar…' : is24hLimitReached
                           ? 'Limite 24h Esgotado'
                           : isStockFull
                             ? `Inventário Cheio (${maxLimit} un.)`
@@ -2396,7 +2401,7 @@ function LojaContent() {
 
                           const is24hLimitReached = item.id !== LUNA_AID_ID && Boolean(st?.is24hLimitReached || remaining24h <= 0 || purchases24h >= limit24h)
                           const isStockFull = item.id !== LUNA_AID_ID && Boolean(st?.isStockFull || aidStock >= maxLimit)
-                          const isDisabled = is24hLimitReached || isStockFull
+                          const isDisabled = is24hLimitReached || isStockFull || buyingAid!==null
 
                           return (
                             <div className="flex items-center justify-between gap-2">
@@ -2425,7 +2430,7 @@ function LojaContent() {
                                     : 'cursor-pointer bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-[0_0_10px_rgba(245,158,11,0.3)]'
                                 }`}
                               >
-                                {is24hLimitReached
+                                {buyingAid===item.id ? 'A processar…' : is24hLimitReached
                                   ? 'Compras 24h Esgotadas'
                                   : isStockFull
                                   ? 'Inventário Cheio'

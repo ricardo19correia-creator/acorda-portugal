@@ -51,7 +51,8 @@ Object.assign(injected,{
 })
 const route=load('app/api/shop/purchase/route.ts')
 async function run(){
- const req=()=>new Request('https://localhost/api/shop/purchase',{method:'POST',headers:{authorization:'player','content-type':'application/json'},body:JSON.stringify({productId:luna.LUNA_AID_ID,price:1,priceCoins:1})})
+ const req=(expectedPriceCoins=10000)=>new Request('https://localhost/api/shop/purchase',{method:'POST',headers:{authorization:'player','content-type':'application/json'},body:JSON.stringify({productId:luna.LUNA_AID_ID,price:1,priceCoins:1,expectedPriceCoins})})
+ const stale=await route.POST(req(4000));assert.equal(stale.status,409);assert.equal(docs.get('users/player').coins,100000)
  for(let i=0;i<10;i++){
   const r=await route.POST(req()),data=await r.json();assert.equal(r.status,200,JSON.stringify(data));assert.equal(data.deducted,10000);assert.equal(data.stock,72+i);assert.equal(data.maxOwned,null);assert.equal(data.purchaseLimit24h,null);assert.equal(data.remainingPurchases24h,null);assert(data.unlimitedPurchases)
  }

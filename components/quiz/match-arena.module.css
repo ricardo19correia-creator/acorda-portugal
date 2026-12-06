@@ -205,3 +205,8 @@
 .introVista {width:min(100%,920px);height:clamp(170px,42dvh,420px);display:flex;flex-direction:column;}
 .introVista .vista {max-height:100%;height:100%;margin:0;min-height:0;}
 @media (max-height:690px) {.previewStage .vista{height:clamp(120px,24dvh,230px)}.introVista{height:33dvh;min-height:100px}}
+.vistaFrame::after {content:'';position:absolute;bottom:-1px;left:-32%;height:2px;width:32%;background:linear-gradient(90deg,transparent,var(--arena-primary),#fff6db,var(--arena-secondary),transparent);box-shadow:0 0 8px var(--arena-primary);animation:stage-rail 6s ease-in-out infinite;pointer-events:none;}
+.edgeLights {animation:stage-ambience 9s ease-in-out infinite alternate;}
+@keyframes stage-rail {0%,15%{left:-32%;opacity:0;}25%{opacity:1;}78%{opacity:1;}90%,100%{left:100%;opacity:0;}}
+@keyframes stage-ambience {from{opacity:.52}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.vistaFrame::after,.edgeLights{animation:none!important;}}
