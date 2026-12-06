@@ -1,6 +1,7 @@
 /** Individual art direction for every official arena. The geometry is independent
  * of the controls: the panoramic art is always contained, never zoomed or stretched. */
 import type { CSSProperties } from 'react'
+import { getMeritArena,meritPoster } from './merit-arenas'
 import { ARENA_DIMENSIONS } from '@/src/data/arenaCatalog'
 
 type ArenaPalette = readonly [primary: string, secondary: string, atmosphere: string]
@@ -83,6 +84,12 @@ const FALLBACK = '/arenas/Terreiro Dourado.jpg'
 export function getArenaPresentation(path?: string | null) {
   let original = path || FALLBACK
   try { original = decodeURI(original) } catch {}
+  const merit=getMeritArena(original)
+  if(merit){
+    const stage=meritPoster(merit.slug)
+    const style={'--arena-primary':merit.primary,'--arena-secondary':merit.secondary,'--arena-ambient':merit.ambient,'--arena-art':`url("${stage}")`,'--arena-aspect':String(16/9),'--arena-focal-x':'50%'} as CSSProperties
+    return {original:stage,stage,aspect:16/9,portrait:false,style,known:true,merit}
+  }
   const filename = original.split('/').pop() || 'Terreiro Dourado.jpg'
   const palette = PALETTES[filename] || PALETTES['Terreiro Dourado.jpg']
   const dimensions = ARENA_DIMENSIONS['/arenas/' + filename]
@@ -94,5 +101,5 @@ export function getArenaPresentation(path?: string | null) {
     '--arena-art': `url("${stage.replace(/"/g,'%22')}")`, '--arena-aspect': String(aspect),
     '--arena-focal-x': `${PORTRAIT_FOCUS[filename] ?? 50}%`,
   } as CSSProperties
-  return { original: encodeURI(original), stage, aspect, portrait: aspect < 1, style, known }
+  return { original: encodeURI(original), stage, aspect, portrait: aspect < 1, style, known,merit:undefined }
 }

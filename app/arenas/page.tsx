@@ -32,6 +32,8 @@ import { GlobalBackButton } from '@/components/navigation/GlobalBackButton'
 import { useAuth } from '@/components/auth-provider'
 import { AuthWallModal } from '@/components/auth-wall-modal'
 import { cn } from '@/lib/utils'
+import { getMeritArena,canUseMeritArena } from '@/lib/merit-arenas'
+import { MeritArenaScene } from '@/components/merit-arena-scene'
 
 export default function ArenasPage() {
   const router = useRouter()
@@ -44,7 +46,7 @@ export default function ArenasPage() {
 
   const [selectedArenaId, setSelectedArenaId] = useState<string>(() => allArenas[0]?.id || 'arena_terreiro_dourado')
   const [equippedArenaId, setEquippedArenaId] = useState<string>('')
-  const [categoryFilter, setCategoryFilter] = useState<'all' | 'escalao_1' | 'escalao_2' | 'escalao_3' | 'escalao_4' | 'escalao_5'>('all')
+  const [categoryFilter, setCategoryFilter] = useState<'all' | 'escalao_1' | 'escalao_2' | 'escalao_3' | 'escalao_4' | 'escalao_5' | 'exclusivas'>('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [toastMsg, setToastMsg] = useState<string | null>(null)
 
@@ -81,6 +83,7 @@ export default function ArenasPage() {
   }, [allArenas, categoryFilter, searchQuery])
 
   const handleEquip = (arena: CanonicalArena) => {
+    if(!canUseMeritArena(arena.id,user?profile:null)){router.push('/jornada');return}
     if (typeof window !== 'undefined') {
       localStorage.setItem('equipped_arena', arena.id)
       localStorage.setItem('arena_explicitly_equipped', 'true')
@@ -103,6 +106,7 @@ export default function ArenasPage() {
   }
 
   const handlePlayInArena = (arena: CanonicalArena) => {
+    if(!canUseMeritArena(arena.id,user?profile:null)){router.push('/jornada');return}
     const target = `/jogar?cat=desafio-nacional&arena=${encodeURIComponent(arena.id)}`
     if (!user) {
       setAuthWallTarget(target)
@@ -117,7 +121,8 @@ export default function ArenasPage() {
     setTimeout(() => setToastMsg(null), 3000)
   }
 
-  const isSelectedEquipped = selectedArena && equippedArenaId === selectedArena.id
+  const selectedLocked=!canUseMeritArena(selectedArena?.id,user?profile:null)
+  const isSelectedEquipped = selectedArena && equippedArenaId === selectedArena.id&&!selectedLocked
 
   return (
     <div className="relative min-h-screen text-slate-100 font-sans pb-24 overflow-x-hidden selection:bg-amber-500 selection:text-slate-950">
@@ -146,7 +151,7 @@ export default function ArenasPage() {
                   Cenários & Arenas
                 </h1>
                 <span className="text-[10px] sm:text-xs text-amber-400/90 font-mono block -mt-0.5">
-                  50 Arenas Oficiais 100% Autênticas
+                  {allArenas.length} Arenas · 19 por mérito
                 </span>
               </div>
             </div>
@@ -230,12 +235,12 @@ export default function ArenasPage() {
                   aspectRatio: selectedArena.aspectRatio || 1.7917,
                 }}
               >
-                <img
+                {getMeritArena(selectedArena.id)?<MeritArenaScene arena={selectedArena.id} label={false}/>:<img
                   src={encodeURI(selectedArena.assetPath)}
                   alt={selectedArena.name}
                   className="w-full h-full object-cover object-center pointer-events-none select-none block"
                   loading="eager"
-                />
+                />}
 
                 {/* Badge HUD da Arena Selecionada */}
                 <div className="absolute top-4 left-4 z-20 pointer-events-none">
@@ -286,12 +291,13 @@ export default function ArenasPage() {
                   className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black text-sm uppercase tracking-wider shadow-xl shadow-emerald-500/25 transition cursor-pointer hover:scale-[1.02] active:scale-95"
                 >
                   <Play className="w-4 h-4 fill-current" />
-                  <span>Jogar Nesta Arena</span>
+                  <span>{selectedLocked?'Ver desafio de mérito':'Jogar Nesta Arena'}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleEquip(selectedArena)}
+                  disabled={selectedLocked}
                   className={cn(
                     'inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl font-bold text-xs uppercase tracking-wider transition cursor-pointer border',
                     isSelectedEquipped
@@ -300,7 +306,7 @@ export default function ArenasPage() {
                   )}
                 >
                   <Shield className="w-4 h-4" />
-                  <span>{isSelectedEquipped ? 'Equipada' : 'Equipar'}</span>
+                  <span>{selectedLocked?'Por mérito':isSelectedEquipped ? 'Equipada' : 'Equipar'}</span>
                 </button>
               </div>
             </div>
@@ -314,12 +320,13 @@ export default function ArenasPage() {
           {/* Categorias dos Escalões */}
           <div className="flex items-center gap-1.5 overflow-x-auto w-full md:w-auto pb-2 md:pb-0 scrollbar-none">
             {[
-              { id: 'all', label: `Todas as 50 Arenas (${allArenas.length})` },
+              { id: 'all', label: `Todas as Arenas (${allArenas.length})` },
               { id: 'escalao_1', label: 'Escalão 1 (10)' },
               { id: 'escalao_2', label: 'Escalão 2 (10)' },
               { id: 'escalao_3', label: 'Escalão 3 (10)' },
               { id: 'escalao_4', label: 'Escalão 4 (10)' },
               { id: 'escalao_5', label: 'Escalão 5 — VIP (10)' },
+              { id: 'exclusivas', label: 'Mérito (19)' },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -374,12 +381,12 @@ export default function ArenasPage() {
                     aspectRatio: arena.aspectRatio || 1.7917,
                   }}
                 >
-                  <img
+                  {getMeritArena(arena.id)?<MeritArenaScene arena={arena.id} label={false}/>:<img
                     src={encodeURI(arena.thumbnail || arena.assetPath)}
                     alt={arena.name}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 block"
                     loading="lazy"
-                  />
+                  />}
 
                   {/* Badge de Raridade */}
                   <div className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/80 border border-white/15 text-[9px] font-black uppercase tracking-wider text-amber-300 backdrop-blur-sm">

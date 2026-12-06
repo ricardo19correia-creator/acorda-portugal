@@ -60,3 +60,4 @@
 .error{border-color:#f28c85;color:#ffc8bd}
 @media(min-width:650px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.art{height:150px}.details{padding:24px}.page{padding-inline:25px}.hero{padding:32px}.medal{width:104px;height:104px}.level{font-size:58px}}
 @media(prefers-reduced-motion:reduce){.track i{transition:none}}
+.meritReward{position:relative;width:min(100%,600px);aspect-ratio:16/9;margin:12px auto;overflow:hidden;border:1px solid #d5ab674d;border-radius:14px;box-shadow:0 6px 21px #0007;background:#091b20}.meritReward>span{position:absolute;right:9px;top:8px;z-index:2;border:1px solid #c9ab6466;border-radius:7px;background:#102625ee;padding:6px;color:#ffe1a3;font-size:clamp(7px,2.1vw,10px);font-weight:850;letter-spacing:.06em}

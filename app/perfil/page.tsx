@@ -46,6 +46,8 @@ import {
   REAL_AVATARS,
 } from '@/lib/avatars'
 import { TITLE_SHOP_CATALOG, type TitleItem } from '@/data/shopTitles'
+import { getMeritArena } from '@/lib/merit-arenas'
+import { MeritArenaScene } from '@/components/merit-arena-scene'
 import { ARENA_SHOP_CATALOG, type ArenaItem } from '@/data/shopArenas'
 import { TAUNT_PACKS, type TauntPack } from '@/data/tauntPacks'
 import { OFFICIAL_EMOTES, DEFAULT_EQUIPPED_EMOTES, getEmoteById, getEmoteRarityBadge, type EmoteItem } from '@/src/data/emotes'
@@ -1912,7 +1914,7 @@ function PerfilContent() {
                                 className="relative w-full overflow-hidden bg-slate-950 rounded-xl"
                                 style={{ aspectRatio: (item as any).aspectRatio || 1.7917 }}
                               >
-                                {item.image ? (
+                                {getMeritArena(item.id)?<MeritArenaScene arena={item.id}/>:item.image ? (
                                   <img 
                                     src={item.image} 
                                     alt={item.name} 

@@ -20,7 +20,7 @@ export function ArenaGamePreview({path,name}:{path?:string;name:string}) {
   const choose=(key:string)=>{if(timer.current||selected!==null)return;setSelected(key);playCue('lock');timer.current=setTimeout(()=>{timer.current=null;setRevealed(true);playCue(key==='A'?'correct':'wrong')},MATCH_LOCK_MS)}
   const arena=getArenaPresentation(path)
   return <section className={styles.previewStage} data-round-state={state} data-match-stage="pulso-da-nacao-v2-preview" style={arena.style} aria-label="Simulação da arena, sem pontuação real">
-    <ArenaAtmosphere path={path} embedded/>
+    <ArenaAtmosphere path={path} embedded feedback={state}/>
     <RoundSpectacle state={state} embedded/>
     <div className={styles.arenaDeck}>
       <div className={styles.arenaTitle}><span className={styles.eyebrow}>Simulação de partida</span><b>{name}</b></div>

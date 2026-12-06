@@ -50,6 +50,8 @@ import { CALL_CONTACTS, isCallContact } from '@/lib/luna'
 import { ContactStore } from '@/components/quiz/call-directory'
 import { ArenaGamePreview } from '@/components/quiz/arena-game-preview'
 import { getArenaPresentation } from '@/lib/arena-presentation'
+import { getMeritArena } from '@/lib/merit-arenas'
+import { MeritArenaScene } from '@/components/merit-arena-scene'
 import { googlePlayBillingService, type BillingProductDisplay, type BillingPurchaseState } from '@/lib/google-play-billing'
 import { GOOGLE_PLAY_PRODUCTS } from '@/config/google-play-products'
 
@@ -1740,7 +1742,9 @@ function LojaContent() {
 
         {/* SUB-FILTROS DE ARENAS DE JOGO */}
         {activeTab === 'arenas' && (
-          <details className={storeStyles.filterDetails}><summary>Filtros de arenas</summary>
+          <><button type="button" className={storeStyles.meritFilter} aria-pressed={arenaCategoryFilter==='exclusivas'} onClick={()=>setArenaCategoryFilter(arenaCategoryFilter==='exclusivas'?'todos':'exclusivas')}>
+            <span className={storeStyles.meritFilterIcon}><Trophy size={23}/></span><span><strong>Arenas de mérito</strong><small>19 palcos vivos · só para quem os conquista</small></span><ChevronRight size={20}/>
+          </button><details className={storeStyles.filterDetails}><summary>Filtros de arenas</summary>
           <div className="w-full max-w-6xl space-y-3 mb-6 p-4 rounded-2xl bg-slate-900/70 border border-slate-800 backdrop-blur-md">
             <div className="flex items-center gap-2 overflow-x-auto pb-1.5 scrollbar-none">
               <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 shrink-0 mr-1 flex items-center gap-1.5">
@@ -1748,7 +1752,7 @@ function LojaContent() {
               </span>
               {ARENA_CATEGORIES_LIST.map((cat) => {
                 const isSelected = arenaCategoryFilter === cat.key
-                const isExcl = cat.key === 'escalao_5'
+                const isExcl = cat.key === 'escalao_5'||cat.key==='exclusivas'
                 return (
                   <button
                     key={cat.key}
@@ -1770,7 +1774,7 @@ function LojaContent() {
               })}
             </div>
           </div>
-          </details>
+          </details></>
         )}
 
         {/* SECÇÃO OFICIAL COMPRAR ACORDAS (GOOGLE PLAY BILLING) */}
@@ -1884,14 +1888,15 @@ function LojaContent() {
                 const isEquipped = isItemEquipped(item)
                 const isExclusive = item.isExclusive
                 const isPremiumAid = item.id === 'AID_003'
+                const merit=item.category==='arenas'?getMeritArena(item.id):undefined
 
                 const typeLabel = isCallContact(item.id) ? 'Contacto' : item.category==='ajudas' ? 'Ajuda' : item.category==='avatars' ? 'Avatar' : item.category==='molduras' ? 'Moldura' : item.category==='titulos' ? 'Título' : item.category==='arenas' ? 'Arena' : 'Reação'
                 return (
-                  <article key={item.id} className={cn("group",storeStyles.catalogCard)} data-rarity={item.rarity} data-owned={isUnlocked}>
+                  <article key={item.id} className={cn("group",storeStyles.catalogCard)} data-rarity={item.rarity} data-owned={isUnlocked} data-merit-card={merit?.slug}>
                     <div>
                       <div className={storeStyles.cardTop}><div className={storeStyles.cardBadges}>
                         <span className={storeStyles.cardType}>{typeLabel}</span>
-                        {item.badge && !isConsumable&&<span className={storeStyles.cardRarity}>{item.badge}</span>}
+                        {item.badge && !isConsumable&&<span className={storeStyles.cardRarity}>{merit?(merit.slug==='trono'?'Mítica · Jornada':'Lendária · Maestria'):item.badge}</span>}
                         {isUnlocked&&<span className={storeStyles.cardOwned}>{isEquipped?'Equipado':'Adquirido'}</span>}
                         {isConsumable&&<span className={storeStyles.cardOwned}>Tens: {getAidStock(item.id)}</span>}
                       </div>{eligibleGoal(item)&&!isUnlocked&&<GoalButton id={item.id} name={item.name} selected={goalId===item.id} onSelect={selectGoal}/>}</div>
@@ -1940,25 +1945,23 @@ function LojaContent() {
                           </span>
                         </div>
                       ) : item.category === 'arenas' ? (
-                        <div 
+                        <button
+                          type="button" aria-label={`Testar arena ${item.name}`}
                           onClick={() => setPreviewArenaItem(item)}
-                          className="relative w-full overflow-hidden rounded-xl border border-slate-700/60 mb-3 cursor-pointer group/arena shadow-md bg-slate-950"
+                          className={cn("relative w-full block overflow-hidden rounded-xl border border-slate-700/60 mb-3 cursor-pointer group/arena shadow-md bg-slate-950",merit&&storeStyles.meritPreview)}
                           style={{ aspectRatio: item.aspectRatio || 1.7917 }}
                         >
-                          <img 
+                          {merit?<MeritArenaScene arena={merit} paused={!!previewArenaItem}/>:<img
                             src={getArenaPresentation(item.image || item.shopImage).stage}
                             onError={e => { if (!e.currentTarget.dataset.fallback) { e.currentTarget.dataset.fallback='true'; e.currentTarget.src=item.image || item.shopImage || '' } }}
                             alt={item.name}
                             className="h-full w-full object-contain block"
-                          />
-                          
-                          {/* Botão de Testar */}
-                          <div className="absolute top-2 right-2 z-20">
-                            <span className="px-2 py-0.5 rounded-lg bg-blue-600/90 hover:bg-blue-600 text-white font-black text-[10px] flex items-center gap-1 shadow-md backdrop-blur-sm group-hover/arena:opacity-100 transition">
-                              <Eye className="w-3 h-3" /> Testar
-                            </span>
-                          </div>
-                        </div>
+                            loading="lazy"
+                          />}
+                          <span className={merit?storeStyles.meritTry:"absolute top-2 right-2 z-20 px-2 py-0.5 rounded-lg bg-blue-600/90 hover:bg-blue-600 text-white font-black text-[10px] flex items-center gap-1 shadow-md"}>
+                            <Eye className="w-3.5 h-3.5" /> {merit?'Testar arena':'Testar'}
+                          </span>
+                        </button>
                       ) : item.category === 'taunts' ? (
                         <div className="relative w-full h-40 rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-purple-950/30 border border-purple-500/30 p-4 flex flex-col items-center justify-center overflow-hidden mb-3 group/emote shadow-inner">
                           {/* Animated Preview Bubble */}
@@ -2022,9 +2025,9 @@ function LojaContent() {
                         >
                           {item.name}
                         </h3>
-                        {item.category === 'arenas' && (
+                        {item.category === 'arenas' && !merit && (
                           <span className="text-[10px] font-bold text-slate-400 shrink-0 ml-1.5 px-1.5 py-0.5 rounded bg-slate-800/80 border border-slate-700/50">
-                            {item.effect === 'fire' ? '🔥 Fogo' : item.effect === 'lava' ? '🌋 Lava' : item.effect === 'rain' ? '🌧️ Chuva' : item.effect === 'stars' ? '⭐ Estrelas' : item.effect === 'waves' ? '🌊 Ondas' : item.effect === 'lightning' ? '⚡ Trovões' : item.effect === 'fireworks' ? '🎆 Pirotecnia' : item.effect === 'fog' ? '🌫️ Névoa' : '✨ Partículas'}
+                            {merit?'✦ 3D vivo':item.effect === 'fire' ? '🔥 Fogo' : item.effect === 'lava' ? '🌋 Lava' : item.effect === 'rain' ? '🌧️ Chuva' : item.effect === 'stars' ? '⭐ Estrelas' : item.effect === 'waves' ? '🌊 Ondas' : item.effect === 'lightning' ? '⚡ Trovões' : item.effect === 'fireworks' ? '🎆 Pirotecnia' : item.effect === 'fog' ? '🌫️ Névoa' : '✨ Partículas'}
                           </span>
                         )}
                       </div>
@@ -2036,7 +2039,8 @@ function LojaContent() {
                       >
                         {item.description}
                       </p>
-                      {item.category === 'arenas' && (item as any).meaning && (
+                      {merit&&<div className={storeStyles.meritEffect}><Sparkles size={13}/>{merit.effect}</div>}
+                      {item.category === 'arenas' && !merit && (item as any).meaning && (
                         <p 
                           className="mt-1.5 text-[11px] text-amber-300/90 italic font-medium border-l-2 border-amber-500/50 pl-2 leading-snug line-clamp-1 truncate"
                           title={(item as any).meaning}
@@ -2058,10 +2062,10 @@ function LojaContent() {
                             <span className="font-mono text-xs font-black text-rose-400 uppercase tracking-wider">
                               POR MÉRITO
                             </span>
-                            <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-rose-500/40 bg-rose-500/15 text-[11px] font-black uppercase text-rose-300 shadow-sm select-none">
+                            {merit?<button type="button" onClick={()=>router.push('/jornada')} className={storeStyles.meritUnlock}>🏅 Ver desafio</button>:<div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-rose-500/40 bg-rose-500/15 text-[11px] font-black uppercase text-rose-300 shadow-sm select-none">
                               <span>🔒</span>
                               <span>Desbloquear por Desafio</span>
-                            </div>
+                            </div>}
                           </div>
                         </div>
                       ) : isConsumable ? (
@@ -2185,6 +2189,7 @@ function LojaContent() {
 
                   <button
                     onClick={() => {
+                      if(getMeritArena(previewArenaItem.id)&&!isItemUnlocked(previewArenaItem)){setPreviewArenaItem(null);router.push('/jornada');return}
                       handleAction(previewArenaItem)
                       if (isItemUnlocked(previewArenaItem)) {
                         setPreviewArenaItem(null)
@@ -2196,7 +2201,7 @@ function LojaContent() {
                         : isItemUnlocked(previewArenaItem)
                         ? 'bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-[0_0_15px_rgba(6,182,212,0.4)]'
                         : previewArenaItem.isExclusive
-                        ? 'bg-rose-500/30 border border-rose-500/50 text-rose-300 cursor-not-allowed'
+                        ? getMeritArena(previewArenaItem.id)?'bg-amber-500/20 border border-amber-400/50 text-amber-200':'bg-rose-500/30 border border-rose-500/50 text-rose-300 cursor-not-allowed'
                         : 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-[0_0_15px_rgba(245,158,11,0.4)]'
                     }`}
                   >
@@ -2205,7 +2210,7 @@ function LojaContent() {
                       : isItemUnlocked(previewArenaItem)
                       ? 'Equipar Arena'
                       : previewArenaItem.isExclusive
-                      ? '🔒 Bloqueada'
+                      ? getMeritArena(previewArenaItem.id)?'Ver desafio':'🔒 Bloqueada'
                       : `Comprar ${previewArenaItem.price}`}
                   </button>
                 </div>

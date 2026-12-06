@@ -4,6 +4,8 @@ import React, { useState, useMemo } from 'react'
 import { resolveArena, resolveArenaForGame, type CanonicalArena } from '@/src/data/arenaCatalog'
 import { AlertTriangle, Crown, ShieldAlert } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { getMeritArena } from '@/lib/merit-arenas'
+import { MeritArenaScene } from '@/components/merit-arena-scene'
 
 export interface ArenaRendererProps {
   arenaId?: string | null
@@ -95,7 +97,7 @@ export function ArenaRenderer({
       )}
       style={effectiveRatio ? { aspectRatio: effectiveRatio } : undefined}
     >
-      {!imgError ? (
+      {getMeritArena(arena.id)?<MeritArenaScene arena={arena.id} label={!showBadge}/>:!imgError ? (
         <img
           src={encodeURI(arena.assetPath)}
           alt={arena.name}

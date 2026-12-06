@@ -15,7 +15,7 @@ export type ArenaRarity =
   | 'Lendária'
   | 'Mítica'
 
-export type ArenaVisualType = 'jpg_raster' | 'png_raster' | 'jfif_raster' | 'svg_vector'
+export type ArenaVisualType = 'jpg_raster' | 'png_raster' | 'jfif_raster' | 'svg_vector' | 'webp_raster'
 
 export type ArenaCategoryType =
   | 'escalao_1'
@@ -24,6 +24,7 @@ export type ArenaCategoryType =
   | 'escalao_4'
   | 'escalao_5'
   | 'todos'
+  | 'exclusivas'
 
 export interface ArenaLightingProfile {
   primaryGlow: string
@@ -140,7 +141,7 @@ export interface CanonicalArena {
 
 export const CANONICAL_ARENAS: CanonicalArena[] = ARENA_SHOP_CATALOG.map((a) => {
   const ext = a.image ? a.image.split('.').pop()?.toLowerCase() : 'jpg'
-  const vType: ArenaVisualType = ext === 'svg' ? 'svg_vector' : ext === 'png' ? 'png_raster' : ext === 'jfif' ? 'jfif_raster' : 'jpg_raster'
+  const vType: ArenaVisualType = ext === 'svg' ? 'svg_vector' : ext === 'webp' ? 'webp_raster' : ext === 'png' ? 'png_raster' : ext === 'jfif' ? 'jfif_raster' : 'jpg_raster'
   const assetPath = a.image || `/arenas/${a.name}.jpg`
   const dims = ARENA_DIMENSIONS[assetPath] || (a.width && a.height && a.aspectRatio ? {width:a.width,height:a.height,aspectRatio:a.aspectRatio} : null) || { width: 1376, height: 768, aspectRatio: 1.7917 }
   
@@ -156,7 +157,7 @@ export const CANONICAL_ARENAS: CanonicalArena[] = ARENA_SHOP_CATALOG.map((a) => 
     assetPath,
     thumbnail: assetPath,
     background: assetPath,
-    effects: 'none',
+    effects: a.effect,
     unlockRule: a.isExclusive ? 'merit' : a.unlockedByDefault ? 'unlocked_by_default' : 'purchase_coins',
     priceCoins: a.price || 0,
     purchaseRule: a.isExclusive ? (a.unlockCondition || 'Desbloqueada por mérito') : a.unlockedByDefault ? 'Desbloqueada de início (Grátis)' : `Disponível na Loja por ${(a.price || 0).toLocaleString('pt-PT')} moedas Acorda.`,

@@ -15,7 +15,8 @@ import { generateDuelQuestions, generateDuelCode, type DuelDocument, type DuelPl
 import { getArenaById, getRandomArena } from '@/src/data/arenas'
 import { QUESTION_TIME_MS } from '@/config/quiz'
 import { getAvatarImage } from '@/lib/avatars'
-import { getAdminAuth } from '@/lib/firebase-admin'
+import { getAdminAuth,getAdminFirestore } from '@/lib/firebase-admin'
+import { getMeritArena,canUseMeritArena } from '@/lib/merit-arenas'
 
 export const dynamic = 'force-dynamic'
 
@@ -61,10 +62,15 @@ async function handleMatchmaking(params: {
   const userPhoto = getAvatarImage(params.photo)
   const userLevel = Number(params.level) || 1
   const userDistrict = params.district || 'Portugal'
-  const arena = params.arenaId ? getArenaById(params.arenaId) : getRandomArena()
+  let arena = params.arenaId ? getArenaById(params.arenaId) : getRandomArena()
+  const meritRequest=getMeritArena(arena?.id)||getMeritArena(params.arenaImage)
+  if(getMeritArena(arena?.id)){
+    const userDoc=await getAdminFirestore().collection('users').doc(userId).get()
+    if(!canUseMeritArena(arena.id,userDoc.data()))arena=getArenaById('arena_terreiro_dourado')
+  }
   const chosenArenaId = arena?.id || 'arena_terreiro_dourado'
-  const chosenArenaImage = params.arenaImage || arena?.image || ''
-  const chosenArenaName = params.arenaName || arena?.name || 'Terreiro Dourado'
+  const chosenArenaImage = (meritRequest?arena?.image:params.arenaImage || arena?.image) || ''
+  const chosenArenaName = (meritRequest?arena?.name:params.arenaName || arena?.name) || 'Terreiro Dourado'
 
   const myUserTicketRef = doc(db, 'duelQueue', userId)
 

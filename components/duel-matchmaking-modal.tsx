@@ -38,6 +38,8 @@ import {
 import { OFFICIAL_ARENAS, getArenaById, type Arena } from '@/data/shopArenas'
 import { getArenaAssets, getArenaShopImage, getArenaDuelBackground } from '@/lib/arena-assets'
 import { cn } from '@/lib/utils'
+import { canUseMeritArena,getMeritArena } from '@/lib/merit-arenas'
+import { MeritArenaScene } from '@/components/merit-arena-scene'
 
 interface DuelMatchmakingModalProps {
   isOpen: boolean
@@ -96,9 +98,11 @@ export function DuelMatchmakingModal({ isOpen, onClose, onMatchStart }: DuelMatc
     }
   }, [isOpen])
 
+  const selectableArenas=useMemo(()=>OFFICIAL_ARENAS.filter(a=>canUseMeritArena(a.id,user?profile:null)),[user,profile])
   const selectedArena = useMemo(() => {
-    return getArenaById(selectedArenaId) || OFFICIAL_ARENAS[0]
-  }, [selectedArenaId])
+    const arena=getArenaById(selectedArenaId)
+    return canUseMeritArena(arena?.id,user?profile:null)?arena:OFFICIAL_ARENAS[0]
+  }, [selectedArenaId,user,profile])
 
   // Refs de sincronização e cleanup estrito
   const waitingRoomIdRef = useRef<string | null>(null)
@@ -643,14 +647,14 @@ export function DuelMatchmakingModal({ isOpen, onClose, onMatchStart }: DuelMatc
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div
-                        className="h-10 w-14 rounded-lg bg-cover bg-center border border-white/20 shadow-md shrink-0"
+                        className="relative overflow-hidden h-10 w-14 rounded-lg bg-cover bg-center border border-white/20 shadow-md shrink-0"
                         style={{
                           backgroundImage: `url('${encodeURI(selectedArena.shopImage || selectedArena.imagePath || selectedArena.image || '')}')`,
                           backgroundSize: 'cover',
                           backgroundPosition: 'center',
                           backgroundRepeat: 'no-repeat',
                         }}
-                      />
+                      >{getMeritArena(selectedArena.id)&&<MeritArenaScene arena={selectedArena.id} mode="compact" label={false}/>}</div>
                       <div className="text-left min-w-0">
                         <div className="flex items-center gap-1.5">
                           <span className="text-[0.65rem] font-bold text-muted-foreground uppercase tracking-wider">Arena</span>
@@ -673,7 +677,7 @@ export function DuelMatchmakingModal({ isOpen, onClose, onMatchStart }: DuelMatc
                   {/* Grelha de Seleção das 10 Arenas Oficiais */}
                   {showArenaPicker && (
                     <div className="mt-3 pt-3 border-t border-white/10 grid grid-cols-2 sm:grid-cols-5 gap-2 max-h-48 overflow-y-auto pr-1">
-                      {OFFICIAL_ARENAS.map((arena) => {
+                      {selectableArenas.map((arena) => {
                         const isSelected = arena.id === selectedArena.id
                         return (
                           <button
@@ -696,14 +700,14 @@ export function DuelMatchmakingModal({ isOpen, onClose, onMatchStart }: DuelMatc
                             )}
                           >
                             <div
-                              className="h-12 w-full rounded-lg bg-cover bg-center border border-white/10 group-hover:scale-105 transition"
+                              className="relative overflow-hidden h-12 w-full rounded-lg bg-cover bg-center border border-white/10 group-hover:scale-105 transition"
                               style={{
                                 backgroundImage: `url('${encodeURI(arena.shopImage || arena.imagePath || arena.image || '')}')`,
                                 backgroundSize: 'cover',
                                 backgroundPosition: 'center',
                                 backgroundRepeat: 'no-repeat',
                               }}
-                            />
+                            >{getMeritArena(arena.id)&&<MeritArenaScene arena={arena.id} mode="compact" label={false}/>}</div>
                             <span className="mt-1 font-display text-[0.65rem] font-black text-foreground truncate w-full text-center">
                               {arena.name}
                             </span>
@@ -939,14 +943,14 @@ export function DuelMatchmakingModal({ isOpen, onClose, onMatchStart }: DuelMatc
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div
-                        className="h-10 w-14 rounded-lg bg-cover bg-center border border-white/20 shadow-md shrink-0"
+                        className="relative overflow-hidden h-10 w-14 rounded-lg bg-cover bg-center border border-white/20 shadow-md shrink-0"
                         style={{
                           backgroundImage: `url('${encodeURI(selectedArena.shopImage || selectedArena.imagePath || selectedArena.image || '')}')`,
                           backgroundSize: 'cover',
                           backgroundPosition: 'center',
                           backgroundRepeat: 'no-repeat',
                         }}
-                      />
+                      >{getMeritArena(selectedArena.id)&&<MeritArenaScene arena={selectedArena.id} mode="compact" label={false}/>}</div>
                       <div className="text-left min-w-0">
                         <div className="flex items-center gap-1.5">
                           <span className="text-[0.65rem] font-bold text-muted-foreground uppercase tracking-wider">Arena</span>
@@ -969,7 +973,7 @@ export function DuelMatchmakingModal({ isOpen, onClose, onMatchStart }: DuelMatc
                   {/* Grelha de Seleção */}
                   {showArenaPicker && (
                     <div className="mt-3 pt-3 border-t border-white/10 grid grid-cols-2 sm:grid-cols-5 gap-2 max-h-48 overflow-y-auto pr-1">
-                      {OFFICIAL_ARENAS.map((arena) => {
+                      {selectableArenas.map((arena) => {
                         const isSelected = arena.id === selectedArena.id
                         return (
                           <button
@@ -992,14 +996,14 @@ export function DuelMatchmakingModal({ isOpen, onClose, onMatchStart }: DuelMatc
                             )}
                           >
                             <div
-                              className="h-12 w-full rounded-lg bg-cover bg-center border border-white/10 group-hover:scale-105 transition"
+                              className="relative overflow-hidden h-12 w-full rounded-lg bg-cover bg-center border border-white/10 group-hover:scale-105 transition"
                               style={{
                                 backgroundImage: `url('${encodeURI(arena.shopImage || arena.imagePath || arena.image || '')}')`,
                                 backgroundSize: 'cover',
                                 backgroundPosition: 'center',
                                 backgroundRepeat: 'no-repeat',
                               }}
-                            />
+                            >{getMeritArena(arena.id)&&<MeritArenaScene arena={arena.id} mode="compact" label={false}/>}</div>
                             <span className="mt-1 font-display text-[0.65rem] font-black text-foreground truncate w-full text-center">
                               {arena.name}
                             </span>

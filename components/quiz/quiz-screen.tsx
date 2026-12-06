@@ -8,6 +8,7 @@ import visualStyles from './visual-quiz.module.css'
 import matchStyles from './match-arena.module.css'
 import { ArenaAtmosphere } from './arena-vista'
 import { getArenaPresentation } from '@/lib/arena-presentation'
+import { canUseMeritArena } from '@/lib/merit-arenas'
 import { StudioFrame } from './studio-frame'
 import { RoundSpectacle, LockMeter } from './round-spectacle'
 import { useMatchSoundscape } from '@/hooks/use-match-soundscape'
@@ -641,16 +642,17 @@ export function QuizScreen({
         (profile as any)?.equippedArena ||
         profile?.equipped?.arena
 
+      const allowed=(id?:string|null)=>canUseMeritArena(id,user?profile:null)||canUseMeritArena(id,user?accountProfile:null)
       return resolveArenaForGame({
-        arenaId: arenaParam,
+        arenaId: allowed(arenaParam)?arenaParam:undefined,
         categorySlug,
-        equippedArenaId: effectiveEquipped,
+        equippedArenaId: allowed(effectiveEquipped)?effectiveEquipped:undefined,
       })
     } catch (err) {
       console.warn('[QuizScreen] Erro na resolução da arena:', err)
       return { arena: CANONICAL_ARENAS[0], isExplicit: false, isFallback: true }
     }
-  }, [arenaParam, categorySlug, eventId, equippedArenaId, accountProfile, profile])
+  }, [arenaParam, categorySlug, eventId, equippedArenaId, accountProfile, profile, user])
 
   const activeArena = arenaResolution?.arena || CANONICAL_ARENAS[0]
 
@@ -1490,7 +1492,7 @@ export function QuizScreen({
       )}
 
       <div className={matchStyles.shell} data-match-stage="pulso-da-nacao-v2" data-round-state={answerFeedback} data-visual={isVisualMode} style={getArenaPresentation(activeArena?.assetPath).style}>
-        <ArenaAtmosphere path={activeArena?.assetPath}/>
+        <ArenaAtmosphere path={activeArena?.assetPath} feedback={answerFeedback}/>
         <RoundSpectacle state={answerFeedback}/>
         <div className={matchStyles.console}>
           <header className={matchStyles.hud}>

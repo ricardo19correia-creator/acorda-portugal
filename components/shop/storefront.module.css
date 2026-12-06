@@ -124,3 +124,25 @@
 @media(max-width:350px){.callAidShortcut{gap:8px;padding:10px}.callAidIcon{width:42px;height:42px}.callAidIcon svg{width:23px}.callAidCopy h3{font-size:16px}.callAidCopy p{font-size:10px}}
 @media(max-width:639px){.callAidShortcut{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:6px;align-items:center}.callAidIcon{grid-row:1/3;align-self:start;margin-top:3px}.callAidAction{grid-column:2;justify-self:start;min-height:20px;color:#e3efd9}.callAidAction span{display:inline}}
 @media(max-width:350px){.callAidShortcut{column-gap:8px}}
+
+/* Permanent merit rewards have their own premium showcase, not a reskinned
+   ordinary product. Keep the animated set large and all requirements readable. */
+.catalogCard[data-merit-card]{position:relative;overflow:hidden;padding:12px;border:1px solid #aa9360;background:radial-gradient(ellipse at 0% 0%,#263d34,#111e20 45%,#0b161b);box-shadow:0 6px 21px #0007,inset 0 1px 0 #f2d89b23}
+.catalogCard[data-merit-card]::before{content:"";position:absolute;inset:0 9px auto;height:2px;background:linear-gradient(90deg,transparent,#78e0a7,#f3d28b,#c77a59,transparent);pointer-events:none}
+.catalogCard[data-merit-card="trono"]{border:1px solid #f1ce7b;background:radial-gradient(ellipse at 50% 0%,#67442166,#20291f 42%,#0b161b);box-shadow:0 8px 26px #dca85522,inset 0 0 20px #f4bc4d13}
+.catalogCard[data-merit-card] .cardRarity{background:linear-gradient(145deg,#453a20,#222924);border-color:#b99556;color:#ffe4a3}
+.catalogCard[data-merit-card] h3{font-size:clamp(14px,3.8vw,16px);color:#fff3dc;font-weight:850}
+.catalogCard[data-merit-card] p{font-size:12px;line-height:1.45;display:block;overflow:visible}
+.meritPreview{border-color:#dabf8273!important;background:#07161b;box-shadow:0 4px 15px #0008,inset 0 0 0 1px #e6d09b34;isolation:isolate}
+.meritPreview:focus-visible{outline:2px solid #f8d581;outline-offset:3px}
+.meritTry{position:absolute;top:8px;right:8px;z-index:2;display:flex;align-items:center;gap:6px;min-height:31px;padding:4px 8px;border-radius:8px;font-size:10px;font-weight:900;color:#14251e;background:linear-gradient(175deg,#fff1bc,#dfbb72 60%,#b68748);border:1px solid #ffe5ad;box-shadow:inset 0 1px 0 #fff9dd,0 3px 8px #0009}
+.meritEffect{display:flex;align-items:center;gap:6px;color:#cfebd1;font-weight:800;font-size:11px;padding:7px 9px;border-radius:7px;background:#1a352f;border:1px solid #9edaae35;margin-top:8px}
+.catalogCard[data-merit-card] .cardFooter button.meritUnlock{background:linear-gradient(175deg,#ffe5a7,#c99b52);border:1px solid #ffe3a3;color:#13271e;font-weight:900;min-height:42px}
+@media(max-width:350px){.catalogCard[data-merit-card]{padding:9px}.meritTry{font-size:9px;padding:4px 6px}}
+
+.meritFilter{display:flex;width:100%;align-items:center;text-align:left;gap:12px;padding:12px;border:1px solid #bca26a;border-radius:13px;background:linear-gradient(130deg,#283f35,#1b2827 60%,#392d22);color:#ffebba;box-shadow:0 4px 16px #0006;cursor:pointer;margin:8px 0 12px}
+.meritFilter[aria-pressed=true]{border-color:#ffe098;box-shadow:inset 0 0 0 1px #eac57c5e,0 0 14px #f4d18626;background:linear-gradient(145deg,#385545,#23372b,#433626)}
+.meritFilterIcon{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;border:1px solid #e6c77e9c;background:linear-gradient(145deg,#58482c,#142c28);color:#fce4a0;flex:none}
+.meritFilter>span:nth-child(2){min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
+.meritFilter strong{font-weight:900;font-size:15px}.meritFilter small{font-size:11px;color:#c5d6c6}.meritFilter>svg{flex:none}
+.meritFilter:focus-visible{outline:2px solid #fbe09a;outline-offset:3px}

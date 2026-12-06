@@ -166,12 +166,13 @@ export const getArenaRarityBadge = (rarity: ArenaRarity | string): string => {
 }
 
 export const ARENA_CATEGORIES_LIST = [
-  { key: 'todos', label: 'Todas as Arenas (50)', icon: '🌐' },
+  { key: 'todos', label: 'Todas as Arenas (69)', icon: '🌐' },
   { key: 'escalao_1', label: 'Escalão 1 — Entrada', icon: '🌱' },
   { key: 'escalao_2', label: 'Escalão 2 — Intermédio', icon: '⚔️' },
   { key: 'escalao_3', label: 'Escalão 3 — Avançado', icon: '🛡️' },
   { key: 'escalao_4', label: 'Escalão 4 — Premium', icon: '💎' },
   { key: 'escalao_5', label: 'Escalão 5 — Prestígio', icon: '👑' },
+  { key: 'exclusivas', label: 'Maestria e Jornada (19)', icon: '🏆' },
 ] as const
 
 export const ARENA_SHOP_CATALOG: ArenaDefinition[] = [
@@ -1678,11 +1679,11 @@ export const ARENA_SHOP_CATALOG: ArenaDefinition[] = [
 ]
 
 ARENA_SHOP_CATALOG.push(...JOURNEY_ARENAS.map((a,i):ArenaDefinition=>({
-  id:a.id,name:a.name,description:a.condition,meaning:a.condition,theme:'jornada',image:a.image,imagePath:a.image,
-  gameImage:a.image,gameBackground:a.image,duelImage:a.image,duelBackground:a.image,thumbnail:a.image,
-  accent:a.color,icon:a.icon,category:'exclusivas',categoryLabel:'Maestria e Jornada',rarity:'Lendária',
+  id:a.id,name:a.name,description:a.design.description,meaning:a.design.chapter,theme:'jornada',image:a.image,imagePath:a.image,
+  shopImage:a.image,gameImage:a.image,gameBackground:a.image,duelImage:a.image,duelBackground:a.image,thumbnail:a.image,
+  accent:a.color,icon:a.icon,category:'exclusivas',categoryLabel:'Maestria e Jornada',rarity:a.id==='arena_journey_1000'?'Mítica':'Lendária',
   price:null,isExclusive:true,unlockCondition:a.condition,unlockedByDefault:false,difficulty:'Lendário',
-  environment:'sci-fi',effect:'none',available:true,order:100+i,width:1280,height:720,aspectRatio:1280/720,
+  environment:'sci-fi',effect:'particles',available:true,order:100+i,width:1280,height:720,aspectRatio:1280/720,
 })))
 
 export const FALLBACK_ARENA: ArenaDefinition = ARENA_SHOP_CATALOG[0]
@@ -1832,8 +1833,8 @@ export function getDefaultArena(): ArenaDefinition {
 }
 
 export function getRandomArena(): ArenaDefinition {
-  const randomIndex = Math.floor(Math.random() * ARENA_SHOP_CATALOG.length)
-  return ARENA_SHOP_CATALOG[randomIndex] || ARENA_SHOP_CATALOG[0]
+  const ordinary=ARENA_SHOP_CATALOG.filter(a=>!a.isExclusive)
+  return ordinary[Math.floor(Math.random()*ordinary.length)] || ARENA_SHOP_CATALOG[0]
 }
 
 // Injetar dimensões e proporções nativas rigorosas em cada arena do catálogo
@@ -1843,7 +1844,7 @@ ARENA_SHOP_CATALOG.forEach((a) => {
     a.width = ARENA_DIMENSIONS[asset].width
     a.height = ARENA_DIMENSIONS[asset].height
     a.aspectRatio = ARENA_DIMENSIONS[asset].aspectRatio
-  } else {
+  } else if(!a.isExclusive || !a.width || !a.height || !a.aspectRatio) {
     a.width = 1376
     a.height = 768
     a.aspectRatio = 1.7917

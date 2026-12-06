@@ -28,6 +28,7 @@ import type { QuizQuestion } from '@/lib/game-data'
 import { calculateLevelProgress } from '@/lib/progression'
 import { ECONOMY_CONFIG, calculateLevelUpCoinReward } from '@/src/data/economy'
 import { QUESTION_TIME_MS } from '@/config/quiz'
+import { getMeritArena,canUseMeritArena } from '@/lib/merit-arenas'
 import { getArenaById, getRandomArena, OFFICIAL_ARENAS } from '@/src/data/arenas'
 import { getEmoteById, type EmoteItem } from '@/src/data/emotes'
 import { getAvatarImage, DEFAULT_AVATAR } from '@/lib/avatars'
@@ -273,7 +274,7 @@ export interface MatchmakingRoomResult {
  */
 export async function findOrCreateMatchmakingRoom(
   user: { uid: string; displayName?: string | null; photoURL?: string | null },
-  profile?: { level?: number; district?: string; equippedArena?: string },
+  profile?: { level?: number; district?: string; equippedArena?: string|null },
   options?: { arenaId?: string; arenaImage?: string; arenaName?: string },
 ): Promise<MatchmakingRoomResult> {
   if (!user || !user.uid || !auth.currentUser) {
@@ -435,15 +436,17 @@ export async function findOrCreateMatchmakingRoom(
   const expiresAt = now + 15 * 60 * 1000
 
   // Selecionar arena do Host ou aleatória
-  const selectedArena = options?.arenaId
+  let selectedArena = options?.arenaId
     ? getArenaById(options.arenaId)
     : (profile as any)?.equippedArena
     ? getArenaById((profile as any).equippedArena)
     : getRandomArena()
 
+  const meritRequest=getMeritArena(selectedArena.id)||getMeritArena(options?.arenaImage)
+  if(meritRequest&&!canUseMeritArena(selectedArena.id,profile))selectedArena=OFFICIAL_ARENAS[0]
   const chosenArenaId = selectedArena.id
-  const chosenArenaImage = options?.arenaImage || selectedArena.image
-  const chosenArenaName = options?.arenaName || selectedArena.name
+  const chosenArenaImage = meritRequest?selectedArena.image:options?.arenaImage || selectedArena.image
+  const chosenArenaName = meritRequest?selectedArena.name:options?.arenaName || selectedArena.name
   const chosenArenaDescription = selectedArena.description || ''
   const chosenArenaMeaning = selectedArena.meaning || ''
   const chosenArenaBackground = selectedArena.image
@@ -822,7 +825,7 @@ export async function tryFindOpponentMatch(
 
 export async function createDuelRoom(
   user: { uid: string; displayName?: string | null; photoURL?: string | null },
-  profile?: { level?: number; district?: string; equippedArena?: string },
+  profile?: { level?: number; district?: string; equippedArena?: string|null },
   options?: { arenaId?: string; arenaImage?: string; arenaName?: string },
 ): Promise<{ duelId: string; code: string }> {
   if (!user || !user.uid || !auth?.currentUser || auth.currentUser.uid !== user.uid) {
@@ -836,15 +839,17 @@ export async function createDuelRoom(
 
   const questions = generateDuelQuestions(10)
 
-  const selectedArena = options?.arenaId
+  let selectedArena = options?.arenaId
     ? getArenaById(options.arenaId)
     : (profile as any)?.equippedArena
     ? getArenaById((profile as any).equippedArena)
     : getRandomArena()
 
+  const meritRequest=getMeritArena(selectedArena.id)||getMeritArena(options?.arenaImage)
+  if(meritRequest&&!canUseMeritArena(selectedArena.id,profile))selectedArena=OFFICIAL_ARENAS[0]
   const chosenArenaId = selectedArena.id
-  const chosenArenaImage = options?.arenaImage || selectedArena.image
-  const chosenArenaName = options?.arenaName || selectedArena.name
+  const chosenArenaImage = meritRequest?selectedArena.image:options?.arenaImage || selectedArena.image
+  const chosenArenaName = meritRequest?selectedArena.name:options?.arenaName || selectedArena.name
   const chosenArenaDescription = selectedArena.description || ''
   const chosenArenaMeaning = selectedArena.meaning || ''
   const chosenArenaBackground = selectedArena.image

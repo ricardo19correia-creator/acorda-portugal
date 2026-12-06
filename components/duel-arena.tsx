@@ -1039,7 +1039,7 @@ export function DuelArena({
 
     return (
       <div className={matchStyles.duel} data-match-stage="pulso-da-nacao-v2-duelo" data-round-state={roundState} style={getArenaPresentation(duel.arenaImage || currentArenaDef.gameImage || currentArenaDef.image).style}>
-        <ArenaAtmosphere path={duel.arenaImage || currentArenaDef.gameImage || currentArenaDef.image}/>
+        <ArenaAtmosphere path={duel.arenaImage || currentArenaDef.gameImage || currentArenaDef.image} feedback={roundState}/>
         <RoundSpectacle state={roundState}/>
         <div className={matchStyles.duelTitle}>
           <img src="/brand/logo.png" alt="Acorda Portugal" />

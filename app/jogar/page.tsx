@@ -1,5 +1,7 @@
 'use client'
 
+import { canUseMeritArena } from '@/lib/merit-arenas'
+
 import React, { useState, useEffect, useRef, useMemo, useCallback, Suspense, Component, type ReactNode, type ErrorInfo } from 'react'
 import Link from 'next/link'
 import { useSearchParams, useRouter } from 'next/navigation'
@@ -256,16 +258,16 @@ function JogarContainer() {
         (profile as any)?.equipped_arena
 
       const res = resolveArenaForGame({
-        arenaId: arenaParam,
+        arenaId: canUseMeritArena(arenaParam,user?profile:null)?arenaParam:undefined,
         categorySlug: effectiveCategory,
-        equippedArenaId: effectiveEquipped,
+        equippedArenaId: canUseMeritArena(effectiveEquipped,user?profile:null)?effectiveEquipped:undefined,
       })
       return res?.arena || null
     } catch (e) {
       console.warn('[JogarContainer] Aviso ao resolver arena:', e)
       return null
     }
-  }, [arenaParam, effectiveCategory, equippedArena, profile, rawCategoryParam, eventId, rawEventId])
+  }, [arenaParam, effectiveCategory, equippedArena, profile, rawCategoryParam, eventId, rawEventId, user])
 
   if (!authResolved && !user) {
     return isMatch ? null : <SiteHeader />

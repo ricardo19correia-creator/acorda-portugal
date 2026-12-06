@@ -41,7 +41,7 @@ export function getArenaAssets(arenaIdOrDef: string | ArenaDefinition | null | u
     duelBackground: img,
     duelImage: img,
     thumbnail: img,
-    effect: 'none',
+    effect: arena.effect,
     meaning: arena.meaning || '',
     isSupreme: false,
   }

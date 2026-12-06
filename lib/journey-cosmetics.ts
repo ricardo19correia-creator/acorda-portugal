@@ -1,4 +1,5 @@
 import { MASTERY_CATEGORIES } from './journey'
+import { getMeritArena, meritPoster } from './merit-arenas'
 export const JOURNEY_FRAMES = [
   ...MASTERY_CATEGORIES.flatMap(([slug,name,,color],i)=>[
     {id:'frame_mastery_'+slug+'_rare',name:'Guardião — '+name,color,rarity:'Raro' as const,type:['azulejo','water','crystal','nature','ice','cyber'][i%6],condition:'Maestria 7 · '+name},
@@ -11,6 +12,6 @@ export const JOURNEY_TITLES = [
   ...[200,400,600,800].map((n,i)=>({id:'title_journey_'+n,name:['Guardião da Jornada','Comendador Nacional','Símbolo da Nação','Imortal da Jornada'][i],condition:'Jornada · nível '+n})),
 ]
 export const JOURNEY_ARENAS = [
-  ...MASTERY_CATEGORIES.map(([slug,name,icon,color])=>({id:'arena_mastery_'+slug,name:'Santuário — '+name,icon,color,condition:'Maestria 10 · '+name,image:'/images/mastery/'+slug+'.svg'})),
-  {id:'arena_journey_1000',name:'Trono da Nação',icon:'👑',color:'#f9d376',condition:'Jornada · nível 1000',image:'/images/mastery/trono.svg'},
+  ...MASTERY_CATEGORIES.map(([slug,name,icon,color])=>({id:'arena_mastery_'+slug,name:'Santuário — '+name,icon,color,condition:'Maestria 10 · '+name,image:meritPoster(slug),design:getMeritArena('arena_mastery_'+slug)!})),
+  {id:'arena_journey_1000',name:'Trono da Nação',icon:'👑',color:'#f9d376',condition:'Jornada · nível 1000',image:meritPoster('trono'),design:getMeritArena('arena_journey_1000')!},
 ]
