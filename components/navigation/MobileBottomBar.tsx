@@ -54,7 +54,7 @@ export function MobileBottomBar() {
     }
   }, [pathname])
 
-  if (isInArena) {
+  if (isInArena || ['/entrar', '/login', '/registar'].includes(pathname)) {
     return null
   }
 

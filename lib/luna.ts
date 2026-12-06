@@ -25,7 +25,11 @@ export function callStockUpdate(data:any,id:string,quantity:number) {
 export function readCallStocks(data:any):CallStocks {
   return Object.fromEntries(CALL_CONTACTS.map(contact=>[contact.id,readCallStock(data,contact.id)]))
 }
-export type LunaSession = { callId:string; expiresAt:number; stock:number; ai:boolean; contactId?:string; live?:boolean; duration?:number; maxTurns?:number; greetingAudio?:string; greetingText?:string; microphone?:MediaStream }
+export type LunaQuestionPreview = Pick<LunaQuestion, 'id' | 'question' | 'options'>
+export function previewLunaQuestion(q:LunaQuestion):LunaQuestionPreview {
+  return {id:q.id,question:q.question,options:q.options.map(({key,text})=>({key,text}))}
+}
+export type LunaSession = { callId:string; expiresAt:number; stock:number; ai:boolean; contactId?:string; live?:boolean; duration?:number; maxTurns?:number; greetingAudio?:string; greetingText?:string; microphone?:MediaStream; question:LunaQuestionPreview }
 export function normalizeLunaQuestion(raw: any): LunaQuestion | null {
   if (!raw || typeof raw.question !== 'string' || !Array.isArray(raw.options) || raw.options.length !== 4) return null
   const options = raw.options.map((o:any) => ({key:String(o?.key || ''), text:String(o?.text || '').trim().slice(0,600)}))

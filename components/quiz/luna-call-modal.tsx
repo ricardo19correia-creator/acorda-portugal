@@ -1,12 +1,12 @@
 'use client'
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { Mic, MicOff, PhoneOff, PhoneCall, Send, Volume2, Loader2, ShieldCheck, Signal, Radio, AudioLines, Clock3 } from 'lucide-react'
+import { Mic, MicOff, PhoneOff, PhoneCall, Send, Volume2, Loader2, ShieldCheck, Signal, Radio, AudioLines, Clock3, Sparkles, Pause, Headphones, MessageCircle, CircleHelp } from 'lucide-react'
 import { getGamePreference } from '@/lib/game-preferences'
 import { LUNA_MAX_TURNS, LUNA_AID_ID, getCallContact, type LunaSession } from '@/lib/luna'
 import { lunaRequest } from '@/hooks/use-luna-call'
 import { activateLunaAudio, playLunaAudio, playLiveAudio, stopLunaAudio, type LunaClip } from '@/lib/luna-audio'
-import styles from './luna-call.module.css'
+import styles from './luna-premium.module.css'
 import { ContactPortrait } from './call-directory'
 
 import { wavFrom, beginLiveCapture } from '@/lib/luna-listen'
@@ -120,37 +120,51 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
   if(typeof document==='undefined')return null
   const locked=ringing||closing||busy||recording||(live&&speaking)||turns<=0||seconds<=0
   const state=closing?'A desligar':ringing?'A estabelecer ligação':(recording||voiceActive)?'A ouvir-te':busy?'A analisar a pergunta':speaking?'A falar':live?(turns<=0?'Fim das intervenções':muted?'Microfone desligado':audioError?'Som bloqueado':!voiceInput?'Escreve · resposta por voz':captureReady?'À escuta · fala naturalmente':'A preparar microfone'):'Na linha'
+  const motionOff=getGamePreference('reducedMotion')
+  const callState=closing?'ending':ringing?'connecting':busy?'thinking':speaking?'speaking':(recording||voiceActive)?'listening':'connected'
+  const askQuestion=()=>void send('Ajuda-me com a pergunta atual. Qual das quatro opções escolherias e porquê?')
+  const duration=session.duration||30
   return createPortal(
     <div className={styles.overlay}>
-      <div className={styles.card} role="dialog" aria-modal="true" aria-label={`Linha Nacional — ${contact.name}`} tabIndex={-1} ref={dialog} style={{'--contact':contact.accent} as CSSProperties} data-call-state={ringing?'connecting':speaking?'speaking':busy?'thinking':(recording||voiceActive)?'listening':'connected'} data-call-design="linha-nacional-v2">
-        <header className={styles.top}><div><span className={styles.network}><Radio size={15}/> LINHA NACIONAL</span><small>CANAL DE AJUDA / {session.callId.slice(0,6).toUpperCase()}</small></div><div className={styles.timer} data-urgent={seconds<=7}><Clock3 size={15}/><strong>{String(seconds).padStart(2,'0')}</strong><span>SEG</span></div></header>
-        <div className={styles.progress}><i style={{width:Math.max(0,seconds/(session.duration||30)*100)+'%'}}/></div>
+      <div className={styles.card} role="dialog" aria-modal="true" aria-label={'Linha Nacional — '+contact.name} tabIndex={-1} ref={dialog} style={{'--contact':contact.accent} as CSSProperties} data-call-state={callState} data-motion-off={motionOff} data-call-design="linha-nacional-v3">
+        <header className={styles.top}>
+          <div className={styles.brand}><div className={styles.brandIcon}><Radio size={20}/></div><div><span className={styles.eyebrow}>ACORDA PORTUGAL</span><h2>Linha Nacional <span>LIVE</span></h2></div></div>
+          <div className={styles.timer} data-urgent={seconds<=7}><Clock3 size={15}/><strong>{String(seconds).padStart(2,'0')}</strong><span>SEG</span></div>
+        </header>
+        <div className={styles.progress} data-urgent={seconds<=7}><i style={{width:Math.min(100,Math.max(0,seconds/duration*100))+'%'}}/></div>
         <div className={styles.callLayout}>
-          <section className={styles.hero} aria-label="Contacto ativo">
-            <div className={styles.portraitPanel}>
-              <ContactPortrait contact={contact}/><span className={styles.reticle} aria-hidden="true"/><div className={styles.heroTop}><span><Signal size={12}/> {ringing?'A LIGAR':'CANAL ATIVO'}</span><span>VIRTUAL · PORTUGUÊS</span></div>
-              <div className={styles.heroText}><span>{contact.title}</span><h2>{contact.name}</h2><small>{contact.specialty}</small></div>
-            </div>
-            <div className={styles.signalPanel}><div className={styles.status}><b/>{state}</div><div className={styles.wave} data-active={(speaking||recording||voiceActive||busy||ringing)&&!getGamePreference('reducedMotion')}>{Array.from({length:25},(_,i)=><i key={i} style={{'--n':i} as CSSProperties}/>)}</div></div>
-          </section>
-          <section className={styles.conversation}>
-            <div className={styles.conversationLabel}><span><AudioLines size={17}/> {live?(voiceInput?'CONVERSA POR VOZ IA':'CONVERSA IA · TEXTO E VOZ'):'PISTA DE ÁUDIO'}</span><b>{maxTurns-turns}/{maxTurns} {live?'respostas':'pistas'}</b></div>
-            {live&&heard&&<p className={styles.heard}><b>Tu</b> · {heard}</p>}
+          <div className={styles.callContext}>
+            <section className={styles.hero} aria-label="Contacto ativo">
+              <div className={styles.orbit} aria-hidden="true"><i/><i/><i/></div>
+              <div className={styles.portrait}><ContactPortrait contact={contact}/><span className={styles.portraitDot}/></div>
+              <div className={styles.heroText}><div className={styles.channel}><Signal size={12}/>{ringing?'A ESTABELECER LIGAÇÃO':live?'EM DIRETO':'CANAL DE ÁUDIO'}</div><h3>{contact.name}</h3><span>{contact.specialty}</span><small>PERSONAGEM VIRTUAL · PT-PT</small></div>
+              <div className={styles.heroNumber} aria-hidden="true">01</div>
+            </section>
+            <div className={styles.signalPanel} role="status"><div className={styles.status}><b/>{state}</div><div className={styles.wave} aria-hidden="true" data-active={speaking||recording||voiceActive||busy||ringing}>{Array.from({length:21},(_,i)=><i key={i} style={{'--n':i} as CSSProperties}/>)}</div></div>
+            <section className={styles.question} aria-label="Pergunta atual do jogo">
+              <div className={styles.sectionLabel}><CircleHelp size={15}/><span>PERGUNTA EM JOGO</span><small>EM PARTILHA</small></div>
+              <h3>{session.question.question}</h3>
+              <div className={styles.options}>{session.question.options.map(o=><div key={o.key} className={styles.option}><b>{o.key}</b><span>{o.text}</span></div>)}</div>
+              <button type="button" className={styles.shareQuestion} disabled={locked||voiceActive} onClick={askQuestion}><Sparkles size={15}/> Pedir ajuda com esta pergunta <span aria-hidden="true">↗</span></button>
+            </section>
+          </div>
+          <section className={styles.conversation} aria-label="Conversa com o contacto">
+            <div className={styles.sectionLabel}><AudioLines size={17}/><span>{live?'CONVERSA EM DIRETO':'PISTA DE ÁUDIO'}</span><small>{maxTurns-turns}/{maxTurns} {live?'respostas':'pistas'}</small></div>
+            {live&&heard&&<div className={styles.heard}><span><MessageCircle size={12}/> TU</span><p>{heard}</p></div>}
             <div className={styles.transcript} aria-live="polite">
               <div className={styles.caption}><span>{contact.name}</span><small>{live||mode==='ai'?'VOZ IA':'PISTA EM ÁUDIO'}</small></div>
               <p>{reply||'A tua chamada está a ser encaminhada…'}</p>
-              {reply&&<button type="button" className={styles.replay} disabled={speaking||busy||closing} onClick={()=>void say(replyClip.current,replyAudio.current,true)} aria-label="Ouvir mensagem novamente"><Volume2 size={15}/> {speaking?'A reproduzir…':'Ouvir novamente'}</button>}
+              {reply&&<div className={styles.transcriptActions}>{speaking?<button type="button" className={styles.replay} onClick={stopVoice}><Pause size={13}/> Interromper</button>:<button type="button" className={styles.replay} disabled={busy||closing||voiceActive} onClick={()=>void say(replyClip.current,replyAudio.current,true)} aria-label="Ouvir mensagem novamente"><Volume2 size={14}/> Ouvir novamente</button>}</div>}
             </div>
             {audioError&&<p className={styles.error} role="status">{audioError}</p>}
             {error&&<p className={styles.error} role="status">{error}</p>}
-            {live?voiceInput?<button type="button" className={styles.ask} disabled={closing||ringing||turns<=0||!captureReady} aria-pressed={!muted} onClick={()=>setMuted(m=>!m)}>{muted?<MicOff size={20}/>:<Mic size={20}/>} {muted?'Ativar microfone':speaking?`${contact.name} está a falar…`:busy?'A responder…':voiceActive?'A ouvir-te…':'Microfone ativo · fala normalmente'}</button>:<button type="button" className={styles.ask} disabled={locked} onClick={()=>void send(`${contact.name}, podes ajudar-me com a pergunta atual?`)}><PhoneCall size={17}/> {busy?'A responder…':'Enviar a pergunta e ouvir a IA'}</button>:<button type="button" className={styles.ask} disabled={locked} onClick={()=>void send(`${contact.name}, podes ajudar-me com a pergunta atual e explicar a resposta?`)}><PhoneCall size={17}/> {busy?'A analisar…':'Enviar pergunta do jogo'}</button>}
-            <form className={styles.form} data-live={live} onSubmit={e=>{e.preventDefault();void send(text)}}>
-              {!live&&<button type="button" aria-label="Gravar pergunta durante cinco segundos" className={styles.mic} disabled={locked} onClick={()=>void record()}><Mic size={20}/></button>}
-              <input value={text} onChange={e=>setText(e.target.value)} maxLength={500} placeholder="Ou escreve a tua pergunta…" aria-label="Escreve a tua pergunta" disabled={locked}/>
-              <button type="submit" disabled={locked||!text.trim()} aria-label="Enviar pergunta">{busy?<Loader2 size={19} className="animate-spin"/>:<Send size={19}/>}</button>
+            {live&&voiceInput?<button type="button" className={styles.micControl} disabled={closing||ringing||turns<=0||!captureReady} aria-pressed={!muted} onClick={()=>setMuted(m=>!m)}><span className={styles.micDisc}>{muted?<MicOff size={20}/>:<Mic size={20}/>}</span><span><b>{muted?'Microfone em silêncio':speaking?contact.name+' está a falar…':busy?'A preparar resposta…':voiceActive?'Estou a ouvir-te…':'Fala naturalmente'}</b><small>{muted?'Toca para ativar':'Toca para silenciar'}</small></span><i/></button>:<button type="button" className={styles.micControl} disabled={locked} onClick={live?askQuestion:()=>void record()}><span className={styles.micDisc}>{live?<Headphones size={20}/>:<Mic size={20}/>}</span><span><b>{live?'Ouvir a resposta por voz':'Gravar pergunta'}</b><small>{live?'Envia a pergunta sem microfone':'Fala durante cinco segundos'}</small></span><i/></button>}
+            <form className={styles.form} onSubmit={e=>{e.preventDefault();void send(text)}}>
+              <input value={text} onChange={e=>setText(e.target.value)} maxLength={500} placeholder="Ou escreve aqui…" aria-label="Escreve a tua pergunta" disabled={locked||voiceActive}/>
+              <button type="submit" disabled={locked||voiceActive||!text.trim()} aria-label="Enviar pergunta">{busy?<Loader2 size={19} className={styles.spin}/>:<Send size={19}/>}</button>
             </form>
-            <footer className={styles.callFooter}><div className={styles.note}><ShieldCheck size={15}/><span>Tempo em pausa<br/><b>{turns} {turns===1?'intervenção':'intervenções'}</b></span></div><button type="button" className={styles.hangup} disabled={closing} onClick={close} aria-label="Desligar e voltar ao jogo"><PhoneOff size={19}/>{closing?'A terminar…':'Desligar'}</button></footer>
-            <p className={styles.disclosure}>Personagem virtual fictícia · Não é uma pessoa real.{live?(voiceInput?' A voz é enviada à IA para gerar respostas.':' O texto é enviado à IA para gerar respostas em voz.'):session.ai?' A voz/pergunta é processada por IA.':''}</p>
+            <footer className={styles.callFooter}><div className={styles.note}><ShieldCheck size={19}/><span><b>Partida em pausa</b><small>{turns} {turns===1?'intervenção restante':'intervenções restantes'}</small></span></div><button type="button" className={styles.hangup} disabled={closing} onClick={close} aria-label="Desligar e voltar ao jogo"><PhoneOff size={19}/>{closing?'A terminar…':'Desligar'}</button></footer>
+            <p className={styles.disclosure}>Personagem virtual fictícia, não uma pessoa real.{live?(voiceInput?' A voz é enviada à IA para gerar respostas.':' O texto é enviado à IA para gerar voz.'):session.ai?' A pergunta é processada por IA.':''}</p>
           </section>
         </div>
       </div>

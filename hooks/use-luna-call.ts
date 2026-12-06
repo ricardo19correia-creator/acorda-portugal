@@ -3,7 +3,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { auth, db } from '@/lib/firebase'
 import { collection, onSnapshot } from 'firebase/firestore'
 import { Capacitor } from '@capacitor/core'
-import { LUNA_AID_ID, CALL_CONTACTS, getCallContact, type CallStocks, type LunaSession } from '@/lib/luna'
+import { LUNA_AID_ID, CALL_CONTACTS, getCallContact, normalizeLunaQuestion, previewLunaQuestion, type CallStocks, type LunaSession } from '@/lib/luna'
 import { prepareLunaAudio, activateLunaAudio, prepareLiveAudio } from '@/lib/luna-audio'
 
 export async function lunaRequest(body?: object, signal?:AbortSignal) {
@@ -112,7 +112,7 @@ export function useLunaCall(uid:string|undefined,mode:'solo'|'duel',matchId:stri
       }
       ++refreshGeneration.current
       setStocks(s=>data.stocks?normalizeStocks(data):{...s,[contactId]:data.stock})
-      const connected={...data,...(live?{microphone,greetingText:preparation.greetingText,greetingAudio:preparation.greetingAudio}:{})};transferred=true
+      const connected:LunaSession={...data,question:data.question || previewLunaQuestion(normalizeLunaQuestion(question)!),...(live?{microphone,greetingText:preparation.greetingText,greetingAudio:preparation.greetingAudio}:{})};transferred=true
       setUsed(true);active.current=connected;sessionIndex.current=index;setChooser(false);setSession(connected)
     } catch(e) { if(current.current.scopeKey===startScope)setError(e instanceof Error?e.message:'O contacto não conseguiu atender.') }
     finally {if(!transferred)microphone?.getTracks().forEach(t=>t.stop());busy.current=false;setPending(false);setOpeningId(null)}

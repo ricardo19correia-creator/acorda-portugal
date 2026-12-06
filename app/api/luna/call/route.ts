@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createHash, randomUUID } from 'node:crypto'
 import { getAdminFirestore } from '@/lib/firebase-admin'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
-import { LUNA_AID_ID, LUNA_CALL_SECONDS, LUNA_INVENTORY, LUNA_MAX_TURNS, normalizeLunaQuestion, localLunaReply, getCallContact, readCallStocks, readCallStock, callStockUpdate } from '@/lib/luna'
+import { LUNA_AID_ID, LUNA_CALL_SECONDS, LUNA_INVENTORY, LUNA_MAX_TURNS, normalizeLunaQuestion, previewLunaQuestion, localLunaReply, getCallContact, readCallStocks, readCallStock, callStockUpdate } from '@/lib/luna'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -54,7 +54,7 @@ export async function POST(req:Request) {
         tx.set(stockRef,{liveDay:budgetRef.id,liveRequests:daily+1,livePreparation:{nonce,callId,index,contactId,status:'preparing',createdAt:now,expiresAt:now+30000}},{merge:true})
         tx.set(budgetRef,{liveRequests:used+1},{merge:true})
       })
-      const greetingText=`Estou? Olá, fala a ${contact.name}. Diz-me, em que te posso ajudar?`
+      const greetingText=contact.greeting
       let greetingAudio:string
       try {greetingAudio=await voiceSpeech(token,contact,greetingText)}
       catch {return fail('A ligação à IA não está disponível neste momento. Nenhuma chamada foi gasta.',503)}
@@ -80,7 +80,7 @@ export async function POST(req:Request) {
         if (!user.exists) throw new CallError('Perfil indisponível.',404)
         if (call.exists) {
           const old=call.data()
-          if (old.status==='active' && old.index===index && old.expiresAt>now && (old.contactId ?? LUNA_AID_ID)===contactId && Boolean(old.live)===live) return {callId,contactId,expiresAt:old.expiresAt,stock:quantity,stocks:readCallStocks(stockData),ai:live||aiEnabled(),live,duration,maxTurns}
+          if (old.status==='active' && old.index===index && old.expiresAt>now && (old.contactId ?? LUNA_AID_ID)===contactId && Boolean(old.live)===live) return {callId,contactId,expiresAt:old.expiresAt,stock:quantity,stocks:readCallStocks(stockData),ai:live||aiEnabled(),live,duration,maxTurns,question:previewLunaQuestion(old.question)}
           throw new CallError('Já utilizaste uma chamada nesta partida.')
         }
         if (!Number.isSafeInteger(quantity) || quantity<=0) throw new CallError('Não tens chamadas deste contacto. Visita a loja.')
@@ -104,7 +104,7 @@ export async function POST(req:Request) {
         tx.update(userRef,{[`inventory.${contactId}`]:remaining})
         tx.create(callRef,{uid,mode,matchId,index,question,contactId,role,expiresAt,status:'active',turns:0,live,history:[],createdAt:now})
         if (duelRef && role) tx.update(duelRef,{[`${role}.questionDeadline`]:deadline+duration*1000})
-        return {callId,contactId,expiresAt,stock:remaining,stocks:{...readCallStocks(stockData),[contactId]:remaining},ai:live||aiEnabled(),live,duration,maxTurns}
+        return {callId,contactId,expiresAt,stock:remaining,stocks:{...readCallStocks(stockData),[contactId]:remaining},ai:live||aiEnabled(),live,duration,maxTurns,question:previewLunaQuestion(question)}
       })
       return NextResponse.json({success:true,...result})
     }
