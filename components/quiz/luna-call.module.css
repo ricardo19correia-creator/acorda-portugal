@@ -43,3 +43,37 @@
 @keyframes orbit{0%{transform:scale(.9);opacity:1}100%{transform:scale(1.16);opacity:0}}
 @media(max-height:700px){.card{gap:8px;padding:13px 15px}.orbit{width:94px;height:94px;margin:2px 0}.avatar{width:83px;height:83px}.hero h2{font-size:33px}.wave{height:22px}.transcript{max-height:120px}.ask,.hangup{min-height:40px}}
 @media(prefers-reduced-motion:reduce){.orbit>i,.wave i{animation:none!important}.progress i{transition:none}}
+
+/* Premium call sheet: a floating phone interface, with the arena underneath. */
+.overlay{background:linear-gradient(180deg,#07111c85,#070b1899);backdrop-filter:blur(2px);padding:10px 15px}
+.card{max-width:400px;border-radius:32px;gap:8px;padding:17px 18px 13px;border:1px solid #dcbcfb83;background:radial-gradient(ellipse at 50% 16%,#493266da,transparent 58%),linear-gradient(155deg,#151b30f0,#0c1022f5 65%,#241733ee);box-shadow:0 24px 80px #000b,0 0 42px #cf91fa44,inset 0 1px 0 #fef0ff3b}
+.card::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(circle at 8% 18%,#fff5cd80 0 1px,transparent 2px),radial-gradient(circle at 90% 30%,#e0c3ff80 0 1px,transparent 2px),radial-gradient(circle at 82% 10%,#fff 0 1px,transparent 2px),radial-gradient(circle at 17% 39%,#e7d2f780 0 1px,transparent 2px)}
+.top{font-size:9px;letter-spacing:1.6px}
+.timer{padding:4px 9px;border-color:#e4c4ff55;color:#edddff;font-size:12px}
+.hero{gap:4px}
+.orbit{width:116px;height:116px;margin:6px 0}
+.orbit>i{border-color:#e9c2ffae;box-shadow:0 0 23px #d791ffc0}
+.orbit>i:nth-child(2){inset:-7px}
+.avatar{display:grid;place-items:center;width:96px;height:96px;background:radial-gradient(circle at 35% 20%,#8261a8,#302451 55%,#111b36);color:#ffe7b7;border:1px solid #ffdfad;box-shadow:0 0 24px #dca4ff77,inset 0 0 18px #eea8ff2b}
+.avatar svg{filter:drop-shadow(0 0 9px #ffe2aa9a)}
+.avatar span{position:absolute;top:15px;right:13px;font-size:12px;color:#ffe1a0}
+.eyebrow{font-size:8px;letter-spacing:1.35px;color:#dac4f4}
+.hero h2{font-family:inherit;font-size:35px;font-weight:850;letter-spacing:.015em}
+.hero h2 span{font-size:12px}
+.status{color:#e2d7f0;font-weight:650;font-size:12px}
+.wave{height:25px;gap:4px}
+.progress{height:2px;background:#ffffff20}
+.transcript{min-height:77px;max-height:140px;padding:10px 12px;border-radius:17px 17px 17px 4px;background:#080e21b0;border:1px solid #c9a6f844}
+.caption{font-size:9px;letter-spacing:1.5px}
+.caption span{font-size:8px;color:#c5b7df;letter-spacing:.2px}
+.transcript p{font-size:13px;line-height:1.4;margin-top:5px}
+.replay{min-height:28px;padding:4px 10px;border:1px solid #d6bcff55;border-radius:14px;color:#f1ddff;background:#392753;font-size:11px;font-weight:750;margin-top:6px}
+.ask{min-height:43px;border-radius:22px;border:1px solid #fff0d6;background:linear-gradient(100deg,#ffe6ba,#e4cbff);font-size:13px;box-shadow:0 5px 16px #b58aff55}
+.form{gap:5px}
+.form input{height:40px;border-radius:21px;padding:0 13px;background:#0d162aaa}
+.form button{height:40px;width:40px;border-radius:50%}
+.endCall{display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:1px}
+.hangup{width:50px;height:50px;min-height:0;border-radius:50%;background:linear-gradient(145deg,#fa627a,#d22b4a);border:1px solid #ffb0ac;box-shadow:0 4px 20px #ea42675e}
+.endCall>span{font-size:10px;color:#f0c2c9;font-weight:700}
+.note{font-size:9px;color:#c7bad9}
+@media(max-height:700px){.card{gap:6px;padding:12px 15px}.orbit{width:87px;height:87px;margin:3px 0}.avatar{width:73px;height:73px}.avatar svg{width:40px;height:40px}.hero h2{font-size:30px}.wave{height:19px}.transcript{max-height:104px;min-height:65px}.ask{min-height:39px}.hangup{width:43px;height:43px}}

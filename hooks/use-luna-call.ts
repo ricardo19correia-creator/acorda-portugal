@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { auth, db } from '@/lib/firebase'
 import { doc, onSnapshot } from 'firebase/firestore'
 import { LUNA_AID_ID, type LunaSession } from '@/lib/luna'
+import { prepareLunaAudio } from '@/lib/luna-audio'
 
 export async function lunaRequest(body?: object, signal?:AbortSignal) {
   const token=await auth.currentUser?.getIdToken()
@@ -54,6 +55,9 @@ export function useLunaCall(uid:string|undefined,mode:'solo'|'duel',matchId:stri
     busy.current=true;setPending(true);setError('')
     const startScope=scopeKey, startIndex=index
     try {
+      // Never spend a call before its greeting and all four answers can actually play.
+      try { await prepareLunaAudio() } catch { throw new Error('Não foi possível ativar o áudio da Luna. Nenhuma ajuda foi gasta. Tenta novamente.') }
+      if(current.current.scopeKey!==startScope || current.current.index!==startIndex)return
       const data=await lunaRequest({action:'start',mode,matchId,index,question},AbortSignal.timeout(7000))
       if(current.current.scopeKey!==startScope || current.current.index!==startIndex){
         void lunaRequest({action:'end',callId:data.callId}).catch(()=>{});return

@@ -52,7 +52,7 @@ async function run(){
   assert.equal(docs.get('users/player').inventory.AID_009,1)
   assert.equal((await request({action:'turn',callId:a.callId,text:'Ajuda'},'intruder')).status,409)
   const answer=await request({action:'turn',callId:a.callId,text:'Qual é a resposta?'})
-  assert.equal(answer.mode,'local');assert.match(answer.text,/Lisboa/);assert.equal(answer.turnsLeft,1)
+  assert.equal(answer.mode,'local');assert.equal(answer.voiceClip,'a');assert.match(answer.text,/Lisboa/);assert.equal(answer.turnsLeft,1)
   assert.equal((await request({action:'turn',callId:a.callId,text:'Tens a certeza?'})).turnsLeft,0)
   assert.equal((await request({action:'turn',callId:a.callId,text:'Mais'})).status,409)
   assert.equal((await request({action:'end',callId:a.callId})).status,200)
@@ -63,7 +63,7 @@ async function run(){
   assert.equal(duel.status,200)
   assert.equal(docs.get('duels/duel1').playerA.questionDeadline,deadline+30000)
   const duelAnswer=await request({action:'turn',callId:duel.callId,text:'Ajuda'})
-  assert.match(duelAnswer.text,/Lisboa/);assert.equal(docs.get('lunaInventory/player').quantity,0)
+  assert.match(duelAnswer.text,/Lisboa/);assert.equal(duelAnswer.voiceClip,'a');assert.equal(docs.get('lunaInventory/player').quantity,0)
   await request({action:'end',callId:duel.callId})
   const restored=docs.get('duels/duel1').playerA.questionDeadline
   assert(restored>=deadline && restored<deadline+1000)
