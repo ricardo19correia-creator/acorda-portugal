@@ -5,7 +5,7 @@ export const LUNA_CALL_SECONDS = 30
 export const LUNA_MAX_TURNS = 2
 export const LUNA_INVENTORY = 'lunaInventory'
 export type LunaQuestion = {
-  id: string; question: string; options: {key:string; text:string}[]; correct:string; explanation:string
+  id: string; question: string; options: {key:string; text:string}[]; correct:string; explanation:string; category?:string; subcategory?:string
 }
 export type CallContact = typeof contacts[number]
 export const CALL_CONTACTS: readonly CallContact[] = contacts
@@ -50,15 +50,95 @@ export type LunaQuestionPreview = Pick<LunaQuestion, 'id' | 'question' | 'option
 export function previewLunaQuestion(q:LunaQuestion):LunaQuestionPreview {
   return {id:q.id,question:q.question,options:q.options.map(({key,text})=>({key,text}))}
 }
-export type LunaSession = { callId:string; expiresAt:number; stock:number; ai:boolean; contactId?:string; live?:boolean; duration?:number; maxTurns?:number; greetingAudio?:string; greetingText?:string; microphone?:MediaStream; question:LunaQuestionPreview }
+export type LunaSession = { callId:string; expiresAt:number; stock:number; ai:boolean; contactId?:string; live?:boolean; duration?:number; maxTurns?:number; greetingAudio?:string; greetingText?:string; farewellText?:string; farewellAudio?:string; microphone?:MediaStream; question:LunaQuestionPreview }
 export function normalizeLunaQuestion(raw: any): LunaQuestion | null {
   if (!raw || typeof raw.question !== 'string' || !Array.isArray(raw.options) || raw.options.length !== 4) return null
   const options = raw.options.map((o:any) => ({key:String(o?.key || ''), text:String(o?.text || '').trim().slice(0,600)}))
   if (options.some((o:any) => !o.text || !/^[ABCD]$/.test(o.key)) || new Set(options.map((o:any) => o.key)).size !== 4 || !options.some((o:any) => o.key === raw.correct)) return null
-  return {id:String(raw.id || '').slice(0,120), question:raw.question.slice(0,1500), options, correct:raw.correct, explanation:typeof raw.explanation === 'string' ? raw.explanation.slice(0,600) : ''}
+  return {id:String(raw.id || '').slice(0,120), question:raw.question.slice(0,1500), options, correct:raw.correct, explanation:typeof raw.explanation === 'string' ? raw.explanation.slice(0,600) : '', category:typeof raw.category==='string'?raw.category.slice(0,100):'', subcategory:typeof raw.subcategory==='string'?raw.subcategory.slice(0,120):''}
 }
-export function localLunaReply(q:LunaQuestion, turn:number, contactId=LUNA_AID_ID) {
-  const answer = q.options.find(o => o.key === q.correct)?.text || q.correct
-  if (turn > 1) return q.explanation ? `Repara: ${q.explanation} Eu escolheria a opção ${q.correct}.` : `Das quatro alternativas, a minha escolha continua a ser a opção ${q.correct}, ${answer}. Confia no teu instinto!`
-  return `${contactId===LUNA_AID_ID ? "Ora deixa-me pensar…" : getCallContact(contactId)?.lead || "Vamos pensar."} Eu escolheria a opção ${q.correct}: ${answer}. ${q.explanation || 'É a alternativa indicada para esta pergunta. Boa sorte!'}`
+
+// The recommendation is game state, not the knowledge of the actual person.
+// Canonical category aliases support both the slug and the Portuguese label.
+const fold = (s:string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()
+export function questionDomain(q:LunaQuestion):string {
+  const cat=fold(q.category||''), sub=fold(q.subcategory||'')
+  if(/futebol|futsal|benfica|fc porto|sporting|clubes portugueses|selecoes nacionais/.test(sub)&&['desporto','porto vs lisboa','portugal','personalidades',''].includes(cat)) return 'futebol'
+  if(cat==='porto vs lisboa')return 'geografia'
+  if(cat==='personalidades'&&/president|constitui|govern|politic/.test(sub))return 'portugal-politico'
+  if(cat==='portugal'){
+    if(/historia|monarquia|reis |descobrimento/.test(sub)) return 'historia'
+    if(/geografia|concelho|regioes|capitais|ilhas/.test(sub)) return 'geografia'
+    if(/cultura|patrimonio|tradicoes|monumentos/.test(sub)) return 'cultura'
+  }
+  if(cat==='musica'&&/fado/.test(sub))return 'fado'
+  if(cat==='desporto'&&/atletismo|olimpic/.test(sub))return 'atletismo'
+  if((cat==='cultura'||cat==='personalidades'||cat==='')&&/moda|modelos|passarela/.test(sub))return 'moda'
+  if(/curiosidade|logica|enigmas/.test(sub)&&['cultura','geral','modo maluco',''].includes(cat))return 'curiosidades'
+  const aliases:Record<string,string>={'futebol portugues':'futebol','futebol':'futebol','desporto':'desporto','atletismo':'atletismo','portugal':'portugal','historia':'historia','geografia':'geografia','cultura':'cultura','musica':'musica','fado':'fado','gastronomia':'gastronomia','cinema e televisao':'cinema-tv','cinema tv':'cinema-tv','cinema televisao':'cinema-tv','televisao':'cinema-tv','ciencia e tecnologia':'ciencia-tecnologia','ciencia tecnologia':'ciencia-tecnologia','mundo':'mundo','portugal politico':'portugal-politico','atualidade portugal agora':'atualidade','atualidade':'atualidade','sociedade':'sociedade','personalidades':'personalidade','humor':'humor','modo maluco':'modo-maluco','curiosidades':'curiosidades','moda':'moda','empresas portuguesas':'empresas-portuguesas','desafio visual':'desafio-visual'}
+  return aliases[cat]||'unknown'
+}
+export type CallAdvice={key:string;expert:boolean}
+function stableHash(s:string) {let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0}
+export function callAdvice(q:LunaQuestion,contact:CallContact,seed:string):CallAdvice {
+  const domain=questionDomain(q)
+  const expert=contact.expertise.includes(domain)||(domain==='fado'&&contact.expertise.includes('musica'))||(domain==='atletismo'&&contact.expertise.includes('desporto'))
+  if(expert)return {key:q.correct,expert:true}
+  // A non-specialist does not magically know the solution. A stable 35% chance
+  // of landing on the right answer; otherwise choose a real alternative.
+  const roll=stableHash(seed+'|'+q.id+'|'+contact.id+'|chance')%100
+  const wrong=q.options.filter(o=>o.key!==q.correct)
+  return {key:roll<35?q.correct:wrong[stableHash(seed+'|'+contact.id+'|option')%wrong.length]?.key||q.correct,expert:false}
+}
+export function resolveCallAdvice(q:LunaQuestion,contact:CallContact,seed:string,stored:unknown):CallAdvice {
+  if(stored&&typeof stored==='object'&&'key' in stored&&'expert' in stored&&typeof stored.expert==='boolean'&&q.options.some(o=>o.key===stored.key))return stored as CallAdvice
+  return callAdvice(q,contact,seed)
+}
+export function callGoodbye(contact:CallContact,name:string,variant=0) {
+  const first=playerCallName(name)
+  return contact.goodbyes[Math.abs(variant)%contact.goodbyes.length].replace('{vocative}',first?', '+first:'')
+}
+export const CALL_QUESTION_SHORTCUT='Ajuda-me com a pergunta atual. Qual das quatro opções escolherias e porquê?'
+export type CallIntent='help'|'reason'|'confirm'|'greeting'|'thanks'|'goodbye'|'identity'|'offtopic'
+export const CALL_INTENTS:readonly CallIntent[]=['help','reason','confirm','greeting','thanks','goodbye','identity','offtopic']
+// Fast exact/short common turns. More complex text/audio is classified by the
+// gateway with only the question preview, NEVER the hidden correct answer.
+export function quickCallIntent(text:string):CallIntent|undefined {
+  const t=fold(text)
+  if(text===CALL_QUESTION_SHORTCUT)return 'help'
+  if(/^(adeus|xau|chau|ate logo|ate ja|ate a proxima|desliga|vou desligar|obrigad[oa] adeus|obrigad[oa] ate logo|obrigad[oa] xau|obrigad[oa] chau|obrigad[oa] um abraco|abraco|um abraco|beijinho|ate breve)$/.test(t))return 'goodbye'
+  if(/^(ola|viva|bom dia|boa tarde|boa noite|tudo bem|tudo bem contigo|como estas|como vais|como andas|como tens andado|estas bem|eu estou bem|estou bem|estou bem e tu|bem e tu|ola tudo bem|ola tudo bem contigo|ola como estas)$/.test(t))return 'greeting'
+  if(/^(obrigad[oa]|muito obrigad[oa]|obrigad[oa] pela ajuda|valeu|agradeco|fixe obrigad[oa]|boa obrigad[oa])$/.test(t))return 'thanks'
+  if(/^(quem es|es mesmo real|es uma ia|es uma pessoa real|es real|estou a falar com a pessoa real)$/.test(t))return 'identity'
+  if(/^(por ?que|explica|explica me|por que motivo|qual a razao|porque essa|por que essa|porque essa opcao)$/.test(t))return 'reason'
+  if(/^(tens a certeza|certeza|mesmo|confirma|estas segur[oa]|estas cert[oa]|es capaz de confirmar)$/.test(t))return 'confirm'
+  if(/^(ajuda|ajuda me|ajuda me com a pergunta|qual e a resposta|qual a resposta|qual e a certa|qual e a correta|qual escolhes|qual escolherias|qual a opcao correta|qual e a opcao correta|qual das quatro|qual a resposta certa|qual a resposta correta|diz me a resposta)$/.test(t))return 'help'
+  return undefined
+}
+export function callAnswer(contact:CallContact,q:LunaQuestion,advice:CallAdvice,intent:CallIntent,name:string,turn:number,isLast=false) {
+  if(intent==='goodbye')return callGoodbye(contact,name,turn)
+  let response:string
+  if(intent==='greeting')response=contact.smallTalk
+  else if(intent==='thanks')response=contact.thanks
+  else if(intent==='identity')response=contact.caricature?'Sou uma personagem virtual de IA do jogo, não a pessoa real. Posso ajudar-te com a pergunta.':'Sou a Luna, uma personagem virtual de IA do jogo. Estou aqui para te ajudar.'
+  else if(intent==='offtopic')response=contact.offTopic
+  else {
+    const answer=q.options.find(o=>o.key===advice.key)?.text||advice.key
+    const option='a opção '+advice.key+(answer.length<=88&&answer.split(/\s+/).length<=13?', '+answer:'')
+    if(!advice.expert)response=intent==='reason'||intent==='confirm'?contact.uncertain+' Continuo a apontar para '+option+'.':contact.uncertain+' Eu iria para '+option+'.'
+    else if(intent==='confirm')response=contact.confirm+' É '+option+'.'
+    else {
+      const first=q.explanation.trim().match(/^.*?[.!?](?=\s|$)/)?.[0]||q.explanation.trim()
+      const reason=first.length<=108&&first.split(/\s+/).length<=17?first:''
+      response=intent==='reason'&&reason?reason+' Por isso, mantenho '+option+'.':contact.lead+' Eu escolheria '+option+'.'+(reason?' '+reason:'')
+    }
+  }
+  if(isLast)response+=' '+callGoodbye(contact,name,turn)
+  return response
+}
+// Recorded mode is intentionally not an AI conversation. The selected clip and
+// the transcript agree, including the character's uncertainty.
+export function recordedCallReply(q:LunaQuestion,contact:CallContact,advice:CallAdvice) {
+  const prefix=advice.expert?contact.lead:contact.uncertain
+  return {text:prefix+' Eu escolheria a opção '+advice.key+'. Boa sorte!',voiceClip:(advice.expert?'':'unsure-')+advice.key.toLowerCase()}
 }

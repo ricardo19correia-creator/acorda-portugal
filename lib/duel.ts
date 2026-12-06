@@ -102,6 +102,7 @@ export interface DuelPlayerData {
 }
 
 export interface DuelQuestion {
+  subcategory?: string
   id: string | number
   question: string
   category: string
@@ -245,6 +246,7 @@ export function generateDuelQuestions(count = 10): DuelQuestion[] {
       id: q.id,
       question: cleanQuestionPrompt(q.question),
       category: q.category,
+      ...(q.subcategory?{subcategory:q.subcategory}:{}),
       options: remappedOptions,
 
       correct: newCorrectKey,

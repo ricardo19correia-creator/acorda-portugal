@@ -112,7 +112,7 @@ export function useLunaCall(uid:string|undefined,mode:'solo'|'duel',matchId:stri
       }
       ++refreshGeneration.current
       setStocks(s=>data.stocks?normalizeStocks(data):{...s,[contactId]:data.stock})
-      const connected:LunaSession={...data,question:data.question || previewLunaQuestion(normalizeLunaQuestion(question)!),...(live?{microphone,greetingText:preparation.greetingText,greetingAudio:preparation.greetingAudio}:{})};transferred=true
+      const connected:LunaSession={...data,question:data.question || previewLunaQuestion(normalizeLunaQuestion(question)!),...(live?{microphone,greetingText:preparation.greetingText,greetingAudio:preparation.greetingAudio,farewellText:preparation.farewellText,farewellAudio:preparation.farewellAudio}:{})};transferred=true
       setUsed(true);active.current=connected;sessionIndex.current=index;setChooser(false);setSession(connected)
     } catch(e) { if(current.current.scopeKey===startScope)setError(e instanceof Error?e.message:'O contacto não conseguiu atender.') }
     finally {if(!transferred)microphone?.getTracks().forEach(t=>t.stop());busy.current=false;setPending(false);setOpeningId(null)}

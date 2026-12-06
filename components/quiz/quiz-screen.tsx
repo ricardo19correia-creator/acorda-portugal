@@ -780,7 +780,7 @@ export function QuizScreen({
   })
 
   const luna = useLunaCall(user?.uid, 'solo', gameId, step, q ? {
-    id:q.id, question:q.question || q.pergunta, options:q.options,
+    id:q.id, question:q.question || q.pergunta, options:q.options, category:q.category, subcategory:q.subcategory,
     correct:q.correct || (['A','B','C','D'][q.correctAnswer ?? 0]), explanation:q.explanation || q.explicacao || '',
   } : null, phase === 'answering' && selected === null && visualReady && !isFrozen && seconds>0)
   const { playCue, stopCue } = useMatchSoundscape(Boolean(user && q) && phase !== 'finished' && !isFinalizingMatch, luna.blocked || !visualReady || showCinematicIntro ? 'quiet' : phase === 'revealed' ? 'revealed' : selected !== null ? 'locking' : seconds <= WARNING_TIME_THRESHOLD && !isFrozen ? 'urgent' : 'thinking')

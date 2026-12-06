@@ -35,11 +35,11 @@ export function ContactStore({stocks,balance,buying,onBuy}:{stocks:CallStocks;ba
   const total=Object.values(stocks).reduce((a,b)=>a+b,0)
   const list=[...(ownedOnly?owned:CALL_CONTACTS)].filter(c=>matches(c,query)&&(group==='Todos os temas'||c.group===group)).sort((a,b)=>b.price-a.price)
   const groups=['Todos os temas',...new Set(CALL_CONTACTS.map(c=>c.group))]
-  return <section className={styles.store} aria-label="Linha Nacional — contactos de chamada" data-call-directory="v6">
+  return <section className={styles.store} aria-label="Linha Nacional — contactos de chamada" data-call-directory="v7">
     <div className={styles.storeBanner}>
       <div className={styles.kicker}><Radio size={16}/> LINHA NACIONAL <span>•</span> NOVA COLEÇÃO</div>
       <h2>Quem te vai ajudar?</h2>
-      <p>Escolhe uma personagem. Adquire a chamada e usa-a quando precisares de ajuda no jogo.</p>
+      <p>Escolhe pelo tema da pergunta: especialistas conhecem a sua área; fora dela, os contactos dão palpites que podem falhar.</p>
       <div className={styles.storeStats}><span><Headphones size={17}/><b>{CALL_CONTACTS.length}</b> contactos</span><span><PhoneCall size={17}/><b>{pretty(total)}</b> em inventário</span></div>
     </div>
     <div className={styles.storeControls}><FilterBar ownedOnly={ownedOnly} setOwnedOnly={setOwnedOnly} ownedCount={owned.length} query={query} setQuery={setQuery}/><label className={styles.groupFilter}><span>Tema</span><select value={group} onChange={e=>setGroup(e.target.value)} aria-label="Filtrar por tema">{groups.map(g=><option key={g}>{g}</option>)}</select></label></div>
@@ -86,7 +86,7 @@ export function CallChooser({stocks,pending,openingId,error,onClose,onSelect}:{s
   }
   if(typeof document==='undefined')return null
   return createPortal(<div className={styles.overlay}>
-    <div className={styles.picker} role="dialog" aria-modal="true" aria-label="Escolher contacto da Linha Nacional" tabIndex={-1} ref={dialog} data-call-chooser="v6" data-pending={pending} data-motion-off={getGamePreference('reducedMotion')} style={accent(chosen)}>
+    <div className={styles.picker} role="dialog" aria-modal="true" aria-label="Escolher contacto da Linha Nacional" tabIndex={-1} ref={dialog} data-call-chooser="v7" data-pending={pending} data-motion-off={getGamePreference('reducedMotion')} style={accent(chosen)}>
       <header className={styles.header}>
         <div className={styles.brandIcon}><Radio size={24}/></div>
         <div className={styles.headerText}><span>ACORDA PORTUGAL</span><h2>Linha Nacional</h2></div>
@@ -94,7 +94,7 @@ export function CallChooser({stocks,pending,openingId,error,onClose,onSelect}:{s
         <button type="button" onClick={onClose} disabled={pending} className={styles.close} aria-label="Fechar contactos"><X size={23}/></button>
       </header>
       <div className={styles.pickerBody}>
-        <div className={styles.sectionHeading}><span>01</span><div><h3>Escolhe o teu contacto</h3><p><Clock3 size={14}/> O relógio continua enquanto escolhes.</p></div></div>
+        <div className={styles.sectionHeading}><span>01</span><div><h3>Escolhe o teu contacto</h3><p><Clock3 size={14}/> O relógio continua enquanto escolhes.</p><p>Escolhe pela especialidade. Fora da sua área, o contacto pode errar.</p></div></div>
         <div className={styles.selectedCard} key={chosen.id}>
           <div className={styles.selectedArt}><ContactPortrait contact={chosen} eager/><span className={styles.selectedSpark}><Sparkles size={15}/></span></div>
           <div className={styles.selectedInfo}><span className={styles.selectedLabel}><i/> CONTACTO SELECIONADO</span><h3>{chosen.name}</h3><p>{chosen.specialty}</p><small>Voz IA · {chosen.voiceLabel}</small><div className={styles.selectedStatus} data-owned={count>0}>{count>0?<><PhoneCall size={15}/>{stockText(count)} {count===1?'disponível':'disponíveis'}</>:<><Lock size={15}/>Na loja · {pretty(chosen.price)} Açordas</>}</div></div>

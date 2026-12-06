@@ -13,9 +13,11 @@ clips = []
 for contact in contacts:
     folder = out if contact["id"] == "AID_009" else out / "v2" / contact["id"]
     clips.append((folder / "hello.wav", contact["greeting"]))
+    clips.append((folder / "bye.wav", contact["recordedGoodbye"]))
     for letter in "ABCD":
         line = f'{contact["lead"]} Eu escolheria a opção {letter}. Boa sorte!'
         clips.append((folder / f"{letter.lower()}.wav", line))
+        clips.append((folder / f"unsure-{letter.lower()}.wav", f'{contact["uncertain"]} Eu escolheria a opção {letter}. Boa sorte!'))
 
 def valid(p):
     try:

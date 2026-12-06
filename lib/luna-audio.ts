@@ -1,8 +1,8 @@
 'use client'
 import { getCallContact, LUNA_AID_ID } from './luna'
 
-export type LunaClip = 'hello' | 'a' | 'b' | 'c' | 'd'
-const clips: LunaClip[] = ['hello', 'a', 'b', 'c', 'd']
+export type LunaClip = 'hello' | 'bye' | 'a' | 'b' | 'c' | 'd' | 'unsure-a' | 'unsure-b' | 'unsure-c' | 'unsure-d'
+export const LUNA_CLIPS: LunaClip[] = ['hello','bye','a','b','c','d','unsure-a','unsure-b','unsure-c','unsure-d']
 let context: AudioContext | undefined
 const decoded = new Map<string, AudioBuffer>()
 const loading = new Map<string,Promise<void>>()
@@ -33,11 +33,11 @@ export async function prepareLunaAudio(contactId=LUNA_AID_ID) {
   if(!getCallContact(contactId))throw new Error('Contacto indisponível.')
   await activateLunaAudio()
   const ctx = getContext()
-  if (!loading.has(contactId)) loading.set(contactId,Promise.all(clips.map(async clip => {
+  if (!loading.has(contactId)) loading.set(contactId,Promise.all(LUNA_CLIPS.map(async clip => {
     const key=clipKey(contactId,clip)
     if (decoded.has(key)) return
     const base=contactId===LUNA_AID_ID ? '/audio/luna/' : '/audio/luna/v2/'+contactId+'/'
-    const response = await fetch(base+clip+'.wav', {signal: AbortSignal.timeout(6000)})
+    const response = await fetch(base+clip+'.wav?v=7', {signal: AbortSignal.timeout(6000)})
     if (!response.ok) throw new Error('O áudio do contacto está temporariamente indisponível.')
     const buffer = await ctx.decodeAudioData(await response.arrayBuffer())
     if (buffer.duration < 1) throw new Error('O áudio do contacto está indisponível.')
