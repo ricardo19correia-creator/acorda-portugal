@@ -237,12 +237,12 @@ export const ACHIEVEMENTS_LIST: AchievementItem[] = [
   {
     id: 'ach_perfeicao_streak',
     title: 'Perfeição Absoluta',
-    description: 'Atinge a mítica sequência de 15 respostas certas consecutivas.',
+    description: 'Consegue 10 acertos seguidos numa partida e acumula 500 respostas certas no total.',
     category: 'sequencias',
     categoryLabel: 'Sequências',
     icon: '🌠',
-    maxProgress: 15,
-    statKey: 'bestStreak',
+    maxProgress: 2,
+    statKey: 'perfectionGoals',
     reward: {
       coins: 20000,
       title: 'Impecável',
@@ -286,7 +286,7 @@ export const ACHIEVEMENTS_LIST: AchievementItem[] = [
   {
     id: 'ach_campeao_nacional',
     title: 'Campeão Nacional',
-    description: 'Acerta 40 perguntas na categoria de Desporto Nacional.',
+    description: 'Acerta 40 perguntas de desporto nacional, incluindo futebol.',
     category: 'categorias',
     categoryLabel: 'Categorias',
     icon: '⚽',
@@ -301,7 +301,7 @@ export const ACHIEVEMENTS_LIST: AchievementItem[] = [
   {
     id: 'ach_guardiao_tradicoes',
     title: 'Guardião das Tradições',
-    description: 'Acerta 40 perguntas na categoria de Cultura & Tradições.',
+    description: 'Acerta 40 perguntas de cultura, tradições, música ou cinema.',
     category: 'categorias',
     categoryLabel: 'Categorias',
     icon: '🎭',
@@ -364,7 +364,7 @@ export const ACHIEVEMENTS_LIST: AchievementItem[] = [
   {
     id: 'ach_unificador_portugal',
     title: 'Unificador do Território',
-    description: 'Disputa duelos em todas as 20 regiões e ilhas de Portugal.',
+    description: 'Enfrenta jogadores dos 18 distritos e das 2 regiões autónomas em duelos concluídos.',
     category: 'distritos',
     categoryLabel: 'Distritos',
     icon: '🛡️',
@@ -397,7 +397,7 @@ export const ACHIEVEMENTS_LIST: AchievementItem[] = [
   {
     id: 'ach_barao_portugal',
     title: 'Barão da República',
-    description: 'Acumula um saldo superior a 50.000 € Acorda.',
+    description: 'Alcança um saldo de pelo menos 50.000 Acordas.',
     category: 'economia',
     categoryLabel: 'Economia',
     icon: '💰',
@@ -431,7 +431,7 @@ export const ACHIEVEMENTS_LIST: AchievementItem[] = [
   {
     id: 'ach_primeira_loucura',
     title: 'Sobrevivente do Caos',
-    description: 'Completa a tua primeira partida desafiante no Modo Maluco.',
+    description: 'Completa a tua primeira partida no Modo Maluco ou Humor.',
     category: 'maluco',
     categoryLabel: 'Modo Maluco',
     icon: '🤪',
@@ -445,7 +445,7 @@ export const ACHIEVEMENTS_LIST: AchievementItem[] = [
   {
     id: 'ach_mestre_do_caos',
     title: 'Mestre do Caos',
-    description: 'Acerta 25 perguntas sob as regras insanas do Modo Maluco.',
+    description: 'Acerta 25 perguntas do Modo Maluco ou Humor.',
     category: 'maluco',
     categoryLabel: 'Modo Maluco',
     icon: '🌀',
@@ -460,7 +460,7 @@ export const ACHIEVEMENTS_LIST: AchievementItem[] = [
   {
     id: 'ach_loucura_suprema',
     title: 'Insano Nacional',
-    description: 'Acerta 100 perguntas com sucesso no Modo Maluco.',
+    description: 'Acerta 100 perguntas do Modo Maluco ou Humor.',
     category: 'maluco',
     categoryLabel: 'Modo Maluco',
     icon: '🎭',
@@ -479,7 +479,7 @@ export const ACHIEVEMENTS_LIST: AchievementItem[] = [
   {
     id: 'ach_membro_fundador',
     title: 'Membro Fundador',
-    description: 'Registado como pioneiro na temporada inaugural do Acorda Portugal.',
+    description: 'Obtém o estatuto de Fundador reconhecido na tua conta.',
     category: 'especiais',
     categoryLabel: 'Especiais',
     icon: '👑',
@@ -519,6 +519,201 @@ export const ACHIEVEMENTS_LIST: AchievementItem[] = [
       coins: 50000,
       title: 'Rei de Portugal',
       utilities: { fiftyFifty: 10, freezeTime: 10 }
+    }
+  },
+  {
+    "id": "ach_nivel_15",
+    "title": "Sábio de Portugal",
+    "description": "Alcança o nível 15 de jogador.",
+    "category": "geral",
+    "categoryLabel": "Geral",
+    "icon": "📜",
+    "maxProgress": 15,
+    "statKey": "level",
+    "reward": {
+      "coins": 18000,
+      "utilities": {
+        "fiftyFifty": 2,
+        "freezeTime": 1
+      }
+    }
+  },
+  {
+    "id": "ach_nivel_21",
+    "title": "Mestre de Portugal",
+    "description": "Alcança o nível máximo oficial: 21 (3.000.000 XP).",
+    "category": "geral",
+    "categoryLabel": "Geral",
+    "icon": "👑",
+    "maxProgress": 21,
+    "statKey": "level",
+    "reward": {
+      "coins": 50000,
+      "utilities": {
+        "fiftyFifty": 2,
+        "freezeTime": 1
+      }
+    }
+  },
+  {
+    "id": "ach_duelos_100",
+    "title": "Centurião da Arena",
+    "description": "Vence 100 duelos concluídos contra outros jogadores reais.",
+    "category": "duelos",
+    "categoryLabel": "Duelos 1v1",
+    "icon": "⚔️",
+    "maxProgress": 100,
+    "statKey": "duelsWon",
+    "reward": {
+      "coins": 50000,
+      "utilities": {
+        "fiftyFifty": 2,
+        "freezeTime": 1
+      },
+      "title": "Centurião da Arena"
+    }
+  },
+  {
+    "id": "ach_atualidade",
+    "title": "Portugal em Dia",
+    "description": "Acerta 40 perguntas de Atualidade.",
+    "category": "categorias",
+    "categoryLabel": "Categorias",
+    "icon": "📰",
+    "maxProgress": 40,
+    "statKey": "atualidadeCorrect",
+    "reward": {
+      "coins": 5000,
+      "utilities": {
+        "fiftyFifty": 2,
+        "freezeTime": 1
+      },
+      "title": "Portugal em Dia"
+    }
+  },
+  {
+    "id": "ach_politica",
+    "title": "Cidadão Informado",
+    "description": "Acerta 40 perguntas de Portugal Político.",
+    "category": "categorias",
+    "categoryLabel": "Categorias",
+    "icon": "🏛️",
+    "maxProgress": 40,
+    "statKey": "politicaCorrect",
+    "reward": {
+      "coins": 5000,
+      "utilities": {
+        "fiftyFifty": 2,
+        "freezeTime": 1
+      },
+      "title": "Cidadão Informado"
+    }
+  },
+  {
+    "id": "ach_ciencia",
+    "title": "Mente Inventiva",
+    "description": "Acerta 40 perguntas de Ciência e Tecnologia.",
+    "category": "categorias",
+    "categoryLabel": "Categorias",
+    "icon": "🔬",
+    "maxProgress": 40,
+    "statKey": "cienciaCorrect",
+    "reward": {
+      "coins": 5000,
+      "utilities": {
+        "fiftyFifty": 2,
+        "freezeTime": 1
+      },
+      "title": "Mente Inventiva"
+    }
+  },
+  {
+    "id": "ach_empresas",
+    "title": "Espírito Empreendedor",
+    "description": "Acerta 40 perguntas sobre Empresas Portuguesas.",
+    "category": "categorias",
+    "categoryLabel": "Categorias",
+    "icon": "🏢",
+    "maxProgress": 40,
+    "statKey": "empresasCorrect",
+    "reward": {
+      "coins": 5000,
+      "utilities": {
+        "fiftyFifty": 2,
+        "freezeTime": 1
+      },
+      "title": "Espírito Empreendedor"
+    }
+  },
+  {
+    "id": "ach_personalidades",
+    "title": "Galeria de Ilustres",
+    "description": "Acerta 40 perguntas de Personalidades.",
+    "category": "categorias",
+    "categoryLabel": "Categorias",
+    "icon": "🎖️",
+    "maxProgress": 40,
+    "statKey": "personalidadesCorrect",
+    "reward": {
+      "coins": 5000,
+      "utilities": {
+        "fiftyFifty": 2,
+        "freezeTime": 1
+      },
+      "title": "Galeria de Ilustres"
+    }
+  },
+  {
+    "id": "ach_mundo",
+    "title": "Cidadão do Mundo",
+    "description": "Acerta 40 perguntas da categoria Mundo.",
+    "category": "categorias",
+    "categoryLabel": "Categorias",
+    "icon": "🌐",
+    "maxProgress": 40,
+    "statKey": "mundoCorrect",
+    "reward": {
+      "coins": 5000,
+      "utilities": {
+        "fiftyFifty": 2,
+        "freezeTime": 1
+      },
+      "title": "Cidadão do Mundo"
+    }
+  },
+  {
+    "id": "ach_visual",
+    "title": "Olhar de Águia",
+    "description": "Acerta 40 perguntas do Desafio Visual.",
+    "category": "categorias",
+    "categoryLabel": "Categorias",
+    "icon": "👁️",
+    "maxProgress": 40,
+    "statKey": "visualCorrect",
+    "reward": {
+      "coins": 5000,
+      "utilities": {
+        "fiftyFifty": 2,
+        "freezeTime": 1
+      },
+      "title": "Olhar de Águia"
+    }
+  },
+  {
+    "id": "ach_cofre_7",
+    "title": "Guardião do Cofre",
+    "description": "Abre o Cofre Diário em 7 ocasiões.",
+    "category": "economia",
+    "categoryLabel": "Economia",
+    "icon": "🔑",
+    "maxProgress": 7,
+    "statKey": "vaultOpened",
+    "reward": {
+      "coins": 2500,
+      "utilities": {
+        "fiftyFifty": 2,
+        "freezeTime": 1
+      }
     }
   }
 ]

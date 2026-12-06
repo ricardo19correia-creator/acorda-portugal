@@ -247,8 +247,10 @@ export function getCanonicalCategory(
   const qId = String(questionId || '').toLowerCase()
   const promptLower = String(prompt || '').toLowerCase()
 
-  // New image-based questions count as Visual, even when the subject is geography or food.
-  if (catSlug === 'desafio-visual' && qId.startsWith('ap-visual-')) return 'desafio-visual'
+  // The explicitly recorded independent catalog categories take precedence over
+  // cross-theme subcategories (for example: a historical personality or a visual map).
+  const independent: CanonicalCategoryKey[] = ['atualidade','portugal-politico','ciencia-tecnologia','empresas-portuguesas','personalidades','mundo','desafio-visual']
+  if (independent.includes(catSlug as CanonicalCategoryKey)) return catSlug as CanonicalCategoryKey
 
   // 0. Correspondência exata com aliases canónicos de perfil (seja em categoria ou subcategoria)
   for (const profileCat of CANONICAL_PROFILE_CATEGORIES) {

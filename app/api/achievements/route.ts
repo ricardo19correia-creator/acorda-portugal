@@ -5,6 +5,8 @@ import { getAdminAuth, getAdminFirestore } from '@/lib/firebase-admin'
 import { achievementStatuses, summarizeRealDuels } from '@/lib/achievement-progress'
 import { extractUserCoins, extractUserXp, extractUserInventory, getCanonicalBalancePayload } from '@/lib/economy-helpers'
 import { ACHIEVEMENTS_LIST } from '@/data/achievements'
+import { readArenaRanking } from '@/lib/arena-ranking-source'
+import { rankPlayers } from '@/app/rankings/arena-data'
 import { resolveTitle } from '@/lib/titles'
 
 export const dynamic = 'force-dynamic'
@@ -24,33 +26,24 @@ async function processAchievements(request: NextRequest, claimId?: string) {
     const stateRef = db.collection('achievementProgress').doc(uid)
     const duels = db.collection('duels')
     const result = await db.runTransaction(async (tx: FirebaseFirestore.Transaction) => {
-      const [user, state, a, b, top] = await Promise.all([
+      const [user, state, a, b] = await Promise.all([
         tx.get(userRef), tx.get(stateRef),
         tx.get(duels.where('playerA.uid', '==', uid)), tx.get(duels.where('playerB.uid', '==', uid)),
-        tx.get(db.collection('publicProfiles').where('xp', '>', 0).orderBy('xp', 'desc').limit(10)),
       ])
       if (!user.exists) return { error: 'Perfil ainda não disponível.', status: 404 }
       const data = user.data() || {}
       const persisted = state.data() || {}
       const history = summarizeRealDuels(uid, [...a.docs, ...b.docs].map(d => ({ id: d.id, data: d.data() })))
-      const boundary = top.docs.at(-1)?.get('xp')
-      const boundaryTies = top.size === 10 && typeof boundary === 'number'
-        ? await tx.get(db.collection('publicProfiles').where('xp', '==', boundary))
-        : null
-      const candidates = Array.from(new Map([...top.docs, ...(boundaryTies?.docs || [])].map(d => [d.id, d])).values())
-      const compare = (x: FirebaseFirestore.QueryDocumentSnapshot, y: FirebaseFirestore.QueryDocumentSnapshot) => {
-        const a = x.data(), b = y.data()
-        return extractUserXp(b, 0) - extractUserXp(a, 0)
-          || (Number(b.accuracyRate ?? b.stats?.accuracyRate) || 0) - (Number(a.accuracyRate ?? a.stats?.accuracyRate) || 0)
-          || (Number(b.stats?.duelsWon ?? b.wins1v1) || 0) - (Number(a.stats?.duelsWon ?? a.wins1v1) || 0)
-          || x.id.localeCompare(y.id)
-      }
-      const rankIndex = candidates.sort(compare).slice(0, 10).findIndex(d => d.id === uid && extractUserXp(d.data(), 0) > 0)
-      const verified = { ...history, nationalRank: rankIndex === -1 ? null : rankIndex + 1 }
       let coins = extractUserCoins(data, 0)
       const xp = extractUserXp(data, 0)
       const completed = { ...(persisted.completed || {}) }
       const claims = { ...(persisted.claims || {}) }
+      // Only query the ranking while an unearned placement still needs confirmation.
+      // Never permanently grant a national rank from a partial snapshot.
+      const needsRank = xp > 0 && (completed.ach_top10_nacional !== true || completed.ach_rei_portugal !== true)
+      const board = needsRank ? await readArenaRanking(db, query => tx.get(query)) : null
+      const position = board && !board.partial ? rankPlayers(board.players, 'nacional').find(player => player.uid === uid)?.pos : undefined
+      const verified = { ...history, nationalRank: position ?? null, rankingIncomplete: board?.partial === true }
       let statuses = achievementStatuses(data, verified, coins, xp, completed, claims)
       let changed = false
       for (const ach of statuses) {

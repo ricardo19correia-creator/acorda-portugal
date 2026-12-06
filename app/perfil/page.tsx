@@ -15,7 +15,7 @@ import {
   ArrowLeft, ArrowRight, Trophy, Zap, Shield, Flame, Award, 
   ShoppingBag, Swords, CheckCircle2, Lock, Sparkles, MapPin, Building2, Check, Plus, Globe, 
   User, UserRound, Edit3, LogOut, Trash2, AlertTriangle, X, MessageSquare, 
-  ChevronRight, BarChart3, HelpCircle, Star, Crown, BookOpen, Gift, CheckCheck,
+  ChevronRight, BarChart3, HelpCircle, Star, Crown, BookOpen,
   Mail, Key, RefreshCw, Eye, EyeOff, AlertCircle, ShieldCheck, Coins,
   Settings, Target, TrendingUp, Camera
 } from 'lucide-react'
@@ -50,7 +50,7 @@ import { TAUNT_PACKS, type TauntPack } from '@/data/tauntPacks'
 import { OFFICIAL_EMOTES, DEFAULT_EQUIPPED_EMOTES, getEmoteById, getEmoteRarityBadge, type EmoteItem } from '@/src/data/emotes'
 import { ANIMATED_FRAMES, FRAME_ALIASES, getFrameById, type AnimatedFrame } from '@/data/frames'
 import { playEmoteSound } from '@/lib/sound-engine'
-import { ACHIEVEMENTS_LIST, type AchievementItem, type AchievementCategory } from '@/data/achievements'
+import { AchievementBoard } from '@/components/achievements/AchievementBoard'
 import { useAchievements } from '@/hooks/use-achievements'
 import { ArenaEffectsLayer } from '@/components/ArenaEffectsLayer'
 import { AppBackground } from '@/components/AppBackground'
@@ -244,7 +244,6 @@ function PerfilContent() {
       : 'progressao'
   )
   const [inventoryFilter, setInventoryFilter] = useState<'todos' | 'avatars' | 'molduras' | 'arenas' | 'titulos' | 'taunts' | 'ajudas'>('todos')
-  const [achievementCategory, setAchievementCategory] = useState<AchievementCategory>('todas')
   
   // Histórico de Compras Oficiais (Google Play)
   const [historicoSubTab, setHistoricoSubTab] = useState<'duelos' | 'compras'>('duelos')
@@ -929,17 +928,6 @@ function PerfilContent() {
     window.dispatchEvent(new Event('inventory_updated'))
   }
 
-  // The server verifies eligibility, ownership and idempotence in one transaction.
-  const handleClaimAchievement = async (ach: AchievementItem) => {
-    try {
-      const result = await achievementState.claim(ach.id)
-      if (!result) return
-      showToast(result.alreadyClaimed ? 'Este prémio já estava reclamado.' : `🎁 Prémio confirmado! +${ach.reward.coins.toLocaleString('pt-PT')} Acordas.`)
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : 'Não foi possível reclamar o prémio.')
-    }
-  }
-
   const openEditModal = () => {
     setEditName(displayName)
     setEditAvatar(avatar)
@@ -1240,20 +1228,7 @@ function PerfilContent() {
     })
   }, [inventory, unlockedItems, inventoryFilter, profile])
 
-  // Both screens use the same confirmed server snapshot; no local guesses.
-  const userAchievements = achievementState.achievements
-
-  // Métricas Globais de Conquistas
-  const totalAchievementsCount = ACHIEVEMENTS_LIST.length
-  const completedAchievementsCount = userAchievements.filter((a) => a.isCompleted).length
-  const claimableCount = userAchievements.filter((a) => a.canClaim).length
-  const globalProgressPercentage = totalAchievementsCount ? Math.round((completedAchievementsCount / totalAchievementsCount) * 100) : 0
-
-  // Conquistas Filtradas
-  const filteredAchievements = useMemo(() => {
-    if (achievementCategory === 'todas') return userAchievements
-    return userAchievements.filter((a) => a.category === achievementCategory)
-  }, [userAchievements, achievementCategory])
+  const claimableCount = achievementState.achievements.filter(a => a.canClaim).length
 
   // Estatísticas Canónicas do Utilizador (Fonte Única da Verdade — 100% Determinístico e Real)
   const gameStats = useMemo(() => getUserGameStats(profile), [profile])
@@ -2296,201 +2271,8 @@ function PerfilContent() {
         {/* ========================================================= */}
         {activeTab === 'conquistas' && (
           <div className="space-y-6">
-            {/* COLEÇÃO HISTÓRICA OFICIAL: TROFÉUS & TÍTULOS DE GRANDES EVENTOS */}
+            <AchievementBoard state={achievementState} embedded />
             <PortoLisboaHistoricalCollection profile={profile} />
-
-            {/* Header da Aba Conquistas com Progresso Global */}
-            <div className="p-5 sm:p-6 rounded-3xl bg-slate-900/90 border border-amber-500/40 shadow-2xl backdrop-blur-md relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 relative z-10">
-                <div>
-                  <h2 className="text-lg sm:text-xl font-black text-white flex items-center gap-2">
-                    <Trophy className="w-6 h-6 text-amber-400 drop-shadow-[0_0_10px_rgba(245,158,11,0.5)]" />
-                    Quadro de Conquistas &amp; Prestígio
-                  </h2>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Conclui desafios nacionais para ganhar moedas, títulos honoríficos e ajudas de jogo.
-                  </p>
-                </div>
-
-                <div className="text-left sm:text-right shrink-0">
-                  <span className="text-sm font-black text-amber-300 font-mono">
-                    {userAchievements.length ? `${completedAchievementsCount} / ${totalAchievementsCount} Desbloqueadas (${globalProgressPercentage}%)` : 'Progresso por confirmar'}
-                  </span>
-                  {claimableCount > 0 && (
-                    <p className="text-xs font-black text-emerald-400 flex items-center sm:justify-end gap-1 mt-0.5 animate-pulse">
-                      <Gift className="w-3.5 h-3.5" /> {claimableCount} {claimableCount === 1 ? 'Recompensa pronta' : 'Recompensas prontas'} para reclamar!
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              {/* Barra de Progresso Dourada Global */}
-              <div className="w-full bg-slate-950 rounded-full h-3.5 border border-slate-800 p-0.5 overflow-hidden shadow-inner relative z-10">
-                <div
-                  className="bg-gradient-to-r from-amber-500 via-yellow-400 to-emerald-400 h-full rounded-full transition-all duration-1000 shadow-[0_0_15px_rgba(245,158,11,0.5)]"
-                  style={{ width: `${globalProgressPercentage}%` }}
-                />
-              </div>
-
-              {/* Filtros por Categoria de Conquista */}
-              <div className="flex flex-wrap gap-1.5 mt-5 pt-4 border-t border-slate-800/80 relative z-10">
-                {[
-                  { id: 'todas', label: 'Todas' },
-                  { id: 'geral', label: 'Geral' },
-                  { id: 'duelos', label: 'Duelos 1v1' },
-                  { id: 'sequencias', label: 'Sequências' },
-                  { id: 'categorias', label: 'Categorias' },
-                  { id: 'distritos', label: 'Distritos' },
-                  { id: 'economia', label: 'Economia' },
-                  { id: 'maluco', label: 'Modo Maluco' },
-                  { id: 'especiais', label: 'Especiais' },
-                ].map((f) => (
-                  <button
-                    key={f.id}
-                    onClick={() => setAchievementCategory(f.id as AchievementCategory)}
-                    className={cn(
-                      'cursor-pointer px-3 py-1.5 rounded-xl text-xs font-bold transition-all',
-                      achievementCategory === f.id
-                        ? 'bg-amber-500 text-slate-950 font-black shadow-md shadow-amber-500/20'
-                        : 'bg-slate-950/80 text-slate-400 hover:text-white border border-slate-800',
-                    )}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {achievementState.loading && <p role="status" className="p-4 rounded-xl bg-slate-950/90 text-amber-200">A confirmar o teu progresso real…</p>}
-            {achievementState.error && <div role="alert" className="p-4 rounded-xl border border-red-500/50 bg-slate-950 text-red-200 flex flex-wrap items-center justify-between gap-2"><span>{achievementState.error}</span><button type="button" className="underline" onClick={achievementState.refresh}>Tentar novamente</button></div>}
-            {/* Grelha de Conquistas */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {filteredAchievements.map((ach) => {
-                const percent = Math.min(100, Math.round((ach.currentProgress / ach.maxProgress) * 100))
-
-                return (
-                  <div
-                    key={ach.id}
-                    className={cn(
-                      'p-5 rounded-2xl border backdrop-blur-md shadow-xl transition-all flex flex-col justify-between relative overflow-hidden',
-                      ach.canClaim
-                        ? 'bg-gradient-to-br from-amber-950/30 via-slate-900/90 to-emerald-950/30 border-amber-500/70 ring-2 ring-amber-500/40 shadow-amber-500/10'
-                        : ach.isClaimed
-                          ? 'bg-slate-900/90 border-emerald-500/30'
-                          : ach.isCompleted
-                            ? 'bg-slate-900/80 border-slate-700'
-                            : 'bg-slate-950/60 border-slate-800/80 opacity-75',
-                    )}
-                  >
-                    <div>
-                      {/* Top Row: Icon, Category Badge & Status */}
-                      <div className="flex items-start justify-between gap-3 mb-2.5">
-                        <div className="flex items-center gap-3">
-                          <div className={cn(
-                            'w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 border shadow-inner',
-                            ach.canClaim
-                              ? 'bg-amber-500/20 border-amber-500/40 text-amber-300 animate-bounce'
-                              : ach.isClaimed
-                                ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400'
-                                : 'bg-slate-800/80 border-slate-700 text-slate-400',
-                          )}>
-                            {ach.icon}
-                          </div>
-
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <h3 className="font-black text-sm text-white">{ach.title}</h3>
-                              <span className="text-[10px] font-bold px-2 py-0.2 rounded bg-slate-800 text-slate-400 border border-slate-700">
-                                {ach.categoryLabel}
-                              </span>
-                            </div>
-                            <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">{ach.description}</p>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Middle: Progress Bar */}
-                      <div className="my-3 space-y-1">
-                        <div className="flex items-center justify-between text-[11px] font-bold">
-                          <span className="text-slate-400">Progresso</span>
-                          <span className={ach.isCompleted ? 'text-emerald-400 font-black' : 'text-slate-400'}>
-                            {ach.currentProgress.toLocaleString('pt-PT')} / {ach.maxProgress.toLocaleString('pt-PT')} ({percent}%)
-                          </span>
-                        </div>
-                        <div className="w-full bg-slate-950 rounded-full h-2 border border-slate-800 overflow-hidden">
-                          <div
-                            className={cn(
-                              'h-full rounded-full transition-all duration-700',
-                              ach.canClaim
-                                ? 'bg-gradient-to-r from-amber-400 to-emerald-400 animate-pulse'
-                                : ach.isClaimed
-                                  ? 'bg-emerald-500'
-                                  : 'bg-primary/80',
-                            )}
-                            style={{ width: `${percent}%` }}
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Bottom: Rewards & Action Claim Button */}
-                    <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2.5">
-                      {/* Badges de Recompensa */}
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {ach.reward.coins > 0 && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/40 text-[11px] font-black text-amber-300 shadow-sm">
-                            <span>🪙</span> +{ach.reward.coins.toLocaleString('pt-PT')} €
-                          </span>
-                        )}
-
-                        {ach.reward.title && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-500/20 border border-purple-500/40 text-[11px] font-black text-purple-300 shadow-sm">
-                            <span>🏷️</span> «{ach.reward.title}»
-                          </span>
-                        )}
-
-                        {ach.reward.utilities?.fiftyFifty && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-400/40 text-[11px] font-black text-cyan-300 shadow-sm">
-                            <AidArtwork aidId="AID_002" className="w-5 h-5 object-contain" /> +{ach.reward.utilities.fiftyFifty}x 50/50
-                          </span>
-                        )}
-
-                        {ach.reward.utilities?.freezeTime && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-500/20 border border-blue-400/40 text-[11px] font-black text-blue-300 shadow-sm">
-                            <AidArtwork aidId="AID_004" className="w-5 h-5 object-contain" /> +{ach.reward.utilities.freezeTime}x Congelar
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Botão de Reclamação */}
-                      <div>
-                        {ach.canClaim ? (
-                          <button
-                            type="button"
-                            onClick={() => handleClaimAchievement(ach)}
-                            disabled={!!achievementState.pending || !!achievementState.error}
-                            className="cursor-pointer px-4 py-1.5 rounded-xl text-xs font-black bg-gradient-to-r from-amber-500 via-yellow-400 to-emerald-500 text-slate-950 shadow-lg shadow-amber-500/30 hover:scale-105 active:scale-95 transition-all flex items-center gap-1.5 animate-pulse"
-                          >
-                            <Gift className="w-3.5 h-3.5 fill-current" />
-                            <span>{achievementState.pending === ach.id ? 'A confirmar…' : 'Reclamar Prémio'}</span>
-                          </button>
-                        ) : ach.isClaimed ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-500/40 px-2.5 py-1 rounded-xl">
-                            <CheckCheck className="w-3.5 h-3.5 text-emerald-400" /> {ach.isCompleted ? "Reclamado" : "Prémio antigo reclamado"}
-                          </span>
-                        ) : (
-                          <span className="text-[11px] font-bold text-slate-500 bg-slate-950 px-2.5 py-1 rounded-xl border border-slate-800">
-                            Em Progresso
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
           </div>
         )}
 

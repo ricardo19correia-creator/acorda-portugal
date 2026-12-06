@@ -7,8 +7,9 @@ export type AchievementStatus = AchievementItem & {
   isCompleted: boolean
   isClaimed: boolean
   canClaim: boolean
+  verificationPending?: boolean
 }
-export type VerifiedAchievementProgress = { duelsWon: number; districtsFaced: number; duelBestStreak: number; nationalRank: number | null }
+export type VerifiedAchievementProgress = { duelsWon: number; districtsFaced: number; duelBestStreak: number; nationalRank: number | null; rankingIncomplete?: boolean }
 export const count = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0
 
 // A previous set(..., {merge:true}) wrote dotted field names literally. Recover
@@ -65,19 +66,31 @@ export function summarizeRealDuels(uid: string, records: { id: string; data: Rec
 export function achievementStatuses(data: Record<string, any>, verified: VerifiedAchievementProgress, coins: number, xp: number, completed: Record<string, unknown> = {}, claims: Record<string, unknown> = {}): AchievementStatus[] {
   const categories = readCategoryStats(data)
   const category = (id: string) => getCanonicalCategoryData(categories, id, CANONICAL_PROFILE_CATEGORIES.find(c => c.id === id)?.aliases || [])
+  const answered = count(data.questionsAnswered ?? data.totalQuestions ?? data.stats?.totalQuestions ?? data['stats.totalQuestions'])
+  const correct = Math.min(answered, count(data.correctAnswers ?? data.stats?.correctAnswers ?? data['stats.correctAnswers']))
+  const streak = Math.min(10, Math.max(count(data.bestStreak), verified.duelBestStreak))
   const values: Record<string, number> = {
     gamesPlayed: count(data.gamesPlayed ?? data.stats?.totalGames ?? data['stats.totalGames']),
-    questionsAnswered: count(data.questionsAnswered ?? data.totalQuestions ?? data.stats?.totalQuestions ?? data['stats.totalQuestions']),
-    correctAnswers: count(data.correctAnswers ?? data.stats?.correctAnswers ?? data['stats.correctAnswers']),
+    questionsAnswered: answered,
+    correctAnswers: correct,
     historyCultureAnswered: category('historia').totalQuestions + category('cultura').totalQuestions,
     level: calculateLevelProgress(xp).currentLevel.level,
     duelsWon: verified.duelsWon,
-    bestStreak: Math.max(count(data.bestStreak), verified.duelBestStreak),
+    bestStreak: streak,
+    perfectionGoals: Number(streak >= 10) + Number(correct >= 500),
     historiaCorrect: category('historia').correctAnswers,
     geografiaCorrect: category('geografia').correctAnswers,
     desportoCorrect: category('desporto').correctAnswers,
     culturaCorrect: category('cultura').correctAnswers,
     simbolosCorrect: category('simbolos').correctAnswers,
+    atualidadeCorrect: category('atualidade').correctAnswers,
+    politicaCorrect: category('portugal-politico').correctAnswers,
+    cienciaCorrect: category('ciencia-tecnologia').correctAnswers,
+    empresasCorrect: category('empresas-portuguesas').correctAnswers,
+    personalidadesCorrect: category('personalidades').correctAnswers,
+    mundoCorrect: category('mundo').correctAnswers,
+    visualCorrect: category('desafio-visual').correctAnswers,
+    vaultOpened: count(data.dailyVault?.totalOpened),
     districtGames: count(data.districtGamesPlayed),
     districtsFaced: verified.districtsFaced,
     coins: count(coins),
@@ -89,10 +102,11 @@ export function achievementStatuses(data: Record<string, any>, verified: Verifie
   }
   return ACHIEVEMENTS_LIST.map(ach => {
     const progress = count(values[ach.statKey])
-    const isCompleted = completed[ach.id] === true || progress >= ach.maxProgress
+    const verificationPending = (ach.statKey === 'isTop10' || ach.statKey === 'isTop1') && verified.rankingIncomplete === true && completed[ach.id] !== true
+    const isCompleted = completed[ach.id] === true || (!verificationPending && progress >= ach.maxProgress)
     // Keep already paid legacy rewards protected, including literal dotted fields.
     // A legacy claim alone does NOT prove the milestone was earned.
     const isClaimed = claims[ach.id] === true || data.claimedAchievements?.[ach.id] === true || data['claimedAchievements.' + ach.id] === true
-    return { ...ach, currentProgress: isCompleted ? ach.maxProgress : Math.min(progress, ach.maxProgress), isCompleted, isClaimed, canClaim: isCompleted && !isClaimed }
+    return { ...ach, currentProgress: isCompleted ? ach.maxProgress : verificationPending ? 0 : Math.min(progress, ach.maxProgress), isCompleted, isClaimed, canClaim: isCompleted && !isClaimed, ...(verificationPending ? { verificationPending: true } : {}) }
   })
 }

@@ -5,7 +5,7 @@ import type { AchievementStatus } from '@/lib/achievement-progress'
 
 export function useAchievements(enabled = true) {
   const { user, profile, authResolved } = useAuth()
-  const uid = user?.uid
+  const uid = user && !user.isAnonymous ? user.uid : undefined
   const [snapshot, setSnapshot] = useState<{ uid: string; achievements: AchievementStatus[] } | null>(null)
   const [error, setError] = useState('')
   const [pending, setPending] = useState<string | null>(null)
@@ -14,7 +14,7 @@ export function useAchievements(enabled = true) {
   const sequence = useRef(0)
   const claimLock = useRef(false)
   const load = useCallback(async (achievementId?: string) => {
-    if (!user || !enabled) return
+    if (!user || user.isAnonymous || !enabled || (!achievementId && claimLock.current)) return
     const account = user.uid
     const requestId = ++sequence.current
     try {
@@ -45,11 +45,11 @@ export function useAchievements(enabled = true) {
     if (!enabled || !uid || !authResolved) return
     const refresh = () => { if (!claimLock.current && document.visibilityState !== 'hidden') void load() }
     const timer = setTimeout(refresh, 180)
-    const periodic = setInterval(refresh, 30000)
+    const periodic = setInterval(refresh, 90000)
     window.addEventListener('focus', refresh)
     document.addEventListener('visibilitychange', refresh)
     return () => { clearTimeout(timer); clearInterval(periodic); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh) }
-  }, [uid, enabled, authResolved, profile?.xp, profile?.coins, profile?.gamesPlayed, profile?.questionsAnswered, profile?.bestStreak, profile?.wins1v1, load])
+  }, [uid, enabled, authResolved, profile?.xp, profile?.coins, profile?.gamesPlayed, profile?.questionsAnswered, profile?.correctAnswers, profile?.bestStreak, profile?.wins1v1, load])
   const claim = useCallback(async (id: string) => {
     if (!uid || claimLock.current) return
     claimLock.current = true
@@ -58,5 +58,5 @@ export function useAchievements(enabled = true) {
     finally { if (active.current === uid) { claimLock.current = false; setPending(null) } }
   }, [uid, load])
   const achievements = snapshot && snapshot.uid === uid ? snapshot.achievements : []
-  return { achievements, error, loading: !!uid && !error && snapshot?.uid !== uid, pending, claim, refresh: () => load(), signedIn: !!uid }
+  return { achievements, error, loading: enabled && (!authResolved || (!!uid && !error && snapshot?.uid !== uid)), pending, claim, refresh: () => load(), signedIn: !!uid && authResolved, authResolved }
 }
