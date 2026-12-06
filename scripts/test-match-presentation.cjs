@@ -1,0 +1,10 @@
+const assert = require('node:assert/strict')
+const fs = require('node:fs');const path=require('node:path');const ts=require('typescript');const crypto=require('node:crypto')
+const p=path.join(__dirname,'../lib/match-presentation.ts');const m={exports:{}};new Function('exports','module',ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(m.exports,m)
+const {MATCH_LOCK_MS,MATCH_CORRECT_HOLD_MS,MATCH_WRONG_HOLD_MS,DUEL_REVEAL_HOLD_MS,MATCH_BED,MATCH_CUES,matchMusicScale}=m.exports
+assert(MATCH_LOCK_MS>=1200&&MATCH_LOCK_MS<=1700);assert(DUEL_REVEAL_HOLD_MS+MATCH_LOCK_MS<15000);assert(MATCH_CORRECT_HOLD_MS>=1500&&MATCH_WRONG_HOLD_MS>=1500)
+assert.equal(matchMusicScale('quiet'),0);assert(matchMusicScale('locking')<matchMusicScale('thinking'));assert(matchMusicScale('urgent')>matchMusicScale('thinking'));assert.equal(matchMusicScale(null),1)
+const all=[MATCH_BED,...Object.values(MATCH_CUES)],digests=new Set()
+for(const src of all){const file=fs.readFileSync(path.join(__dirname,'../public',src));assert.equal(file.toString('ascii',0,4),'RIFF');assert.equal(file.toString('ascii',8,12),'WAVE');assert.equal(file.readUInt16LE(22),2);assert.equal(file.readUInt16LE(34),16);assert.equal(file.readUInt32LE(40),file.length-44);let peak=0,sum=0,stereo=0;for(let i=44;i<file.length;i+=4){const l=file.readInt16LE(i),r=file.readInt16LE(i+2);peak=Math.max(peak,Math.abs(l),Math.abs(r));sum+=l*l+r*r;stereo+=Math.abs(l-r)}const rms=Math.sqrt(sum/((file.length-44)/2))/32768;assert(peak>10000&&peak<32000);assert(rms>.025&&rms<.6);assert(stereo>10000);digests.add(crypto.createHash('sha256').update(file).digest('hex'));const duration=(file.length-44)/file.readUInt32LE(28);console.log(src,`${duration.toFixed(2)}s`, `peak ${(peak/32768).toFixed(2)}`,`rms ${rms.toFixed(3)}`);if(src===MATCH_CUES.lock)assert(duration>MATCH_LOCK_MS/1000);if(src===MATCH_BED)assert(duration>=20)}
+assert.equal(digests.size,5)
+console.log('PASS: original stereo score and four distinct audible, non-clipping cues; stage ducking, timing, multiplayer network grace.')

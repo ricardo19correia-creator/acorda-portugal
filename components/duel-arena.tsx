@@ -79,6 +79,9 @@ import matchStyles from '@/components/quiz/match-arena.module.css'
 import { ArenaAtmosphere } from '@/components/quiz/arena-vista'
 import { getArenaPresentation } from '@/lib/arena-presentation'
 import { MusicControl } from '@/context/AudioContext'
+import { StudioFrame } from '@/components/quiz/studio-frame'
+import { useMatchSoundscape } from '@/hooks/use-match-soundscape'
+import { MATCH_LOCK_MS, DUEL_REVEAL_HOLD_MS } from '@/lib/match-presentation'
 import {
   CANONICAL_AIDS,
   type AidType,
@@ -116,7 +119,7 @@ export function DuelArena({
   const router = useRouter()
   const { user, profile, authResolved } = useAuth()
   const { addCoins, deductCoins } = useEconomy()
-  const { playSound, streakEffectId } = useGameTheme()
+  const { streakEffectId } = useGameTheme()
 
   // Sinalizar partida ativa de duelo para desligar o vídeo global
   useEffect(() => {
@@ -499,6 +502,12 @@ export function DuelArena({
   const isFinishedForMe = me ? me.finished || currentQIndex >= (duel?.questions?.length || 10) : false
 
   const activeQuestionIndexRef = useRef<number>(-1)
+  const pendingAnswerRef = useRef<number | null>(null)
+  const duelMountedRef = useRef(false)
+  useEffect(() => {
+    duelMountedRef.current = true
+    return () => { duelMountedRef.current = false; pendingAnswerRef.current = null }
+  }, [])
 
   // Hook Unificado de Ajudas (SSOT Canónico partilhado com modo Solo)
   const {
@@ -526,6 +535,10 @@ export function DuelArena({
   })
 
   const luna = useLunaCall(user?.uid,'duel',duel?.id,currentQIndex,currentQuestion)
+  useEffect(() => {
+    if (duel?.status !== 'playing' && duel?.status !== 'matched') pendingAnswerRef.current = null
+  }, [duel?.status])
+  const { playCue, stopCue } = useMatchSoundscape(Boolean(currentQuestion) && !isFinishedForMe && (duel?.status === 'playing' || duel?.status === 'matched'), luna.blocked ? 'quiet' : feedback !== null ? 'revealed' : selectedOption !== null || isSubmitting ? 'locking' : timeLeft <= WARNING_TIME_THRESHOLD && !isFrozen ? 'urgent' : 'thinking')
 
   // 2. Transição local quando o jogador avança de pergunta
   useEffect(() => {
@@ -533,6 +546,7 @@ export function DuelArena({
 
     if (activeQuestionIndexRef.current !== currentQIndex) {
       activeQuestionIndexRef.current = currentQIndex
+      pendingAnswerRef.current = null
       setSelectedOption(null)
       setFeedback(null)
       setIsSubmitting(false)
@@ -559,7 +573,7 @@ export function DuelArena({
 
   useEffect(() => {
     const isPlaying = duel?.status === 'playing' || duel?.status === 'matched'
-    if (!isPlaying || isFinishedForMe || !currentQuestion || feedback !== null || isFrozen || luna.blocked) {
+    if (!isPlaying || isFinishedForMe || !currentQuestion || feedback !== null || isFrozen || luna.blocked || isSubmitting || selectedOption !== null || pendingAnswerRef.current !== null) {
       if (timerRef.current) {
         clearInterval(timerRef.current)
         timerRef.current = null
@@ -576,7 +590,7 @@ export function DuelArena({
     }
 
     const interval = setInterval(() => {
-      if (feedback !== null || isFrozen) return
+      if (feedback !== null || isFrozen || pendingAnswerRef.current !== null) return
 
       const remaining = computeTimeLeft()
       setTimeLeft(remaining)
@@ -592,7 +606,7 @@ export function DuelArena({
 
     // Reatividade imediata ao focar na janela ou voltar da aba em background
     const handleFocus = () => {
-      if (!isFinishedForMe && !isFrozen && feedback === null) {
+      if (!isFinishedForMe && !isFrozen && feedback === null && pendingAnswerRef.current === null) {
         const remaining = computeTimeLeft()
         setTimeLeft(remaining)
         if (remaining <= 0) {
@@ -610,83 +624,62 @@ export function DuelArena({
       window.removeEventListener('focus', handleFocus)
       document.removeEventListener('visibilitychange', handleFocus)
     }
-  }, [duel?.status, isFinishedForMe, currentQIndex, feedback, isFrozen, luna.blocked, computeTimeLeft])
+  }, [duel?.status, isFinishedForMe, currentQIndex, feedback, isFrozen, luna.blocked, isSubmitting, selectedOption, computeTimeLeft])
 
 
-  // Submissão automática por Timeout (60s esgotados)
+  // The pending question token blocks duplicate taps and a concurrent timeout.
+  const isPendingQuestion = (index: number) => duelMountedRef.current && activeQuestionIndexRef.current === index && pendingAnswerRef.current === index
+  const releaseFailedAnswer = (index: number) => {
+    if (!isPendingQuestion(index)) return
+    pendingAnswerRef.current = null
+    stopCue()
+    setIsSubmitting(false)
+    setFeedback(null)
+    setSelectedOption(null)
+  }
   const handleTimeOut = async () => {
-    if (luna.blocked || isSubmitting || !currentPlayer.uid || !duel || !currentQuestion) return
+    if (luna.blocked || isSubmitting || pendingAnswerRef.current !== null || !currentPlayer.uid || !duel || !currentQuestion) return
+    const index = currentQIndex
+    pendingAnswerRef.current = index
     setIsSubmitting(true)
     setSelectedOption(null)
-
-    playSound('wrong')
-
-    // 7. REGRA ABSOLUTA QUANDO O TEMPO TERMINA:
-    // A resposta deve ser considerada ERRADA / NÃO RESPONDIDA.
-    // NÃO revelar a resposta correta. NÃO pintar a resposta correta de verde.
-    setFeedback({
-      status: 'TIMEOUT',
-      message: 'TEMPO ESGOTADO',
-      selectedKey: null,
-      correctKey: currentQuestion.correct,
-    })
-
+    playCue('timeout')
+    // TIMEOUT never reveals the answer. Wait only for the existing transaction.
+    setFeedback({ status: 'TIMEOUT', message: 'TEMPO ESGOTADO', selectedKey: null, correctKey: currentQuestion.correct })
     try {
-      await submitDuelAnswer(duel.id, currentPlayer.uid, currentQIndex, null, 60)
+      await submitDuelAnswer(duel.id, currentPlayer.uid, index, null, 60)
     } catch (e) {
       console.error('Erro ao submeter timeout:', e)
-    } finally {
-      setTimeout(() => {
-        setIsSubmitting(false)
-        setFeedback(null)
-        setSelectedOption(null)
-      }, 1000)
+      releaseFailedAnswer(index)
     }
   }
 
-  // Answer selection handler com lock-in televisivo
   const handleSelectOption = async (optionKey: 'A' | 'B' | 'C' | 'D') => {
-    if (luna.blocked || selectedOption !== null || isSubmitting || !currentPlayer.uid || !duel || !currentQuestion) return
-    // 4. QUANDO O JOGADOR SELECIONA UMA RESPOSTA:
-    // Destacar imediatamente a opção selecionada
+    if (luna.blocked || selectedOption !== null || isSubmitting || pendingAnswerRef.current !== null || timeLeft <= 0 || !currentPlayer.uid || !duel || !currentQuestion) return
+    const index = currentQIndex
+    const timeSpent = Math.max(1, Math.round((Date.now() - questionStartTime) / 1000))
+    const lastSecond = timeLeft <= WARNING_TIME_THRESHOLD
+    const isCorrect = optionKey === currentQuestion.correct
+    // Capture the tap synchronously. Presentation never inflates the tie-break time.
+    pendingAnswerRef.current = index
     setSelectedOption(optionKey)
     setIsSubmitting(true)
-
-    // Suspense lock-in televisivo de 350ms antes de validar
-    setTimeout(async () => {
-      const timeSpent = Math.max(1, Math.round((Date.now() - questionStartTime) / 1000))
-      const isCorrect = optionKey === currentQuestion.correct
-
-      if (isCorrect) {
-        if (timeLeft <= WARNING_TIME_THRESHOLD) {
-          playSound('last_second_correct')
-        } else {
-          playSound('correct')
-        }
-      } else {
-        playSound('wrong')
-      }
-
-      setFeedback({
-        status: isCorrect ? 'CORRECT' : 'WRONG',
-        message: isCorrect ? 'CORRETO' : 'ERRADO',
-        selectedKey: optionKey,
-        correctKey: currentQuestion.correct,
-      })
-
-      try {
-        await submitDuelAnswer(duel.id, currentPlayer.uid, currentQIndex, optionKey, timeSpent)
-      } catch (e) {
-        console.error('Erro ao submeter resposta:', e)
-      } finally {
-        const delayMs = isCorrect ? 1200 : 1600
-        setTimeout(() => {
-          setIsSubmitting(false)
-          setFeedback(null)
-          setSelectedOption(null)
-        }, delayMs)
-      }
-    }, 350)
+    playCue('lock')
+    await new Promise<void>(resolve => setTimeout(resolve, MATCH_LOCK_MS))
+    if (!isPendingQuestion(index)) return
+    setFeedback({ status: isCorrect ? 'CORRECT' : 'WRONG', message: isCorrect ? 'CORRETO' : 'ERRADO', selectedKey: optionKey, correctKey: currentQuestion.correct })
+    playCue(isCorrect ? 'correct' : 'wrong', lastSecond)
+    // The following short reveal fits inside the existing network grace. The next
+    // question's server clock starts only as the answer transaction is accepted.
+    await new Promise<void>(resolve => setTimeout(resolve, DUEL_REVEAL_HOLD_MS))
+    if (!isPendingQuestion(index)) return
+    try {
+      await submitDuelAnswer(duel.id, currentPlayer.uid, index, optionKey, timeSpent)
+      // Do not reset the old question after the subscriber has delivered the next one.
+    } catch (e) {
+      console.error('Erro ao submeter resposta:', e)
+      releaseFailedAnswer(index)
+    }
   }
 
   // Rematch request handler (Player initiating)
@@ -1034,6 +1027,7 @@ export function DuelArena({
 
     // Ecrã ativo de resposta (Timer individual de 60s)
     const timePercentage = calculateTimePercentage(timeLeft, QUESTION_TIME_LIMIT)
+    const roundState = feedback?.status === 'CORRECT' ? 'correct' : feedback?.status === 'WRONG' ? 'wrong' : feedback?.status === 'TIMEOUT' ? 'timeout' : selectedOption !== null ? 'locked' : 'idle'
     const isUrgent = timeLeft <= WARNING_TIME_THRESHOLD
     const timeColor =
       timeLeft > 30
@@ -1043,7 +1037,7 @@ export function DuelArena({
           : 'bg-flag-red shadow-[0_0_15px_rgba(244,63,94,0.8)] animate-pulse'
 
     return (
-      <div className={matchStyles.duel} data-match-stage="arena-palco-neon-v4-duelo" style={getArenaPresentation(duel.arenaImage || currentArenaDef.gameImage || currentArenaDef.image).style}>
+      <div className={matchStyles.duel} data-match-stage="arena-palco-neon-v5-duelo" data-round-state={roundState} style={getArenaPresentation(duel.arenaImage || currentArenaDef.gameImage || currentArenaDef.image).style}>
         <ArenaAtmosphere path={duel.arenaImage || currentArenaDef.gameImage || currentArenaDef.image}/>
         <div className={matchStyles.duelTitle}>
           <img src="/brand/logo.png" alt="Acorda Portugal" />
@@ -1277,13 +1271,15 @@ export function DuelArena({
             {/* ========================================================= */}
             <div className={matchStyles.stageSpace} aria-hidden="true"/>
             <div className={cn(matchStyles.duelPrompt,"w-full flex flex-col items-center justify-center relative")}>
-              <div className={cn(matchStyles.duelQuestion, "w-full min-h-[110px] sm:min-h-[140px] md:min-h-[160px] p-4 sm:p-7 flex flex-col justify-center items-center text-center")}>
+              <div data-feedback={roundState} className={cn(matchStyles.duelQuestion, "w-full min-h-[110px] sm:min-h-[140px] md:min-h-[160px] p-4 sm:p-7 flex flex-col justify-center items-center text-center")}>
+                <StudioFrame/>
                 <h1 className="text-base sm:text-xl md:text-2xl lg:text-[25px] font-black text-center leading-relaxed text-white tracking-wide break-words hyphens-auto w-full drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">
                   {cleanQuestionPrompt(currentQuestion?.question || '')}
                 </h1>
 
               </div>
 
+              {(roundState !== 'idle') && <div className={matchStyles.feedback} data-state={roundState} role="status">{roundState === 'locked' ? <><span className={matchStyles.lockDot}/> Resposta bloqueada · A revelar…</> : roundState === 'correct' ? 'Resposta certa!' : roundState === 'wrong' ? 'Resposta incorreta' : 'Tempo esgotado'}</div>}
               {/* Freeze Banner no Duelo */}
               {isFrozen && (
                 <div className="mt-2 rounded-xl border border-cyan-400/80 bg-cyan-950/80 px-4 py-1.5 text-xs text-cyan-200 flex items-center justify-center gap-2 backdrop-blur-xl animate-pulse shadow-[0_0_15px_rgba(6,182,212,0.4)] shrink-0 w-full">
@@ -1306,7 +1302,7 @@ export function DuelArena({
             )}
 
             {/* Grelha de Portas de Competição (1 coluna mobile portrait, 2 colunas landscape/tablet) */}
-            <div className={matchStyles.options}>
+            <div className={matchStyles.options} data-resolving={roundState === 'locked'}>
               {currentQuestion?.options.map((opt, idx) => {
                 const isSelected = selectedOption === opt.key
                 const isCorrectOption = opt.key === currentQuestion.correct

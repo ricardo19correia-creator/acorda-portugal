@@ -28,3 +28,6 @@ scratch/
 
 # Uncropped, optimized game arena compositions built from official sources
 public/arena-stage/
+
+# Original cinematic match score generated from source at build time
+public/audio/match/
