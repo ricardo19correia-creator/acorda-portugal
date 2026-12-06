@@ -1,0 +1,62 @@
+.page{min-height:100dvh;background:radial-gradient(ellipse at 90% 0%,#1a423a 0%,transparent 38%),linear-gradient(150deg,#111d1b,#090e13 56%,#131817);color:#f5f4ed;padding:0 16px 110px}
+.content{max-width:1050px;margin:auto;padding-top:20px;display:grid;gap:22px}
+.hero,.pocket,.tile,.milestone,.details{border:1px solid #b7c8a327;background:linear-gradient(135deg,#203b35b0,#101c1f 65%,#211d19);border-radius:22px;box-shadow:0 10px 24px #0004}
+.hero{position:relative;overflow:hidden;padding:24px;isolation:isolate}
+.hero:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 80% 10%,#d1ac5429,transparent 58%);z-index:-1}
+.kicker{font-size:11px;text-transform:uppercase;letter-spacing:2px;color:#d0bf87;font-weight:800}
+.hero h1{font-size:clamp(28px,6vw,48px);font-weight:900;letter-spacing:-1.6px;line-height:1.04;margin:12px 0;color:#ffefbd}
+.hero p,.muted{color:#b4c6c2;font-size:13px;line-height:1.6}
+.medal{width:76px;height:76px;display:grid;place-items:center;flex:none;border-radius:50%;border:4px double #f0cb79;background:radial-gradient(circle at 30% 20%,#fff5b4 0%,#c6a05a 27%,#514422 53%,#263d32 75%);box-shadow:inset 0 0 0 5px #071c1eaa,0 6px 0 #59451e,0 10px 23px #0008,0 0 24px #e6ba4933;color:#ffedbe}
+.medal svg{width:34px;height:34px;filter:drop-shadow(0 3px 1px #0008)}
+.heroTop,.pocketTop,.row,.sectionHeading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.level{font-size:44px;font-weight:900;color:#f8df9b;line-height:1;font-variant-numeric:tabular-nums}
+.level small{font-size:16px;color:#9daaa4;font-weight:700}
+.track{height:9px;border-radius:10px;background:#071111;border:1px solid #ffffff0f;overflow:hidden;margin:12px 0}
+.track i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#209c72,#6bdbb3,#f1d58f);box-shadow:0 0 12px #9ae5a955;transition:width .4s}
+.info{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#cbdbd0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}
+.stat{border-top:1px solid #c8d6bf29;padding:12px 0 0;min-width:0}
+.stat b{font-size:22px;color:#f8e6ae;display:block;font-weight:850;font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;color:#a8bcb5}
+.sectionHeading h2{font-size:21px;font-weight:850;margin:0;letter-spacing:-.4px}
+.sectionHeading small{font-size:12px;color:#a7bab1;text-align:right}
+.pocket{display:block;text-decoration:none;padding:15px;position:relative;color:#f5f4ed;margin:12px 0}
+.pocket .medal{width:44px;height:44px;border-width:2px;box-shadow:inset 0 0 0 3px #071c1eaa,0 4px 0 #59451e}
+.pocket .medal svg{width:22px;height:22px}
+.pocketTitle{flex:1;min-width:0}
+.pocketTitle b{display:block;font-size:17px;font-weight:850;color:#f0e2b4}
+.pocketTitle small{color:#bed3cb;font-size:12px}
+.pocket .track{height:6px;margin:10px 0 6px}
+.claim,.play,.retry{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border-radius:12px;padding:10px 15px;font-weight:800;font-size:13px;color:#071619;background:linear-gradient(135deg,#f9e1a3,#caaa67);border:1px solid #f1dca7;text-decoration:none;cursor:pointer}
+.claim:disabled{opacity:.55;cursor:wait}
+.play{background:#102e27;color:#a9ebd2;border-color:#416a57}
+.retry{background:#1b2b29;color:#d9e8e1;border-color:#61796c}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{border-radius:16px;min-width:0;overflow:hidden;text-align:left;color:#fff;padding:0;cursor:pointer;position:relative}
+.tile:focus-visible,.claim:focus-visible,.play:focus-visible,.pocket:focus-visible{outline:2px solid #f4d685;outline-offset:3px}
+.tile[data-active=true]{border-color:#e7c77f;box-shadow:0 0 0 1px #cfb776}
+.art{height:100px;background-size:cover;background-position:center;position:relative;display:flex;align-items:flex-start;justify-content:space-between;padding:10px}
+.art:after{content:"";inset:0;background:linear-gradient(0deg,#101d1c 0%,transparent 75%);position:absolute}
+.badge,.tier{z-index:1;position:relative;color:#fbebc1;background:#0a1a1ddd;border:1px solid #aeb9a952;border-radius:9px;padding:5px 8px;font-size:10px;font-weight:800}
+.badge{font-size:21px;padding:4px 8px}
+.tileBody{padding:10px 12px 13px}
+.tileBody b{display:block;font-size:14px;min-height:36px;font-weight:800}
+.tileBody small{color:#c1d0c8;font-size:11px}
+.tileBody .track{height:5px;margin:7px 0}
+.milestones{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:9px}
+.milestone{padding:13px;border-radius:14px;display:grid;gap:6px;align-content:start}
+.milestone strong{font-size:24px;color:#f1d58f;font-weight:900}
+.milestone p{font-size:12px;color:#c5d5cb;margin:0;min-height:35px}
+.milestone .claim{min-height:38px;padding:7px;font-size:12px}
+.state{font-weight:750;color:#a5c1b6;font-size:11px}
+.details{padding:18px;display:grid;gap:10px;margin:8px 0;grid-column:1/-1}
+.details h3{margin:0;font-size:22px;font-weight:850}
+.rewardRow{display:grid;grid-template-columns:35px minmax(0,1fr) auto;gap:10px;align-items:center;border-top:1px solid #ffffff13;padding:10px 0}
+.rewardRow>span:first-child{width:33px;height:33px;display:grid;place-items:center;background:linear-gradient(135deg,#3b5140,#172322);border:1px solid #8e9b765a;border-radius:10px;color:#f4df9b;font-weight:900}
+.rewardRow b{font-size:13px;display:block}
+.rewardRow small{font-size:11px;color:#a7bdb4}
+.rewardRow .claim{font-size:11px;padding:5px 10px;min-height:40px}
+.notice{padding:14px;color:#dce7df;border:1px solid #9aab9340;background:#172b27;border-radius:14px;font-size:13px;line-height:1.5}
+.error{border-color:#f28c85;color:#ffc8bd}
+@media(min-width:650px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.art{height:150px}.details{padding:24px}.page{padding-inline:25px}.hero{padding:32px}.medal{width:104px;height:104px}.level{font-size:58px}}
+@media(prefers-reduced-motion:reduce){.track i{transition:none}}

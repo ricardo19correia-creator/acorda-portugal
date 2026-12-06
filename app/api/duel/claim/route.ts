@@ -1,3 +1,4 @@
+import { journeyRef, saveVerifiedMastery } from '@/lib/journey-server'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { QuestionRegistry } from '@/lib/question-system/registry'
 import { isVerifiedAnswer } from '@/lib/xp-integrity'
@@ -53,11 +54,12 @@ export async function POST(request: NextRequest) {
 
     const rewardResult = await db.runTransaction(async (transaction: any) => {
       // 1. Leituras atómicas concorrentes no início da transação
-      const [duelSnap, userSnap, publicProfileSnap, matchRewardSnap] = await Promise.all([
+      const [duelSnap, userSnap, publicProfileSnap, matchRewardSnap, journeySnap] = await Promise.all([
         transaction.get(duelRef),
         transaction.get(userRef),
         transaction.get(publicProfileRef),
         transaction.get(matchRewardRef),
+        transaction.get(journeyRef(db,userId)),
       ])
 
       if (!duelSnap.exists) {
@@ -264,6 +266,7 @@ export async function POST(request: NextRequest) {
         duelUpdates.finishedAt = duel.finishedAt || Date.now()
       }
 
+      if(userSnap.exists) saveVerifiedMastery(transaction,db,userId,journeySnap,verifiedAnswers)
       transaction.update(duelRef, duelUpdates)
 
       // 6. Atualização do Perfil Global do Jogador (`users/${userId}`)

@@ -1,3 +1,4 @@
+import type { MasteryAdvancement } from '@/lib/journey'
 import { auth } from '@/lib/firebase'
 import { calculateLevelProgress } from '@/lib/progression'
 import type { MatchAnswerPayload } from '@/lib/category-registry'
@@ -55,6 +56,7 @@ export interface MatchRewardOutcome {
   unlockedAchievements: UnlockedAchievementInfo[]
   completedMissions: CompletedMissionInfo[]
   categoryStats?: Record<string, any>
+  masteryAdvancements?: MasteryAdvancement[]
   dailyMissions?: any
 }
 
@@ -81,6 +83,7 @@ export async function awardMatchReward(params: AwardMatchRewardParams): Promise<
     oldStreak: data.oldStreak ?? 0, newStreak: data.newStreak ?? 0,
     unlockedAchievements: data.unlockedAchievements || [], completedMissions: data.completedMissions || [],
     categoryStats: data.categoryStats,
+    masteryAdvancements: data.masteryAdvancements,
   }
   if (auth.currentUser?.uid === userId && typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('profile_updated', { detail: { uid:userId, xp:outcome.newTotalXp, level:outcome.newLevel, coins:outcome.newTotalCoins, streak:outcome.newStreak, categoryStats:outcome.categoryStats } }))

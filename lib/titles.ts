@@ -1,3 +1,4 @@
+import { JOURNEY_TITLES } from '@/lib/journey-cosmetics'
 // Acorda Portugal — Sistema Canónico Central de Títulos
 // Fonte única de verdade para Catálogo, Identificadores Estáveis e Resolução
 
@@ -284,6 +285,10 @@ for (const ach of ACHIEVEMENTS_LIST) {
   })
 }
 
+for (const t of JOURNEY_TITLES) MASTER_CATALOG_MAP.set(t.id,{
+  id:t.id,name:t.name,requirement:t.condition,group:'exclusivo',categoryKey:'jornada',
+  categoryTitle:'Maestria e Jornada',price:null,rarity:'Lendário',badgeColor:getTitleRarityBadge('Lendário'),
+})
 export const MASTER_TITLE_CATALOG: TitleItem[] = Array.from(MASTER_CATALOG_MAP.values())
 
 /**

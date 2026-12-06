@@ -1,3 +1,4 @@
+import { JOURNEY_FRAMES } from '@/lib/journey-cosmetics'
 export type FrameRarity = 'Raro' | 'Épico' | 'Lendário' | 'Mítico';
 
 export interface AnimatedFrame {
@@ -6,6 +7,7 @@ export interface AnimatedFrame {
   name: string;
   description: string;
   price: number;
+  isExclusive?: boolean;
   priceCoins: number;
   rarity: FrameRarity;
   type: string;
@@ -325,6 +327,12 @@ export const ANIMATED_FRAMES: AnimatedFrame[] = [
  * Dicionário de Mapeamento e Retrocompatibilidade
  * Mapeia IDs para os seus respetivos identificadores canónicos quando existirem molduras ativas.
  */
+ANIMATED_FRAMES.push(...JOURNEY_FRAMES.map(f => ({
+  id:f.id,slug:f.id,name:f.name,description:f.condition,price:0,priceCoins:0,isExclusive:true,
+  rarity:f.rarity,type:f.type,categoryKey:'especial' as const,categoryTitle:'Maestria e Jornada',
+  accentColor:f.color,secondaryColor:'#f6df9e',
+})))
+
 export const FRAME_ALIASES: Record<string, string> = {};
 
 export function getFrameById(id?: string | null): AnimatedFrame | undefined {

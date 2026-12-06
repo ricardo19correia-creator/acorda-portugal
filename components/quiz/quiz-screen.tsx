@@ -1,4 +1,5 @@
 'use client'
+import { progressiveQuestions, DIFFICULTY_NAMES, questionTier, difficultyFactor } from '@/lib/journey'
 
 import { AidArtwork } from '@/components/aid-artwork'
 import { submitXpReward } from '@/lib/pending-xp'
@@ -290,10 +291,10 @@ function createGameQuestions(
   cloudAnsweredIds?: string[],
 ): GameQuestion[] {
   try {
-    const diff = difficultyParam ? Number(difficultyParam) || 2 : 2
+    const competitive = /evento|portugal-em-jogo|porto.*lisboa/i.test(categorySlug)
     const rawPool = loadQuestionsPool(
       categorySlug,
-      diff,
+      competitive ? Number(difficultyParam) || 2 : undefined,
       subcategorySlug || undefined,
       districtParam || undefined,
       cityParam || undefined
@@ -315,7 +316,7 @@ function createGameQuestions(
     // Obter histórico individual do utilizador (local cache + Firestore)
     const { seenSet, recentOrder } = getUserAnsweredHistory(userId, cloudAnsweredIds)
 
-    const selected = selectBalancedMatchQuestions(
+    const selected = (competitive ? selectBalancedMatchQuestions : progressiveQuestions)(
       rawPool,
       QUESTIONS_PER_GAME,
       seenSet,
@@ -1592,7 +1593,7 @@ export function QuizScreen({
                   <StudioFrame/>
                   <div className={matchStyles.questionMeta}>
                     <span>{categorySlug === 'porto-vs-lisboa' || eventId === 'porto-lisboa-duelo' ? 'Porto × Lisboa' : category?.name || 'Cultura geral'}</span>
-                    <span>{questionDifficulty >= 5 ? 'Especialista' : questionDifficulty === 4 ? 'Difícil' : questionDifficulty === 3 ? 'Médio' : 'Normal'}{eventId === 'porto-lisboa-duelo' || categorySlug === 'porto-vs-lisboa' ? questionDifficulty >= 5 ? ' · 1,5×' : questionDifficulty === 4 ? ' · 1,25×' : ' · 1×' : ''}</span>
+                    <span>{DIFFICULTY_NAMES[questionTier(questionDifficulty)-1]}{eventId === 'porto-lisboa-duelo' || categorySlug === 'porto-vs-lisboa' ? questionDifficulty >= 5 ? ' · 1,5×' : questionDifficulty === 4 ? ' · 1,25×' : ' · 1×' : gameType === 'normal' ? ' · +' + Math.round(60*difficultyFactor(questionDifficulty)) + ' XP' : ''}</span>
                   </div>
                   <div className={matchStyles.questionBody}>
                     {q.image && <img src={q.image} alt="Imagem da pergunta" />}

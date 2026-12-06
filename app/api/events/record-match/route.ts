@@ -1,3 +1,4 @@
+import { journeyRef, saveVerifiedMastery } from '@/lib/journey-server'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { isVerifiedAnswer, emergencyXpQuestion } from '@/lib/xp-integrity'
 import { missionMatch, countSelectedAnswers, uniqueMissionAnswers } from '@/lib/daily-missions-core'
@@ -239,7 +240,7 @@ export async function POST(request: NextRequest) {
     // TRANSAÇÃO ATÓMICA E IDEMPOTENTE:
     // Garante atomicamente que o mesmo matchId NUNCA é processado duas vezes.
     const result = await db.runTransaction(async (transaction: any) => {
-      const [matchSnap, rewardSnap, uSnap, pSnap] = await Promise.all([transaction.get(matchRef), transaction.get(rewardRef), transaction.get(userRef), transaction.get(participantRef)])
+      const [matchSnap, rewardSnap, uSnap, pSnap, journeySnap] = await Promise.all([transaction.get(matchRef), transaction.get(rewardRef), transaction.get(userRef), transaction.get(participantRef), transaction.get(journeyRef(db,userId))])
       if (rewardSnap.exists) return existingResult(uSnap.data(), rewardSnap.data(), matchSnap.data())
       if (matchSnap.exists) {
         const mData = matchSnap.data() || {}
@@ -343,6 +344,7 @@ export async function POST(request: NextRequest) {
       }
 
       if (!uSnap.exists) throw new Error('Perfil ainda não disponível.')
+      const masteryAdvancements = saveVerifiedMastery(transaction,db,userId,journeySnap,eventAnswers)
       transaction.update(userRef, userUpdatePayload)
 
       // Sincronizar Perfil Público
@@ -469,6 +471,7 @@ export async function POST(request: NextRequest) {
           newLevel,
           leveledUp,
           xpReward: earnedXp,
+          masteryAdvancements,
           coinReward: totalAwardedCoins,
           message: `Limite diário de ${maxDailyMatches} partidas de evento atingido hoje. O teu XP e moedas normais foram creditados a 100%!`,
         }
@@ -605,6 +608,7 @@ export async function POST(request: NextRequest) {
         newLevel,
         leveledUp,
         xpReward: earnedXp,
+        masteryAdvancements,
         coinReward: totalAwardedCoins,
         message: userTeam
           ? `+${potentialEventPoints} Pontos para ti e para a tua Equipa ${userTeam === 'porto' ? 'Porto 🔵' : 'Lisboa 🔴'}! (+${earnedXp} XP, +${totalAwardedCoins} Moedas)`

@@ -1,3 +1,4 @@
+import { JOURNEY_ARENAS } from '@/lib/journey-cosmetics'
 import type {
   ArenaDefinition,
   Arena,
@@ -1675,6 +1676,14 @@ export const ARENA_SHOP_CATALOG: ArenaDefinition[] = [
     order: 50
   }
 ]
+
+ARENA_SHOP_CATALOG.push(...JOURNEY_ARENAS.map((a,i):ArenaDefinition=>({
+  id:a.id,name:a.name,description:a.condition,meaning:a.condition,theme:'jornada',image:a.image,imagePath:a.image,
+  gameImage:a.image,gameBackground:a.image,duelImage:a.image,duelBackground:a.image,thumbnail:a.image,
+  accent:a.color,icon:a.icon,category:'exclusivas',categoryLabel:'Maestria e Jornada',rarity:'Lendária',
+  price:null,isExclusive:true,unlockCondition:a.condition,unlockedByDefault:false,difficulty:'Lendário',
+  environment:'sci-fi',effect:'none',available:true,order:100+i,width:1280,height:720,aspectRatio:1280/720,
+})))
 
 export const FALLBACK_ARENA: ArenaDefinition = ARENA_SHOP_CATALOG[0]
 

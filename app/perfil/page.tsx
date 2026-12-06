@@ -1,4 +1,5 @@
 'use client'
+import { JourneyPocket } from '@/components/journey/JourneyPocket'
 
 import { AidArtwork } from '@/components/aid-artwork'
 import { formatPosition } from '@/lib/format-position'
@@ -134,7 +135,7 @@ const MASTER_PROFILE_CATALOG: InventoryItem[] = [
     description: f.description,
     badge: f.rarity,
     badgeColor: getAvatarBadgeColor(f.rarity),
-    price: f.price,
+    price: f.isExclusive ? null : f.price,
   })),
   ...ARENA_SHOP_CATALOG.map((ar) => ({
     id: ar.id,
@@ -1301,7 +1302,7 @@ function PerfilContent() {
         <div className={styles.playerIdentity}>
           <div className={styles.portrait}>
             <UserAvatar avatarUrl={avatar} name={displayName} activeFrame={equippedFrame} size="lg" isCurrentUser={true} showBadge={false} />
-            <span className={styles.levelPlate}>NÍVEL {userLevel}</span>
+            <span className={styles.levelPlate}>PRESTÍGIO {userLevel}</span>
           </div>
           <div className={styles.playerInfo}>
             <p className={styles.kicker}>{profile?.isFounder ? 'MEMBRO FUNDADOR' : 'JOGADOR NACIONAL'}</p>
@@ -1311,7 +1312,7 @@ function PerfilContent() {
           </div>
         </div>
         <div className={styles.xpBlock}>
-          <div><span>PROGRESSÃO NACIONAL</span><strong>{progressInfo.isMaxLevel ? 'Nível máximo' : `Nível ${userLevel + 1}`}</strong></div>
+          <div><span>PRESTÍGIO HISTÓRICO</span><strong>{progressInfo.isMaxLevel ? 'Nível máximo' : `Nível ${userLevel + 1}`}</strong></div>
           <div role="progressbar" aria-label="Progresso de nível" aria-valuemin={0} aria-valuemax={100} aria-valuenow={xpProgressPct} className={styles.xpTrack}><i style={{ width: `${xpProgressPct}%` }} /></div>
           <div><span>{progressInfo.xpIntoLevel.toLocaleString('pt-PT')} / {progressInfo.xpNeededForLevel.toLocaleString('pt-PT')} XP</span><strong>{xpProgressPct}%</strong></div>
         </div>
@@ -1328,6 +1329,7 @@ function PerfilContent() {
         </div>
       </section>
 
+      <JourneyPocket xp={userXp}/>
       <nav className={styles.tabs} aria-label="Secções do perfil">
         {([
           { id: 'progressao', label: 'Progressão', icon: TrendingUp },

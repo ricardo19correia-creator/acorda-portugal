@@ -244,6 +244,8 @@ export async function deleteUserCompletely(uid: string, requesterEmail?: string)
     console.warn('[DELETE] Aviso ao limpar aid_purchase_limits:', err)
   }
 
+  try { await db.collection('playerJourney').doc(uid).delete() } catch (err) { console.warn('[DELETE] Aviso ao limpar Jornada:', err) }
+
   // Remover stock privado e registos de chamadas da Luna da conta eliminada.
   try {
     await db.collection('lunaInventory').doc(uid).delete()

@@ -15,7 +15,7 @@ export type ArenaRarity =
   | 'Lendária'
   | 'Mítica'
 
-export type ArenaVisualType = 'jpg_raster' | 'png_raster' | 'jfif_raster'
+export type ArenaVisualType = 'jpg_raster' | 'png_raster' | 'jfif_raster' | 'svg_vector'
 
 export type ArenaCategoryType =
   | 'escalao_1'
@@ -126,7 +126,7 @@ export interface CanonicalArena {
   thumbnail: string
   background: string
   effects: string
-  unlockRule: 'unlocked_by_default' | 'purchase_coins'
+  unlockRule: 'unlocked_by_default' | 'purchase_coins' | 'merit'
   priceCoins: number
   purchaseRule: string
   gameplayAvailability: boolean
@@ -140,9 +140,9 @@ export interface CanonicalArena {
 
 export const CANONICAL_ARENAS: CanonicalArena[] = ARENA_SHOP_CATALOG.map((a) => {
   const ext = a.image ? a.image.split('.').pop()?.toLowerCase() : 'jpg'
-  const vType: ArenaVisualType = ext === 'png' ? 'png_raster' : ext === 'jfif' ? 'jfif_raster' : 'jpg_raster'
+  const vType: ArenaVisualType = ext === 'svg' ? 'svg_vector' : ext === 'png' ? 'png_raster' : ext === 'jfif' ? 'jfif_raster' : 'jpg_raster'
   const assetPath = a.image || `/arenas/${a.name}.jpg`
-  const dims = ARENA_DIMENSIONS[assetPath] || { width: 1376, height: 768, aspectRatio: 1.7917 }
+  const dims = ARENA_DIMENSIONS[assetPath] || (a.width && a.height && a.aspectRatio ? {width:a.width,height:a.height,aspectRatio:a.aspectRatio} : null) || { width: 1376, height: 768, aspectRatio: 1.7917 }
   
   return {
     id: a.id,
@@ -157,9 +157,9 @@ export const CANONICAL_ARENAS: CanonicalArena[] = ARENA_SHOP_CATALOG.map((a) => 
     thumbnail: assetPath,
     background: assetPath,
     effects: 'none',
-    unlockRule: a.unlockedByDefault ? 'unlocked_by_default' : 'purchase_coins',
+    unlockRule: a.isExclusive ? 'merit' : a.unlockedByDefault ? 'unlocked_by_default' : 'purchase_coins',
     priceCoins: a.price || 0,
-    purchaseRule: a.unlockedByDefault ? 'Desbloqueada de início (Grátis)' : `Disponível na Loja por ${(a.price || 0).toLocaleString('pt-PT')} moedas Acorda.`,
+    purchaseRule: a.isExclusive ? (a.unlockCondition || 'Desbloqueada por mérito') : a.unlockedByDefault ? 'Desbloqueada de início (Grátis)' : `Disponível na Loja por ${(a.price || 0).toLocaleString('pt-PT')} moedas Acorda.`,
     gameplayAvailability: true,
     visualType: vType,
     aliases: Object.entries(LEGACY_ARENA_ALIASES).filter(([_, target]) => target === a.id).map(([alias]) => alias),

@@ -1,4 +1,5 @@
 'use client'
+import { JourneyPocket } from '@/components/journey/JourneyPocket'
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import Link from 'next/link'
@@ -205,6 +206,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
           </div>
         </section>
 
+        <JourneyPocket xp={profile?.xp}/>
         <section className={styles.explore} aria-label="Mais desafios">
           <CategoryCatalog loadingAction={loadingAction} onSelect={slug => handleAction('/jogar?cat=' + slug, true, slug)} />
           <Link href="/eventos?event=porto-lisboa" className={styles.event}>
@@ -219,7 +221,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
             <UserAvatar profile={profile} size="md" className={styles.avatar}/>
             <div className={styles.playerInfo}>
               <Link href="/perfil" className={styles.playerName}>{profile?.displayName || user.displayName || 'Jogador'}</Link>
-              <div className={styles.playerMeta}><b>{profile ? "Nível " + levelProgress.currentLevel.level : "A sincronizar"}</b>{userDistrict && <span><MapPin size={11}/>{userDistrict}</span>}{streakDays > 0 && <span><Flame size={12}/>{streakDays}d</span>}</div>
+              <div className={styles.playerMeta}><b>{profile ? "Prestígio " + levelProgress.currentLevel.level : "A sincronizar"}</b>{userDistrict && <span><MapPin size={11}/>{userDistrict}</span>}{streakDays > 0 && <span><Flame size={12}/>{streakDays}d</span>}</div>
               {profile && <div className={styles.xp} role="progressbar" aria-label="Progresso de nível" aria-valuenow={Math.min(100, Math.max(0, levelProgress.progressPercentage))} aria-valuemin={0} aria-valuemax={100}><i style={{width: Math.min(100, Math.max(0, levelProgress.progressPercentage)) + '%'}}/></div>}
               <small>{!profile ? 'A sincronizar o progresso…' : levelProgress.isMaxLevel ? 'Nível máximo' : 'Faltam ' + levelProgress.xpRemaining.toLocaleString('pt-PT') + ' XP para o nível ' + levelProgress.nextLevel?.level}</small>
             </div>

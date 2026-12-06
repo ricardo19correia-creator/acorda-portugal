@@ -1,4 +1,5 @@
 'use client'
+import { JourneyPocket } from '@/components/journey/JourneyPocket'
 
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -65,6 +66,7 @@ export function ResultScreen({ result, gameId, onReplay, onRestart, onGameEnd, l
           <div className={s.progressTrack} role="progressbar" aria-label="Progresso de nível" aria-valuenow={Math.round(prog.progressPercentage)} aria-valuemax={100}><span style={{width:`${prog.progressPercentage}%`}}/></div>
           <div className={s.progressNums}><b>{num(displayedXp)} XP</b><span>{prog.isMaxLevel ? 'Nível máximo' : `${num(prog.xpRemaining)} XP para nível ${prog.nextLevel?.level}`}</span></div>
         </section>
+        {hasReward && rewardOutcome && <JourneyPocket xp={rewardOutcome.newTotalXp} advances={rewardOutcome.masteryAdvancements?.reduce((sum,a)=>sum+a.added,0)}/>}
         <section className={s.rewards} aria-label="Recompensas da partida">
           <div className={`${s.panel} ${s.reward}`}><Zap/><b>+{num(animatedXp)}</b><small>{hasReward ? 'XP ganho' : 'XP estimado'}</small></div>
           <div className={`${s.panel} ${s.reward}`}><Coins/><b>+€{num(animatedCoins)}</b><small>{hasReward ? 'Moeda de jogo' : 'Moeda estimada'}</small>{hasReward && <em>Saldo €{num(displayedCoins)}</em>}</div>

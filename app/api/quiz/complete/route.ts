@@ -1,3 +1,5 @@
+import { journeyRef, saveVerifiedMastery } from '@/lib/journey-server'
+import { verifiedDifficultyXp, difficultyFactor } from '@/lib/journey'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { isVerifiedAnswer, emergencyXpQuestion } from '@/lib/xp-integrity'
 import { missionMatch, countSelectedAnswers, uniqueMissionAnswers } from '@/lib/daily-missions-core'
@@ -60,6 +62,7 @@ export async function POST(request: NextRequest) {
     let evaluatedScore = 0
     const answeredIds: string[] = []
     const enrichedAnswers: MatchAnswerPayload[] = []
+    const correctTiers: unknown[] = []
 
     const seenQuestions = new Set<string>()
     let registry: QuestionRegistry | null = null
@@ -81,6 +84,7 @@ export async function POST(request: NextRequest) {
 
         if (isCorrect) {
           correctCount++
+          correctTiers.push(registry?.getQuestionById(qId)?.difficulty ?? 1)
           evaluatedScore += 100
         }
 
@@ -103,17 +107,14 @@ export async function POST(request: NextRequest) {
     const finalCorrectCount = correctCount
     const finalTotalQuestions = enrichedAnswers.length
     const finalScore = evaluatedScore
-    const allowedMultipliers: number[] = Object.values(ECONOMY_CONFIG.MATCH_REWARDS.DIFFICULTY_MULTIPLIERS)
-    const effectiveDiffMult = allowedMultipliers.includes(difficultyMultiplier) ? difficultyMultiplier : 1
-    const baseMatchXp = finalCorrectCount * 50 + Math.round(finalScore / 10)
-    const xpReward = Math.max(10, Math.round(baseMatchXp * effectiveDiffMult))
-
-    const coinReward = calculateMatchCoinReward({
+    const xpReward = verifiedDifficultyXp(correctTiers)
+    const difficultyBonus = correctTiers.length ? correctTiers.reduce<number>((sum,tier)=>sum+difficultyFactor(tier),0)/correctTiers.length : 1
+    const coinReward = Math.round(difficultyBonus * calculateMatchCoinReward({
       correctCount: finalCorrectCount,
       totalQuestions: finalTotalQuestions,
       bestStreak: longestCorrectStreak(enrichedAnswers),
-      difficulty: effectiveDiffMult,
-    })
+      difficulty: 1,
+    }))
 
     const db = getAdminFirestore()
     const userRef = db.collection('users').doc(userId)
@@ -123,10 +124,11 @@ export async function POST(request: NextRequest) {
 
     const result = await db.runTransaction(async (transaction: any) => {
       // 2.1 Verificação de Idempotência: Se o jogo ou recompensa já foi processado
-      const [gameSnap, rewardSnap, userSnap] = await Promise.all([
+      const [gameSnap, rewardSnap, userSnap, journeySnap] = await Promise.all([
         transaction.get(gameRef),
         transaction.get(rewardRef),
         transaction.get(userRef),
+        transaction.get(journeyRef(db,userId)),
       ])
 
       const existingGame = gameSnap.data() || {}
@@ -148,10 +150,12 @@ export async function POST(request: NextRequest) {
           newStreak: current.streak || 0, oldStreak: current.streak || 0,
           correctCount: persisted.correctAnswers ?? finalCorrectCount,
           totalCount: persisted.totalQuestions ?? finalTotalQuestions,
+          masteryAdvancements: persisted.masteryAdvancements || [],
         }
       }
       if (!userSnap.exists) throw new Error('Perfil ainda não disponível.')
       const userData = userSnap.data() || {}
+      const masteryAdvancements = saveVerifiedMastery(transaction,db,userId,journeySnap,enrichedAnswers)
       const currentXp = extractUserXp(userData, 0)
       const currentCoins = extractUserCoins(userData, ECONOMY_CONFIG.INITIAL_BONUS_COINS)
       const oldLevel = calculateLevelProgress(currentXp).currentLevel.level
@@ -350,6 +354,7 @@ export async function POST(request: NextRequest) {
           correctAnswers: finalCorrectCount,
           totalQuestions: finalTotalQuestions,
           xpEarned: xpReward,
+          masteryAdvancements,
           coinsEarned: totalAwardedCoins,
           oldXp: currentXp,
           newTotalXp,
@@ -379,6 +384,7 @@ export async function POST(request: NextRequest) {
           totalQuestions: finalTotalQuestions,
           score: finalScore,
           xpEarned: xpReward,
+          masteryAdvancements,
           coinsEarned: totalAwardedCoins,
           newTotalXp,
           newTotalCoins,
@@ -411,6 +417,7 @@ export async function POST(request: NextRequest) {
         correctCount: finalCorrectCount,
         totalCount: finalTotalQuestions,
         categoryStats: updatedCategoryStatsMap,
+        masteryAdvancements,
       }
     })
 
