@@ -1814,7 +1814,7 @@ function LojaContent() {
               {featuredArena && <FeaturedCollection item={featuredArena} eyebrow="Arena de jogo" description="Personaliza o palco das tuas partidas." image={getArenaPresentation(featuredArena.image || featuredArena.shopImage).stage} onOpen={()=>openProduct(featuredArena)} selected={goalId===featuredArena.id} onSelect={selectGoal}/>}
               {featuredFounder && <FeaturedCollection item={featuredFounder} eyebrow="Linha Nacional" description="Contacto premium: todos os temas. Uma compra, uma chamada." onOpen={()=>openProduct(featuredFounder)} selected={goalId===featuredFounder.id} onSelect={selectGoal}/>}
             </div>
-            <div className={storeStyles.earnBar}><Trophy size={22}/><div><b>Conquista em jogo</b><p>Joga partidas, completa missões diárias e recolhe recompensas no cofre.</p></div><Link href="/jogar">Missões e partidas <ChevronRight size={15}/></Link><Link href="/cofre">Cofre <ChevronRight size={15}/></Link></div>
+            <div className={storeStyles.earnBar}><Trophy size={22}/><div><b>Conquista em jogo</b><p>Joga partidas, completa missões diárias e recolhe recompensas no cofre.</p></div><Link href="/jogar?tab=missoes">Missões diárias <ChevronRight size={15}/></Link><Link href="/cofre">Cofre <ChevronRight size={15}/></Link></div>
           </section>
         ) : activeTab === 'contactos' ? (
           <div className={storeStyles.contactWrap}>

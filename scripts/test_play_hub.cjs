@@ -1,0 +1,66 @@
+// Render real lobby components against account/mission fixtures, without network or account writes.
+const assert=require('node:assert/strict')
+const fs=require('node:fs'),path=require('node:path')
+const ts=require('typescript'),React=require('react')
+const {renderToStaticMarkup}=require('react-dom/server')
+const root=path.resolve(__dirname,'..')
+const source=fs.readFileSync(path.join(root,'components/jogar/JogarHub.tsx'),'utf8')
+const css=fs.readFileSync(path.join(root,'components/jogar/JogarHub.module.css'),'utf8')
+const {outputText}=ts.transpileModule(source,{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,esModuleInterop:true}})
+const styleMock=new Proxy({},{get:(_,k)=>k==='__esModule'?false:String(k)})
+let user=null,profile=null,board=null
+const mission=(id, title, progress, isClaimed=false)=>({id,title,description:'Descrição oficial',target:10,progress,isComplete:progress===10,isClaimed,percentage:progress*10,icon:'target',xpReward:100,coinsReward:50})
+const state=(missions,options={})=>({missions,countdown:'10h 30m 00s',pending:null,error:'',loading:false,signedIn:!!user,claim:()=>{},refresh:()=>{},date:'2026-12-06',...options})
+const mocked={
+  'next/link':({href,children,...rest})=>React.createElement('a',{href,...rest},children),
+  'next/navigation':{useRouter:()=>({push(){}}),useSearchParams:()=>new URLSearchParams()},
+  '@/components/auth-provider':{useAuth:()=>({user,profile,authResolved:true})},
+  '@/context/AudioContext':{MusicControl:()=>null},
+  '@/lib/progression':{calculateLevelProgress:()=>({currentLevel:{level:11},nextLevel:{level:12},xpRemaining:4878,progressPercentage:93,isMaxLevel:false})},
+  '@/components/UserAvatar':{UserAvatar:()=>React.createElement('span',{},'Avatar')},
+  '@/components/auth-wall-modal':{AuthWallModal:()=>null},
+  '@/lib/utils':{safeRandomUUID:()=> 'test-game'},
+  '@/hooks/use-daily-missions':{useDailyMissions:()=>board},
+}
+const mod={exports:{}}
+new Function('require','module','exports',outputText)(id=>Object.hasOwn(mocked,id)?mocked[id]:id.endsWith('.module.css')?styleMock:require(id),mod,mod.exports)
+const render=()=>renderToStaticMarkup(React.createElement(mod.exports.JogarHub))
+const fixtures=[mission('one','Responder a 10 perguntas',10),mission('two','Acertar perguntas',5),mission('three','Concluir partida',10,true)]
+board=state(fixtures.map(x=>({...x,progress:0,isComplete:false,isClaimed:false,percentage:0})))
+let html=render()
+const dialog=html.match(/<dialog[\s\S]*?<\/dialog>/)?.[0]
+assert.ok(dialog)
+const visible=html.replace(dialog,'')
+assert.match(visible,/Missões diárias/)
+assert.match(visible,/3 desafios por dia/)
+assert.doesNotMatch(visible,/Responder a 10 perguntas|Descrição oficial|Renova em/)
+for(const name of ['Jogar clássico','Multiplayer','Meu distrito','Modo maluco','Desafio visual','História','Futebol','Porto × Lisboa'])assert.ok(visible.includes(name),name)
+assert.match(dialog,/Iniciar sessão/)
+assert.doesNotMatch(dialog,/aria-label="Receber recompensa:/)
+assert.match(dialog,/50 Açordas/)
+assert.match(css,/\.missionDialog\{[^}]*display:none/)
+assert.match(css,/\.missionDialog\[open\]\{display:flex/)
+assert.match(source,/dialog\.showModal\(\)/)
+assert.match(source,/missionState\.claim\(id\)/)
+assert.match(source,/searchParams\?\.get\('tab'\) === 'missoes'/)
+user={uid:'test-account',displayName:'Riky'}
+profile={xp:12345,streak:4,district:'Vila Real'}
+board=state(fixtures)
+html=render()
+assert.match(html,/data-ready="true"/)
+assert.match(html,/1 prémio por receber/)
+assert.match(html,/2\/3/)
+assert.match(html,/Nível 11/)
+assert.match(html,/Vila Real/)
+assert.match(html,/Pronta a receber/)
+assert.match(html,/Recebida/)
+assert.equal((html.match(/aria-label="Receber recompensa:/g)||[]).length,1)
+board=state(fixtures.map(x=>({...x,progress:10,isComplete:true,isClaimed:true})))
+html=render()
+assert.match(html,/Tudo concluído/)
+assert.match(html,/data-complete="true"/)
+board=state(fixtures,{error:'Erro de ligação'})
+html=render()
+assert.match(html,/Tentar novamente/)
+assert.doesNotMatch(html,/1 prémio por receber/)
+console.log('PASS: compact mission entry, closed accessible modal, real progress/claim states, guest gating, deep link, all five modes and account navigation.')
