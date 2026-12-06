@@ -1520,7 +1520,6 @@ export function QuizScreen({
                 <div className={matchStyles.arenaTitle}>
                   <span className={matchStyles.eyebrow}>{gameType === 'event' ? 'Evento oficial' : 'Desafio Nacional'}</span>
                   <b>{activeArena?.name || 'Arena Nacional'}</b>
-                  
                 </div>
                 <div className={matchStyles.timer} data-state={timerState} role="timer" aria-label={`${timeLabel}: ${seconds} segundos`} style={{ '--progress': `${Math.max(0, Math.min(100, seconds / MAX_SECONDS * 100))}%` } as React.CSSProperties}>
                   <div className={matchStyles.timerRing}>
