@@ -25,8 +25,8 @@ export async function activateLunaAudio() {
   wake.buffer = ctx.createBuffer(1, 1, ctx.sampleRate)
   wake.connect(ctx.destination)
   wake.start()
-  await Promise.race([ctx.resume(), new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Toca novamente para ativar o som da Luna.')), 2500))])
-  if (ctx.state !== 'running') throw new Error('O som está bloqueado. Toca novamente na Luna.')
+  await Promise.race([ctx.resume(), new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Toca novamente para ativar o som da chamada.')), 2500))])
+  if (ctx.state !== 'running') throw new Error('O som está bloqueado. Toca novamente em Ligar.')
 }
 
 export async function prepareLunaAudio(contactId=LUNA_AID_ID) {
@@ -37,7 +37,7 @@ export async function prepareLunaAudio(contactId=LUNA_AID_ID) {
     const key=clipKey(contactId,clip)
     if (decoded.has(key)) return
     const base=contactId===LUNA_AID_ID ? '/audio/luna/' : '/audio/luna/v2/'+contactId+'/'
-    const response = await fetch(base+clip+'.wav?v=7', {signal: AbortSignal.timeout(6000)})
+    const response = await fetch(base+clip+'.wav?v='+(contactId===LUNA_AID_ID?'8':'7'), {signal: AbortSignal.timeout(6000)})
     if (!response.ok) throw new Error('O áudio do contacto está temporariamente indisponível.')
     const buffer = await ctx.decodeAudioData(await response.arrayBuffer())
     if (buffer.duration < 1) throw new Error('O áudio do contacto está indisponível.')

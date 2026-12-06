@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowRight, Check, Coins, Headphones, Loader2, PhoneCall, Radio, X, Mic, MessageCircle, AudioLines, Lock, Clock3, Search, Sparkles, ShieldCheck } from 'lucide-react'
-import { CALL_CONTACTS, callIdentity, callPortrait, type CallContact, type CallStocks } from '@/lib/luna'
+import { ArrowRight, Check, Coins, Headphones, Loader2, PhoneCall, Radio, X, Mic, MessageCircle, AudioLines, Lock, Clock3, Search, Sparkles, ShieldCheck, Crown } from 'lucide-react'
+import { CALL_CONTACTS, callIdentity, callPortrait, isFounderContact, type CallContact, type CallStocks } from '@/lib/luna'
 import styles from './call-directory.module.css'
 import { getGamePreference } from '@/lib/game-preferences'
 
@@ -35,18 +35,18 @@ export function ContactStore({stocks,balance,buying,onBuy}:{stocks:CallStocks;ba
   const total=Object.values(stocks).reduce((a,b)=>a+b,0)
   const list=[...(ownedOnly?owned:CALL_CONTACTS)].filter(c=>matches(c,query)&&(group==='Todos os temas'||c.group===group)).sort((a,b)=>b.price-a.price)
   const groups=['Todos os temas',...new Set(CALL_CONTACTS.map(c=>c.group))]
-  return <section className={styles.store} aria-label="Linha Nacional — contactos de chamada" data-call-directory="v7">
+  return <section className={styles.store} aria-label="Linha Nacional — contactos de chamada" data-call-directory="v8">
     <div className={styles.storeBanner}>
       <div className={styles.kicker}><Radio size={16}/> LINHA NACIONAL <span>•</span> NOVA COLEÇÃO</div>
       <h2>Quem te vai ajudar?</h2>
-      <p>Escolhe pelo tema da pergunta: especialistas conhecem a sua área; fora dela, os contactos dão palpites que podem falhar.</p>
+      <p>O Fundador conhece todas as respostas oficiais. Os restantes especialistas dominam a sua área; fora dela, podem falhar.</p>
       <div className={styles.storeStats}><span><Headphones size={17}/><b>{CALL_CONTACTS.length}</b> contactos</span><span><PhoneCall size={17}/><b>{pretty(total)}</b> em inventário</span></div>
     </div>
     <div className={styles.storeControls}><FilterBar ownedOnly={ownedOnly} setOwnedOnly={setOwnedOnly} ownedCount={owned.length} query={query} setQuery={setQuery}/><label className={styles.groupFilter}><span>Tema</span><select value={group} onChange={e=>setGroup(e.target.value)} aria-label="Filtrar por tema">{groups.map(g=><option key={g}>{g}</option>)}</select></label></div>
-    <p className={styles.storeNotice}><ShieldCheck size={16}/> Personagens IA fictícias e caricaturas não oficiais; vozes sintéticas. Uma compra = uma chamada.</p>
+    <p className={styles.storeNotice}><ShieldCheck size={16}/> Avatar IA oficial do fundador; restantes caricaturas não oficiais. Vozes sintéticas. Uma compra = uma chamada.</p>
     {list.length===0?<div className={styles.empty}>Não encontrámos contactos para esta seleção. <button onClick={()=>{setOwnedOnly(false);setQuery('');setGroup('Todos os temas')}}>Ver todos</button></div>:<div className={styles.storeGrid}>
-      {list.map(c=>{const count=stocks[c.id]||0;return <article key={c.id} className={styles.storeCard} style={accent(c)}>
-        <div className={styles.storeArt}><ContactPortrait contact={c}/><span className={styles.storeTag}>{c.caricature?'IA · NÃO OFICIAL':'ORIGINAL IA'}</span><span className={styles.storeStock} data-owned={count>0}><PhoneCall size={12}/>{pretty(count)}</span></div>
+      {list.map(c=>{const count=stocks[c.id]||0;return <article key={c.id} className={styles.storeCard} data-founder={isFounderContact(c)} style={accent(c)}>
+        <div className={styles.storeArt}><ContactPortrait contact={c}/><span className={styles.storeTag}>{isFounderContact(c)?<><Crown size={13}/> FUNDADOR</>:'IA · NÃO OFICIAL'}</span><span className={styles.storeStock} data-owned={count>0}><PhoneCall size={12}/>{pretty(count)}</span></div>
         <div className={styles.storeInfo}><span className={styles.category}>{c.group}</span><h3>{c.name}</h3><p>{c.specialty}</p><small>Voz IA · {c.voiceLabel}</small></div>
         <div className={styles.storeAction}><button type="button" disabled={buying!==null||balance<c.price} onClick={()=>onBuy(c.id)} aria-label={`Comprar uma chamada de ${c.name} por ${c.price} Açordas`}>
           {buying===c.id?<><Loader2 size={16} className={styles.spin}/> A comprar…</>:<><Coins size={16}/><b>{pretty(c.price)}</b><ArrowRight size={16}/></>}
@@ -86,7 +86,7 @@ export function CallChooser({stocks,pending,openingId,error,onClose,onSelect}:{s
   }
   if(typeof document==='undefined')return null
   return createPortal(<div className={styles.overlay}>
-    <div className={styles.picker} role="dialog" aria-modal="true" aria-label="Escolher contacto da Linha Nacional" tabIndex={-1} ref={dialog} data-call-chooser="v7" data-pending={pending} data-motion-off={getGamePreference('reducedMotion')} style={accent(chosen)}>
+    <div className={styles.picker} role="dialog" aria-modal="true" aria-label="Escolher contacto da Linha Nacional" tabIndex={-1} ref={dialog} data-call-chooser="v8" data-pending={pending} data-motion-off={getGamePreference('reducedMotion')} style={accent(chosen)}>
       <header className={styles.header}>
         <div className={styles.brandIcon}><Radio size={24}/></div>
         <div className={styles.headerText}><span>ACORDA PORTUGAL</span><h2>Linha Nacional</h2></div>
@@ -94,15 +94,15 @@ export function CallChooser({stocks,pending,openingId,error,onClose,onSelect}:{s
         <button type="button" onClick={onClose} disabled={pending} className={styles.close} aria-label="Fechar contactos"><X size={23}/></button>
       </header>
       <div className={styles.pickerBody}>
-        <div className={styles.sectionHeading}><span>01</span><div><h3>Escolhe o teu contacto</h3><p><Clock3 size={14}/> O relógio continua enquanto escolhes.</p><p>Escolhe pela especialidade. Fora da sua área, o contacto pode errar.</p></div></div>
-        <div className={styles.selectedCard} key={chosen.id}>
-          <div className={styles.selectedArt}><ContactPortrait contact={chosen} eager/><span className={styles.selectedSpark}><Sparkles size={15}/></span></div>
-          <div className={styles.selectedInfo}><span className={styles.selectedLabel}><i/> CONTACTO SELECIONADO</span><h3>{chosen.name}</h3><p>{chosen.specialty}</p><small>Voz IA · {chosen.voiceLabel}</small><div className={styles.selectedStatus} data-owned={count>0}>{count>0?<><PhoneCall size={15}/>{stockText(count)} {count===1?'disponível':'disponíveis'}</>:<><Lock size={15}/>Na loja · {pretty(chosen.price)} Açordas</>}</div></div>
+        <div className={styles.sectionHeading}><span>01</span><div><h3>Escolhe o teu contacto</h3><p><Clock3 size={14}/> O relógio continua enquanto escolhes.</p><p>O Fundador acerta sempre; os restantes podem errar fora da sua área.</p></div></div>
+        <div className={styles.selectedCard} data-founder={isFounderContact(chosen)} key={chosen.id}>
+          <div className={styles.selectedArt}><ContactPortrait contact={chosen} eager/><span className={styles.selectedSpark}>{isFounderContact(chosen)?<Crown size={15}/>:<Sparkles size={15}/>}</span></div>
+          <div className={styles.selectedInfo}><span className={styles.selectedLabel}><i/> {isFounderContact(chosen)?'EDIÇÃO LENDÁRIA':'CONTACTO SELECIONADO'}</span><h3>{chosen.name}</h3><p>{chosen.specialty}</p><small>Voz IA · {chosen.voiceLabel}</small><div className={styles.selectedStatus} data-owned={count>0}>{count>0?<><PhoneCall size={15}/>{stockText(count)} {count===1?'disponível':'disponíveis'}</>:<><Lock size={15}/>Na loja · {pretty(chosen.price)} Açordas</>}</div></div>
         </div>
         <FilterBar ownedOnly={ownedOnly} setOwnedOnly={filter} ownedCount={owned.length} query={query} setQuery={setQuery} disabled={pending}/>
         <div className={styles.listHeading}><span>{ownedOnly?'Contactos com chamadas':'Todos os contactos'}</span><small>{list.length} resultado{list.length===1?'':'s'}</small></div>
         <div className={styles.contactList}>
-          {list.map(c=>{const quantity=stocks[c.id]||0;return <button type="button" key={c.id} className={styles.contactRow} aria-pressed={selected===c.id} disabled={pending} style={accent(c)} onClick={()=>setSelected(c.id)}>
+          {list.map(c=>{const quantity=stocks[c.id]||0;return <button type="button" key={c.id} className={styles.contactRow} data-founder={isFounderContact(c)} aria-pressed={selected===c.id} disabled={pending} style={accent(c)} onClick={()=>setSelected(c.id)}>
             <ContactPortrait contact={c}/><span className={styles.rowText}><b>{c.name}</b><small>{c.specialty}</small></span><span className={styles.rowEnd}><span className={styles.rowStock} data-owned={quantity>0}>{quantity>0?<>×{pretty(quantity)}</>:<><Lock size={12}/><span>Loja</span></>}</span><span className={styles.radioMark}>{selected===c.id&&<Check size={15}/>}</span></span></button>})}
           {list.length===0&&<div className={styles.empty}>{query?'Sem resultados para esta pesquisa.':'Não tens chamadas destes contactos.'} <button type="button" disabled={pending} onClick={()=>filter(false)}>Ver todos</button></div>}
         </div>
@@ -113,7 +113,7 @@ export function CallChooser({stocks,pending,openingId,error,onClose,onSelect}:{s
         <button type="button" className={styles.callCta} disabled={pending||!count} onClick={()=>onSelect(chosen.id,true,true)}>
           <div className={styles.callIcon}>{pending?<Loader2 size={22} className={styles.spin}/>:<Mic size={22}/>}</div><span className={styles.callText}><b>{pending?'A estabelecer ligação…':count?'Ligar a '+chosen.name:'Adquire uma chamada na loja'}</b><small>{pending?'Só descontamos quando estiver pronta.':'Conversa natural por microfone'}</small></span><ArrowRight size={20}/></button>
         <div className={styles.alternatives}><button type="button" disabled={pending||!count} onClick={()=>onSelect(chosen.id,true,false)}><MessageCircle size={19}/><span><b>Texto + voz</b><small>Sem microfone</small></span></button><button type="button" disabled={pending||!count} onClick={()=>onSelect(chosen.id,false)}><AudioLines size={19}/><span><b>Pista gravada</b><small>Sem conversa IA</small></span></button></div>
-        <p className={styles.disclosure}><ShieldCheck size={13}/><span>Uma chamada por partida. Caricaturas IA não oficiais, vozes sintéticas. O microfone é enviado à IA na chamada por voz.</span></p>
+        <p className={styles.disclosure}><ShieldCheck size={13}/><span>Uma chamada por partida. Avatar IA do fundador e caricaturas IA não oficiais; vozes sintéticas. O microfone é enviado à IA na chamada por voz.</span></p>
       </footer>
     </div>
   </div>,document.body)

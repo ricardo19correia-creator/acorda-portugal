@@ -1,5 +1,7 @@
 import contacts from "./call-contacts.json"
+// Preserve the historical SKU and protected stock for existing purchasers.
 export const LUNA_AID_ID = 'AID_009'
+export const FOUNDER_AID_ID = LUNA_AID_ID
 export const LUNA_PRICE = contacts.find(c => c.id === LUNA_AID_ID)!.price
 export const LUNA_CALL_SECONDS = 30
 export const LUNA_MAX_TURNS = 2
@@ -12,11 +14,12 @@ export const CALL_CONTACTS: readonly CallContact[] = contacts
 export const getCallContact = (id:unknown) => CALL_CONTACTS.find(contact => contact.id === id)
 export const isCallContact = (id:unknown) => Boolean(getCallContact(id))
 export const callPortrait = (contact:CallContact) => contact.portrait
-export const callIdentity = (contact:CallContact) => contact.caricature ? 'Caricatura IA · não oficial' : 'Personagem original · IA'
+export const isFounderContact = (contact:CallContact) => contact.id === FOUNDER_AID_ID
+export const callIdentity = (contact:CallContact) => isFounderContact(contact) ? 'Avatar oficial do fundador · voz IA' : 'Caricatura IA · não oficial'
 export function callPersona(contact:CallContact) {
   return contact.caricature
     ? `És uma personagem de jogo inteiramente fictícia, uma caricatura visual não oficial inspirada em ${contact.name}, com especialidade em ${contact.specialty}. Não és essa pessoa, não a representas, não imitas a sua voz, opiniões, bordões ou personalidade, não alegas apoio ao jogo, nem inventas experiências, declarações ou posições políticas. Se te perguntarem, esclarece que és uma personagem IA não oficial. Conversa informalmente com o jogador, mas ajuda exclusivamente com factos da pergunta do jogo, sem comentários partidários ou persuasão política.`
-    : `És Luna, personagem virtual original do Acorda Portugal, com especialidade em ${contact.specialty}. Nunca alegues ser uma pessoa real.`
+    : `És ${contact.name}, o avatar de IA oficial do fundador do Acorda Portugal. És uma personagem virtual, não o fundador em pessoa, e a tua voz atual é sintética. Conheces a resposta oficial de todas as perguntas em jogo. Fala em português europeu, informalmente, e ajuda exclusivamente com a pergunta em jogo. Nunca alegues ser o fundador real.`
 }
 // Use only a pronounceable first name from the verified profile. No email,
 // complete name, IDs or arbitrary client-supplied greeting instructions.
@@ -82,7 +85,7 @@ export type CallAdvice={key:string;expert:boolean}
 function stableHash(s:string) {let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0}
 export function callAdvice(q:LunaQuestion,contact:CallContact,seed:string):CallAdvice {
   const domain=questionDomain(q)
-  const expert=contact.expertise.includes(domain)||(domain==='fado'&&contact.expertise.includes('musica'))||(domain==='atletismo'&&contact.expertise.includes('desporto'))
+  const expert=isFounderContact(contact)||contact.expertise.includes(domain)||(domain==='fado'&&contact.expertise.includes('musica'))||(domain==='atletismo'&&contact.expertise.includes('desporto'))
   if(expert)return {key:q.correct,expert:true}
   // A non-specialist does not magically know the solution. A stable 35% chance
   // of landing on the right answer; otherwise choose a real alternative.
@@ -91,6 +94,7 @@ export function callAdvice(q:LunaQuestion,contact:CallContact,seed:string):CallA
   return {key:roll<35?q.correct:wrong[stableHash(seed+'|'+contact.id+'|option')%wrong.length]?.key||q.correct,expert:false}
 }
 export function resolveCallAdvice(q:LunaQuestion,contact:CallContact,seed:string,stored:unknown):CallAdvice {
+  if(isFounderContact(contact))return {key:q.correct,expert:true}
   if(stored&&typeof stored==='object'&&'key' in stored&&'expert' in stored&&typeof stored.expert==='boolean'&&q.options.some(o=>o.key===stored.key))return stored as CallAdvice
   return callAdvice(q,contact,seed)
 }
@@ -120,7 +124,7 @@ export function callAnswer(contact:CallContact,q:LunaQuestion,advice:CallAdvice,
   let response:string
   if(intent==='greeting')response=contact.smallTalk
   else if(intent==='thanks')response=contact.thanks
-  else if(intent==='identity')response=contact.caricature?'Sou uma personagem virtual de IA do jogo, não a pessoa real. Posso ajudar-te com a pergunta.':'Sou a Luna, uma personagem virtual de IA do jogo. Estou aqui para te ajudar.'
+  else if(intent==='identity')response=contact.caricature?'Sou uma personagem virtual de IA do jogo, não a pessoa real. Posso ajudar-te com a pergunta.':'Sou o avatar IA oficial do fundador, não o próprio. A minha voz é sintética e estou aqui para te ajudar.'
   else if(intent==='offtopic')response=contact.offTopic
   else {
     const answer=q.options.find(o=>o.key===advice.key)?.text||advice.key

@@ -146,3 +146,12 @@
 @media(max-height:460px){.picker{overflow:auto}.pickerBody{overflow:visible;flex:none}.footer{position:static}.header{padding-top:10px;padding-bottom:10px}.footer .error{max-height:none}}
 @media(prefers-reduced-motion:reduce){.picker,.selectedCard,.callCta::after,.spin{animation:none!important}}
 .picker[data-motion-off=true],.picker[data-motion-off=true] .selectedCard,.picker[data-motion-off=true] .callCta::after{animation:none!important}
+
+/* Edição exclusiva do Fundador: destaque dourado integrado na coleção. */
+.storeCard[data-founder=true]{border-color:#f7cf79;background:linear-gradient(145deg,#2c261a,#101e29 58%);box-shadow:0 6px 24px #e8b44a20,inset 0 0 0 1px #e8b44a24}
+.storeCard[data-founder=true] .storeTag{display:inline-flex;align-items:center;gap:4px;color:#1b1913;background:linear-gradient(120deg,#ffedbb,#e6b353);border-color:#ffe8b0;font-weight:850}
+.storeCard[data-founder=true] .storeInfo h3,.storeCard[data-founder=true] .category{color:#ffe0a0}
+.selectedCard[data-founder=true]{border-color:#f7cf79;background:linear-gradient(120deg,#3a3020,#131f2a 76%);box-shadow:0 5px 20px #e8b44a20,inset 0 0 0 1px #e8b44a20}
+.selectedCard[data-founder=true] .selectedLabel{color:#ffe0a0}
+.contactRow[data-founder=true]{border-color:#8b7447;background:linear-gradient(120deg,#2c291f,#12212d)}
+.contactRow[data-founder=true][aria-pressed=true]{border-color:#f7cf79;box-shadow:inset 3px 0 0 #f7cf79,0 4px 16px #e8b44a20}

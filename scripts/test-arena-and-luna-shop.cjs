@@ -28,16 +28,19 @@ for(const name of assets){
   assert(a.known,name);assert(a.aspect>0,name);assert(a.style['--arena-primary'].startsWith('#'),name);assert(/^\d+%$/.test(a.style['--arena-focal-x']),name)
   assert(fs.existsSync(path.join(root,'public',decodeURIComponent(a.stage))),name)
 }
-assert.equal(luna.LUNA_PRICE,10000)
+const founderPrice=50000
+assert.equal(luna.LUNA_PRICE,founderPrice)
+assert.equal(Math.max(...luna.CALL_CONTACTS.map(c=>c.price)),founderPrice)
+assert(luna.CALL_CONTACTS.filter(c=>!luna.isFounderContact(c)).every(c=>c.price<founderPrice))
 assert.equal(luna.CALL_CONTACTS.length,27);assert.equal(new Set(luna.CALL_CONTACTS.map(c=>c.id)).size,27); for(const c of luna.CALL_CONTACTS){assert(fs.existsSync(path.join(root,'public',luna.callPortrait(c))));assert.equal(catalog.getShopCatalogItem(c.id).priceCoins,c.price);assert(Number.isSafeInteger(c.price)&&c.price>0);assert.equal(catalog.getShopCatalogItem(c.id).asset,luna.callPortrait(c));assert(catalog.getShopCatalogItem(c.id).unlimitedPurchases)}
 assert.equal(new Set(luna.CALL_CONTACTS.map(c=>c.price)).size,27);assert.equal(luna.CALL_CONTACTS.filter(c=>c.caricature).length,26)
 const price=id=>luna.getCallContact(id).price
 const item=catalog.getShopCatalogItem(luna.LUNA_AID_ID)
-assert.equal(item.priceCoins,10000);assert.equal(item.unlimitedPurchases,true);assert.equal(item.quantity,1)
+assert.equal(item.rarity,"mythic");assert.equal(item.priceCoins,founderPrice);assert.equal(item.unlimitedPurchases,true);assert.equal(item.quantity,1)
 assert.equal(item.maxOwned,undefined);assert.equal(item.purchaseLimit24h,undefined)
 for(const aid of catalog.AID_SHOP_ITEMS.filter(x=>!luna.isCallContact(x.id)))assert(!aid.unlimitedPurchases&&aid.maxOwned>0&&aid.purchaseLimit24h>0)
 assert(new Set(assets.map(name=>art.getArenaPresentation('/arenas/'+name).style['--arena-focal-x'])).size>15,'Arena-specific portrait framing')
-const docs=new Map([['users/player',{coins:100000,inventory:{AID_009:71}}],['lunaInventory/player',{quantity:71}],['aid_purchase_limits/player_AID_009',{purchases:Array.from({length:20},()=>({timestampMs:Date.now(),purchaseCount:1}))}]])
+const docs=new Map([['users/player',{coins:founderPrice*10,inventory:{AID_009:71}}],['lunaInventory/player',{quantity:71}],['aid_purchase_limits/player_AID_009',{purchases:Array.from({length:20},()=>({timestampMs:Date.now(),purchaseCount:1}))}]])
 let n=0,limitReads=0,limitWrites=0
 const snap=p=>({exists:docs.has(p),data:()=>structuredClone(docs.get(p))})
 function ref(p){return {path:p,id:p.split('/').pop(),collection:n=>({doc:id=>ref(p+'/'+n+'/'+id)}),get:async()=>{if(p.includes('aid_purchase_limits/player_AID_009'))limitReads++;return snap(p)}}}
@@ -55,10 +58,10 @@ Object.assign(injected,{
 })
 const route=load('app/api/shop/purchase/route.ts')
 async function run(){
- const req=(expectedPriceCoins=10000,contactId=luna.LUNA_AID_ID,idempotencyKey)=>new Request('https://localhost/api/shop/purchase',{method:'POST',headers:{authorization:'player','content-type':'application/json'},body:JSON.stringify({productId:contactId,price:1,priceCoins:1,expectedPriceCoins,idempotencyKey})})
- const stale=await route.POST(req(4000));assert.equal(stale.status,409);assert.equal(docs.get('users/player').coins,100000)
+ const req=(expectedPriceCoins=founderPrice,contactId=luna.LUNA_AID_ID,idempotencyKey)=>new Request('https://localhost/api/shop/purchase',{method:'POST',headers:{authorization:'player','content-type':'application/json'},body:JSON.stringify({productId:contactId,price:1,priceCoins:1,expectedPriceCoins,idempotencyKey})})
+ const stale=await route.POST(req(10000));assert.equal(stale.status,409);assert.equal(docs.get('users/player').coins,founderPrice*10)
  for(let i=0;i<10;i++){
-  const r=await route.POST(req()),data=await r.json();assert.equal(r.status,200,JSON.stringify(data));assert.equal(data.deducted,10000);assert.equal(data.stock,72+i);assert.equal(data.maxOwned,null);assert.equal(data.purchaseLimit24h,null);assert.equal(data.remainingPurchases24h,null);assert(data.unlimitedPurchases)
+  const r=await route.POST(req()),data=await r.json();assert.equal(r.status,200,JSON.stringify(data));assert.equal(data.deducted,founderPrice);assert.equal(data.stock,72+i);assert.equal(data.maxOwned,null);assert.equal(data.purchaseLimit24h,null);assert.equal(data.remainingPurchases24h,null);assert(data.unlimitedPurchases)
  }
  assert.equal(docs.get('users/player').coins,0);assert.equal(docs.get('lunaInventory/player').quantity,81)
  const rejected=await route.POST(req());assert.equal((await rejected.json()).error.code,'INSUFFICIENT_BALANCE')

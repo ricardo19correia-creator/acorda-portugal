@@ -112,6 +112,18 @@ async function run(){
   assert.equal(new Set(luna.CALL_CONTACTS.map(c=>c.uncertain)).size,27)
   const maleVoices=new Set(['Achird','Algenib','Algieba','Alnilam','Charon','Enceladus','Fenrir','Iapetus','Orus','Puck','Rasalgethi','Sadachbia','Sadaltager','Schedar','Umbriel','Zubenelgenubi'])
   for(const c of luna.CALL_CONTACTS)assert.equal(maleVoices.has(c.studioVoice),!c.delivery.includes('feminine'),c.name)
+  const founder=luna.getCallContact(luna.FOUNDER_AID_ID)
+  assert.equal(founder.name,'Riky — O Fundador')
+  assert.match(luna.callIdentity(founder),/fundador/)
+  assert.match(luna.callAnswer(founder,q,{key:'A',expert:true},'identity','Ricardo',0),/voz é sintética/)
+  for(const category of ['Portugal','Futebol','Gastronomia','Desafio Visual','Modo Maluco','unknown','']){
+    for(const correct of ['A','B','C','D']){
+      const test={...q,category,correct}
+      for(let seed=0;seed<20;seed++)assert.deepEqual(luna.callAdvice(test,founder,String(seed)),{key:correct,expert:true})
+      assert.deepEqual(luna.resolveCallAdvice(test,founder,'legacy',{key:'A',expert:false}),{key:correct,expert:true})
+      assert.equal(luna.recordedCallReply(test,founder,{key:correct,expert:true}).voiceClip,correct.toLowerCase())
+    }
+  }
   const football={...q,id:'ball',category:'Futebol Português',question:'Quem joga futebol?',correct:'B'}
   const cuisine={...q,id:'food',category:'Gastronomia',question:'Que prato é típico?',correct:'C'}
   const ronaldo=luna.getCallContact('AID_012'), chef=luna.getCallContact('AID_018')

@@ -144,3 +144,7 @@
 @media(min-width:1000px){.cardPortrait{height:205px}}
 
 .voiceStyle{font-size:10px!important;text-align:left!important;color:#cfe4e6!important;font-weight:650;line-height:1.25!important}
+
+/* Linha exclusiva do Fundador. */
+.card[data-founder=true] .hero{border-color:#bfa16a;background:radial-gradient(ellipse at 15% 50%,#70572e44,transparent 65%),#101e2b}
+.card[data-founder=true] .heroText h3{color:#ffe0a0}
