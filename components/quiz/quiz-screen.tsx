@@ -55,6 +55,8 @@ import { calculateMatchCoinReward, getDifficultyMultiplier } from '@/src/data/ec
 import { QuizPowerUpsBar } from '@/components/quiz/quiz-powerups-bar'
 import { AidPreviewModal } from '@/components/quiz/aid-preview-modal'
 import { CANONICAL_AIDS } from '@/lib/aid-service'
+import { useLunaCall } from '@/hooks/use-luna-call'
+import { LunaCallModal } from '@/components/quiz/luna-call-modal'
 import { useGameAids } from '@/hooks/use-game-aids'
 import { GameExitControl } from '@/components/game-exit-modal'
 import { playEmoteSound } from '@/lib/sound-engine'
@@ -763,6 +765,19 @@ export function QuizScreen({
     },
   })
 
+  const luna = useLunaCall(user?.uid, 'solo', gameId, step, q ? {
+    id:q.id, question:q.question || q.pergunta, options:q.options,
+    correct:q.correct || (['A','B','C','D'][q.correctAnswer ?? 0]), explanation:q.explanation || q.explicacao || '',
+  } : null)
+  const lunaPauseStart = useRef<number|null>(null)
+  useEffect(()=>{
+    if (luna.blocked && lunaPauseStart.current===null) lunaPauseStart.current=Date.now()
+    else if (!luna.blocked && lunaPauseStart.current!==null) {
+      questionStartTimeRef.current+=Date.now()-lunaPauseStart.current
+      lunaPauseStart.current=null
+    }
+  },[luna.blocked])
+
   // Prevenção de fecho acidental no meio de uma partida
   useEffect(() => {
     if (phase === 'finished') return
@@ -1250,7 +1265,7 @@ export function QuizScreen({
 
   // Question Countdown Timer
   useEffect(() => {
-    if (phase !== 'answering' || isFrozen || selected !== null || !visualReady) {
+    if (phase !== 'answering' || isFrozen || luna.blocked || selected !== null || !visualReady) {
       return
     }
 
@@ -1269,7 +1284,7 @@ export function QuizScreen({
     }, 1000)
 
     return () => clearTimeout(timer)
-  }, [phase, isFrozen, seconds, selected, handleTimeout, visualReady])
+  }, [phase, isFrozen, luna.blocked, seconds, selected, handleTimeout, visualReady])
 
   const restart = () => {
     try {
@@ -1581,7 +1596,7 @@ export function QuizScreen({
                   const optionKey = (['A', 'B', 'C', 'D'][idx] || option.key) as OptionKey
                   return (
                     <AnswerOption key={option.key} optionKey={optionKey} text={option.text}
-                      state={state} disabled={phase !== 'answering' || selected !== null || !visualReady}
+                      state={state} disabled={phase !== 'answering' || selected !== null || !visualReady || luna.blocked}
                       eliminated={isEliminated} isSelected={selected === option.key}
                       publicVotePercent={publicVoteResults?.[idx]} onSelect={() => reveal(option.key)} />
                   )
@@ -1589,12 +1604,13 @@ export function QuizScreen({
               </div>
               <div className={matchStyles.answerHeading}><span>Artefactos de ajuda</span><span>Inventário</span></div>
               <div className={matchStyles.aidArea}>
-                {aidToast && <div className={matchStyles.toast} role="status">{aidToast}</div>}
+                {(aidToast || luna.error) && <div className={matchStyles.toast} role="status">{luna.error || aidToast}</div>}
                 <QuizPowerUpsBar
+                  stockLuna={luna.stock} lunaUsed={luna.used} onUseLuna={()=>void luna.start()}
                   stock5050={aidStocks.stock5050} stockFreeze={aidStocks.stockFreeze} stockPublicVote={aidStocks.stockPublicVote}
                   used5050={eliminatedOptions.length > 0} usedPublicVote={publicVoteResults !== null}
-                  isFrozen={isFrozen} freezeTimeLeft={freezeTimeLeft} isProcessing={isHelpProcessing}
-                  disabled={phase !== 'answering' || selected !== null || !visualReady}
+                  isFrozen={isFrozen} freezeTimeLeft={freezeTimeLeft} isProcessing={isHelpProcessing || luna.pending}
+                  disabled={phase !== 'answering' || selected !== null || !visualReady || luna.blocked}
                   onUse5050={() => executeUseAid('5050')} onUseFreeze={() => executeUseAid('freeze')} onUsePublicVote={() => executeUseAid('publicVote')}
                 />
               </div>
@@ -1613,7 +1629,7 @@ export function QuizScreen({
                 {step + 1 >= total ? 'Ver resultados' : 'Próxima pergunta'} <ChevronRight aria-hidden="true" />
               </button>
             ) : (
-              <button type="button" className={matchStyles.action} onClick={handleSkipQuestion} disabled={phase !== 'answering' || selected !== null || !visualReady}>
+              <button type="button" className={matchStyles.action} onClick={handleSkipQuestion} disabled={phase !== 'answering' || selected !== null || !visualReady || luna.blocked}>
                 Passar pergunta <FastForward aria-hidden="true" />
               </button>
             )}
@@ -1621,6 +1637,7 @@ export function QuizScreen({
           <p className={matchStyles.beta}>Beta público · Em desenvolvimento</p>
         </div>
 
+        {luna.session && <LunaCallModal session={luna.session} onClose={luna.close}/>}
         {/* MODAL DE CONFIRMAÇÃO DE DESISTÊNCIA */}
         {isExitModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn">

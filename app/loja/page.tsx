@@ -45,6 +45,7 @@ import {
   sanitizeTitleName,
 } from '@/lib/titles'
 import { AID_SHOP_ITEMS } from '@/lib/shop-catalog'
+import { LUNA_AID_ID, LUNA_DAILY_PURCHASE_LIMIT } from '@/lib/luna'
 import { googlePlayBillingService, type BillingProductDisplay, type BillingPurchaseState } from '@/lib/google-play-billing'
 import { GOOGLE_PLAY_PRODUCTS } from '@/config/google-play-products'
 
@@ -491,6 +492,7 @@ function LojaContent() {
 
   const getAidStock = (itemId: string): number => {
     if (aidStatus[itemId]?.stock !== undefined) return aidStatus[itemId].stock
+    if (itemId === LUNA_AID_ID) return 0
     if (itemId === 'AID_002' || itemId === 'aid_50_50' || itemId === 'ajuda_5050' || itemId === 'consumable_50_50' || itemId === 'help5050') return consumables.help5050 || 0
     if (itemId === 'AID_003' || itemId === 'aid_public_vote' || itemId === 'HELP_005' || itemId === 'ajuda_publico' || itemId === 'consumable_public_vote' || itemId === 'publicVote') return consumables.publicVote || 0
     if (itemId === 'AID_004' || itemId === 'aid_freeze_time' || itemId === 'ajuda_congelar' || itemId === 'consumable_congelar_tempo' || itemId === 'freezeTime') return consumables.freezeTime || 0
@@ -919,7 +921,7 @@ function LojaContent() {
         return
       }
       if (st && st.remainingPurchases24h <= 0) {
-        showToast(`Limite de 3 compras desta ajuda nas últimas 24 horas atingido.`, 'error')
+        showToast(`Limite de ${st.purchaseLimit24h} compras desta ajuda nas últimas 24 horas atingido.`, 'error')
         return
       }
 
@@ -1979,7 +1981,7 @@ function LojaContent() {
                 const aidStock = typeof st?.stock === 'number' ? st.stock : getAidStock(item.id)
                 const maxLimit = typeof st?.maxOwned === 'number' ? st.maxOwned : (item.maxOwned || 50)
                 const purchases24h = typeof st?.purchasesLast24h === 'number' ? st.purchasesLast24h : 0
-                const limit24h = typeof st?.purchaseLimit24h === 'number' ? st.purchaseLimit24h : 3
+                const limit24h = typeof st?.purchaseLimit24h === 'number' ? st.purchaseLimit24h : item.id === LUNA_AID_ID ? LUNA_DAILY_PURCHASE_LIMIT : 3
                 const remaining24h = typeof st?.remainingPurchases24h === 'number' ? st.remainingPurchases24h : Math.max(0, limit24h - purchases24h)
 
                 const is24hLimitReached = Boolean(st?.is24hLimitReached || remaining24h <= 0 || purchases24h >= limit24h)
@@ -1989,13 +1991,16 @@ function LojaContent() {
 
                 const isAid5050 = item.id === 'AID_002'
                 const isAidPublic = item.id === 'AID_003'
+                const isAidLuna = item.id === LUNA_AID_ID
 
                 return (
                   <div
                     key={item.id}
                     className={cn(
                       "group relative flex flex-col justify-between rounded-3xl border p-4 sm:p-6 landscape:p-4 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1.5 shadow-xl",
-                      isAid5050
+                      isAidLuna
+                        ? "border-amber-400/60 hover:border-amber-200 hover:shadow-[0_0_38px_rgba(202,144,238,0.3)] bg-gradient-to-b from-[#2f1948] via-slate-950 to-[#22152c]"
+                        : isAid5050
                         ? "border-cyan-500/40 hover:border-cyan-400 hover:shadow-[0_0_30px_rgba(6,182,212,0.25)] bg-gradient-to-b from-slate-900/95 via-slate-900/90 to-cyan-950/20"
                         : isAidPublic
                           ? "border-purple-500/40 hover:border-purple-400 hover:shadow-[0_0_30px_rgba(168,85,247,0.25)] bg-gradient-to-b from-slate-900/95 via-slate-900/90 to-purple-950/20"
@@ -2022,7 +2027,7 @@ function LojaContent() {
                         <div
                           className="absolute inset-0 opacity-30 blur-2xl pointer-events-none group-hover:opacity-50 transition-opacity"
                           style={{
-                            background: isAid5050
+                            background: isAidLuna ? 'radial-gradient(circle, #f8c679 0%, #bd85f4 45%, transparent 72%)' : isAid5050
                               ? 'radial-gradient(circle, #06b6d4 0%, transparent 70%)'
                               : isAidPublic
                                 ? 'radial-gradient(circle, #a855f7 0%, transparent 70%)'
@@ -2084,7 +2089,7 @@ function LojaContent() {
                         {is24hLimitReached
                           ? 'Limite 24h Esgotado'
                           : isStockFull
-                            ? 'Inventário Cheio (50 un.)'
+                            ? `Inventário Cheio (${maxLimit} un.)`
                             : !hasEnoughCoins
                               ? 'Saldo Insuficiente'
                               : 'COMPRAR'}
@@ -2381,7 +2386,7 @@ function LojaContent() {
                           const aidStock = typeof st?.stock === 'number' ? st.stock : getAidStock(item.id)
                           const maxLimit = typeof st?.maxOwned === 'number' ? st.maxOwned : (item.maxOwned || 50)
                           const purchases24h = typeof st?.purchasesLast24h === 'number' ? st.purchasesLast24h : 0
-                          const limit24h = typeof st?.purchaseLimit24h === 'number' ? st.purchaseLimit24h : 3
+                          const limit24h = typeof st?.purchaseLimit24h === 'number' ? st.purchaseLimit24h : item.id === LUNA_AID_ID ? LUNA_DAILY_PURCHASE_LIMIT : 3
                           const remaining24h = typeof st?.remainingPurchases24h === 'number' ? st.remainingPurchases24h : Math.max(0, limit24h - purchases24h)
 
                           const is24hLimitReached = Boolean(st?.is24hLimitReached || remaining24h <= 0 || purchases24h >= limit24h)

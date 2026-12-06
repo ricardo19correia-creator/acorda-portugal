@@ -193,3 +193,11 @@
 @media (min-width:760px) and (orientation:landscape) {
   .duel .options {grid-template-columns:repeat(2,minmax(0,1fr));}
 }
+
+/* Luna — quarta ajuda, assinatura ametista e ouro */
+.aids[data-luna='true']{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.aids[data-luna='true'] .aid{flex-direction:column;align-items:center;justify-content:center;padding:5px 2px;gap:4px;min-height:58px}
+.aids[data-luna='true'] .aidInfo{align-items:center;text-align:center;gap:2px}
+.aids[data-luna='true'] .aidInfo b{font-size:clamp(8px,2.4vw,11px);white-space:normal;text-align:center}
+.aid[data-kind='luna']{--aid-color:#f1c783;background:radial-gradient(ellipse at 50% 0,#50306a,#1e142c);border-color:#d6ab7470}
+.aid[data-kind='luna'] .aidIcon{background:linear-gradient(145deg,#8b5ca1,#2d1f48);color:#ffe0a3;border-color:#e5b97a}
