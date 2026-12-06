@@ -1047,9 +1047,9 @@ export function DuelArena({
           <span>Duelo Nacional · 1v1</span>
           <MusicControl match />
         </div>
-        <div className="w-full flex flex-col justify-center gap-3 sm:gap-4 landscape:grid landscape:grid-cols-2 landscape:gap-5 landscape:items-center">
+        <div className={cn(matchStyles.duelLayout,"w-full flex flex-col gap-2 landscape:grid landscape:grid-cols-2 landscape:gap-5 landscape:items-center")}>
           {/* COLUNA ESQUERDA (LANDSCAPE): VS HEADER + PERGUNTA */}
-          <div className="w-full flex flex-col gap-2 sm:gap-3 justify-center">
+          <div className={cn(matchStyles.duelLeft,"w-full flex flex-col gap-2")}>
             {/* ========================================================= */}
             {/* 1. TOPO: VS HEADER + REAGIR + TEMPO (SHRINK-0)            */}
             {/* ========================================================= */}
@@ -1272,7 +1272,7 @@ export function DuelArena({
             {/* ========================================================= */}
             {/* 2. CENTRO: PAINEL DA PERGUNTA (O CENTRO DO DUELO)         */}
             {/* ========================================================= */}
-            <div className="py-2 w-full flex flex-col items-center justify-center relative">
+            <div className={cn(matchStyles.duelPrompt,"w-full flex flex-col items-center justify-center relative")}>
               <div className={cn(matchStyles.duelQuestion, "w-full min-h-[110px] sm:min-h-[140px] md:min-h-[160px] p-4 sm:p-7 flex flex-col justify-center items-center text-center")}>
                 <h1 className="text-base sm:text-xl md:text-2xl lg:text-[25px] font-black text-center leading-relaxed text-white tracking-wide break-words hyphens-auto w-full drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">
                   {cleanQuestionPrompt(currentQuestion?.question || '')}

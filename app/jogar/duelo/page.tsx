@@ -154,7 +154,7 @@ function DuelPageContent() {
           className="fixed inset-0 z-[5] w-full h-full object-cover object-center pointer-events-none select-none transition-opacity duration-700"
         />
       )}
-      <div className="fixed inset-0 z-[5] bg-black/65 backdrop-blur-[1px] pointer-events-none" />
+      <div className="fixed inset-0 z-[5] bg-gradient-to-b from-black/60 via-transparent to-black/65 pointer-events-none" />
 
       {/* 2. CONTEÚDO DO DUELO (Cards translúcidos sobre a arena) */}
       <div data-duel-stage-container className="relative z-10 w-full min-h-[100dvh] flex flex-col justify-between p-2 sm:p-3 pb-8 max-w-lg mx-auto bg-transparent">

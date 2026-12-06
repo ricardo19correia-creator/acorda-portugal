@@ -1520,7 +1520,6 @@ export function QuizScreen({
                 <div className={matchStyles.arenaTitle}>
                   <span className={matchStyles.eyebrow}>{gameType === 'event' ? 'Evento oficial' : 'Desafio Nacional'}</span>
                   <b>{activeArena?.name || 'Arena Nacional'}</b>
-                  <small>{categorySlug === 'porto-vs-lisboa' || eventId === 'porto-lisboa-duelo' ? 'Porto × Lisboa' : category?.name || 'Cultura geral'}</small>
                 </div>
                 <div className={matchStyles.timer} data-state={timerState} role="timer" aria-label={`${timeLabel}: ${seconds} segundos`} style={{ '--progress': `${Math.max(0, Math.min(100, seconds / MAX_SECONDS * 100))}%` } as React.CSSProperties}>
                   <div className={matchStyles.timerRing}>
@@ -1569,7 +1568,7 @@ export function QuizScreen({
               ) : (
                 <div className={matchStyles.questionCard} data-feedback={answerFeedback}>
                   <div className={matchStyles.questionMeta}>
-                    <span>{category?.name || 'Pergunta do desafio'}</span>
+                    <span>{categorySlug === 'porto-vs-lisboa' || eventId === 'porto-lisboa-duelo' ? 'Porto × Lisboa' : category?.name || 'Cultura geral'}</span>
                     <span>{questionDifficulty >= 5 ? 'Especialista' : questionDifficulty === 4 ? 'Difícil' : questionDifficulty === 3 ? 'Médio' : 'Normal'}{eventId === 'porto-lisboa-duelo' || categorySlug === 'porto-vs-lisboa' ? questionDifficulty >= 5 ? ' · 1,5×' : questionDifficulty === 4 ? ' · 1,25×' : ' · 1×' : ''}</span>
                   </div>
                   <div className={matchStyles.questionBody}>
@@ -1580,15 +1579,12 @@ export function QuizScreen({
               )}
               <div className={matchStyles.feedback} data-state={answerFeedback} aria-live="polite">
                 {phase === 'revealed' ? selected === q.correct ? <><CheckCircle2 /> Resposta certa!</> : selected === null ? <><Clock /> Tempo esgotado</> : <><XCircle /> Resposta incorreta</>
-                  : !visualReady ? 'A aguardar a imagem' : isFrozen ? <><Snowflake /> Tempo congelado (+15s)</> : selected !== null ? 'A confirmar resposta…' : 'Seleciona a resposta certa'}
+                  : !visualReady ? 'A aguardar a imagem' : isFrozen ? <><Snowflake /> Tempo congelado (+15s)</> : selected !== null ? 'A confirmar resposta…' : null}
               </div>
             </section>
 
             <section className={matchStyles.controlZone} aria-label="Respostas e ajudas">
-              <div className={matchStyles.answerHeading}>
-                <span>Escolhe uma opção</span>
-                {streak > 1 && <span className={matchStyles.streak}><Flame aria-hidden="true" /> {streak} acertos seguidos</span>}
-              </div>
+              {streak > 1 && <div className={matchStyles.answerHeading}><span className={matchStyles.streak}><Flame aria-hidden="true" /> {streak} acertos seguidos</span></div>}
               <div className={matchStyles.options}>
                 {q.options.map((option, idx) => {
                   const isEliminated = eliminatedOptions.includes(option.key)
@@ -1602,7 +1598,6 @@ export function QuizScreen({
                   )
                 })}
               </div>
-              <div className={matchStyles.answerHeading}><span>Artefactos de ajuda</span><span>Inventário</span></div>
               <div className={matchStyles.aidArea}>
                 {(aidToast || luna.error) && <div className={matchStyles.toast} role="status">{luna.error || aidToast}</div>}
                 <QuizPowerUpsBar

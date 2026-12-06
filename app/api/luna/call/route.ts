@@ -123,11 +123,11 @@ export async function POST(req:Request) {
           const message=(await response.json()).choices?.[0]?.message
           const transcript=message?.audio?.transcript || message?.content
           const audio=message?.audio?.data
-          if(typeof transcript==='string' && transcript.trim()) return NextResponse.json({success:true,text:transcript.slice(0,1000),audio:typeof audio==='string' ? audio : null,mode:'ai',turnsLeft:LUNA_MAX_TURNS-turnData.turn})
+          if(typeof transcript==='string' && transcript.trim()) return NextResponse.json({success:true,text:transcript.slice(0,1000),audio:typeof audio==='string' ? audio : null,mode:'ai',voiceClip:turnData.question.correct.toLowerCase(),turnsLeft:LUNA_MAX_TURNS-turnData.turn})
         }
       } catch { /* Local fallback: no credentials or user utterances are logged. */ }
     }
-    return NextResponse.json({success:true,text:reply,mode:'local',turnsLeft:LUNA_MAX_TURNS-turnData.turn})
+    return NextResponse.json({success:true,text:reply,mode:'local',voiceClip:turnData.question.correct.toLowerCase(),turnsLeft:LUNA_MAX_TURNS-turnData.turn})
   } catch(error) {
     if (error instanceof CallError) return fail(error.message,error.status)
     if (error instanceof SyntaxError) return fail('Pedido inválido.')
