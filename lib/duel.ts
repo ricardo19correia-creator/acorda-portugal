@@ -28,6 +28,7 @@ import type { QuizQuestion } from '@/lib/game-data'
 import { calculateLevelProgress } from '@/lib/progression'
 import { ECONOMY_CONFIG, calculateLevelUpCoinReward } from '@/src/data/economy'
 import { QUESTION_TIME_MS } from '@/config/quiz'
+import { resolveDuelAnswer } from '@/lib/duel-answer-transition'
 import { getMeritArena,canUseMeritArena } from '@/lib/merit-arenas'
 import { getArenaById, getRandomArena, OFFICIAL_ARENAS } from '@/src/data/arenas'
 import { getEmoteById, type EmoteItem } from '@/src/data/emotes'
@@ -163,6 +164,8 @@ export interface DuelDocument {
   playerA: DuelPlayerData
   playerB?: DuelPlayerData | null
   questions: DuelQuestion[]
+  /** Shared active question for synchronized multiplayer matches. */
+  roundIndex?: number
   winnerUid?: string | null
   winnerReason?: 'score' | 'draw' | 'abandon' | 'surrender' | 'opponent_forfeit' | null
   abandonedBy?: string | null
@@ -383,6 +386,7 @@ export async function findOrCreateMatchmakingRoom(
 
           const updatedDoc: Record<string, any> = {
             status: 'matched',
+            roundIndex: 0,
             playerB: guestPlayer,
             playerUids: [roomData.playerA.uid, user.uid],
             startedAt,
@@ -395,6 +399,7 @@ export async function findOrCreateMatchmakingRoom(
           const fullDuel: DuelDocument = {
             ...roomData,
             status: 'matched',
+            roundIndex: 0,
             playerB: guestPlayer,
             playerUids: [roomData.playerA.uid, user.uid],
             startedAt,
@@ -481,6 +486,7 @@ export async function findOrCreateMatchmakingRoom(
     playerA: hostPlayer,
     playerB: null,
     questions,
+    roundIndex: 0,
     winnerUid: null,
     winnerReason: null,
     rewardsClaimed: {},
@@ -577,6 +583,7 @@ export async function checkAndJoinWaitingRoom(
 
           const updatedDoc: Record<string, any> = {
             status: 'matched',
+            roundIndex: 0,
             playerB: guestPlayer,
             playerUids: [roomData.playerA.uid, user.uid],
             startedAt,
@@ -589,6 +596,7 @@ export async function checkAndJoinWaitingRoom(
           const fullDuel: DuelDocument = {
             ...roomData,
             status: 'matched',
+            roundIndex: 0,
             playerB: guestPlayer,
             playerUids: [roomData.playerA.uid, user.uid],
             startedAt,
@@ -908,6 +916,7 @@ export async function createDuelRoom(
     playerA,
     playerB: null,
     questions,
+    roundIndex: 0,
     winnerUid: null,
     winnerReason: null,
     rewardsClaimed: {},
@@ -995,6 +1004,7 @@ export async function joinDuelByCode(
     'playerA.questionStartedAt': startedAt,
     'playerA.questionDeadline': firstDeadline,
     status: 'matched',
+    roundIndex: 0,
     startedAt,
   })
 
@@ -1024,119 +1034,11 @@ export async function submitDuelAnswer(
     }
 
     const duel = duelSnap.data() as DuelDocument
-    const isPlayerA = duel.playerA.uid === userUid
-    const isPlayerB = duel.playerB?.uid === userUid
-
-    if (!isPlayerA && !isPlayerB) {
-      throw new Error('Não pertences a este duelo.')
-    }
-
-    const player = isPlayerA ? { ...duel.playerA } : { ...duel.playerB! }
-    const opponent = isPlayerA ? (duel.playerB ? { ...duel.playerB } : null) : { ...duel.playerA }
-
-    const alreadyAnswered = player.answers.some((a) => a.questionIndex === questionIndex)
-    if (alreadyAnswered) {
-      return { isCorrect: false, status: 'TIMEOUT', isDuelFinished: duel.status === 'finished' }
-    }
-
-    const currentQuestion = duel.questions[questionIndex]
-    const now = Date.now()
-
-    // Validação de tempo com margem de 15s para latência de rede móvel e desfasamento de relógio
-    const isOverdue = player.questionDeadline && now > (player.questionDeadline + 15_000)
-    const effectiveOption = isOverdue ? null : selectedOption
-
-    const isCorrect = effectiveOption !== null && currentQuestion.correct === effectiveOption
-    const status: DuelAnswerStatus =
-      effectiveOption === null ? 'TIMEOUT' : isCorrect ? 'CORRECT' : 'WRONG'
-    const pointsGained = isCorrect ? 100 : 0
-
-    const newAnswer: DuelAnswer = {
-      questionId: currentQuestion.id,
-      questionIndex,
-      selectedOption: effectiveOption,
-      correctOption: currentQuestion.correct,
-      isCorrect,
-      status,
-      pointsAwarded: pointsGained,
-      answeredAt: now,
-      timeSpentSeconds,
-    }
-
-    player.answers.push(newAnswer)
-    player.score += pointsGained
-    if (isCorrect) player.correctCount += 1
-    player.currentQuestionIndex = questionIndex + 1
-
-    const isLastQuestion = questionIndex >= duel.questions.length - 1
-    if (isLastQuestion) {
-      player.finished = true
-      player.finishedAt = now
-      player.questionStartedAt = null
-      player.questionDeadline = null
-    } else {
-      // INICIAR 60s EXCLUSIVAMENTE PARA ESTE JOGADOR NA PRÓXIMA PERGUNTA
-      player.questionStartedAt = now
-      player.questionDeadline = now + QUESTION_TIME_MS
-    }
-
-    let newStatus: DuelStatus = duel.status === 'matched' ? 'playing' : duel.status
-    let winnerUid: string | null = duel.winnerUid || null
-    let winnerReason: 'score' | 'draw' | 'abandon' | 'surrender' | 'opponent_forfeit' | null = duel.winnerReason || null
-    let finishedAt: number | null = duel.finishedAt || null
-
-    let updatedOpponent = opponent ? { ...opponent } : null
-
-    const opponentIsFinished = updatedOpponent ? updatedOpponent.finished : false
-
-    if (player.finished && opponentIsFinished) {
-      newStatus = 'finished'
-      finishedAt = Date.now()
-
-      const scoreA = isPlayerA ? player.score : (updatedOpponent?.score || 0)
-      const scoreB = isPlayerA ? (updatedOpponent?.score || 0) : player.score
-
-      const timeA = (isPlayerA ? player.answers : (updatedOpponent?.answers || [])).reduce((acc, a) => acc + (a.timeSpentSeconds || 0), 0)
-      const timeB = (isPlayerA ? (updatedOpponent?.answers || []) : player.answers).reduce((acc, a) => acc + (a.timeSpentSeconds || 0), 0)
-
-      if (scoreA > scoreB) {
-        winnerUid = duel.playerA.uid
-        winnerReason = 'score'
-      } else if (scoreB > scoreA) {
-        winnerUid = duel.playerB?.uid || 'opponent'
-        winnerReason = 'score'
-      } else if (timeA < timeB) {
-        winnerUid = duel.playerA.uid
-        winnerReason = 'score'
-      } else if (timeB < timeA) {
-        winnerUid = duel.playerB?.uid || 'opponent'
-        winnerReason = 'score'
-      } else {
-        winnerUid = null
-        winnerReason = 'draw'
-      }
-    }
-
-    const updates: Partial<DuelDocument> = {
-      status: newStatus,
-      winnerUid,
-      winnerReason,
-      finishedAt,
-      ...(isPlayerA
-        ? {
-            playerA: player,
-            ...(updatedOpponent ? { playerB: updatedOpponent, player2: updatedOpponent } : {}),
-          }
-        : {
-            playerB: player,
-            player2: player,
-            ...(updatedOpponent ? { playerA: updatedOpponent } : {}),
-          }),
-    }
-
-    transaction.update(duelRef, updates)
-
-    return { isCorrect, status, isDuelFinished: newStatus === 'finished' }
+    const { updates, result } = resolveDuelAnswer(
+      duel, userUid, questionIndex, selectedOption, timeSpentSeconds, Date.now(), QUESTION_TIME_MS,
+    )
+    if (updates) transaction.update(duelRef, updates)
+    return result
   })
 }
 
@@ -1362,6 +1264,7 @@ export async function respondDuelRematch(
     playerA: newPlayerA,
     playerB: newPlayerB,
     questions,
+    roundIndex: 0,
     winnerUid: null,
     winnerReason: null,
     rewardsClaimed: {},
@@ -1556,7 +1459,10 @@ export async function claimDuelTimeoutVictory(
       if (!isPlayerA && !isPlayerB) return { success: false }
 
       const opponent = isPlayerA ? duel.playerB : duel.playerA
-      if (!opponent) return { success: false }
+      if (!opponent || !['matched', 'playing'].includes(duel.status)) return { success: false }
+      if (typeof duel.roundIndex === 'number' && opponent.answers.some(a => a.questionIndex === duel.roundIndex)) {
+        return { success: false }
+      }
 
       const now = Date.now()
       const deadline = opponent.questionDeadline || 0
@@ -1617,6 +1523,11 @@ export async function extendDuelPlayerDeadline(
         return { success: false }
       }
       const targetKey = isPlayerA ? 'playerA' : 'playerB'
+      const player = duel[targetKey]
+      if (!player || player.finished || !['matched', 'playing'].includes(duel.status) ||
+        player.answers.some(a => a.questionIndex === (duel.roundIndex ?? player.currentQuestionIndex))) {
+        return { success: false }
+      }
       const now = Date.now()
       const currentDeadline = Number(duel[targetKey]?.questionDeadline || (now + QUESTION_TIME_MS))
       const newDeadline = currentDeadline + bonusMs

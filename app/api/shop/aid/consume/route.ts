@@ -358,7 +358,8 @@ export async function POST(req: NextRequest) {
             const isPlayerA = dData?.playerA?.uid === userId
             const isPlayerB = dData?.playerB?.uid === userId
             const targetKey = isPlayerA ? 'playerA' : isPlayerB ? 'playerB' : null
-            if (targetKey) {
+            if (targetKey && ['matched', 'playing'].includes(dData?.status) &&
+              !(typeof dData.roundIndex === 'number' && dData[targetKey]?.answers?.some((a: any) => a.questionIndex === dData.roundIndex))) {
               const currentDeadline = Number(dData?.[targetKey]?.questionDeadline || (now + 60000))
               const newDeadline = currentDeadline + (bonusSeconds * 1000)
               t.update(duelRef, {

@@ -174,6 +174,7 @@ async function handleMatchmaking(params: {
           playerA,
           playerB,
           questions,
+          roundIndex: 0,
           winnerUid: null,
           winnerReason: null,
           rewardsClaimed: {},

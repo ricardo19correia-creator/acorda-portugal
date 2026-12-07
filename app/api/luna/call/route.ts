@@ -97,7 +97,7 @@ export async function POST(req:Request) {
           const ds=await tx.get(duelRef), duel=ds.data()
           role=duel?.playerA?.uid===uid?'playerA':duel?.playerB?.uid===uid?'playerB':null
           const player=role ? duel[role] : null
-          if (!role || !['playing','matched'].includes(duel?.status) || player.finished || player.currentQuestionIndex!==index || !(player.questionDeadline>now)) throw new CallError('Esta pergunta já não está ativa.')
+          if (!role || !['playing','matched'].includes(duel?.status) || player.finished || player.currentQuestionIndex!==index || (typeof duel.roundIndex==='number' && player.answers?.some((a:any)=>a.questionIndex===index)) || !(player.questionDeadline>now)) throw new CallError('Esta pergunta já não está ativa.')
           deadline=player.questionDeadline
           question=normalizeLunaQuestion(duel.questions?.[index])
         }
@@ -127,7 +127,7 @@ export async function POST(req:Request) {
         const now=Date.now(), unused=Math.max(0,call.expiresAt-now)
         if (call.mode==='duel' && unused>0) {
           const ref=db.collection('duels').doc(call.matchId), d=(await tx.get(ref)).data(), player=d?.[call.role]
-          if (player?.uid===uid && !player.finished && player.currentQuestionIndex===call.index && typeof player.questionDeadline==='number') tx.update(ref,{[`${call.role}.questionDeadline`]:player.questionDeadline-unused})
+          if (player?.uid===uid && !player.finished && player.currentQuestionIndex===call.index && !(typeof d.roundIndex==='number' && player.answers?.some((a:any)=>a.questionIndex===call.index)) && typeof player.questionDeadline==='number') tx.update(ref,{[`${call.role}.questionDeadline`]:player.questionDeadline-unused})
         }
         tx.update(callRef,{status:'ended',endedAt:now,history:[],playerName:'',pendingTurn:null})
       })
