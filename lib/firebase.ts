@@ -1,5 +1,5 @@
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app'
-import { getAuth, GoogleAuthProvider, type Auth } from 'firebase/auth'
+import { getAuth, initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, type Auth } from 'firebase/auth'
 import {
   initializeFirestore,
   getFirestore,
@@ -27,7 +27,20 @@ export const firebaseConfig = {
 }
 
 export const app: FirebaseApp = !getApps().length ? initializeApp(firebaseConfig) : getApp()
-export const auth: Auth = getAuth(app)
+// Android WebView cold starts must restore durable credentials, not sessionStorage.
+function initializePlayerAuth(): Auth {
+  if (typeof window === 'undefined') return getAuth(app)
+  try {
+    return initializeAuth(app, {
+      persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+      popupRedirectResolver: browserPopupRedirectResolver,
+    })
+  } catch {
+    // Firebase may already be initialized during a client hot reload.
+    return getAuth(app)
+  }
+}
+export const auth: Auth = initializePlayerAuth()
 
 let firestoreInstance: Firestore
 try {

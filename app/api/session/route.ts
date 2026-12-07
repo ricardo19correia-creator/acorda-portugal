@@ -28,7 +28,9 @@ export async function POST(request: Request) {
     const result = await openPlayerSession(identity, secret, data.action, data)
     if (!result) return NextResponse.json({ok:false,code:'SESSION_REPLACED',error:'Esta conta está ligada noutro dispositivo. Inicia sessão novamente para a utilizares aqui.'}, {status:409,headers})
     const response = NextResponse.json({ok:true,sessionId:result.sessionId}, {headers})
-    if (result.secret) response.cookies.set(SESSION_COOKIE, result.secret, cookieOptions)
+    // Renew the persistent cookie on a validated restore, not on page close.
+    // Never emit a cookie for a failed or displaced device.
+    if (result.secret || (data.action === 'restore' && secret)) response.cookies.set(SESSION_COOKIE, result.secret || secret, cookieOptions)
     return response
   } catch {
     // Safe diagnosis: no credentials, player IDs, cookies or provider bodies.

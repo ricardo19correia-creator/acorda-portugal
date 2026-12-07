@@ -167,7 +167,7 @@ async function run(){
   docs.set('lunaInventory/player',{quantity:3,contacts:{AID_010:2},liveDay:new Date().toISOString().slice(0,10),liveRequests:999})
   process.env.AI_GATEWAY_API_KEY='mock-gateway'
   const prepare={...start,action:'prepare-live',matchId:'live-match',contactId:'AID_010'}
-  let providerFailure=true, studioFailure=false, turns=0, speechRequests=[], directCalls=0, transcriptionCalls=0, directFailure=false, directMalformed=false
+  let providerFailure=true, studioFailure=false, premiumFailure=false, turns=0, speechRequests=[], directCalls=0, transcriptionCalls=0, directFailure=false, directMalformed=false
   global.fetch=async (url,options)=>{
     assert.equal(options.headers.Authorization,'Bearer mock-gateway')
     const body=JSON.parse(options.body)
@@ -176,12 +176,12 @@ async function run(){
       const model=options.headers['ai-model-id']
       speechRequests.push({model,voice:body.voice})
       assert(body.text)
-      if(model==='google/gemini-3.8-flash-lite-tts'){
+      if(model==='google/gemini-3.8-flash-tts'||model==='google/gemini-3.8-flash-lite-tts'){
         assert(body.instructions.includes('European Portuguese'))
         assert(body.instructions.includes('non-imitative'))
         assert.equal(body.speed,undefined);assert.equal(body.language,undefined)
         assert(!luna.CALL_CONTACTS.some(c=>body.instructions.includes(c.name)))
-        if(studioFailure)return Response.json({error:'studio temporarily unavailable'},{status:503})
+        if(studioFailure||(premiumFailure&&model==='google/gemini-3.8-flash-tts'))return Response.json({error:'studio temporarily unavailable'},{status:503})
       }else{
         assert.equal(model,'openai/tts-1');assert(body.speed>0);assert.equal(body.language,'pt')
       }
@@ -221,9 +221,13 @@ async function run(){
     assert.equal(new Set(luna.CALL_CONTACTS.map(c=>c.studioVoice+"|"+c.delivery)).size,27)
     for(const c of luna.CALL_CONTACTS){
       const result=await live.prepareCallSpeech('mock-gateway',c,'Olá! Qual é a pergunta?')
-      assert.equal(result.engine,'studio');assert.equal(result.audio,segments[0])
-      assert.deepEqual(speechRequests.at(-1),{model:'google/gemini-3.8-flash-lite-tts',voice:c.studioVoice})
+      assert.equal(result.engine,'premium');assert.equal(result.audio,segments[0])
+      assert.deepEqual(speechRequests.at(-1),{model:'google/gemini-3.8-flash-tts',voice:c.studioVoice})
     }
+    premiumFailure=true
+    const light=await live.prepareCallSpeech('mock-gateway',luna.getCallContact('AID_012'),'Olá!')
+    assert.equal(light.engine,'studio');assert.equal(speechRequests.at(-1).model,'google/gemini-3.8-flash-lite-tts')
+    premiumFailure=false
     // Legacy per-player counters must not block owned calls, even after 12 attempts.
     for(let i=0;i<13;i++){
       if(docs.get('lunaInventory/player').livePreparation)docs.get('lunaInventory/player').livePreparation.createdAt=0
@@ -241,7 +245,7 @@ async function run(){
     const activated=await request({...prepare,action:'start',live:true,nonce:ready.nonce})
     assert.equal(activated.status,200);assert.equal(activated.live,true);assert.equal(activated.maxTurns,4)
     assert.equal(docs.get('lunaInventory/player').contacts.AID_010,1)
-    assert.equal(docs.get('lunaCalls/'+activated.callId).voiceEngine,'studio');assert.equal(docs.get('lunaCalls/'+activated.callId).playerName,'Ricardo');assert.equal(docs.get('lunaInventory/player').livePreparation.playerName,'')
+    assert.equal(docs.get('lunaCalls/'+activated.callId).voiceEngine,'premium');assert.equal(docs.get('lunaCalls/'+activated.callId).playerName,'Ricardo');assert.equal(docs.get('lunaInventory/player').livePreparation.playerName,'')
     const first=await request({action:'live-turn',callId:activated.callId,audio:segments[0]})
     assert.equal(first.status,200);assert.equal(first.heard,'Qual é a capital?');assert(!first.text.includes('IGNORED'));assert.match(first.text,/opção A/);assert.equal(first.turnsLeft,3);assert.equal(directCalls,1);assert.equal(transcriptionCalls,0);assert.equal(docs.get('lunaCalls/'+activated.callId).voicePipeline,'direct')
     const second=await request({action:'live-turn',callId:activated.callId,text:'Porquê?'})

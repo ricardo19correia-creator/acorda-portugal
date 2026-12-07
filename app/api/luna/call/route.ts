@@ -10,6 +10,7 @@ export const maxDuration = 30
 import { gatewayToken, prepareCallExchange, liveResponse, validVoiceAudio, LIVE_CALL_SECONDS, LIVE_MAX_TURNS, type LiveMessage, type CallVoiceEngine } from '@/lib/luna-live'
 // Voice and text calls use the live gateway; recorded hints are always recorded.
 const aiEnabled = (req:Request) => Boolean(gatewayToken(req))
+const savedVoiceEngine = (value:unknown):CallVoiceEngine => value==='premium'?'premium':value==='studio'?'studio':'classic'
 const fail = (message:string, status=400) => NextResponse.json({success:false,message},{status})
 class CallError extends Error { constructor(message:string, public status=409){super(message)} }
 const keyOf = (uid:string, mode:string, matchId:string) => createHash('sha256').update(JSON.stringify([uid,mode,matchId])).digest('hex')
@@ -109,7 +110,7 @@ export async function POST(req:Request) {
         tx.set(stockRef,{userId:uid,...callStockUpdate(stockData,contactId,remaining),...(live?{livePreparation:{...prep,status:'consumed',playerName:''}}:{}),updatedAt:now},{merge:true})
         tx.set(userRef.collection('aid_inventory').doc(contactId),{userId:uid,aidId:contactId,quantity:remaining,updatedAt:now},{merge:true})
         tx.update(userRef,{[`inventory.${contactId}`]:remaining})
-        tx.create(callRef,{uid,mode,matchId,index,question,advice,contactId,role,expiresAt,status:'active',turns:0,live,voiceEngine:live&&prep?.voiceEngine==='studio'?'studio':'classic',playerName:live?playerCallName(prep?.playerName):'',voicePipeline:'direct',history:[],createdAt:now})
+        tx.create(callRef,{uid,mode,matchId,index,question,advice,contactId,role,expiresAt,status:'active',turns:0,live,voiceEngine:live?savedVoiceEngine(prep?.voiceEngine):'classic',playerName:live?playerCallName(prep?.playerName):'',voicePipeline:'direct',history:[],createdAt:now})
         if (duelRef && role) tx.update(duelRef,{[`${role}.questionDeadline`]:deadline+duration*1000})
         return {callId,contactId,expiresAt,stock:remaining,stocks:{...readCallStocks(stockData),[contactId]:remaining},ai:live,live,duration,maxTurns,question:previewLunaQuestion(question)}
       })
@@ -152,7 +153,7 @@ export async function POST(req:Request) {
         const contact=getCallContact(call.contactId)||getCallContact(LUNA_AID_ID)!
         const history:LiveMessage[]=Array.isArray(call.history)?call.history.slice(-6):[]
         const advice=resolveCallAdvice(call.question,contact,callId,call.advice)
-        const response=await liveResponse(token,contact,call.question,history,input,recorded,call.voiceEngine==='studio'?'studio':'classic',playerCallName(call.playerName),call.voicePipeline==='separate'?'separate':'direct',advice,call.turns)
+        const response=await liveResponse(token,contact,call.question,history,input,recorded,savedVoiceEngine(call.voiceEngine),playerCallName(call.playerName),call.voicePipeline==='separate'?'separate':'direct',advice,call.turns)
         const turnsLeft=await db.runTransaction(async(tx:any)=>{
           const current=(await tx.get(callRef)).data()
           if(!current||current.pendingTurn?.nonce!==nonce||current.status!=='active'||current.expiresAt<=Date.now())throw new CallError('A chamada terminou.')

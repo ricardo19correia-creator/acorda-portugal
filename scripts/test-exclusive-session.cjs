@@ -44,10 +44,10 @@ async function heartbeat(token,cookie,seq,action='heartbeat',extra={}){
 }
 const presence=async()=>await (await presenceGET()).json()
 
-function request(token,cookie,action){
- return new Request('https://acordaportugal.pt/api/session',{method:'POST',headers:{...(token?{authorization:'Bearer '+token}:{}),...(cookie?{cookie}:{}),'content-type':'application/json'},body:JSON.stringify({action,deviceId:token})})
+function request(token,cookie,action,recovery){
+ return new Request('https://acordaportugal.pt/api/session',{method:'POST',headers:{...(token?{authorization:'Bearer '+token}:{}),...(cookie?{cookie}:{}),'content-type':'application/json'},body:JSON.stringify({action,deviceId:token,recovery})})
 }
-async function call(token,cookie,action){const response=await POST(request(token,cookie,action));return {status:response.status,body:await response.json(),cookie:response.headers.get('set-cookie')}}
+async function call(token,cookie,action,recovery){const response=await POST(request(token,cookie,action,recovery));return {status:response.status,body:await response.json(),cookie:response.headers.get('set-cookie')}}
 ;(async()=>{
  assert.equal((await call(null,null,'restore')).status,401)
  assert.equal((await call('fake',null,'claim')).status,401)
@@ -59,41 +59,56 @@ async function call(token,cookie,action){const response=await POST(request(token
  assert.notEqual(data.get('playerSessions/alice').secretHash,cookieA.split('=')[1])
  assert.equal((await call('device-a',cookieA,'restore')).body.sessionId,a.body.sessionId)
  assert.equal((await verifyPlayerSession(request('device-a',cookieA,'status'))).uid,'alice')
+ // Existing cookie-authenticated users enroll the device recovery key.
+ const recoveryA='a'.repeat(64), recoveryB='b'.repeat(64)
+ const enrollment=await call('device-a',cookieA,'restore',recoveryA)
+ assert.equal(enrollment.status,200);assert.equal(enrollment.body.sessionId,a.body.sessionId)
+ assert.notEqual(data.get('playerSessions/alice').recoveryHash,recoveryA)
+ assert.equal((await call('device-a',null,'restore','c'.repeat(64))).status,409)
+ assert.equal((await call('device-a',null,'restore')).status,409)
+ assert.equal((await call('device-b',null,'restore',recoveryA)).status,409,'A different auth_time cannot recover an old lease')
+ const recovered=await call('device-a',null,'restore',recoveryA)
+ assert.equal(recovered.status,200);assert.equal(recovered.body.sessionId,a.body.sessionId)
+ const recoveredCookie=recovered.cookie.split(';')[0]
+ assert.notEqual(recoveredCookie,cookieA)
+ assert.equal(await verifyPlayerSession(request('device-a',cookieA,'status')),null)
+ assert.equal((await verifyPlayerSession(request('device-a',recoveredCookie,'status'))).uid,'alice')
  const priorTransactions=transactions
- assert.equal((await call('device-a',cookieA,'status')).status,200)
+ assert.equal((await call('device-a',recoveredCookie,'status')).status,200)
  assert.equal(transactions,priorTransactions,'Periodic status must be a read only')
  identityUnavailable=true
- const outage=await call('device-a',cookieA,'status')
+ const outage=await call('device-a',recoveredCookie,'status')
  assert.equal(outage.status,503);assert.equal(outage.body.code,'SESSION_UNAVAILABLE')
  identityUnavailable=false
- assert.equal((await call('device-a',cookieA,'status')).body.sessionId,a.body.sessionId,'Recovery preserves the original lease')
+ assert.equal((await call('device-a',recoveredCookie,'status')).body.sessionId,a.body.sessionId,'Recovery preserves the original lease')
  assert.equal(data.get('users/alice').xp,267400)
 
  assert.equal((await call('device-b',null,'restore')).status,409)
  assert.equal((await heartbeat(null,null,1)).status,401)
- assert.equal((await heartbeat('device-a',cookieA,1)).status,200)
+ assert.equal((await heartbeat('device-a',recoveredCookie,1)).status,200)
  let active=await presence()
  assert.equal(active.humanOnline,1);assert.equal(active.players[0].activity,'playing')
  assert.equal(filterActiveRealPlayers(active.players,undefined,active.serverNow+OFFLINE_TTL_MS+1).humanOnline,0)
  // A legacy document, even claiming online and with a future timestamp, must never count.
  data.set('publicPresence/ghost',{userId:'ghost',online:true,isOnline:true,lastSeen:Date.now()+1000000,expiresAt:Date.now()+2000000})
  assert.equal((await presence()).humanOnline,1)
- assert.equal((await heartbeat('device-a',cookieA,3,'offline')).status,200)
- assert.equal((await heartbeat('device-a',cookieA,2)).status,200)
+ assert.equal((await heartbeat('device-a',recoveredCookie,3,'offline')).status,200)
+ assert.equal((await heartbeat('device-a',recoveredCookie,2)).status,200)
  assert.equal((await presence()).humanOnline,0,'Late heartbeat cannot undo a more recent offline')
- assert.equal((await heartbeat('device-a',cookieA,4)).status,200)
- const b=await call('device-b',null,'claim')
+ assert.equal((await heartbeat('device-a',recoveredCookie,4)).status,200)
+ const b=await call('device-b',null,'claim',recoveryB)
  const cookieB=b.cookie.split(';')[0]
  assert.equal(b.status,200);assert.notEqual(b.body.sessionId,a.body.sessionId);assert.equal(data.get('users/alice').exclusiveSessionId,b.body.sessionId)
  assert.equal((await presence()).humanOnline,0,'Transfer must revoke old device presence immediately')
- assert.equal((await heartbeat('device-a',cookieA,5)).status,409)
+ assert.equal((await heartbeat('device-a',recoveredCookie,5)).status,409)
  assert.equal((await heartbeat('device-b',cookieB,1)).status,200)
  assert.equal((await presence()).humanOnline,1)
- assert.equal(await verifyPlayerSession(request('device-a',cookieA,'status')),null)
- assert.equal((await call('device-a',cookieA,'status')).status,409)
- assert.equal((await call('device-a',cookieA,'restore')).status,409)
- assert.equal((await call('device-a',cookieA,'claim')).status,409)
- assert.equal((await call('device-a',cookieA,'logout')).body.closed,false)
+ assert.equal(await verifyPlayerSession(request('device-a',recoveredCookie,'status')),null)
+ assert.equal((await call('device-a',recoveredCookie,'status')).status,409)
+ assert.equal((await call('device-a',recoveredCookie,'restore')).status,409)
+ assert.equal((await call('device-a',null,'restore',recoveryA)).status,409,'A revoked device cannot recover')
+ assert.equal((await call('device-a',recoveredCookie,'claim')).status,409)
+ assert.equal((await call('device-a',recoveredCookie,'logout')).body.closed,false)
  assert.equal((await call('device-b',cookieB,'status')).status,200)
  assert.equal(await verifyPlayerSession(request('device-b',SESSION_COOKIE+'='+b.body.sessionId,'status')),null)
  const c=await call('device-c',null,'claim')
@@ -103,7 +118,8 @@ async function call(token,cookie,action){const response=await POST(request(token
  assert.equal((await heartbeat('device-b',cookieB,2)).status,409)
  assert.equal((await presence()).humanOnline,0,'Zombie heartbeat rejected')
  assert.equal((await call('device-b',cookieB,'restore')).status,409)
- assert.equal((await call('device-a',cookieA,'restore')).status,409)
+ assert.equal((await call('device-b',null,'restore',recoveryB)).status,409,'Explicit logout revokes recovery')
+ assert.equal((await call('device-a',recoveredCookie,'restore')).status,409)
  assert.equal(data.get('users/alice').xp,267400);assert.equal(data.get('users/alice').coins,42)
  assert.equal((await call('device-c',c.cookie.split(';')[0],'status')).status,200)
  console.log('PASS: login, migration, same-device restore, transfer, old-device refusal, logout tombstone, account isolation, XP/coins preserved, presence expiry, offline ordering, logout/handoff invalidation and legacy ghosts rejected')

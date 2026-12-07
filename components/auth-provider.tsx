@@ -312,7 +312,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const handleOffline = () => {
       console.warn('[AUTH] Ligação de rede offline detetada. Sessão e estado preservados.')
-      setAuthStatus('NETWORK_TEMPORARY_ERROR')
+      // Do not resolve Firebase or present login while a cold-start session is still being restored.
+      setAuthStatus(prev => prev === 'AUTH_INITIALIZING' ? prev : 'NETWORK_TEMPORARY_ERROR')
     }
 
     const handleProfileUpdated = (e: Event) => {

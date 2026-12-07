@@ -11,6 +11,7 @@ export const MAX_LOGIN_AGE_SECONDS = 300
 export type SessionRecord = {
   sessionId: string
   secretHash: string
+  recoveryHash?: string
   authTime: number
   isActive: boolean
   createdAt: number
@@ -33,6 +34,14 @@ export function ownsSession(record: SessionRecord | undefined | null, secret: st
   return timingSafeEqual(Buffer.from(record.secretHash, 'hex'), Buffer.from(secretHash(secret), 'hex'))
 }
 
+// The recovery credential is independent of the cookie and the public device ID.
+const validRecovery = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
+export function ownsRecovery(record: SessionRecord | null, recovery: unknown, authTime: number): boolean {
+  return !!record?.isActive && record.authTime === authTime && validRecovery(recovery) &&
+    validRecovery(record.recoveryHash) &&
+    timingSafeEqual(Buffer.from(record.recoveryHash, 'hex'), Buffer.from(secretHash(recovery), 'hex'))
+}
+type SessionDevice = {deviceId?: unknown; platform?: unknown; deviceInfo?: unknown; recovery?: unknown}
 type SessionDecision = { status: 'reuse' | 'create' | 'conflict' }
 export function decideSession(record: SessionRecord | null, secret: string, action: 'claim' | 'restore' | 'status', authTime: number, now: number): SessionDecision {
   if (ownsSession(record, secret)) return { status: 'reuse' }
@@ -43,11 +52,12 @@ export function decideSession(record: SessionRecord | null, secret: string, acti
   return { status: 'create' }
 }
 
-export function createSessionRecord(identity: VerifiedPlayerIdentity, device: {deviceId?: unknown; platform?: unknown; deviceInfo?: unknown}, now = Date.now()) {
+export function createSessionRecord(identity: VerifiedPlayerIdentity, device: SessionDevice, now = Date.now()) {
   const secret = randomBytes(32).toString('hex')
   const record: SessionRecord = {
     sessionId: randomBytes(18).toString('hex'), secretHash: secretHash(secret), authTime: identity.authTime,
     isActive: true, createdAt: now,
+    ...(validRecovery(device.recovery) ? {recoveryHash:secretHash(device.recovery)} : {}),
     deviceId: typeof device.deviceId === 'string' ? device.deviceId.slice(0,128) : '',
     platform: ['android_apk','mobile_web','desktop_web'].includes(String(device.platform)) ? String(device.platform) : 'desktop_web',
     deviceInfo: typeof device.deviceInfo === 'string' ? device.deviceInfo.slice(0,120) : 'Dispositivo',
@@ -79,7 +89,7 @@ function publicMarker(record: SessionRecord, active = true) {
 }
 
 /** All claim/restore races serialize on a single private document, never on a client flag. */
-export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret: string, action: 'claim' | 'restore' | 'status', device: {deviceId?: unknown; platform?: unknown; deviceInfo?: unknown}) {
+export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret: string, action: 'claim' | 'restore' | 'status', device: SessionDevice) {
   const db = getAdminFirestore()
   const ref = db.collection(SESSION_COLLECTION).doc(identity.uid)
   // A read-only heartbeat needs neither a transaction nor a commit. Always
@@ -95,13 +105,27 @@ export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret
     const current = await tx.get(ref)
     const existing = current.exists ? current.data() as SessionRecord : null
     const decision = decideSession(existing, secret, action, identity.authTime, Math.floor(Date.now()/1000))
-    if (decision.status === 'conflict') return null
+    // A cold WebView may keep Firebase and local storage but lose its cookie.
+    // Only the active lease's independently enrolled secret + matching verified
+    // Firebase authentication can recover it; never trust deviceId or sessionId.
+    const recover = action === 'restore' && decision.status === 'conflict' && ownsRecovery(existing, device.recovery, identity.authTime)
+    if (decision.status === 'conflict' && !recover) return null
     const [user, deleted] = await Promise.all([tx.get(userRef), tx.get(deletedRef)])
     if (deleted.exists) return null
+    if (recover) {
+      const replacement = randomBytes(32).toString('hex')
+      tx.update(ref, {secretHash:secretHash(replacement)})
+      return {sessionId:existing!.sessionId,secret:replacement}
+    }
     if (decision.status === 'reuse') {
       // Explicit sign-in on the existing browser does not evict its other tabs.
       const record = existing!
-      if (identity.authTime > record.authTime) tx.update(ref, {authTime:identity.authTime})
+      const patch: Partial<SessionRecord> = {}
+      if (identity.authTime > record.authTime) patch.authTime = identity.authTime
+      // Enroll existing sessions during a successful cookie-authenticated restore.
+      // An explicit new login may replace the recovery key; passive tabs cannot.
+      if (validRecovery(device.recovery) && (!record.recoveryHash || action === 'claim')) patch.recoveryHash = secretHash(device.recovery)
+      if (Object.keys(patch).length) tx.update(ref, patch)
       if (user.exists && user.data()?.exclusiveSessionId !== record.sessionId) tx.set(userRef, publicMarker(record), {merge:true})
       return { sessionId: record.sessionId, secret: null }
     }

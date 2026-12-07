@@ -22,17 +22,18 @@ export function validVoiceAudio(audio:unknown):audio is string {
 const voices:Record<string,string>={coral:'nova',alloy:'alloy',ash:'onyx',ballad:'fable',echo:'echo',sage:'shimmer',shimmer:'shimmer',verse:'echo',marin:'nova',cedar:'onyx'}
 // Each original game voice uses a documented prebuilt studio voice. No
 // identity names, reference recordings or imitation requests reach the TTS model.
-export type CallVoiceEngine = 'studio' | 'classic'
+export type CallVoiceEngine = 'premium' | 'studio' | 'classic'
+const PREMIUM_SPEECH_MODEL = 'google/gemini-3.8-flash-tts'
 const STUDIO_SPEECH_MODEL = 'google/gemini-3.8-flash-lite-tts'
 const CLASSIC_SPEECH_MODEL = 'openai/tts-1'
 const speechHeaders=(model:string)=>({...protocol,'ai-speech-model-specification-version':'4','ai-model-id':model})
 export async function voiceSpeech(token:string,contact:CallContact,text:string,engine:CallVoiceEngine) {
-  const studio=engine==='studio'
+  const studio=engine!=='classic'
   const body=studio ? {
     text,voice:contact.studioVoice,outputFormat:'wav',
-    instructions:`Speak the supplied text verbatim in natural European Portuguese (Portugal, pt-PT), never Brazilian Portuguese. Use an original, non-imitative fictional character voice. Authentic European Portuguese pronunciation, vowel reduction and cadence; close, relaxed telephone conversation, as though talking to one player over the phone. Follow the specified register, gender and expressive pace, no celebrity imitation. ${contact.delivery} No introductions, sound effects, music, extra words or exaggerated acting.`
+    instructions:`Speak the exact text in natural European Portuguese (Portugal, pt-PT), never Brazilian Portuguese. Use an original, non-imitative fictional character voice. Natural unstressed-vowel reduction, Portuguese consonants, idiomatic rhythm and clear option letters A, B, C, D. Keep the same vocal register, resonance and conversational style on greetings, answers and farewells. Be close, responsive and expressive, with comfortable natural pauses and intelligible diction; never shout or sound like an announcement. ${contact.delivery} No introductions, celebrity imitation, sound effects, music, extra words or exaggerated acting.`
   } : {text,voice:voices[contact.voice]||'nova',outputFormat:'wav',speed:contact.rate,language:'pt'}
-  const result=await gateway(token,'/v4/ai/speech-model',body,speechHeaders(studio?STUDIO_SPEECH_MODEL:CLASSIC_SPEECH_MODEL),studio?6000:8000)
+  const result=await gateway(token,'/v4/ai/speech-model',body,speechHeaders(engine==='premium'?PREMIUM_SPEECH_MODEL:studio?STUDIO_SPEECH_MODEL:CLASSIC_SPEECH_MODEL),engine==='premium'?7500:studio?5500:6500)
   if(typeof result.audio!=='string'||result.audio.length<100)throw new Error('No speech')
   const wav=Buffer.from(result.audio,'base64')
   if(wav.length<100||wav.toString('ascii',0,4)!=='RIFF'||wav.toString('ascii',8,12)!=='WAVE')throw new Error('Invalid speech')
@@ -41,8 +42,11 @@ export async function voiceSpeech(token:string,contact:CallContact,text:string,e
 export async function prepareCallSpeech(token:string,contact:CallContact,text:string):Promise<{audio:string;engine:CallVoiceEngine}> {
   // Select the engine before consuming a call. Keep that engine for the
   // entire conversation so its voice cannot change in the middle of a reply.
-  try {return {audio:await voiceSpeech(token,contact,text,'studio'),engine:'studio'}}
-  catch {return {audio:await voiceSpeech(token,contact,text,'classic'),engine:'classic'}}
+  try {return {audio:await voiceSpeech(token,contact,text,'premium'),engine:'premium'}}
+  catch {
+    try {return {audio:await voiceSpeech(token,contact,text,'studio'),engine:'studio'}}
+    catch {return {audio:await voiceSpeech(token,contact,text,'classic'),engine:'classic'}}
+  }
 }
 // Synthesize the opening and closing in parallel in the same voice, so
 // pressing Desligar or reaching the last turn does not need another AI request.
@@ -50,9 +54,12 @@ export async function prepareCallExchange(token:string,contact:CallContact,greet
   async function attempt(engine:CallVoiceEngine) {
     const [opening,ending]=await Promise.allSettled([voiceSpeech(token,contact,greeting,engine),voiceSpeech(token,contact,farewell,engine)])
     if(opening.status==='rejected')throw opening.reason
-    return {audio:opening.value,engine,farewellAudio:ending.status==='fulfilled'?ending.value:undefined}
+    if(ending.status==='rejected')throw ending.reason
+    return {audio:opening.value,engine,farewellAudio:ending.value}
   }
-  try{return await attempt('studio')}catch{return attempt('classic')}
+  try{return await attempt('premium')}catch{
+    try{return await attempt('studio')}catch{return attempt('classic')}
+  }
 }
 export type CallVoicePipeline='direct'|'separate'
 const DIRECT_VOICE_MODEL='google/gemini-2.5-flash-lite'

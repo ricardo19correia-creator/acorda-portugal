@@ -99,8 +99,8 @@ export function useLunaCall(uid:string|undefined,mode:'solo'|'duel',matchId:stri
           await activateLunaAudio()
         }
         if(current.current.scopeKey!==startScope||current.current.index!==startIndex||!current.current.canSelect)return
-        preparation=await lunaRequest({action:'prepare-live',mode,matchId,index,question,contactId},AbortSignal.timeout(18000))
-        try{await prepareLiveAudio(preparation.greetingAudio)}
+        preparation=await lunaRequest({action:'prepare-live',mode,matchId,index,question,contactId},AbortSignal.timeout(25000))
+        try{await prepareLiveAudio(preparation.farewellAudio);await prepareLiveAudio(preparation.greetingAudio)}
         catch{throw new Error('Não foi possível reproduzir a voz IA. Nenhuma chamada foi gasta.')}
       }else{
         try { await prepareLunaAudio(contactId) } catch { throw new Error('Não foi possível ativar o áudio do contacto. Nenhuma ajuda foi gasta. Tenta novamente.') }

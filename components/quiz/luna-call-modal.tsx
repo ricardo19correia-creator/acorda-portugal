@@ -35,7 +35,7 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
       if(manual) await activateLunaAudio()
       if(closed.current||!alive.current)return
       const ended=()=>{speakingNow.current=false;if(alive.current)setSpeaking(false);onComplete?.()}
-      const started=live?await playLiveAudio(base64||'',ended):await playLunaAudio(clip,base64,ended,contact.id)
+      const started=live?await playLiveAudio(base64||'',ended,contact.id):await playLunaAudio(clip,base64,ended,contact.id)
       if(!started)ended()
     } catch {
       if(alive.current&&!closed.current){speakingNow.current=false;setSpeaking(false);setAudioError('Som bloqueado. Toca em Ouvir para retomar o áudio.');onComplete?.()}

@@ -89,5 +89,39 @@ const bad=code=>Response.json({error:{message:code}},{status:400})
   try{assert.equal(await manager.checkUserSession(user),'unavailable')}finally{global.setTimeout=realTimeout}
   manager.markSessionTerminated()
   assert.equal(manager.getSessionConfirmedAt(user.uid),0);assert.equal(await manager.checkUserSession(user),'conflict')
+  // Realistic WebView cold start: sessionStorage is new, persistent storage remains.
+  const stored=new Map()
+  global.localStorage={getItem:k=>stored.get(k)||null,setItem:(k,v)=>stored.set(k,v),removeItem:k=>stored.delete(k)}
+  global.sessionStorage=browserStorage()
+  user.getIdToken=async()=> 'mock-token'
+  const dependencies={'@/lib/firebase':{auth},'@/lib/session-recovery':recovery,'@/lib/presence-core':{PRESENCE_SESSION_ENDED:'session-ended'}}
+  const beforeClose=load('lib/session-manager.ts',dependencies)
+  let originalRecovery=''
+  global.fetch=async(_url,options)=>{
+    const data=JSON.parse(options.body);assert.equal(data.action,'restore')
+    originalRecovery=data.recovery;assert.match(originalRecovery,/^[a-f0-9]{64}$/)
+    return Response.json({ok:true,sessionId:'same-lease'})
+  }
+  assert.equal(await beforeClose.restoreUserSession(user),'active')
+  const afterClose=load('lib/session-manager.ts',dependencies)
+  global.fetch=async(_url,options)=>{
+    const data=JSON.parse(options.body);assert.equal(data.action,'restore')
+    assert.equal(data.recovery,originalRecovery)
+    return Response.json({ok:true,sessionId:'same-lease'})
+  }
+  assert.equal(await afterClose.restoreUserSession(user),'active')
+  assert.equal(afterClose.getVerifiedSessionId(user.uid),'same-lease')
+  const resumeActions=[]
+  global.fetch=async(_url,options)=>{
+    const data=JSON.parse(options.body);resumeActions.push(data.action)
+    if(data.action==='status')return Response.json({code:'SESSION_REPLACED'},{status:409})
+    assert.equal(data.recovery,originalRecovery)
+    return Response.json({ok:true,sessionId:'same-lease'})
+  }
+  assert.equal(await afterClose.checkUserSession(user),'active')
+  assert.deepEqual(resumeActions,['status','restore'])
+  global.fetch=async()=>Response.json({ok:true,closed:true})
+  assert.equal(await afterClose.releaseUserSession(user),true)
+  assert.equal([...stored.keys()].filter(k=>k.startsWith('ap_device_recovery_v1:')).length,0)
   console.log('PASS: bounded confirmation, retry/backoff, upstream outage, token expiry, revoked accounts, no invalid grant, deduplicated checks, immediate handoff and bounded token refresh.')
 })().catch(err=>{console.error(err);process.exitCode=1}).finally(()=>{global.fetch=originalFetch})

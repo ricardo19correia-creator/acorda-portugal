@@ -8,6 +8,7 @@ import type { User, UserCredential } from 'firebase/auth'
 export const ACTIVE_SESSION_STORAGE_KEY = 'ap_active_session_id'
 export const LEGACY_SESSION_STORAGE_KEY = 'active_session_id'
 export const DEVICE_ID_STORAGE_KEY = 'ap_device_id'
+const RECOVERY_STORAGE_PREFIX = 'ap_device_recovery_v1:'
 export const SESSION_CONFLICT_MESSAGE_KEY = 'ap_session_conflict_message'
 
 export type PlatformType = 'android_apk' | 'mobile_web' | 'desktop_web'
@@ -39,6 +40,24 @@ export function markSessionTerminated(): void {
 
 export function resetSessionTerminated(): void {
   sessionTerminatedInMemory = false
+}
+
+// A cryptographically random, account-scoped recovery credential is saved
+// before claiming/restoring. It is not a Firebase token or a public session ID,
+// and is accepted only at the server's restore endpoint with verified identity.
+function deviceRecovery(uid: string, create = true): string | undefined {
+  try {
+    const key = RECOVERY_STORAGE_PREFIX + uid
+    const saved = localStorage.getItem(key)
+    if (saved && /^[a-f0-9]{64}$/.test(saved)) return saved
+    if (!create) return undefined
+    const secret = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('')
+    localStorage.setItem(key, secret)
+    return localStorage.getItem(key) === secret ? secret : undefined
+  } catch { return undefined }
+}
+function clearDeviceRecovery(uid: string | undefined) {
+  if (uid) try { localStorage.removeItem(RECOVERY_STORAGE_PREFIX + uid) } catch {}
 }
 
 /**
@@ -198,7 +217,7 @@ async function requestSession(user: User, action: 'claim' | 'restore' | 'status'
       const result = await fetch('/api/session', {
         method:'POST', credentials:'same-origin', cache:'no-store',
         headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
-        body:JSON.stringify({action,deviceId:getOrCreateDeviceId(),...getDeviceInfo()}),
+        body:JSON.stringify({action,deviceId:getOrCreateDeviceId(),...getDeviceInfo(),...((action==='claim'||action==='restore')?{recovery:deviceRecovery(user.uid)}:{})}),
         signal:controller.signal,
       })
       if (auth.currentUser?.uid !== user.uid) return 'conflict'
@@ -267,7 +286,12 @@ export async function checkUserSession(user: User): Promise<SessionResult> {
   if (!isVerifiedSession(user.uid)) return 'conflict'
   const id=getVerifiedSessionId(user.uid)!
   if(statusFlight?.uid===user.uid&&statusFlight.id===id)return statusFlight.promise
-  const flight={uid:user.uid,id,promise:requestSession(user,'status')}
+  // If a WebView lost its cookie while suspended, recover the SAME lease.
+  // A displaced device's recovery secret will no longer match on the server.
+  const promise = requestSession(user,'status').then(result =>
+    result === 'conflict' && deviceRecovery(user.uid, false) && !isSessionTerminated()
+      ? requestSession(user,'restore') : result)
+  const flight={uid:user.uid,id,promise}
   statusFlight=flight
   try{return await flight.promise}
   finally{if(statusFlight===flight)statusFlight=null}
@@ -278,6 +302,7 @@ export async function releaseUserSession(user: User): Promise<boolean> {
   markSessionTerminated()
   const result = await requestSession(user, 'logout')
   clearLocalSession()
+  clearDeviceRecovery(user.uid)
   return result === 'active'
 }
 
@@ -293,6 +318,7 @@ export async function validateSessionWithServer(userId: string): Promise<boolean
 /** Local-only revocation. Never release or mark the NEW device offline. */
 export async function terminateLocalSession(reason = 'A tua conta foi ligada noutro dispositivo.'): Promise<void> {
   markSessionTerminated()
+  clearDeviceRecovery(auth.currentUser?.uid)
   clearLocalSession()
   try { sessionStorage.setItem(SESSION_CONFLICT_MESSAGE_KEY, reason) } catch {}
   try {

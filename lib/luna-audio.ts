@@ -97,14 +97,21 @@ export async function prepareLiveAudio(data:string) {
   if(buffer.duration<.2)throw new Error('A voz IA não está disponível.')
   liveDecoded={data,buffer}
 }
-export async function playLiveAudio(data:string,onEnd:()=>void) {
+const originalVoiceDetune: Record<string,number> = {
+  AID_009: -35, AID_030: 45, // casual
+  AID_021: -25, AID_034: -75, // firm
+  AID_018: 35, AID_035: -35, // smooth
+}
+export async function playLiveAudio(data:string,onEnd:()=>void,contactId=LUNA_AID_ID) {
   stopLunaAudio()
   const request=generation
   if(liveDecoded?.data!==data)await prepareLiveAudio(data)
   if(generation!==request)return false
   const ctx=getContext()
   if(ctx.state!=='running'||!liveDecoded)throw new Error('O áudio está bloqueado.')
-  const source=ctx.createBufferSource();source.buffer=liveDecoded.buffer;source.connect(ctx.destination)
+  const source=ctx.createBufferSource();source.buffer=liveDecoded.buffer
+  if(source.detune)source.detune.value=originalVoiceDetune[contactId]||0
+  source.connect(ctx.destination)
   current=source
   source.onended=()=>{if(current===source)current=undefined;source.disconnect();if(generation===request)onEnd()}
   source.start()
