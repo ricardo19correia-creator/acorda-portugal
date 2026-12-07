@@ -1,0 +1,65 @@
+.screen {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff4d8;
+  background: #020a08;
+  font-family: var(--font-display), Arial, sans-serif;
+  text-align: center;
+  --gold: #efc46e;
+  --safe-top: max(1.7rem, env(safe-area-inset-top));
+  --safe-bottom: max(1.65rem, env(safe-area-inset-bottom));
+}
+:global(html.ap-launch-intro) .screen {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  place-items: center;
+  padding: var(--safe-top) max(1.25rem, env(safe-area-inset-right)) var(--safe-bottom) max(1.25rem, env(safe-area-inset-left));
+  animation: introFailSafe 4.6s linear forwards;
+}
+:global(html.ap-launch-exit) .screen { animation: introExit .42s cubic-bezier(.33,.04,.65,1) forwards; pointer-events: none; }
+.backdrop, .ambient, .vignette { position: absolute; inset: 0; pointer-events: none; z-index: -1; }
+.backdrop { opacity: .46; background-position: center; background-size: cover; background-image: url('/images/lobby-armilar-portrait.webp'); animation: cameraIn 4s cubic-bezier(.12,.67,.2,1) both; }
+.ambient {
+  background: radial-gradient(ellipse at 20% 44%, #00ef8245 0%, transparent 46%), radial-gradient(ellipse at 82% 55%, #f8273049 0%, transparent 44%), radial-gradient(ellipse at 50% 46%, #f6b84938, transparent 56%), linear-gradient(135deg,#03160e65,#040a12a8 50%,#21070770);
+  animation: ambientIn 1.8s ease-out both;
+}
+.vignette { background: radial-gradient(ellipse at 50% 48%, transparent 14%, #02070542 54%, #010403eb 100%), linear-gradient(180deg, #01070490 0%, transparent 24%, transparent 65%, #010604f5 100%); }
+.topline, .countryLine { display: flex; align-items: center; justify-content: center; gap: .75rem; color: #f4d294; font-size: .65rem; font-weight: 700; letter-spacing: .34em; text-transform: uppercase; }
+.topline { align-self: start; padding-top: .5rem; opacity: .85; }
+.topline span, .countryLine span { width: clamp(24px, 8vw, 76px); height: 1px; background: linear-gradient(90deg, transparent, #c99a50); }
+.topline span:last-child, .countryLine span:last-child { transform: scaleX(-1); }
+.skip { position: absolute; right: max(1.25rem, env(safe-area-inset-right)); top: var(--safe-top); background: #040e0c88; border: 1px solid #d2b67545; padding: .5rem .75rem; border-radius: 6px; color: #f2dfbd; font-size: .76rem; letter-spacing: .03em; cursor: pointer; z-index: 1; }
+.skip:focus-visible { outline: 2px solid #f4d18c; outline-offset: 3px; }
+.skip span { margin-left: .3em; font-weight: bold; }
+.centre { width: 100%; min-height: 0; display: grid; place-items: center; align-content: center; }
+.orbitStage { position: relative; display: grid; place-items: center; width: min(94vw, 62dvh, 570px); aspect-ratio: 1; perspective: 700px; }
+.orbitSvg { width: 100%; height: 100%; position: absolute; inset: 0; filter: drop-shadow(0 0 5px #f4be5c70); animation: orbitReveal 1.4s cubic-bezier(.14,.72,.28,1) both; }
+.outerRing { transform-origin: 320px 320px; animation: turnOuter 11s linear infinite; }
+.innerRing { transform-origin: 320px 320px; animation: turnInner 7s linear infinite; }
+.lightSweep { position: absolute; inset: 9%; border-radius: 50%; background: conic-gradient(from 25deg, transparent 0deg, #ffdb8d00 250deg, #ffe09f25 298deg, #ffda7e00 320deg, transparent); mask-image: radial-gradient(transparent 62%, #000 65%, #000 70%, transparent 74%); animation: turnOuter 3s linear infinite; }
+.brandLogo { position: relative; z-index: 1; width: 85%; aspect-ratio: 1; background: center / contain no-repeat url('/images/launch-logo.webp'); filter: drop-shadow(0 15px 20px #000b) drop-shadow(0 0 12px #f8c64f4d); animation: logoReveal 1.45s cubic-bezier(.13,.74,.28,1) both; }
+.motto { margin: -.1rem 0 0; font-size: clamp(.85rem, 3.2vw, 1.15rem); font-weight: 600; letter-spacing: .05em; text-shadow: 0 2px 9px #000; animation: copyReveal .55s .65s ease-out both; }
+.lower { width: min(80vw, 310px); align-self: end; padding-bottom: .15rem; animation: copyReveal .5s .44s ease-out both; }
+.loadingLabel { color: #f4f4e3; font-size: .72rem; font-weight: 650; letter-spacing: .16em; text-transform: uppercase; display: flex; align-items: center; justify-content: center; gap: .6rem; }
+.signal { width: 6px; height: 6px; background: #74ffc2; border-radius: 50%; box-shadow: 0 0 10px #27f898; }
+.loadingTrack { height: 3px; margin: .9rem 0 1.1rem; position: relative; overflow: hidden; background: #ffffff19; border-radius: 30px; box-shadow: 0 0 0 1px #e1bf6d30; }
+.loadingTrack i { display: block; position: absolute; width: 48%; height: 100%; border-radius: 30px; background: linear-gradient(90deg, #05a94d, #f8d275, #ef4a37); box-shadow: 0 0 15px #e7ab55; animation: charging 1.65s ease-in-out infinite; }
+.countryLine { letter-spacing: .23em; font-size: .57rem; color: #f0c983b8; }
+.countryLine span { width: 22px; }
+@media (min-aspect-ratio: 1/1) { .backdrop { background-image: url('/images/lobby-armilar-landscape.webp'); } }
+@media (max-height: 540px) and (orientation: landscape) { .screen { --safe-top: max(.6rem, env(safe-area-inset-top)); --safe-bottom: max(.5rem, env(safe-area-inset-bottom)); } .orbitStage { width: min(57dvh, 50vw, 440px); } .motto { font-size: .85rem; } .loadingTrack { margin: .5rem 0 .4rem; } }
+@keyframes cameraIn { from { transform: scale(1.15); opacity: .08; } to { transform: scale(1.035); opacity: .46; } }
+@keyframes ambientIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes orbitReveal { from { opacity: 0; transform: scale(.64) rotate(-35deg); } to { opacity: .92; transform: scale(1) rotate(0); } }
+@keyframes turnOuter { to { transform: rotate(360deg); } }
+@keyframes turnInner { to { transform: rotate(-360deg); } }
+@keyframes logoReveal { 0% { opacity: 0; transform: translateZ(-170px) scale(.8); } 32% { opacity: 1; } 100% { opacity: 1; transform: translateZ(0) scale(1); } }
+@keyframes copyReveal { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes charging { 0% { transform: translateX(-105%); } 100% { transform: translateX(215%); } }
+@keyframes introExit { to { opacity: 0; visibility: hidden; } }
+@keyframes introFailSafe { 0%, 90% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .backdrop, .ambient, .orbitSvg, .outerRing, .innerRing, .lightSweep, .brandLogo, .motto, .lower, .loadingTrack i { animation: none; } .loadingTrack i { width: 100%; opacity: .8; } }

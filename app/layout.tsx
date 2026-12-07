@@ -13,6 +13,7 @@ import { AndroidImmersiveMode } from '@/components/navigation/AndroidImmersiveMo
 import { GamePreferenceSync } from '@/components/settings/GamePreferenceSync'
 import { RouteTracker } from '@/components/navigation/RouteTracker'
 import { AvatarPreviewProvider } from '@/components/ui/AvatarPreview'
+import { LaunchIntro } from '@/components/startup/LaunchIntro'
 import './globals.css'
 
 const spaceGrotesk = Space_Grotesk({
@@ -95,7 +96,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="pt-PT" className={`dark ${spaceGrotesk.variable} ${inter.variable}`}>
+    <html lang="pt-PT" suppressHydrationWarning className={`dark ${spaceGrotesk.variable} ${inter.variable}`}>
       <head>
         {/* Dados Estruturados Schema.org para Google (WebSite & Organization) */}
         <script
@@ -137,6 +138,20 @@ export default function RootLayout({
       document.documentElement.classList.add('ap-arena-match');
     } else {
       document.documentElement.classList.remove('ap-arena-match');
+    }
+  } catch(e) {}
+})();
+
+// Only a fresh document at the main menu plays the opening. Deep links,
+// authentication callbacks and in-app route changes must never be blocked.
+(function() {
+  try {
+    if (location.pathname === '/' && !location.search && !location.hash) {
+      var root = document.documentElement;
+      root.classList.add('ap-launch-intro');
+      root.dataset.apLaunchStarted = String(performance.now());
+      // Independent safety net if hydration or a chunk fails.
+      window.setTimeout(function() { root.classList.remove('ap-launch-intro', 'ap-launch-exit'); }, 5000);
     }
   } catch(e) {}
 })();
@@ -193,6 +208,7 @@ html.ap-arena-match #mobile-bottom-dock {
         />
       </head>
       <body className="relative min-h-screen bg-[#050706] text-zinc-100 antialiased overflow-x-hidden">
+        <LaunchIntro />
         {/* 0 → IMAGEM DE FUNDO GLOBAL OFICIAL (IMEDIATO, PERSISTENTE E EM Z-INDEX: 0) */}
         <GlobalBackgroundImage />
 
