@@ -150,8 +150,12 @@ export default function RootLayout({
       var root = document.documentElement;
       root.classList.add('ap-launch-intro');
       root.dataset.apLaunchStarted = String(performance.now());
+      // Fetch the two lightweight cinematic assets before hydration.
+      ['/images/launch-armillary-v2.webp', '/images/launch-logo.webp'].forEach(function(src) {
+        var link = document.createElement('link'); link.rel = 'preload'; link.as = 'image'; link.href = src; document.head.appendChild(link);
+      });
       // Independent safety net if hydration or a chunk fails.
-      window.setTimeout(function() { root.classList.remove('ap-launch-intro', 'ap-launch-exit'); }, 5000);
+      window.setTimeout(function() { root.classList.remove('ap-launch-intro', 'ap-launch-exit'); }, 6000);
     }
   } catch(e) {}
 })();
