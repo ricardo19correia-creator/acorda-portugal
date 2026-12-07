@@ -150,12 +150,29 @@ export default function RootLayout({
       var root = document.documentElement;
       root.classList.add('ap-launch-intro');
       root.dataset.apLaunchStarted = String(performance.now());
+      // The visible animation clock must start when the first styled frame is
+      // drawn, not while the WebView is still downloading its stylesheets.
+      function onIntroPaint(event) {
+        if (event.target && event.target.id === 'ap-launch-screen') {
+          root.dataset.apLaunchPainted = String(performance.now());
+          document.removeEventListener('animationstart', onIntroPaint, true);
+        }
+      }
+      document.addEventListener('animationstart', onIntroPaint, true);
+      // The skip control also works before React hydrates on a slow device.
+      function onIntroSkip(event) {
+        if (event.target && event.target.closest && event.target.closest('[data-ap-launch-skip]') && root.classList.contains('ap-launch-intro') && !root.classList.contains('ap-launch-exit')) {
+          root.classList.add('ap-launch-exit');
+          window.setTimeout(function() { root.classList.remove('ap-launch-intro', 'ap-launch-exit'); }, 480);
+        }
+      }
+      document.addEventListener('click', onIntroSkip, true);
       // Fetch the two lightweight cinematic assets before hydration.
       ['/images/launch-armillary-v2.webp', '/images/launch-logo.webp'].forEach(function(src) {
         var link = document.createElement('link'); link.rel = 'preload'; link.as = 'image'; link.href = src; document.head.appendChild(link);
       });
       // Independent safety net if hydration or a chunk fails.
-      window.setTimeout(function() { root.classList.remove('ap-launch-intro', 'ap-launch-exit'); }, 6000);
+      window.setTimeout(function() { document.removeEventListener('animationstart', onIntroPaint, true); document.removeEventListener('click', onIntroSkip, true); root.classList.remove('ap-launch-intro', 'ap-launch-exit'); }, 6000);
     }
   } catch(e) {}
 })();

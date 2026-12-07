@@ -32,7 +32,7 @@ export function LaunchIntro() {
   useEffect(() => {
     const root = document.documentElement
     if (!root.classList.contains('ap-launch-intro')) return
-    const started = Number(root.dataset.apLaunchStarted) || performance.now()
+    const started = Number(root.dataset.apLaunchPainted) || performance.now()
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const remaining = Math.max(0, (reduced ? 350 : INTRO_MIN_MS) - (performance.now() - started))
     const timer = window.setTimeout(dismissIntro, remaining)
@@ -51,7 +51,7 @@ export function LaunchIntro() {
       </div>
       <div className={styles.vignette} aria-hidden="true" />
       <div className={styles.topline}><span className={styles.line} /><span className={styles.diamond} /> <b>DESAFIO NACIONAL</b> <span className={styles.diamond} /><span className={styles.line} /></div>
-      <button type="button" className={styles.skip} onClick={dismissIntro}>Saltar <span aria-hidden="true">›</span></button>
+      <button type="button" className={styles.skip} data-ap-launch-skip="true" onClick={dismissIntro}>Saltar <span aria-hidden="true">›</span></button>
       <div className={styles.portal} aria-hidden="true">
         <div className={styles.halo} />
         <div className={styles.glint} />
