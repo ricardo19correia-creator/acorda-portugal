@@ -64,7 +64,7 @@ export function VaultCinema({stage, locks, reward, streak, special, reducedMotio
     img.src = prize.image
   }, [prize?.image])
 
-  return createPortal(<div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="vault-cinema-title" data-stage={stage} data-vault-design="reliquia-v5" data-reveal={reveal} data-reward={rewardKind} data-prize={reveal ? prize?.effect : undefined} style={reveal && prize ? {'--accent':prize.accent,'--prize-soft':prize.softAccent} as CSSProperties : undefined} data-special={Boolean(special)} className={cn(styles.overlay,exit&&styles.exit,reducedMotion&&styles.reduced)} onKeyDown={e=>{
+  return createPortal(<div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="vault-cinema-title" data-stage={stage} data-vault-design="tesouro-v6" data-reveal={reveal} data-reward={rewardKind} data-prize={reveal ? prize?.effect : undefined} style={reveal && prize ? {'--accent':prize.accent,'--prize-soft':prize.softAccent} as CSSProperties : undefined} data-special={Boolean(special)} className={cn(styles.overlay,exit&&styles.exit,reducedMotion&&styles.reduced)} onKeyDown={e=>{
     if(e.key==='Tab'){e.preventDefault();if(reveal&&!exit)collect.current?.focus({preventScroll:true});else dialog.current?.focus({preventScroll:true})}
     if(e.key==='Escape'&&stage==='JACKPOT_REVEAL')onCollect()
   }}>
@@ -73,9 +73,9 @@ export function VaultCinema({stage, locks, reward, streak, special, reducedMotio
     <div className={styles.chamberLights} aria-hidden="true"><i/><i/></div>
     <div className={styles.cinema}>
       <header className={styles.heading}>
-        <div className={styles.brandLine}><img src="/logo-oficial.png" width={52} height={52} alt=""/><span>ACORDA PORTUGAL <small>• TESOURO NACIONAL</small></span><i/></div>
-        <div className={styles.kicker}>{special&&reveal?'RECOMPENSA ESPECIAL · 7.º DIA':'ACESSO AO TESOURO'}</div>
-        <h2 id="vault-cinema-title">{reveal?'Recompensa conquistada':'Cofre diário'}</h2>
+        <div className={styles.brandLine}><img src="/logo-oficial.png" width={52} height={52} alt=""/><span>ACORDA PORTUGAL <small>• RECOMPENSA DIÁRIA</small></span><i/></div>
+        <div className={styles.kicker}>{special&&reveal?'RECOMPENSA ESPECIAL · 7.º DIA':'ARCA LUSITANA · ACESSO SEGURO'}</div>
+        <h2 id="vault-cinema-title">{reveal?'Tesouro conquistado':'Tesouro Nacional'}</h2>
         <p role="status" aria-live="polite" className={styles.phase}><span/>{PHASES[stage]}</p>
       </header>
       <div className={styles.presentation}>
@@ -92,7 +92,7 @@ export function VaultCinema({stage, locks, reward, streak, special, reducedMotio
             {open&&!reducedMotion&&<div className={styles.sparks} aria-hidden="true">{Array.from({length:24},(_,i)=><i key={i} style={{'--x':((i%6)-2.5)*45+'px','--y':-55-(i%7)*24+'px','--delay':(i%6)*.06+'s'} as CSSProperties}/>)}</div>}
           </div>
           <div className={styles.security}>
-            <div className={styles.meterLabel}><span><ShieldCheck size={14}/> MECANISMO DE SEGURANÇA</span><b>{open?'DESBLOQUEADO':locks+'/3'}</b></div>
+            <div className={styles.meterLabel}><span><ShieldCheck size={14}/> DESBLOQUEIO BLINDADO</span><b>{open?'DESBLOQUEADO':locks+'/3'}</b></div>
             <div className={styles.meter} aria-label={'Trancas desbloqueadas: '+locks+' de 3'}>{[1,2,3].map(n=>{
               const DoneIcon=locks>=n?Check:Lock
               return <span key={n} className={cn(styles.meterItem,locks>=n&&styles.meterDone)}><DoneIcon size={16} aria-hidden="true"/><span>TRANCA 0{n}</span></span>
@@ -130,7 +130,7 @@ export function VaultCinema({stage, locks, reward, streak, special, reducedMotio
           <p className={styles.saved}><ShieldCheck size={13}/> Recompensa guardada na tua conta.</p>
         </div>}
       </div>
-      {!reveal&&<div className={styles.cinemaFooter}><span><i/> LINHA DE SEGURANÇA ATIVA</span><span>TESOURO NACIONAL <ChevronRight size={11}/></span></div>}
+      {!reveal&&<div className={styles.cinemaFooter}><span><i/> VALIDAÇÃO SEGURA</span><span>TESOURO NACIONAL <ChevronRight size={11}/></span></div>}
     </div>
     {reveal&&reward&&prize&&!reducedMotion&&<div className={styles.particles} aria-hidden="true">{Array.from({length:prize.particles},(_,i)=>{
       const angle=i/prize.particles*Math.PI*2, distance=140+(i%6)*31,coin=reward.type==='acordas'&&i%3!==0

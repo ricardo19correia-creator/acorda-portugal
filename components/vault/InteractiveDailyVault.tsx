@@ -178,7 +178,7 @@ function AuthenticatedDailyVault({
       if (!await pause(lock === 3 ? 580 : 470)) return
     }
 
-    // Let the same articulated door complete its real 3D swing before showing the prize.
+    // Complete the cinematic opening of the matching rendered safe before revealing the actual prize.
     setAnimStage('DOOR_OPENING')
     playVaultLightBurst()
     triggerVaultHaptic('burst')
@@ -245,14 +245,16 @@ function AuthenticatedDailyVault({
       className={cn(styles.arenaVault, reducedMotion && styles.reduced)}
       aria-label="Cofre diário disponível — abrir recompensa"
       title="Cofre diário — abrir recompensa"
-      data-vault-entry="armilar-v4"
+      data-vault-entry="tesouro-v6"
     >
       <span className={styles.arenaVaultWell} aria-hidden="true">
         <span className={styles.arenaVaultLight}/>
         <VaultArtwork compact className={styles.arenaVaultArt}/>
       </span>
-      <span className={styles.arenaVaultName}><span className={styles.availableDot}/> Cofre diário</span>
-      <span className={styles.arenaVaultHint}>Abrir <ChevronRight size={10}/></span>
+      <span className={styles.arenaVaultCopy}>
+        <span className={styles.arenaVaultName}>COFRE</span>
+        <span className={styles.arenaVaultHint}><span className={styles.availableDot}/> Abrir</span>
+      </span>
     </button>
   )
 
@@ -264,11 +266,11 @@ function AuthenticatedDailyVault({
       className={cn(styles.idle, styles.idlePage, reducedMotion && styles.reduced)}
       aria-label="Cofre Diário disponível — tocar para abrir"
       title="Cofre Diário — tocar para abrir"
-      data-vault-entry="armilar-v4"
+      data-vault-entry="tesouro-v6"
     >
       <span className={styles.idleHalo} aria-hidden="true"/>
       <span className={styles.idleWell}><VaultArtwork compact className={styles.idleArt}/></span>
-      <span className={styles.idleCopy}><span className={styles.idleTag}><span className={styles.availableDot}/> DISPONÍVEL</span><strong>COFRE DIÁRIO</strong><small><Gift size={11}/> Abrir recompensa</small></span>
+      <span className={styles.idleCopy}><span className={styles.idleTag}><span className={styles.availableDot}/> DISPONÍVEL</span><strong>TESOURO NACIONAL</strong><small><Gift size={13}/> Abrir cofre diário</small></span>
       <ChevronRight className={styles.idleArrow} aria-hidden="true"/>
     </button>
   )
