@@ -41,6 +41,17 @@ service cloud.firestore {
         && request.resource.data.get('level', user.get('level', 1)) == user.get('level', 1);
     }
 
+    // Server-only competition: clients never get the answer key, queue or reward records.
+    match /competitionMatches/{document=**} { allow read, write: if false; }
+    match /competitionTickets/{document=**} { allow read, write: if false; }
+    match /competitionDays/{document=**} { allow read, write: if false; }
+    match /competitionWeeks/{document=**} { allow read, write: if false; }
+    match /competitionFriends/{document=**} { allow read, write: if false; }
+    match /competitionFriendCodes/{document=**} { allow read, write: if false; }
+    match /competitionProfiles/{document=**} { allow read, write: if false; }
+    match /competitionClubs/{document=**} { allow read, write: if false; }
+    match /competitionMemberships/{document=**} { allow read, write: if false; }
+
     // Private exclusive-session credentials are accessible only to Firebase Admin.
     match /playerSessions/{uid} {
       allow read, write: if false;

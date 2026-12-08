@@ -47,48 +47,8 @@ export async function GET(req: NextRequest) {
     }
 
     if (hasAdminCredentials()) {
-      try {
-        const db = getAdminFirestore()
-        const pubSnap = await db.collection('publicProfiles').limit(300).get()
-
-        if (pubSnap && !pubSnap.empty) {
-          pubSnap.docs.forEach((d: any) => {
-            const data = d.data()
-            const p = mapDocToRankingPlayer(d.id, data)
-            rawPlayers.push(p)
-          })
-        }
-
-        // Redundância de segurança: incorporar qualquer utilizador de 'users' que ainda não tenha doc em 'publicProfiles'
-        const seenUids = new Set(rawPlayers.map((p) => p.uid))
-        try {
-          const usersSnap = await db.collection('users').limit(300).get()
-          usersSnap.docs.forEach((d: any) => {
-            const uData = d.data()
-            const existing = rawPlayers.find(p => p.uid === d.id)
-            if (existing) { const xp = extractUserXp(uData); existing.xp = xp; existing.level = calculateLevelProgress(xp).currentLevel.level }
-            if (!seenUids.has(d.id)) {
-              rawPlayers.push(mapDocToRankingPlayer(d.id, uData))
-              seenUids.add(d.id)
-            }
-          })
-        } catch (uErr) {
-          console.warn('[RANKINGS_API_USERS_FALLBACK_WARN]', uErr)
-        }
-
-        // HIGIENIZAÇÃO MÁXIMA: Excluir estritamente qualquer UID registado como eliminado
-        try {
-          const deletedSnap = await db.collection('deleted_accounts').limit(500).get()
-          if (!deletedSnap.empty) {
-            const deletedUids = new Set(deletedSnap.docs.map((d: any) => d.id))
-            rawPlayers = rawPlayers.filter((p) => !deletedUids.has(p.uid))
-          }
-        } catch (delErr) {
-          console.warn('[RANKINGS_API_DELETED_FILTER_WARN]', delErr)
-        }
-      } catch (dbErr) {
-        console.warn('[RANKINGS_API_DB_FETCH_WARN]', dbErr)
-      }
+      try { rawPlayers = (await readArenaRanking(getAdminFirestore())).players }
+      catch (err) { console.warn('[RANKINGS_API_DB_FETCH_WARN]', err); return NextResponse.json({success:false,error:'Ranking indisponível.'},{status:503}) }
     }
 
     // Filtragem de Distrito

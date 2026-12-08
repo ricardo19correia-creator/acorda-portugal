@@ -25,7 +25,7 @@ type Board = {players:RankingPlayer[]; timestamp:string; partial:boolean}
 const tabs = [
   { id: 'nacional', label: 'Nacional', icon: Trophy },
   { id: 'distrito', label: 'Distritos', icon: Flag },
-  { id: 'duelos', label: 'Duelos 1v1', icon: Swords },
+  { id: 'duelos', label: 'Duelos históricos', icon: Swords },
   { id: 'temporada', label: 'Temporada', icon: Award },
 ] as const
 const metals = ['gold','silver','bronze'] as const
@@ -164,7 +164,7 @@ export default function RankingsPage() {
   const selectPlayer=(p:RankingPlayer)=>{
     const nationalPos=national.find(n=>n.uid===p.uid)?.pos
     setSelected({id:p.uid,username:p.displayName,avatarUrl:p.photoURL,equippedFrame:p.equippedFrame,
-      level:p.level,xp:p.xp,district:p.city||p.district||'Distrito não indicado',rankPosition:nationalPos,
+      level:p.level,xp:p.xp,district:p.district||'Distrito não indicado',rankPosition:nationalPos,
       districtRankPosition:rankPlayers(national,'distrito',p.district).find(n=>n.uid===p.uid)?.pos,
       isVip:!!p.isFounder,title:p.title,rating:p.rating,division:p.division,
       stats:{duelsWon:p.wins1v1,duelsLost:p.losses1v1,duelsTotal:p.wins1v1+p.losses1v1,accuracyRate:p.accuracyRate,streak:p.streak},
@@ -188,6 +188,7 @@ export default function RankingsPage() {
             <button type="button" onClick={()=>setSharing(true)} className={s.shareAction} aria-label="Partilhar o meu progresso" title="Partilhar o meu progresso"><Share2 size={18}/><span>Partilhar</span></button>
         </div>
       </header>
+      <div className={s.heroActions} style={{position:'relative',bottom:'auto',left:'auto',margin:'12px 0'}}><Link className={s.goldButton} href="/competicao?tab=liga"><Swords size={16}/> Liga Portuguesa · nova</Link><Link className={s.outlineButton} href="/competicao?tab=distritos"><Flag size={16}/> Guerra semanal</Link></div>
       <nav className={s.tabs} aria-label="Modalidades de ranking">
         {tabs.map(({id,label,icon:Icon})=><button key={id} type="button" aria-pressed={mode===id} className={mode===id?s.tabActive:s.tab} onClick={()=>switchMode(id)}><Icon/><span>{label}</span></button>)}
       </nav>

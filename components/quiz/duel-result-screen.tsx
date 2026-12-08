@@ -49,7 +49,7 @@ export function DuelResultScreen({ duel, uid, profile, me, reward, rewardError, 
   const incoming = duel.rematch?.status === 'pending' && duel.rematch.toUid === uid
   const outgoing = duel.rematch?.status === 'pending' && duel.rematch.fromUid === uid
   const declined = duel.rematch?.status === 'declined' && duel.rematch.fromUid === uid
-  return <MatchResultStage tone={tone} mode="MULTIPLAYER 1V1" arena={arena} matchKey={duel.id}>
+  return <MatchResultStage tone={tone} mode="MODO LIVRE · NÃO CLASSIFICATIVO" arena={arena} matchKey={duel.id}>
     <main className={s.main}>
       <div className={s.duelSpotlight}>
         <ResultDuelHero tone={tone} title={title} caption={caption}/>
@@ -63,7 +63,7 @@ export function DuelResultScreen({ duel, uid, profile, me, reward, rewardError, 
           <div className={s.progressNums}><b>{num(xp)} XP</b><span>{prog.isMaxLevel ? 'Nível máximo' : `${num(prog.xpRemaining)} XP para nível ${prog.nextLevel?.level}`}</span></div>
         </section>
         {reward && <div className={s.rewards}><div className={`${s.panel} ${s.reward}`}><Zap/><b>+{num(earned)}</b><small>XP ganho</small></div><div className={`${s.panel} ${s.reward}`}><Coins/><b>+€{num(coins)}</b><small>Moeda de jogo</small></div><div className={`${s.panel} ${s.reward}`}><Shield/><b>€{num(balance)}</b><small>Saldo virtual</small></div></div>}
-        <div className={s.status} data-state={reward ? 'saved' : rewardError ? 'error' : 'pending'} role="status">{reward ? <><CheckCircle2/> Recompensas confirmadas no perfil</> : rewardError ? <>Resultado por sincronizar <button type="button" disabled={claiming} onClick={onClaim}><RefreshCw/> Tentar novamente</button></> : <><RefreshCw className="animate-spin"/> A confirmar recompensas…</>}</div>
+        <div className={s.status} data-state={reward ? 'saved' : rewardError ? 'error' : 'pending'} role="status">{reward ? <><CheckCircle2/> Resultado livre confirmado · sem novas recompensas</> : rewardError ? <>Resultado por sincronizar <button type="button" disabled={claiming} onClick={onClaim}><RefreshCw/> Tentar novamente</button></> : <><RefreshCw className="animate-spin"/> A confirmar resultado…</>}</div>
         {(incoming || outgoing || declined) && <div className={`${s.panel} ${s.rematch}`} role="status">{incoming ? <><span>{duel.rematch?.fromName} pediu revanche!</span><button type="button" disabled={rematchLoading} onClick={onAccept}>Aceitar</button><button type="button" disabled={rematchLoading} onClick={onDecline}>Recusar</button></> : outgoing ? 'A aguardar resposta à revanche…' : 'Revanche recusada. Procura outro adversário.'}</div>}
       </div>
     </main>

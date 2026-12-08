@@ -34,8 +34,12 @@ export default function HomePage() {
       hasUser: Boolean(user),
     })
 
+    if (!user && gameRoute.startsWith('/jogar?cat=desafio-nacional')) {
+      router.push('/jogar/treino')
+      return
+    }
     // Se o jogador não estiver autenticado e a ação exigir conta (jogar partidas, 1v1 ou aceder a perfil)
-    if (!user && (gameRoute.startsWith('/jogar') || gameRoute.startsWith('/perfil'))) {
+    if (!user && ((gameRoute.startsWith('/jogar') && !gameRoute.startsWith('/jogar/competitivo')) || gameRoute.startsWith('/perfil'))) {
       setAuthWallTarget(gameRoute)
       setAuthWallOpen(true)
       return

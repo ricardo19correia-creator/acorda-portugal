@@ -1,7 +1,7 @@
 /** Canonical sections in the persistent game navigation. One destination per slot. */
 export const MAIN_NAVIGATION = [
   { id: 'home', label: 'Início', href: '/', aliases: [] },
-  { id: 'play', label: 'Jogar', href: '/jogar', aliases: ['/jogo', '/desafio-nacional', '/desafio-visual', '/modo-maluco', '/categorias', '/meu-distrito'] },
+  { id: 'play', label: 'Jogar', href: '/jogar', aliases: ['/jogo', '/desafio-nacional', '/desafio-visual', '/modo-maluco', '/categorias', '/meu-distrito', '/competicao'] },
   { id: 'ranking', label: 'Ranking', href: '/rankings', aliases: ['/ranking'] },
   { id: 'events', label: 'Eventos', href: '/eventos', aliases: [] },
   { id: 'shop', label: 'Loja', href: '/loja', aliases: [] },

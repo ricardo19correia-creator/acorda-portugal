@@ -11,7 +11,7 @@ interface HomeHeroProps {
   children?: ReactNode
 }
 
-export function HomeHero({ onStartGame, children }: HomeHeroProps) {
+export function HomeHero({ onStartGame, isAuthenticated, children }: HomeHeroProps) {
   return (
     <section aria-label="Menu principal" className={styles.hero} data-lobby-design="armilar-v4">
       <div className={styles.title}>
@@ -34,11 +34,11 @@ export function HomeHero({ onStartGame, children }: HomeHeroProps) {
         {children}
       </div>
       <div className={styles.primaryWrap}>
-        <p className={styles.tagline}>Partida clássica · 10 perguntas</p>
+        <p className={styles.tagline}>{isAuthenticated ? 'Partida clássica · 10 perguntas' : 'Experimenta grátis · sem conta'}</p>
         <button type="button" className={styles.primary} onClick={() => onStartGame(`/jogar?cat=desafio-nacional&gameType=normal&game=${safeRandomUUID()}`)}>
           <span className={styles.primaryFill} aria-hidden="true" />
           <Play className={styles.playIcon} aria-hidden="true" fill="currentColor" />
-          <span>JOGAR AGORA</span>
+          <span>{isAuthenticated?'JOGAR AGORA':'EXPERIMENTAR AGORA'}</span>
           <ArrowRight className={styles.arrowIcon} aria-hidden="true" />
         </button>
       </div>

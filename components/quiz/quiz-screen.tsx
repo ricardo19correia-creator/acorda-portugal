@@ -62,6 +62,7 @@ import { calculateMatchCoinReward, getDifficultyMultiplier } from '@/src/data/ec
 import { QuizPowerUpsBar } from '@/components/quiz/quiz-powerups-bar'
 import { AidPreviewModal } from '@/components/quiz/aid-preview-modal'
 import { CANONICAL_AIDS } from '@/lib/aid-service'
+import { speakHost } from '@/components/competition/client'
 import { useLunaCall } from '@/hooks/use-luna-call'
 import { LunaCallModal } from '@/components/quiz/luna-call-modal'
 import { CallChooser } from '@/components/quiz/call-directory'
@@ -1227,6 +1228,7 @@ export function QuizScreen({
           playCue('wrong')
         }
 
+        if (!luna.blocked) speakHost(hit ? 'Resposta certa!' : 'Boa tentativa. Vamos à próxima.')
         setPhase('revealed')
         isLockingInRef.current = false
       }, MATCH_LOCK_MS)

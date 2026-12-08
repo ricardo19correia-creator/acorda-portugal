@@ -49,7 +49,7 @@ export function PlayerStatusHud({ user, profile, onOpenAuth }: PlayerStatusHudPr
   return (
     <section aria-label="Aviso de entrada" className={styles.hud}>
       <div className={styles.guestIcon}><LogIn size={20} aria-hidden="true" /></div>
-      <div className={styles.hudInfo}><span className={styles.playerName}>Bem-vindo ao Desafio Nacional</span><span className={styles.guestText}>Inicia sessão para guardar o teu progresso.</span></div>
+      <div className={styles.hudInfo}><span className={styles.playerName}>Bem-vindo ao Desafio Nacional</span><span className={styles.guestText}>Experimenta primeiro. Cria conta quando quiseres guardar progresso.</span></div>
       <Link href="/entrar" onClick={e => { if (onOpenAuth) { e.preventDefault(); onOpenAuth() } }} className={styles.loginLink}>ENTRAR</Link>
     </section>
   )

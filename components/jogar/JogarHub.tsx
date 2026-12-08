@@ -134,7 +134,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
   }, [])
 
   const handleAction = useCallback((route: string, isMatchAction = false, actionId = 'action') => {
-    if (!user) { requireSignIn(route); return }
+    if (!user && !route.startsWith('/jogar/competitivo')) { requireSignIn(route); return }
     setLoadingAction(actionId)
     if (isMatchAction && onStartClassicMatch && route.includes('desafio-nacional')) {
       onStartClassicMatch(safeRandomUUID())
@@ -150,14 +150,14 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
   const handleStartClassic = useCallback(() => {
     const gameId = safeRandomUUID()
     const target = '/jogar?gameType=normal&cat=desafio-nacional&game=' + gameId
-    if (!user) { requireSignIn(target); return }
+    if (!user) { router.push('/jogar/treino'); return }
     setLoadingAction('classic')
     if (onStartClassicMatch) onStartClassicMatch(gameId)
     else router.push(target)
   }, [user, onStartClassicMatch, router, requireSignIn])
 
   const modes = [
-    { id: 'duelo', name: 'Multiplayer', description: 'Duelo em direto · 1v1', icon: Swords, route: '/jogar/duelo', match: false },
+    { id: 'duelo', name: 'Multiplayer', description: 'Liga oficial · 1v1', icon: Swords, route: '/jogar/competitivo', match: false },
     { id: 'distrito', name: 'Meu distrito', description: userDistrict || 'Representa a tua terra', icon: MapPin, route: '/meu-distrito', match: false },
     { id: 'maluco', name: 'Modo maluco', description: 'Humor e surpresas', icon: Laugh, route: '/jogar?cat=modo-maluco', match: true },
     { id: 'visual', name: 'Desafio visual', description: 'Joga através de imagens', icon: Eye, route: '/jogar?cat=desafio-visual', match: true },
@@ -184,7 +184,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
             <div className={styles.matchMeta}><span><Brain size={14}/> 10 perguntas</span><span><Clock size={14}/> 60s / pergunta</span></div>
             <button type="button" disabled={!!loadingAction} onClick={handleStartClassic} className={styles.primary}>
               {loadingAction === 'classic' ? <Loader2 size={18} className={styles.spin}/> : <Play size={18} fill="currentColor"/>}
-              {loadingAction === 'classic' ? 'A iniciar…' : 'Jogar clássico'} <ArrowRight size={18}/>
+              {loadingAction === 'classic' ? 'A iniciar…' : user ? 'Jogar clássico' : 'Experimentar sem conta'} <ArrowRight size={18}/>
             </button>
           </div>
           <div className={styles.heroEmblem} aria-hidden="true"><Trophy size={14}/> Ranking oficial</div>
@@ -204,6 +204,11 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
           </div>
         </section>
 
+        <Link href="/competicao" className={styles.event}>
+          <span className={styles.eventIcon}><Trophy size={24}/></span>
+          <span className={styles.eventCopy}><small>Campeonato oficial</small><b>Competição Nacional</b><span>Desafio Diário · Liga 1v1 · Guerra dos Distritos · Amigos</span></span>
+          <span className={styles.eventArrow}>Competir <ArrowRight size={17}/></span>
+        </Link>
         <JourneyPocket xp={profile?.xp}/>
         <section className={styles.explore} aria-label="Mais desafios">
           <CategoryCatalog loadingAction={loadingAction} onSelect={slug => handleAction('/jogar?cat=' + slug, true, slug)} />

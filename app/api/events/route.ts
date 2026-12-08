@@ -1,7 +1,8 @@
-import type { QueryDocumentSnapshot } from 'firebase-admin/firestore'
+import type { QueryDocumentSnapshot, Transaction, Firestore } from 'firebase-admin/firestore'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminFirestore, getAdminAuth } from '@/lib/firebase-admin'
+import { finalizeEndedEvent } from '@/lib/events-finalization'
 import { FieldValue } from 'firebase-admin/firestore'
 import {
   OFFICIAL_PORTUGAL_EM_JOGO_ID,
@@ -15,6 +16,7 @@ import {
   sortEventParticipants,
   type OfficialEventConfig,
   type EventParticipant,
+  type EventClosureSnapshot,
 } from '@/lib/events-service'
 
 export const dynamic = 'force-dynamic'
@@ -30,7 +32,7 @@ export async function GET(request: NextRequest) {
         ? OFFICIAL_EVENT_CONFIG_PORTUGAL_EM_JOGO
         : OFFICIAL_EVENT_CONFIG_PORTO_LISBOA
 
-    const db = getAdminFirestore()
+    const db:Firestore = getAdminFirestore()
     const eventRef = db.collection('events').doc(requestedEventId)
     const snap = await eventRef.get().catch(() => null)
 
@@ -109,15 +111,42 @@ export async function GET(request: NextRequest) {
 
     // Autoridade temporal única: data e hora do servidor
     const now = new Date()
-    const status = getEventStatus(eventData, now) || 'active'
-    const statusLabel = getEventStatusLabel(status)
+    let status = getEventStatus(eventData, now) || 'active'
+    let statusLabel = getEventStatusLabel(status)
     const countdown = getEventCountdown(eventData, now)
 
     // Verificar se existe snapshot congelado imutável
     const snapshotDocSnap = await eventRef.collection('closure_snapshot').doc('final').get().catch(() => null)
-    const finalSnapshot = snapshotDocSnap?.exists
+    let finalSnapshot = snapshotDocSnap?.exists
       ? snapshotDocSnap.data()
       : eventData.finalSnapshot || null
+
+    // The server may finish this one historical official event after its published deadline.
+    // A private lease limits concurrent calls; reward receipts also guard against double payment.
+    if (snap?.exists && requestedEventId === OFFICIAL_PORTO_LISBOA_ID && eventData.published &&
+        Number.isFinite(Date.parse(eventData.endDate || eventData.endAt || '')) &&
+        Date.parse(eventData.endDate || eventData.endAt || '') <= now.getTime() &&
+        finalSnapshot?.rewardDistributionStatus !== 'completed') {
+      try {
+        const lease=eventRef.collection('closure_snapshot').doc('autoLease')
+        const acquired=await db.runTransaction(async (tx:Transaction)=>{
+          const [current,final]=await Promise.all([tx.get(lease),tx.get(eventRef.collection('closure_snapshot').doc('final'))])
+          if(final.data()?.rewardDistributionStatus==='completed'||Number(current.data()?.until||0)>Date.now())return false
+          tx.set(lease,{until:Date.now()+5*60_000})
+          return true
+        })
+        if(acquired){
+          const res=await finalizeEndedEvent({eventId:requestedEventId},{authorized:true,status:200})
+          const body=await res.json()
+          if(body.snapshot)finalSnapshot=body.snapshot
+          else {const live=await eventRef.collection('closure_snapshot').doc('final').get();finalSnapshot=live.data()||finalSnapshot}
+        }
+        if(finalSnapshot?.rewardDistributionStatus==='completed'){
+          eventData={...eventData,active:false,status:'ended',rewardsDistributed:true,finalSnapshot:finalSnapshot as EventClosureSnapshot}
+          status='ended';statusLabel=getEventStatusLabel(status)
+        }
+      }catch(err){console.warn('[EVENT_AUTO_CLOSE]',err)}
+    }
 
     // Obter ranking real diretamente do Firestore Admin
     const participantsRef = eventRef.collection('participants')
@@ -343,7 +372,7 @@ export async function GET(request: NextRequest) {
     const now = new Date()
     const fallbackEvent = OFFICIAL_EVENT_CONFIG_PORTUGAL_EM_JOGO
     const status = getEventStatus(fallbackEvent, now) || 'active'
-    const statusLabel = getEventStatusLabel(status)
+    let statusLabel = getEventStatusLabel(status)
     const countdown = getEventCountdown(fallbackEvent, now)
 
     return NextResponse.json(
