@@ -14,10 +14,9 @@ function load(path, imports = {}, expose = []) {
   return m.exports
 }
 const empty = () => null
-const { Podium, Rows, PersonalCard, SeasonPanel, ChampionshipTrophy } = load('app/rankings/page.tsx', {
+const { Podium, Rows, PersonalCard, ChampionshipTrophy } = load('app/rankings/page.tsx', {
   '@/lib/format-position': load('lib/format-position.ts'),
   '@/lib/rankings': {},
-  '@/lib/seasons': load('lib/seasons.ts'),
   '@/components/auth-provider': { useAuth: empty },
   '@/components/site-header': { SiteHeader: empty },
   '@/components/ui/UserAvatar': { UserAvatar: ({ name }) => React.createElement('span', { 'aria-label': name }) },
@@ -26,7 +25,7 @@ const { Podium, Rows, PersonalCard, SeasonPanel, ChampionshipTrophy } = load('ap
   './RankingShare': empty,
   './arena-data': load('app/rankings/arena-data.ts'),
   './ranking-arena.module.css': { __esModule: true, default: new Proxy({}, { get: (_, p) => p }) },
-}, ['Podium','Rows','PersonalCard','SeasonPanel','ChampionshipTrophy'])
+}, ['Podium','Rows','PersonalCard','ChampionshipTrophy'])
 const markup = (Component, props) => renderToStaticMarkup(React.createElement(Component, props))
 const players = [
   { uid:'a', displayName:'Campeão de teste', district:'Vila Real', xp:271166, wins1v1:27, level:12, pos:1, rating:1200 },
@@ -51,11 +50,13 @@ assert.match(markup(PersonalCard,{...base,authResolved:true,signedIn:true}),/Ain
 assert.match(markup(PersonalCard,{...base,authResolved:true,signedIn:true,own:players[0],personal:players[0],ownRegional:players[0],ownDuel:{...players[0],pos:34}}),/Lideras esta classificação!/)
 assert.match(markup(PersonalCard,{...base,authResolved:true,signedIn:true,own:players[0],personal:players[0],partial:true}),/Lideras esta classificação parcial!/)
 assert.match(markup(Rows,{players:players.slice(1),mode:'nacional',uid:'b'}),/currentRow/)
-assert.match(markup(SeasonPanel,{}),/Quadro de recompensas/)
+const rankingSource = fs.readFileSync('app/rankings/page.tsx', 'utf8')
+assert.doesNotMatch(rankingSource, /SeasonPanel|ACTIVE_SEASON_01|id: 'temporada'/)
+assert.deepEqual([...rankingSource.matchAll(/\{ id: '(nacional|distrito|duelos)', label:/g)].map(m=>m[1]), ['nacional','distrito','duelos'])
 assert.match(markup(ChampionshipTrophy,{}),/trophy-elite.svg/)
 const stylesheet = fs.readFileSync('app/rankings/ranking-arena.module.css','utf8')
 postcss.parse(stylesheet)
 assert.match(stylesheet, /max-width:340px/)
 assert.match(stylesheet, /prefers-reduced-motion:reduce/)
 for (const path of ['/images/ranking/trophy-elite.svg','/images/lobby-armilar-landscape.webp','/images/match-throne-bg.jpg']) assert.ok(fs.existsSync('public'+path),path)
-console.log('PASS: podium order and score units, guest/vacant places, long names, authenticated/guest/loading/unranked states, partial board disclosure, season, SVG, responsive stylesheet and assets')
+console.log('PASS: podium order and score units, guest/vacant places, long names, authenticated/guest/loading/unranked states, partial board disclosure, retired season removed, SVG, responsive stylesheet and assets')

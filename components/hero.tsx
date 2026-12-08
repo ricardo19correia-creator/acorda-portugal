@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
@@ -13,12 +13,10 @@ import {
   Swords,
   ArrowRight,
   Globe,
-  Clock,
   Flame,
   Shield,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { ACTIVE_SEASON_01, calculateTimeRemaining } from '@/lib/seasons'
 import { logGameFlow } from '@/lib/game-session'
 import { useAuth } from '@/components/auth-provider'
 import { AuthWallModal } from '@/components/auth-wall-modal'
@@ -56,16 +54,6 @@ const HERO_STATS = [
 
 export function Hero() {
   const router = useRouter()
-  const [seasonTime, setSeasonTime] = useState(() => calculateTimeRemaining(ACTIVE_SEASON_01.endDate))
-
-  // Atualizar temporizador decrescente a cada segundo
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setSeasonTime(calculateTimeRemaining(ACTIVE_SEASON_01.endDate))
-    }, 1000)
-    return () => clearInterval(timer)
-  }, [])
-
   const { user } = useAuth()
   const [authWallOpen, setAuthWallOpen] = useState(false)
   const [authWallTarget, setAuthWallTarget] = useState('/jogar')
@@ -87,18 +75,14 @@ export function Hero() {
     <section id="top" className="relative mx-auto max-w-7xl px-4 pb-8 pt-4 sm:px-6 lg:px-8 lg:pb-12 lg:pt-6 bg-transparent">
       {/* Main Centered Hero Copy & CTAs */}
       <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
-        {/* Official Badge Pill & Season Timer */}
+        {/* Official Badge Pill */}
         <div
           className="animate-rise inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-amber-500/40 bg-gradient-to-r from-amber-500/15 via-slate-900/80 to-amber-500/15 px-4 py-1.5 backdrop-blur-md shadow-[0_0_20px_rgba(245,158,11,0.2)]"
           style={{ animationDelay: '60ms' }}
         >
           <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse shadow-[0_0_8px_#f59e0b]" />
           <span className="font-display text-xs sm:text-sm font-black uppercase tracking-[0.25em] text-amber-300">
-            DESAFIO NACIONAL 🇵🇹 {ACTIVE_SEASON_01.name}
-          </span>
-          <span className="text-white/30 hidden sm:inline">•</span>
-          <span className="text-xs font-mono text-cyan-300 font-bold flex items-center gap-1" suppressHydrationWarning>
-            <Clock className="w-3.5 h-3.5" /> {seasonTime.formatted}
+            DESAFIO NACIONAL 🇵🇹
           </span>
         </div>
 

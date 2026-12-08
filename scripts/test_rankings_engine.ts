@@ -7,7 +7,6 @@ import {
   mapDocToRankingPlayer,
 } from '../lib/rankings'
 import { calculateDistrictWarTerritories } from '../lib/district-war'
-import { ACTIVE_SEASON_01, HISTORICAL_HALL_OF_FAME } from '../lib/seasons'
 
 interface TestResult {
   name: string
@@ -89,7 +88,7 @@ async function runTestSuite() {
     const res = await rankingsGet(req)
     const json = await res.json()
     assert(
-      res.status === 200 && json.ok === true && json.season?.name === 'TEMPORADA 01',
+      res.status === 410 && json.ok === false && !json.season,
       'GET /api/rankings (temporada)',
       `Status: ${res.status}, Season: ${json.season?.name}`
     )
@@ -102,9 +101,9 @@ async function runTestSuite() {
     const res = await rankingsGet(req)
     const json = await res.json()
     assert(
-      res.status === 200 && json.ok === true && Array.isArray(json.hallOfFame),
+      res.status === 410 && json.ok === false && !json.hallOfFame,
       'GET /api/rankings (hall of fame)',
-      `Status: ${res.status}, HoF Entries: ${json.hallOfFame.length}`
+      `Status: ${res.status}, Archived: ${!json.hallOfFame}`
     )
   }
 

@@ -10,7 +10,6 @@ import { extractUserXp } from '@/lib/economy-helpers'
 import { calculateLevelProgress } from '@/lib/progression'
 import { calculateDistrictWarTerritories } from '@/lib/district-war'
 import { readArenaRanking } from '@/lib/arena-ranking-source'
-import { ACTIVE_SEASON_01, HISTORICAL_HALL_OF_FAME } from '@/lib/seasons'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -34,6 +33,18 @@ export async function GET(req: NextRequest) {
     const search = (searchParams.get('search') || '').trim().toLowerCase()
     const limitParam = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '50', 10) || 50))
     const pageParam = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1)
+
+    // The retired standalone season and mock historical archive are not competitions.
+    // Keep old clients from displaying obsolete promises or invented champions.
+    if (['temporada', 'season', 'hall-of-fame', 'hof'].includes(mode)) {
+      return NextResponse.json({
+        ok: false,
+        success: false,
+        error: 'Classificação arquivada. Consulta os eventos oficiais.',
+        requestId,
+        timestamp: new Date().toISOString(),
+      }, { status: 410, headers: { 'Cache-Control': 'no-store' } })
+    }
 
     let rawPlayers: RankingPlayer[] = []
     // The Arena view needs a single consistent snapshot for all tabs, rather than
@@ -78,31 +89,6 @@ export async function GET(req: NextRequest) {
         mode: 'guerra',
         totalTerritories: territories.length,
         territories,
-        requestId,
-        timestamp: new Date().toISOString(),
-      })
-    }
-
-    // Modo: Temporada
-    if (mode === 'temporada' || mode === 'season') {
-      return NextResponse.json({
-        ok: true,
-        success: true,
-        mode: 'temporada',
-        season: ACTIVE_SEASON_01,
-        timeRemaining: ACTIVE_SEASON_01.endDate,
-        requestId,
-        timestamp: new Date().toISOString(),
-      })
-    }
-
-    // Modo: Hall of Fame
-    if (mode === 'hall-of-fame' || mode === 'hof') {
-      return NextResponse.json({
-        ok: true,
-        success: true,
-        mode: 'hall-of-fame',
-        hallOfFame: HISTORICAL_HALL_OF_FAME,
         requestId,
         timestamp: new Date().toISOString(),
       })
@@ -205,11 +191,6 @@ export async function GET(req: NextRequest) {
       top3,
       players: pagedPlayers,
       districtStats: districtStatsArray,
-      season: {
-        id: ACTIVE_SEASON_01.id,
-        name: ACTIVE_SEASON_01.name,
-        endDate: ACTIVE_SEASON_01.endDate,
-      },
       requestId,
       timestamp: new Date().toISOString(),
     })

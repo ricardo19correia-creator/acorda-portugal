@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { createPortal } from 'react-dom'
 import {
-  AlertCircle, ArrowRight, Award, ChevronDown, ChevronRight, Crown, Flag,
+  AlertCircle, ArrowRight, ChevronDown, ChevronRight, Crown, Flag,
   Medal, RefreshCw, Search, Share2, Shield, Swords, Target, TrendingDown,
   TrendingUp, Trophy, Users, X, Zap
 } from 'lucide-react'
@@ -14,7 +14,6 @@ import { SiteHeader } from '@/components/site-header'
 import { UserAvatar } from '@/components/ui/UserAvatar'
 import PlayerProfileModal, { type PlayerProfileData } from '@/components/PlayerProfileModal'
 import { ALL_DISTRICTS_LIST, computeDistrictCards, type RankingPlayer } from '@/lib/rankings'
-import { ACTIVE_SEASON_01, calculateTimeRemaining } from '@/lib/seasons'
 import { amount, normalize, rankPlayers, score, searchPlayers, type ArenaMode } from './arena-data'
 import TerritoryConquest from './TerritoryConquest'
 import RankingShare from './RankingShare'
@@ -26,7 +25,6 @@ const tabs = [
   { id: 'nacional', label: 'Nacional', icon: Trophy },
   { id: 'distrito', label: 'Distritos', icon: Flag },
   { id: 'duelos', label: 'Duelos históricos', icon: Swords },
-  { id: 'temporada', label: 'Temporada', icon: Award },
 ] as const
 const metals = ['gold','silver','bronze'] as const
 const unit = (mode:ArenaMode) => mode === 'duelos' ? 'Vitórias' : 'XP'
@@ -80,19 +78,6 @@ function Rows({players,mode,uid,onSelect}:{players:RankingPlayer[];mode:ArenaMod
       <button className={s.rowOpen} onClick={()=>onSelect(p)} aria-label={`Abrir perfil de ${p.displayName}`}><ChevronRight size={17}/></button>
     </li>)}
   </ol>
-}
-
-function SeasonPanel() {
-  const [time,setTime]=useState(()=>calculateTimeRemaining(ACTIVE_SEASON_01.endDate))
-  useEffect(()=>{const t=setInterval(()=>setTime(calculateTimeRemaining(ACTIVE_SEASON_01.endDate)),1000);return()=>clearInterval(t)},[])
-  const active=ACTIVE_SEASON_01.isActive&&!time.isFinished&&Date.now()>=Date.parse(ACTIVE_SEASON_01.startDate)
-  return <section className={s.seasonPanel}>
-    <div className={s.seasonHero}><ChampionshipTrophy/><div><span className={s.eyebrow}>{active?'EM DISPUTA':'ARQUIVO DA TEMPORADA'}</span><h2>{ACTIVE_SEASON_01.name}</h2><p>{ACTIVE_SEASON_01.subtitle}</p><small>{ACTIVE_SEASON_01.theme}</small></div></div>
-    <div className={s.seasonStats}><div><span>ESTADO</span><strong suppressHydrationWarning>{active?time.formatted:time.isFinished?'Terminada':'Por iniciar'}</strong></div><div><span>PRÉMIOS PREVISTOS</span><strong>{amount(ACTIVE_SEASON_01.totalPrizePoolCoins)} Acordas</strong></div></div>
-    {!active&&<p className={s.notice}><AlertCircle size={16}/> {time.isFinished?'Esta edição já terminou. As classificações gerais continuam disponíveis. As recompensas abaixo são as definidas para essa edição; não são prémios reclamáveis nesta página.':'A próxima edição ainda não começou.'}</p>}
-    <h3 className={s.sectionHeading}><Award size={20}/> Quadro de recompensas</h3>
-    <div className={s.rewardGrid}>{ACTIVE_SEASON_01.rewards.map((r)=><div className={s.reward} key={r.rankRange}><Medal size={26}/><div><strong>{r.rankRange}</strong><span>{r.title}</span><small>{r.exclusiveCosmetic}</small></div><b>{amount(r.coins)} <small>ACORDAS</small></b></div>)}</div>
-  </section>
 }
 
 export default function RankingsPage() {
@@ -194,7 +179,7 @@ export default function RankingsPage() {
       </nav>
       {board?.partial&&<p className={s.notice}><AlertCircle size={16}/> Vista parcial dos jogadores disponíveis. As posições podem ser provisórias.</p>}
       {board&&error&&<p className={s.notice}><AlertCircle size={16}/> A mostrar a última classificação recebida. <button onClick={()=>refreshRef.current()}>Tentar novamente</button></p>}
-      {mode==='temporada'?<SeasonPanel/>:!board?
+      {!board?
         <div className={s.loadingPanel} role="status">{error?<><AlertCircle size={36}/><h2>Ranking indisponível</h2><p>Não foi possível obter a classificação oficial.</p><button className={s.goldButton} onClick={()=>refreshRef.current()}>Tentar novamente <RefreshCw size={15}/></button></>:<><Trophy size={38}/><h2>A preparar o pódio</h2><div className={s.loadingBar}/><p>A sincronizar os jogadores reais.</p></>}</div>:
         <div className={s.layout}>
           <div className={s.competition}>

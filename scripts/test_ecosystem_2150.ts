@@ -5,7 +5,7 @@ import {
   mapDocToRankingPlayer,
 } from '../lib/rankings'
 import { calculateDistrictWarTerritories } from '../lib/district-war'
-import { ACTIVE_SEASON_01, HISTORICAL_HALL_OF_FAME, calculateTimeRemaining } from '../lib/seasons'
+import { COROA_EVENT, COROA_EVENT_ID } from '../lib/events-service'
 import { CONSUMABLE_RULES, ECONOMY_CONFIG } from '../src/data/economy'
 import { ANIMATED_FRAMES } from '../data/frames'
 import { SHOP_CATALOG } from '../lib/shop-catalog'
@@ -146,23 +146,14 @@ async function runEcosystemTests() {
     )
   }
 
-  // DOMAIN 5: SEASONS & HALL OF FAME
+  // DOMAIN 5: THE OFFICIAL EVENT
   {
-    console.log('▶ [5/6] Testando Temporada 01 e Museu do Hall of Fame...')
-    const timer = calculateTimeRemaining(ACTIVE_SEASON_01.endDate)
-
+    console.log('▶ [5/6] Testando Coroa de Portugal...')
     assert(
-      ACTIVE_SEASON_01.id === 'season_01' && ACTIVE_SEASON_01.totalPrizePoolCoins === 500000 && !timer.isExpired,
-      'SEASONS',
-      'Active Season 01 Configuration & Prize Pool',
-      `Name=${ACTIVE_SEASON_01.name}, PrizePool=${ACTIVE_SEASON_01.totalPrizePoolCoins}, TimeRemaining=${timer.formatted}`
-    )
-
-    assert(
-      HISTORICAL_HALL_OF_FAME.length > 0 && Boolean(HISTORICAL_HALL_OF_FAME[0].champion.displayName),
-      'SEASONS',
-      'Historical Hall of Fame Archive',
-      `HoF Records=${HISTORICAL_HALL_OF_FAME.length}, Season0 Champion=${HISTORICAL_HALL_OF_FAME[0].champion.displayName}`
+      COROA_EVENT.id === COROA_EVENT_ID && COROA_EVENT.rewards.reduce((sum, reward) => sum + reward.acordas, 0) === 50000,
+      'EVENTS',
+      'Official Crown Event & Prize Pool',
+      `Event=${COROA_EVENT.name}, 50,000 Acordas`
     )
   }
 
