@@ -14,7 +14,8 @@ import {
   STARTER_AVATAR_ID,
   DEFAULT_AVATAR,
   normalizeAvatarId,
-  getAvatarImage,
+  resolveProfileAvatar,
+  FREE_AVATAR_IDS,
 } from '@/lib/avatars'
 import {
   DEFAULT_STARTER_TITLE_ID,
@@ -148,7 +149,7 @@ export function extractUserInventory(data: any): {
   const rawMap: Record<string, number> = {}
 
   // 1. Avatares (garantir STARTER_AVATAR_ID + todos os avatares de inventory.avatars e unlockedAvatars)
-  const avatarsSet = new Set<string>([STARTER_AVATAR_ID])
+  const avatarsSet = new Set<string>(FREE_AVATAR_IDS)
   if (Array.isArray(inv.avatars)) {
     inv.avatars.forEach((id: unknown) => {
       if (typeof id === 'string' && id.trim()) avatarsSet.add(normalizeAvatarId(id.trim()))
@@ -328,9 +329,9 @@ export function extractUserEquipped(data: any, xp?: number): {
   arenaId: string
 } {
   const eq = data?.equipped || {}
-  const rawAvatarCandidate = data?.avatarId || data?.equippedAvatar || eq.avatarId || eq.avatar || data?.avatar || data?.photoURL
-  const resolvedAvatar = normalizeAvatarId(rawAvatarCandidate)
-  const avatarImage = getAvatarImage(data?.photoURL || eq.avatar || data?.avatar || resolvedAvatar)
+  const resolved = resolveProfileAvatar(data)
+  const resolvedAvatar = resolved.id
+  const avatarImage = resolved.image
 
   const frameId = data?.equippedFrame || data?.frame || data?.frameId || eq.frameId || eq.frame || 'default'
 

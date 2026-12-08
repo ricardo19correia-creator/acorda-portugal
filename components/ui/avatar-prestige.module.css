@@ -1,0 +1,10 @@
+.preview { position: relative; isolation: isolate; overflow: hidden; background: radial-gradient(ellipse at 50% 30%, #163b30, #07120e 70%); border-radius: 1rem; perspective: 700px; }
+.preview[data-avatar-rarity='epico'] { --prestige: #af72ff; }
+.preview[data-avatar-rarity='lendario'] { --prestige: #ffd475; }
+.preview[data-avatar-rarity='mitico'] { --prestige: #ff6e91; }
+.preview[data-avatar-rarity='epico'], .preview[data-avatar-rarity='lendario'], .preview[data-avatar-rarity='mitico'] { border: 1px solid var(--prestige); box-shadow: inset 0 0 42px color-mix(in srgb, var(--prestige), transparent 75%); }
+.preview[data-avatar-rarity='epico'] img, .preview[data-avatar-rarity='lendario'] img, .preview[data-avatar-rarity='mitico'] img { animation: avatar-depth 6s ease-in-out infinite; transform-origin: center; }
+.preview[data-avatar-rarity='lendario']::after, .preview[data-avatar-rarity='mitico']::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 30%, color-mix(in srgb, var(--prestige), transparent 72%) 49%, transparent 65%); animation: avatar-shine 5s ease-in-out infinite; }
+@keyframes avatar-depth { 0%,100% { transform: rotateY(-2deg) scale(0.98); } 50% { transform: rotateY(2deg) scale(1.015); } }
+@keyframes avatar-shine { 0%, 15% { transform: translateX(-120%); } 65%, 100% { transform: translateX(120%); } }
+@media (prefers-reduced-motion: reduce) { .preview img, .preview::after { animation: none !important; } .preview::after { display: none; } }

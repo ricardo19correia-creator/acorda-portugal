@@ -11,9 +11,16 @@ import {
   normalizeAvatarId,
   STARTER_AVATAR_ID,
   DEFAULT_AVATAR,
+  FREE_AVATAR_IDS,
+  findOfficialAvatar,
+  resolveProfileAvatar,
 } from '../lib/avatars'
 import { DEFAULT_AVATAR_ID, DEFAULT_AVATAR_URL } from '../data/constants'
 import { canEquipAvatar } from '../lib/avatar-service'
+import { OFFICIAL_SHOP_AVATARS } from '../src/data/shopAvatars'
+import { AVATAR_SHOP_ITEMS } from '../lib/shop-catalog'
+import { POST as uploadPhoto } from '../app/api/avatar/photo/route'
+import { GET as readPhoto } from '../app/api/avatar/photo/[uid]/route'
 
 async function runAvatarSecurityTests() {
   console.log('================================================================================')
@@ -67,8 +74,8 @@ async function runAvatarSecurityTests() {
 
   const starterAvatars = REAL_AVATARS.filter((a) => a.badge === 'Inicial' || a.currency === 'free')
   assert(
-    starterAvatars.length === 1 && starterAvatars[0].id === STARTER_AVATAR_ID,
-    `Existe estritamente 1 avatar inicial gratuito no catálogo canónico: ${STARTER_AVATAR_ID}`,
+    starterAvatars.length === 8 && FREE_AVATAR_IDS.every(id => starterAvatars.some(a => a.id === id)),
+    `Existem exatamente 8 avatares iniciais gratuitos no catálogo canónico`,
     `Encontrados: ${starterAvatars.map((a) => `${a.id} (${a.name})`).join(', ')}`
   )
 
@@ -112,6 +119,21 @@ async function runAvatarSecurityTests() {
     'canEquipAvatar permite sempre o STARTER_AVATAR_ID para qualquer utilizador',
     JSON.stringify(starterCheck)
   )
+
+  for (const id of FREE_AVATAR_IDS) {
+    const client = OFFICIAL_SHOP_AVATARS.find(a => a.id === id)
+    const server = AVATAR_SHOP_ITEMS.find(a => a.id === id)
+    assert(client?.price === 0 && server?.currency === 'free' && server.priceCoins === 0, `Preço de ${id} é zero em todos os catálogos`)
+    assert((await canEquipAvatar('mock-user-123', id)).allowed, `Equipar ${id} sem compra`)
+  }
+  const personal = 'https://acordaportugal.pt/api/avatar/photo/test?v=123456789012345678901234'
+  for (const input of [personal, 'https://example.com/avatar_35.png', 'data:image/png;base64,abc', 'fake_avatar_35', 'https://evil.test/images/avatars/avatar_35.png']) {
+    assert(!findOfficialAvatar(input) && getAvatarImage(input) === DEFAULT_AVATAR.image, `Imagem não oficial rejeitada: ${input}`)
+    assert(!(await canEquipAvatar('mock-user-123', input)).allowed, `Servidor rejeita ${input}`)
+  }
+  assert(resolveProfileAvatar({avatarId:'avatar_21',photoURL:personal}).id === 'avatar_21', 'Perfil antigo recupera avatar adquirido em vez de foto pessoal')
+  assert(getAvatarImage('https://acordaportugal.pt/images/avatars/avatar_21.png?v=2') === '/images/avatars/avatar_21.png', 'URL oficial absoluta resolve para a imagem canónica')
+  assert((await uploadPhoto()).status === 410 && (await readPhoto()).status === 410, 'Uploads antigos e fotografias públicas desativados')
 
   // TEST 6: Normalização Canónica de Aliases
   const aliasTests = [

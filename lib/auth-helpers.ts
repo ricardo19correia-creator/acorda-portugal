@@ -320,6 +320,7 @@ export async function createNewUserDocument(
   const { doc, setDoc, serverTimestamp } = await import('firebase/firestore')
   const { db } = await import('@/lib/firebase')
   const { DEFAULT_AVATAR_URL, DEFAULT_AVATAR_ID } = await import('@/data/constants')
+  const { FREE_AVATAR_IDS } = await import('@/lib/avatars')
   const { normalizeDistrict, getDefaultCityForDistrict, isValidCityForDistrict } = await import('@/data/districts')
   const { DEFAULT_STARTER_TITLE_ID, DEFAULT_STARTER_TITLE_NAME } = await import('@/lib/titles')
   const { extractUserLevel } = await import('@/lib/economy-helpers')
@@ -372,12 +373,12 @@ export async function createNewUserDocument(
     equippedTitleId: DEFAULT_STARTER_TITLE_ID,
     equippedFrame: 'default',
     unlockedFrames: ['default'],
-    unlockedAvatars: [DEFAULT_AVATAR_ID],
+    unlockedAvatars: [...FREE_AVATAR_IDS],
     unlockedAchievements: [],
     claimedAchievements: {},
     badges: ['novico'],
     inventory: {
-      avatars: [DEFAULT_AVATAR_ID],
+      avatars: [...FREE_AVATAR_IDS],
       arenas: ['arena_1'],
       titles: [DEFAULT_STARTER_TITLE_ID],
       taunts: ['pack_basico'],

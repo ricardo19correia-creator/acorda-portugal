@@ -4,11 +4,10 @@
  */
 
 import {
-  REAL_AVATARS,
-  getAvatarById,
   normalizeAvatarId,
+  findOfficialAvatar,
+  isFreeAvatar,
   STARTER_AVATAR_ID,
-  DEFAULT_AVATAR,
   type AvatarItem,
 } from './avatars'
 import { getAdminFirestore } from './firebase-admin'
@@ -32,15 +31,14 @@ export async function canEquipAvatar(
     return { allowed: false, code: 'INVALID_USER_ID', reason: 'ID de utilizador inválido.' }
   }
 
-  const normalizedId = normalizeAvatarId(targetAvatarIdOrUrl || STARTER_AVATAR_ID)
-  const avatarItem = getAvatarById(normalizedId)
+  const avatarItem = findOfficialAvatar(targetAvatarIdOrUrl || STARTER_AVATAR_ID)
 
   if (!avatarItem) {
     return { allowed: false, code: 'AVATAR_NOT_FOUND', reason: 'Avatar não encontrado no catálogo.' }
   }
 
   // 1. O avatar inicial gratuito é SEMPRE permitido a todos os jogadores
-  if (avatarItem.id === STARTER_AVATAR_ID) {
+  if (isFreeAvatar(avatarItem.id)) {
     return { allowed: true, avatarItem }
   }
 
@@ -125,6 +123,8 @@ export async function equipAvatarServer(
   const db = getAdminFirestore()
   const userRef = db.collection('users').doc(userId)
   const publicProfileRef = db.collection('publicProfiles').doc(userId)
+  const presenceRef = db.collection('publicPresence').doc(userId)
+  const presence = await presenceRef.get()
 
   const batch = db.batch()
 
@@ -151,13 +151,13 @@ export async function equipAvatarServer(
       equippedAvatar: avatarItem.id,
       avatar: avatarItem.image,
       photoURL: avatarItem.image,
-      'equipped.avatar': avatarItem.image,
-      'equipped.avatarId': avatarItem.id,
+      equipped: { avatar: avatarItem.image, avatarId: avatarItem.id },
       updatedAt: FieldValue.serverTimestamp(),
     },
     { merge: true }
   )
 
+  if (presence.exists) batch.set(presenceRef, { avatar: avatarItem.image, photoURL: avatarItem.image, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
   await batch.commit()
 
   return {

@@ -4,10 +4,8 @@ import { JourneyPocket } from '@/components/journey/JourneyPocket'
 
 import { AidArtwork } from '@/components/aid-artwork'
 import { formatPosition } from '@/lib/format-position'
-import { isPersonalAvatarUrl } from '@/lib/personal-avatar'
 import { savePlayerIdentity, validatePlayerName } from '@/lib/profile-identity'
 import { SiteHeader } from '@/components/site-header'
-import { useAvatarPreview } from '@/components/ui/AvatarPreview'
 import styles from '@/components/settings/PlayerConsole.module.css'
 
 import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react'
@@ -19,7 +17,7 @@ import {
   User, UserRound, Edit3, LogOut, Trash2, AlertTriangle, X, MessageSquare, 
   ChevronRight, BarChart3, HelpCircle, Star, Crown, BookOpen,
   Mail, Key, RefreshCw, Eye, EyeOff, AlertCircle, ShieldCheck, Coins,
-  Settings, Target, TrendingUp, Camera
+  Settings, Target, TrendingUp
 } from 'lucide-react'
 import { doc, updateDoc, setDoc, deleteDoc, onSnapshot, getDocs, query, collection, limit } from 'firebase/firestore'
 import { 
@@ -45,6 +43,7 @@ import {
   normalizeAvatarId,
   DEFAULT_AVATAR,
   REAL_AVATARS,
+  isFreeAvatar,
 } from '@/lib/avatars'
 import { TITLE_SHOP_CATALOG, type TitleItem } from '@/data/shopTitles'
 import { getMeritArena } from '@/lib/merit-arenas'
@@ -173,7 +172,6 @@ function PerfilContent() {
   const initialTab = searchParams.get('tab') as 'inventario' | 'estatisticas' | 'conquistas' | 'historico' | null
 
   const { user, profile, profileLoading, profileError, authResolved, updateProfileLocally, retryProfile } = useAuth()
-  const openAvatarPreview = useAvatarPreview()
   const editDialogRef = useRef<HTMLDialogElement>(null)
   const handledEditLink = useRef(false)
   const securityRef = useRef<HTMLElement>(null)
@@ -1248,7 +1246,7 @@ function PerfilContent() {
       let isUnlocked = false
 
       if (item.category === 'avatars') {
-        const isFree = item.id === DEFAULT_AVATAR_ID
+        const isFree = isFreeAvatar(item.id)
         isUnlocked = isFree || inventory.avatars.includes(item.id) || unlockedItems.includes(item.id)
       } else if (item.category === 'molduras') {
         const ownedDirectly =
@@ -1911,7 +1909,7 @@ function PerfilContent() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {unlockedCosmetics.map((item) => {
                     const isEquipped = 
-                      (item.category === 'avatars' && !isPersonalAvatarUrl(avatar) && (avatar === item.image || equippedAvatarId === item.id || normalizeAvatarId(avatar) === normalizeAvatarId(item.id))) ||
+                      (item.category === 'avatars' && (avatar === item.image || equippedAvatarId === item.id || normalizeAvatarId(avatar) === normalizeAvatarId(item.id))) ||
                       (item.category === 'molduras' && (equippedFrame === item.id || (equippedFrame ? FRAME_ALIASES[equippedFrame] === item.id : false))) ||
                       (item.category === 'arenas' && arena === item.id) ||
                       (item.category === 'titulos' && (
@@ -2979,9 +2977,8 @@ function PerfilContent() {
             <form onSubmit={handleSaveProfile} className={styles.editForm}>
               <div className={styles.editPortrait}>
                 <img src={avatarTouched ? editAvatar : avatar} alt="Avatar selecionado" onError={e => { if (!e.currentTarget.src.endsWith(DEFAULT_AVATAR.image)) e.currentTarget.src = DEFAULT_AVATAR.image }} />
-                <div><strong>{editName.trim() || displayName}</strong><span>{isPersonalAvatarUrl(avatar, user.uid) && !avatarTouched ? 'Fotografia pessoal' : 'Avatar de jogo'}</span>
-                  {openAvatarPreview && !user.isAnonymous && <button type="button" disabled={isSavingEdit} onClick={() => { setAvatarTouched(false); openAvatarPreview({ src: avatar, name: displayName, ownerId: user.uid }) }} className={styles.photoButton}><Camera size={15} /> Alterar fotografia</button>}
-                  <small>A fotografia pessoal é guardada separadamente no visualizador.</small>
+                <div><strong>{editName.trim() || displayName}</strong><span>Avatar de jogo</span>
+                  <small>Escolhe um dos teus avatares oficiais abaixo. Desbloqueia mais na loja ou por mérito.</small>
                 </div>
               </div>
 
@@ -2996,9 +2993,9 @@ function PerfilContent() {
 
               <div className={styles.avatarHeading}><strong>Os teus avatares</strong><Link href="/loja" className={styles.shopLink}><ShoppingBag size={14} /> Mais na loja</Link></div>
               <div className={styles.avatarChoices}>
-                {REAL_AVATARS.filter(item => item.id === STARTER_AVATAR_ID || inventory.avatars.includes(item.id) || unlockedItems.includes(item.id)).map(item => {
+                {REAL_AVATARS.filter(item => isFreeAvatar(item.id) || inventory.avatars.includes(item.id) || unlockedItems.includes(item.id)).map(item => {
                   const currentImage = avatarTouched ? editAvatar : avatar
-                  const isSelected = currentImage === item.image || (!isPersonalAvatarUrl(currentImage, user.uid) && (avatarTouched ? editAvatarId : equippedAvatarId) === item.id)
+                  const isSelected = currentImage === item.image || ((avatarTouched ? editAvatarId : equippedAvatarId) === item.id)
                   return <button type="button" key={item.id} disabled={isSavingEdit} aria-pressed={isSelected} title={item.name} className={styles.avatarChoice} onClick={() => { setEditAvatar(item.image); setEditAvatarId(item.id); setAvatarTouched(true) }}>
                     <img src={item.image} alt="" onError={event => { if (!event.currentTarget.src.endsWith(DEFAULT_AVATAR.image)) event.currentTarget.src = DEFAULT_AVATAR.image }} />
                     <span>{item.name}</span>{isSelected && <Check size={14} className={styles.selectedCheck} aria-hidden="true" />}

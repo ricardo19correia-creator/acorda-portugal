@@ -5,6 +5,7 @@ import { doc, setDoc, serverTimestamp } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { PORTUGAL_DISTRICTS } from '@/data/districts'
 import { DEFAULT_AVATAR_URL, DEFAULT_AVATAR_ID, STARTER_AVATAR_ID } from '@/data/constants'
+import { FREE_AVATAR_IDS, resolveProfileAvatar } from '@/lib/avatars'
 import { DEFAULT_AVATAR } from '@/lib/avatars'
 import { ECONOMY_CONFIG } from '@/src/data/economy'
 import { DEFAULT_STARTER_TITLE_ID, DEFAULT_STARTER_TITLE_NAME } from '@/lib/titles'
@@ -69,11 +70,11 @@ export function DistrictOnboardingModal({ user, onComplete }: DistrictOnboarding
             representedDistrict: selectedDistrict,
             updatedAt: serverTimestamp(),
             ...(existingData.displayName || existingData.name ? {} : { displayName: cleanName }),
-            photoURL: existingData.photoURL || existingData.avatar || chosenAvatarUrl,
+            photoURL: resolveProfileAvatar(existingData).image,
             avatar: existingData.avatar || chosenAvatarUrl,
             avatarId: existingData.avatarId || chosenAvatarId,
             equippedAvatar: existingData.equippedAvatar || chosenAvatarId,
-            'equipped.avatar': existingData.photoURL || existingData.avatar || chosenAvatarUrl,
+            'equipped.avatar': resolveProfileAvatar(existingData).image,
             'equipped.avatarId': existingData.avatarId || chosenAvatarId,
           },
           { merge: true }
@@ -114,12 +115,12 @@ export function DistrictOnboardingModal({ user, onComplete }: DistrictOnboarding
             equippedTitleId: DEFAULT_STARTER_TITLE_ID,
             equippedFrame: 'default',
             unlockedFrames: ['default'],
-            unlockedAvatars: [chosenAvatarId],
+            unlockedAvatars: [...FREE_AVATAR_IDS],
             unlockedAchievements: [],
             claimedAchievements: {},
             badges: ['novico'],
             inventory: {
-              avatars: [chosenAvatarId],
+              avatars: [...FREE_AVATAR_IDS],
               arenas: ['arena_1'],
               titles: [DEFAULT_STARTER_TITLE_ID],
               taunts: ['pack_basico'],

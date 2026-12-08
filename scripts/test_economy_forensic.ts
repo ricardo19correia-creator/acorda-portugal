@@ -51,7 +51,7 @@ console.log('='.repeat(80))
 // 1. Compra com saldo suficiente
 // -------------------------------------------------------------------------------------------------
 {
-  const item = getShopCatalogItem('avatar_05') // Guardiã: 500 moedas
+  const item = getShopCatalogItem('avatar_09') // O Rebelde: 900 moedas
   let mockBalance = 1500
   let mockInventory: string[] = []
 
@@ -62,10 +62,10 @@ console.log('='.repeat(80))
   }
 
   assert(
-    mockBalance === 1000 && mockInventory.includes('avatar_05'),
+    mockBalance === 600 && mockInventory.includes('avatar_09'),
     1,
     'Compra com saldo suficiente',
-    `Saldo deduzido corretamente para 1000 e avatar_05 desbloqueado`
+    `Saldo deduzido corretamente para 600 e avatar_09 desbloqueado`
   )
 }
 

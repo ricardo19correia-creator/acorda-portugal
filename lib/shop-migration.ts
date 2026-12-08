@@ -12,7 +12,7 @@
 import { getAdminFirestore } from '@/lib/firebase-admin'
 import { FieldValue } from 'firebase-admin/firestore'
 import { AID_MAX_OWNED_LIMIT, AID_SHOP_ITEMS } from '@/lib/shop-catalog'
-import { STARTER_AVATAR_ID } from '@/lib/avatars'
+import { FREE_AVATAR_IDS } from '@/lib/avatars'
 
 export interface MigrationResult {
   migrated: boolean
@@ -44,8 +44,8 @@ export async function migrateUserInventory(userId: string): Promise<MigrationRes
   const addedItems: string[] = []
   const consolidatedAids: Record<string, number> = {}
 
-  // 1. Garantir Item Inicial Gratuito Canónico Único
-  const defaultAvatars = [STARTER_AVATAR_ID]
+  // 1. Garantir Coleção Inicial Gratuita
+  const defaultAvatars = FREE_AVATAR_IDS
   const existingAvatars: string[] = Array.isArray(inventory.avatars) ? inventory.avatars : []
   const missingAvatars = defaultAvatars.filter((av) => !existingAvatars.includes(av))
   if (missingAvatars.length > 0) {

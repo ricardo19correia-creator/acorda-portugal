@@ -7,9 +7,11 @@ export type AvatarRarity = 'comum' | 'raro' | 'epico' | 'lendario' | 'mitico';
 
 /**
  * ID Canónico Oficial do Avatar Inicial Gratuito
- * Todo e qualquer novo jogador nasce exclusivamente com este avatar.
+ * Avatar padrão; todos os jogadores podem escolher entre oito avatares iniciais.
  */
 export const STARTER_AVATAR_ID = 'avatar_01';
+export const FREE_AVATAR_IDS = Array.from({ length: 8 }, (_, i) => `avatar_${String(i + 1).padStart(2, '0')}`);
+export const isFreeAvatar = (id: string) => FREE_AVATAR_IDS.includes(id);
 
 export interface AvatarItem {
   id: string;
@@ -53,9 +55,9 @@ export const REAL_AVATARS: AvatarItem[] = [
     subtitle: 'Presença imponente, determinação e espírito de liderança.',
     image: '/images/avatars/avatar_02.png',
     category: 'geral',
-    price: 500,
-    currency: 'coins',
-    badge: 'Comum',
+    price: 'Grátis',
+    currency: 'free',
+    badge: 'Inicial',
     rarity: 'comum',
     glowColor: 'border-emerald-500/60 shadow-[0_0_20px_rgba(16,185,129,0.35)]',
     icon: '👑',
@@ -67,9 +69,9 @@ export const REAL_AVATARS: AvatarItem[] = [
     subtitle: 'Curiosidade insaciável e audácia nas grandes rotas.',
     image: '/images/avatars/avatar_03.png',
     category: 'geografia',
-    price: 500,
-    currency: 'coins',
-    badge: 'Comum',
+    price: 'Grátis',
+    currency: 'free',
+    badge: 'Inicial',
     rarity: 'comum',
     glowColor: 'border-amber-500/60 shadow-[0_0_20px_rgba(245,158,11,0.35)]',
     icon: '🧭',
@@ -81,9 +83,9 @@ export const REAL_AVATARS: AvatarItem[] = [
     subtitle: 'Foco absoluto, garra atlética e sede incansável de vitória.',
     image: '/images/avatars/avatar_04.png',
     category: 'desporto',
-    price: 500,
-    currency: 'coins',
-    badge: 'Comum',
+    price: 'Grátis',
+    currency: 'free',
+    badge: 'Inicial',
     rarity: 'comum',
     glowColor: 'border-rose-500/60 shadow-[0_0_20px_rgba(244,63,94,0.35)]',
     icon: '⚡',
@@ -95,10 +97,10 @@ export const REAL_AVATARS: AvatarItem[] = [
     subtitle: 'Sabedoria profunda e serenidade nos momentos decisivos.',
     image: '/images/avatars/avatar_05.png',
     category: 'historia',
-    price: 500,
-    currency: 'coins',
-    badge: 'Raro',
-    rarity: 'raro',
+    price: 'Grátis',
+    currency: 'free',
+    badge: 'Inicial',
+    rarity: 'comum',
     glowColor: 'border-cyan-500/60 shadow-[0_0_20px_rgba(6,182,212,0.35)]',
     icon: '📜',
     description: 'Sabedoria profunda e serenidade nos momentos decisivos.',
@@ -109,10 +111,10 @@ export const REAL_AVATARS: AvatarItem[] = [
     subtitle: 'Reflexos ultrarrápidos e mestria no ecossistema digital.',
     image: '/images/avatars/avatar_06.png',
     category: 'geral',
-    price: 600,
-    currency: 'coins',
-    badge: 'Raro',
-    rarity: 'raro',
+    price: 'Grátis',
+    currency: 'free',
+    badge: 'Inicial',
+    rarity: 'comum',
     glowColor: 'border-fuchsia-500/60 shadow-[0_0_20px_rgba(217,70,239,0.35)]',
     icon: '🎮',
     description: 'Reflexos ultrarrápidos e mestria no ecossistema digital.',
@@ -123,10 +125,10 @@ export const REAL_AVATARS: AvatarItem[] = [
     subtitle: 'Carisma natural que transforma a pressão do jogo em diversão.',
     image: '/images/avatars/avatar_07.png',
     category: 'geral',
-    price: 700,
-    currency: 'coins',
-    badge: 'Raro',
-    rarity: 'raro',
+    price: 'Grátis',
+    currency: 'free',
+    badge: 'Inicial',
+    rarity: 'comum',
     glowColor: 'border-indigo-500/60 shadow-[0_0_20px_rgba(99,102,241,0.35)]',
     icon: '😎',
     description: 'Carisma natural que transforma a pressão do jogo em diversão.',
@@ -137,10 +139,10 @@ export const REAL_AVATARS: AvatarItem[] = [
     subtitle: 'Sempre três passos à frente, desenhando o Portugal de amanhã.',
     image: '/images/avatars/avatar_08.png',
     category: 'cultura',
-    price: 800,
-    currency: 'coins',
-    badge: 'Raro',
-    rarity: 'raro',
+    price: 'Grátis',
+    currency: 'free',
+    badge: 'Inicial',
+    rarity: 'comum',
     glowColor: 'border-violet-500/60 shadow-[0_0_20px_rgba(139,92,246,0.35)]',
     icon: '🔮',
     description: 'Sempre três passos à frente, desenhando o Portugal de amanhã.',
@@ -778,63 +780,37 @@ const ALIAS_MAP: Record<string, string> = {
 /**
  * Resolve qualquer ID, alias ou URL para o AvatarItem correspondente
  */
-export function getAvatarById(idOrUrl?: string | null): AvatarItem {
-  if (!idOrUrl || typeof idOrUrl !== 'string') {
-    return DEFAULT_AVATAR;
+export function findOfficialAvatar(idOrUrl?: string | null): AvatarItem | undefined {
+  if (!idOrUrl || typeof idOrUrl !== 'string') return undefined;
+  let cleaned = idOrUrl.trim();
+  // Auth stores absolute URLs; accept only this game's official artwork paths.
+  if (/^https?:\/\//i.test(cleaned)) {
+    try {
+      const url = new URL(cleaned);
+      if (url.protocol !== 'https:' || !['acordaportugal.pt', 'www.acordaportugal.pt'].includes(url.hostname) || url.username || url.password) return undefined;
+      cleaned = url.pathname;
+    } catch { return undefined; }
+  } else if (cleaned.startsWith('/')) {
+    cleaned = cleaned.split(/[?#]/)[0];
   }
-
-  const cleaned = idOrUrl.trim();
-  const lower = cleaned.toLowerCase();
-
-  // 1. Verificação direta no alias map
-  const canonicalId = ALIAS_MAP[lower] || ALIAS_MAP[cleaned];
-  if (canonicalId) {
-    const found = REAL_AVATARS.find((a) => a.id === canonicalId);
-    if (found) return found;
-  }
-
-  // 2. Se for uma URL externa ou data URI, criar um AvatarItem dinâmico para preservar a imagem
-  if (cleaned.startsWith('http://') || cleaned.startsWith('https://') || cleaned.startsWith('data:image/')) {
-    return {
-      id: `custom_${Math.abs(cleaned.split('').reduce((acc, c) => (acc << 5) - acc + c.charCodeAt(0), 0))}`,
-      name: 'Desafiante Nacional',
-      image: cleaned,
-      category: 'geral',
-      price: 'Grátis',
-      currency: 'free',
-      rarity: 'raro',
-      icon: '🇵🇹',
-    };
-  }
-
-  // 3. Verificação de ID avatar_XX direto
-  const avatarMatch = lower.match(/avatar_([0-9]{1,2})/);
-  if (avatarMatch) {
-    const num = parseInt(avatarMatch[1], 10);
-    if (num >= 1 && num <= REAL_AVATARS.length) {
-      return REAL_AVATARS[num - 1];
-    }
-  }
-
-  // 4. Verificação por nome exato do catálogo
-  const foundByName = REAL_AVATARS.find((a) => a.name.toLowerCase() === lower);
-  if (foundByName) return foundByName;
-
-  return DEFAULT_AVATAR;
+  const canonicalId = ALIAS_MAP[cleaned] || ALIAS_MAP[cleaned.toLowerCase()];
+  return REAL_AVATARS.find(a => a.id === (canonicalId || cleaned) || a.image === cleaned || a.name.toLowerCase() === cleaned.toLowerCase());
 }
 
-/**
- * Retorna o caminho ou URL para a imagem do avatar
- */
+export function getAvatarById(idOrUrl?: string | null): AvatarItem {
+  return findOfficialAvatar(idOrUrl) || DEFAULT_AVATAR;
+}
+
+/** Resolve existing profiles by their equipped catalogue ID before legacy photo URLs. */
+export function resolveProfileAvatar(data: any): AvatarItem {
+  const eq = data?.equipped || {};
+  const candidates = [data?.avatarId, data?.equippedAvatar, eq.avatarId, eq.avatar, data?.avatar, data?.photoURL];
+  return candidates.map(findOfficialAvatar).find(Boolean) || DEFAULT_AVATAR;
+}
+
+/** Only official game artwork is displayed as a player avatar. */
 export function getAvatarImage(idOrUrl?: string | null): string {
-  if (!idOrUrl || typeof idOrUrl !== 'string') {
-    return DEFAULT_AVATAR.image;
-  }
-  const trimmed = idOrUrl.trim();
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:image/')) {
-    return trimmed;
-  }
-  return getAvatarById(trimmed).image;
+  return getAvatarById(idOrUrl).image;
 }
 
 /**

@@ -1,7 +1,7 @@
 import { collection, query, limit, getDocs, onSnapshot } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { calculateLevelProgress } from '@/lib/progression'
-import { getAvatarImage } from '@/lib/avatars'
+import { resolveProfileAvatar } from '@/lib/avatars'
 import { resolvePlayerEquippedTitle } from '@/lib/titles'
 import { extractUserXp } from '@/lib/economy-helpers'
 
@@ -110,7 +110,7 @@ export function mapDocToRankingPlayer(id: string, data: any): RankingPlayer {
   const displayName = rawName || 'Jogador'
   const district = (data.district || data.region || '').trim()
   const city = typeof data.city === 'string' && data.city.trim() && data.city.trim().toLowerCase() !== 'portugal' ? data.city.trim() : undefined
-  const photoURL = getAvatarImage(data.photoURL || data.avatar || data.avatarId || (data.equipped?.avatar) || null)
+  const photoURL = resolveProfileAvatar(data).image
   const resolvedTitle = resolvePlayerEquippedTitle(data, xp)
   const title = resolvedTitle.cleanName || levelInfo.currentLevel.cleanTitle || 'Jogador Nacional'
   const equippedFrame = data.equippedFrame || data.equipped?.frameId || data.frameId || undefined

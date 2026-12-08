@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, Sparkles, User, Layers, Zap, Trophy, Globe, Check, Filter, MessageSquare, Eye, X, Coins, RotateCw, ShieldCheck, AlertTriangle, Loader2, ChevronRight } from 'lucide-react'
 import { doc, updateDoc, setDoc, increment, arrayUnion, onSnapshot, serverTimestamp } from 'firebase/firestore'
 import { db, auth } from '@/lib/firebase'
+import { updateProfile } from 'firebase/auth'
+import { savePlayerIdentity } from '@/lib/profile-identity'
 import { cn } from '@/lib/utils'
 import { avatarShopList, type AvatarItem, type AvatarRarity, AVATAR_18_CATEGORIES } from '@/data/shopAvatars'
 import {
@@ -14,6 +16,7 @@ import {
   normalizeAvatarId,
   DEFAULT_AVATAR,
   REAL_AVATARS,
+  isFreeAvatar,
 } from '@/lib/avatars'
 import { TITLE_SHOP_CATALOG, type TitleItem, type TitleGroup, type TitleRarity, getTitleRarityBadge } from '@/data/shopTitles'
 import { shopArenas, ARENA_SHOP_CATALOG, ARENA_CATEGORIES_LIST, type ArenaItem, type ArenaRarity, type ArenaEffect, getArenaRarityBadge } from '@/data/shopArenas'
@@ -255,7 +258,7 @@ const ACORDAS_CHEST_IMAGES: Record<string, string> = {
 
 function LojaContent() {
   const { coins: userBalance, formattedCoins, deductCoins, isBalancePulsing, isLoaded: walletLoaded } = useEconomy()
-  const { user, authResolved } = useAuth()
+  const { user, authResolved, updateProfileLocally } = useAuth()
   const searchParams = useSearchParams()
   const router = useRouter()
   const tabParam = searchParams.get('tab')
@@ -781,7 +784,7 @@ function LojaContent() {
       return ownedViaAlias
     }
     if (item.category === 'avatars') {
-      const isFree = item.id === DEFAULT_AVATAR_ID || item.id === STARTER_AVATAR_ID
+      const isFree = isFreeAvatar(item.id)
       return isFree || inventory.avatars.includes(item.id) || unlockedItems.includes(item.id)
     }
     if (item.category === 'arenas') {
@@ -833,6 +836,31 @@ function LojaContent() {
     return false
   }
 
+  const equipShopAvatar = async (item: ShopItem) => {
+    const currentUser = auth.currentUser
+    if (!currentUser || currentUser.uid !== user?.uid || currentUser.isAnonymous) {
+      showToast('Inicia sessão para equipares um avatar.', 'error')
+      return false
+    }
+    try {
+      const saved = await savePlayerIdentity({ uid: currentUser.uid, avatarId: normalizeAvatarId(item.id) })
+      if (auth.currentUser?.uid !== currentUser.uid) return false
+      setEquippedAvatar(saved.photoURL)
+      updateProfileLocally(prev => prev?.uid === currentUser.uid ? { ...prev, photoURL: saved.photoURL, equipped: { ...prev.equipped, avatar: saved.photoURL, avatarId: saved.avatarId } } : prev)
+      localStorage.setItem('user_equipped_avatar', saved.photoURL)
+      localStorage.setItem('user_equipped_avatar_id', saved.avatarId)
+      localStorage.setItem('equipped_avatar_id', saved.avatarId)
+      window.dispatchEvent(new Event('avatarChanged'))
+      window.dispatchEvent(new Event('inventory_updated'))
+      void updateProfile(currentUser, { photoURL: new URL(saved.photoURL, 'https://acordaportugal.pt').href }).catch(() => {})
+      showToast(`Avatar «${item.name}» equipado com sucesso!`)
+      return true
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Não foi possível equipar o avatar.', 'error')
+      return false
+    }
+  }
+
   const handleAction = async (item: ShopItem) => {
     // 0. ITENS EXCLUSIVOS POR MÉRITO
     if (item.isExclusive) {
@@ -878,37 +906,8 @@ function LojaContent() {
         showToast(`Arena exclusiva "${item.name}" equipada no jogo!`)
         return
       }
-      if (item.category === 'avatars' && item.image) {
-        setEquippedAvatar(item.image)
-        localStorage.setItem('user_equipped_avatar', item.image)
-        localStorage.setItem('user_equipped_avatar_id', item.id)
-        localStorage.setItem('equipped_avatar_id', item.id)
-        if (auth.currentUser) {
-          try {
-            await setDoc(doc(db, 'users', auth.currentUser.uid), {
-              equippedAvatar: item.id,
-              avatarId: item.id,
-              'equipped.avatar': item.image,
-              'equipped.avatarId': item.id,
-              avatar: item.image,
-              photoURL: item.image,
-              updatedAt: serverTimestamp(),
-            }, { merge: true })
-            await setDoc(doc(db, 'publicProfiles', auth.currentUser.uid), {
-              photoURL: item.image,
-              avatar: item.image,
-              avatarId: item.id,
-              equippedAvatar: item.id,
-              'equipped.avatar': item.image,
-              updatedAt: serverTimestamp(),
-            }, { merge: true })
-          } catch (e) {
-            console.error(e)
-          }
-        }
-        window.dispatchEvent(new Event('avatarChanged'))
-        window.dispatchEvent(new Event('inventory_updated'))
-        showToast(`Avatar exclusivo "${item.name}" equipado com sucesso!`)
+      if (item.category === 'avatars') {
+        await equipShopAvatar(item)
         return
       }
       if (item.category === 'molduras') {
@@ -1043,37 +1042,8 @@ function LojaContent() {
     if (unlocked) {
       // EQUIPAR
       if (item.category === 'avatars') {
-        const canonicalImg = getAvatarImage(item.image || item.id)
-        const canonicalId = normalizeAvatarId(item.id)
-        setEquippedAvatar(canonicalImg)
-        localStorage.setItem('user_equipped_avatar', canonicalImg)
-        localStorage.setItem('user_equipped_avatar_id', canonicalId)
-        localStorage.setItem('equipped_avatar_id', canonicalId)
-        if (auth.currentUser) {
-          try {
-            await updateDoc(doc(db, 'users', auth.currentUser.uid), {
-              equippedAvatar: canonicalId,
-              avatarId: canonicalId,
-              'equipped.avatar': canonicalImg,
-              'equipped.avatarId': canonicalId,
-              avatar: canonicalImg,
-              photoURL: canonicalImg,
-            })
-            await setDoc(doc(db, 'publicProfiles', auth.currentUser.uid), {
-              photoURL: canonicalImg,
-              avatar: canonicalImg,
-              avatarId: canonicalId,
-              'equipped.avatar': canonicalImg,
-              equippedAvatar: canonicalId,
-            }, { merge: true })
-          } catch (e) {
-            console.error(e)
-          }
-        }
-        window.dispatchEvent(new Event('avatarChanged'))
-        window.dispatchEvent(new Event('inventory_updated'))
-        window.dispatchEvent(new Event('storage'))
-        showToast(`Avatar "${item.name}" equipado com sucesso!`)
+        await equipShopAvatar(item)
+        return
       } else if (item.category === 'arenas') {
         setEquippedArena(item.id)
         localStorage.setItem('equipped_arena', item.id)
@@ -1285,10 +1255,10 @@ function LojaContent() {
       localStorage.setItem('user_unlocked_items', JSON.stringify(updatedUnlocked))
 
       // Auto-equipar após compra
-      if (item.category === 'avatars' && item.image) {
-        setEquippedAvatar(item.image)
-        localStorage.setItem('user_equipped_avatar', item.image)
-        window.dispatchEvent(new Event('avatarChanged'))
+      if (item.category === 'avatars') {
+        await equipShopAvatar(item)
+        window.dispatchEvent(new Event('balance_updated'))
+        return
       } else if (item.category === 'molduras') {
         setEquippedFrame(item.id)
         localStorage.setItem('user_equipped_frame', item.id)
@@ -1316,11 +1286,7 @@ function LojaContent() {
       if (auth.currentUser) {
         try {
           const updatePayload: any = {}
-          if (item.category === 'avatars') {
-            updatePayload.equippedAvatar = item.id
-            updatePayload['equipped.avatar'] = item.image || item.id
-            updatePayload.avatar = item.image || item.id
-          } else if (item.category === 'molduras') {
+          if (item.category === 'molduras') {
             updatePayload.equippedFrame = item.id
             updatePayload['equipped.frameId'] = item.id
           } else if (item.category === 'arenas') {

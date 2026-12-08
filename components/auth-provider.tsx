@@ -16,12 +16,15 @@ import {
   getAvatarById,
   DEFAULT_AVATAR,
   STARTER_AVATAR_ID,
+  FREE_AVATAR_IDS,
+  isFreeAvatar,
+  resolveProfileAvatar,
+  normalizeAvatarId,
 } from '@/lib/avatars'
 
 import { restoreUserSession, checkUserSession, getSessionConfirmedAt, getVerifiedSessionId, isVerifiedSession, markSessionTerminated, forgetVerifiedSession, isSessionTerminated, terminateLocalSession } from '@/lib/session-manager'
 import { SESSION_CHECK_INTERVAL_MS, SESSION_OFFLINE_DEBOUNCE_MS, sessionConfirmationRemaining, sessionRetryDelay, sessionNextCheckDelay, shouldCheckSessionOnForeground } from '@/lib/session-recovery'
 import { SessionConnectionNotice, type SessionGate } from '@/components/session-connection-notice'
-import { isPersonalAvatarUrl } from '@/lib/personal-avatar'
 
 import {
   VALID_DISTRICTS,
@@ -103,8 +106,7 @@ function getCachedInitialProfile(uid: string, fallbackName: string, fallbackEmai
     // The local profile cache never restores wallet balances.
     const coinsVal = 0
     const resolvedAvatar = getAvatarById(savedAvatarId)
-    const storedPhoto = localStorage.getItem('user_equipped_avatar')
-    const cachedPhoto = isPersonalAvatarUrl(storedPhoto, uid) ? storedPhoto : resolvedAvatar.image
+    const cachedPhoto = resolvedAvatar.image
 
     return {
       uid,
@@ -143,7 +145,7 @@ function getCachedInitialProfile(uid: string, fallbackName: string, fallbackEmai
       stats: {},
       badges: ['novico'],
       inventory: {
-        avatars: [resolvedAvatar.id || STARTER_AVATAR_ID],
+        avatars: [...new Set([...FREE_AVATAR_IDS, resolvedAvatar.id])],
         arenas: ['arena_1'],
         titles: [DEFAULT_STARTER_TITLE_ID],
         taunts: ['pack_basico'],
@@ -482,15 +484,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const equippedTitleNameVal = resolvedTitle.cleanName || DEFAULT_STARTER_TITLE_NAME
 
             // Resolução do avatar (autoritativa e canónica sem higienização destrutiva)
-            const rawAvatarCandidate = data.avatarId || data.equippedAvatar || (data.equipped as any)?.avatarId || (data.equipped as any)?.avatar || data.avatar
-            let resolvedAvatar = getAvatarById(rawAvatarCandidate)
+            let resolvedAvatar = resolveProfileAvatar(data)
             let avatarVal = resolvedAvatar.image
             let avatarIdVal = resolvedAvatar.id
 
             // Higienização de posse: se o avatar atual não é o starter e não pertence ao inventário legítimo
             const rawUserAvatars: string[] = Array.isArray(data.inventory?.avatars) ? data.inventory.avatars : [STARTER_AVATAR_ID]
-            const isStarter = avatarIdVal === STARTER_AVATAR_ID
-            const isOwned = isStarter || rawUserAvatars.includes(avatarIdVal) || (Array.isArray(data.unlockedAvatars) && data.unlockedAvatars.includes(avatarIdVal))
+            const isStarter = isFreeAvatar(avatarIdVal)
+            const isOwned = isStarter || rawUserAvatars.map(normalizeAvatarId).includes(avatarIdVal) || (Array.isArray(data.unlockedAvatars) && data.unlockedAvatars.map(normalizeAvatarId).includes(avatarIdVal))
 
             if (!isOwned) {
               resolvedAvatar = DEFAULT_AVATAR
@@ -498,14 +499,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               avatarIdVal = STARTER_AVATAR_ID
             }
 
-            // A personal photo is a separate, free display choice; it does not grant catalog ownership.
-            if (isPersonalAvatarUrl(data.photoURL, currentUser.uid)) {
-              avatarVal = data.photoURL
-            }
 
             // Preservar SEMPRE todos os avatares já adquiridos / desbloqueados
             const sanitizedInventoryAvatars = Array.from(new Set([
-              STARTER_AVATAR_ID,
+              ...FREE_AVATAR_IDS,
               ...rawUserAvatars,
               ...(Array.isArray(data.unlockedAvatars) ? data.unlockedAvatars : []),
             ]))
@@ -766,12 +763,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               equippedTitleId: DEFAULT_STARTER_TITLE_ID,
               equippedFrame: 'default',
               unlockedFrames: ['default'],
-              unlockedAvatars: [fallbackAvatarId],
+              unlockedAvatars: [...FREE_AVATAR_IDS],
               unlockedAchievements: [],
               claimedAchievements: {},
               badges: ['novico'],
               inventory: {
-                avatars: [fallbackAvatarId],
+                avatars: [...FREE_AVATAR_IDS],
                 arenas: ['arena_1'],
                 titles: [DEFAULT_STARTER_TITLE_ID],
                 taunts: ['pack_basico'],
@@ -851,7 +848,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               equippedTitle: DEFAULT_STARTER_TITLE_NAME,
               equippedTitleId: DEFAULT_STARTER_TITLE_ID,
               inventory: {
-                avatars: [fallbackAvatarId],
+                avatars: [...FREE_AVATAR_IDS],
                 arenas: ['arena_1'],
                 titles: [DEFAULT_STARTER_TITLE_ID],
                 taunts: ['pack_basico'],

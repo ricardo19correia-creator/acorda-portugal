@@ -1,3 +1,4 @@
+import { resolveProfileAvatar } from '@/lib/avatars'
 import { getAdminFirestore } from '@/lib/firebase-admin'
 import { SESSION_COLLECTION, ownsSession, type SessionRecord } from '@/lib/exclusive-session'
 import { VERIFIED_PRESENCE_COLLECTION, OFFLINE_TTL_MS, sanitizePublicDisplayName, filterActiveRealPlayers } from '@/lib/presence-core'
@@ -23,7 +24,7 @@ export async function writeVerifiedPresence(identity:VerifiedPlayerIdentity,secr
     const district=typeof p.district==='string'?p.district.trim().slice(0,50)||'Portugal':'Portugal'
     const activity=body.activity==='duel'?'duel':body.activity==='playing'?'playing':'browsing'
     const gameId=typeof body.currentGameId==='string'&&/^[\w.:-]{1,150}$/.test(body.currentGameId)?body.currentGameId:null
-    const pic=[p.photoURL,p.avatar,p.avatarUrl].find(v=>typeof v==='string'&&v.length<=2048)||null
+    const pic=resolveProfileAvatar(p).image
     // Canonical identity only: never accept a public name, avatar, UID or lease from the client.
     tx.set(ref,{userId:uid,sessionId:session!.sessionId,source,seq,
       displayName:sanitizePublicDisplayName(p.displayName||identity.name,district),district,photoURL:pic,

@@ -6,8 +6,8 @@ import {
   normalizeAvatarId,
   DEFAULT_AVATAR,
   STARTER_AVATAR_ID,
+  FREE_AVATAR_IDS,
 } from './avatars';
-import { isPersonalAvatarUrl } from './personal-avatar';
 
 export interface InventoryState {
   ownedItems: string[];
@@ -26,7 +26,7 @@ export const getInventory = (): InventoryState => {
       ownedItems: ['default_tron'],
       equippedTheme: 'default_tron',
       isVip: false,
-      ownedAvatars: [STARTER_AVATAR_ID],
+      ownedAvatars: [...FREE_AVATAR_IDS],
       equippedAvatar: STARTER_AVATAR_ID,
     };
   }
@@ -62,7 +62,7 @@ export const getInventory = (): InventoryState => {
         equippedTheme: legacyTheme,
         isVip: legacyOwned.includes('vip_founder_pass'),
         vipTitle: legacyOwned.includes('vip_founder_pass') ? 'Fundador da Nação' : undefined,
-        ownedAvatars: [normalizedEquippedAvatar || STARTER_AVATAR_ID],
+        ownedAvatars: [...new Set([...FREE_AVATAR_IDS, normalizedEquippedAvatar])],
         equippedAvatar: normalizedEquippedAvatar || STARTER_AVATAR_ID,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
@@ -70,8 +70,9 @@ export const getInventory = (): InventoryState => {
     }
     const parsed = JSON.parse(data);
     if (!Array.isArray(parsed.ownedAvatars) || parsed.ownedAvatars.length === 0) {
-      parsed.ownedAvatars = [STARTER_AVATAR_ID];
+      parsed.ownedAvatars = [...FREE_AVATAR_IDS];
     }
+    parsed.ownedAvatars = [...new Set([...FREE_AVATAR_IDS, ...parsed.ownedAvatars])];
     parsed.equippedAvatar = normalizeAvatarId(parsed.equippedAvatar);
     return parsed;
   } catch (e) {
@@ -79,7 +80,7 @@ export const getInventory = (): InventoryState => {
       ownedItems: ['default_tron'],
       equippedTheme: 'default_tron',
       isVip: false,
-      ownedAvatars: [STARTER_AVATAR_ID],
+      ownedAvatars: [...FREE_AVATAR_IDS],
       equippedAvatar: STARTER_AVATAR_ID,
     };
   }
@@ -98,12 +99,7 @@ export const saveInventory = (state: InventoryState) => {
     );
     
     const av = getAvatarById(state.equippedAvatar);
-    const previousPhoto = localStorage.getItem('user_equipped_avatar');
-    const previousId = localStorage.getItem('user_equipped_avatar_id');
-    const cachedUid = localStorage.getItem('cached_uid');
-    // Saving a theme or inventory item must not replace the player's personal photo.
-    const retainPhoto = !!cachedUid && previousId === av.id && isPersonalAvatarUrl(previousPhoto, cachedUid);
-    localStorage.setItem('user_equipped_avatar', retainPhoto ? previousPhoto! : av.image);
+    localStorage.setItem('user_equipped_avatar', av.image);
     localStorage.setItem('user_equipped_avatar_id', av.id);
     localStorage.setItem('equipped_avatar_id', av.id);
     localStorage.setItem('user_equipped_avatar_glow', av.glowColor || '');
@@ -166,7 +162,7 @@ export const equipAvatar = (avatarId: string) => {
 export const getEquippedAvatarImage = (): string => {
   if (typeof window === 'undefined') return DEFAULT_AVATAR.image;
   try {
-    const direct = localStorage.getItem('user_equipped_avatar') || localStorage.getItem('equipped_avatar_id');
+    const direct = localStorage.getItem('user_equipped_avatar_id') || localStorage.getItem('equipped_avatar_id') || localStorage.getItem('user_equipped_avatar');
     if (direct) return getAvatarImage(direct);
     const inv = getInventory();
     return getAvatarImage(inv.equippedAvatar);

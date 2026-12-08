@@ -34,7 +34,7 @@ export interface AvatarCategoryMeta {
 }
 
 export const OFFICIAL_SHOP_AVATARS: ShopAvatar[] = [
-  // 1: Inicial / Grátis (0 moedas)
+  // 1–8: Avatares iniciais gratuitos
   {
     id: 'avatar_01',
     name: 'O Estratega',
@@ -44,7 +44,7 @@ export const OFFICIAL_SHOP_AVATARS: ShopAvatar[] = [
     rarity: 'COMUM',
     price: 0,
   },
-  // 2-4: Comuns da Loja (500 moedas)
+  // Coleção inicial
   {
     id: 'avatar_02',
     name: 'A Líder',
@@ -52,7 +52,7 @@ export const OFFICIAL_SHOP_AVATARS: ShopAvatar[] = [
     image: '/images/avatars/avatar_02.png',
     category: 'Cidadania',
     rarity: 'COMUM',
-    price: 500,
+    price: 0,
   },
   {
     id: 'avatar_03',
@@ -61,7 +61,7 @@ export const OFFICIAL_SHOP_AVATARS: ShopAvatar[] = [
     image: '/images/avatars/avatar_03.png',
     category: 'Cultura',
     rarity: 'COMUM',
-    price: 500,
+    price: 0,
   },
   {
     id: 'avatar_04',
@@ -70,17 +70,17 @@ export const OFFICIAL_SHOP_AVATARS: ShopAvatar[] = [
     image: '/images/avatars/avatar_04.png',
     category: 'Desporto',
     rarity: 'COMUM',
-    price: 500,
+    price: 0,
   },
-  // 5-10 & 19: Raros (500–1.000 moedas)
+  // Restantes iniciais e raros
   {
     id: 'avatar_05',
     name: 'O Mestre',
     description: 'Sabedoria profunda e serenidade nos momentos decisivos.',
     image: '/images/avatars/avatar_05.png',
     category: 'História',
-    rarity: 'RARO',
-    price: 500,
+    rarity: 'COMUM',
+    price: 0,
   },
   {
     id: 'avatar_06',
@@ -88,8 +88,8 @@ export const OFFICIAL_SHOP_AVATARS: ShopAvatar[] = [
     description: 'Reflexos ultrarrápidos e mestria no ecossistema digital.',
     image: '/images/avatars/avatar_06.png',
     category: 'Cultura',
-    rarity: 'RARO',
-    price: 600,
+    rarity: 'COMUM',
+    price: 0,
   },
   {
     id: 'avatar_07',
@@ -97,8 +97,8 @@ export const OFFICIAL_SHOP_AVATARS: ShopAvatar[] = [
     description: 'Carisma natural que transforma a pressão do jogo em diversão.',
     image: '/images/avatars/avatar_07.png',
     category: 'Cidadania',
-    rarity: 'RARO',
-    price: 700,
+    rarity: 'COMUM',
+    price: 0,
   },
   {
     id: 'avatar_08',
@@ -106,8 +106,8 @@ export const OFFICIAL_SHOP_AVATARS: ShopAvatar[] = [
     description: 'Sempre três passos à frente, desenhando o Portugal de amanhã.',
     image: '/images/avatars/avatar_08.png',
     category: 'Cultura',
-    rarity: 'RARO',
-    price: 800,
+    rarity: 'COMUM',
+    price: 0,
   },
   {
     id: 'avatar_09',
