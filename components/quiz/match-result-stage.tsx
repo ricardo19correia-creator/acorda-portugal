@@ -10,7 +10,7 @@ export type ResultTone = 'gold' | 'jade' | 'ember'
 export function useResultCount(target: number, key: string, from = 0, delay = 160) {
   const [value, setValue] = useState(from)
   useEffect(() => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.hasAttribute('data-ap-reduced-motion')
     if (reduced) { setValue(target); return }
     let frame = 0
     const started = performance.now() + delay
@@ -41,7 +41,7 @@ export function MatchResultStage({ tone, mode, children, arena, matchKey }: {
   }, [])
   if (!mounted) return null
   return createPortal(
-    <div key={matchKey} className={styles.stage} data-tone={tone} aria-label="Resultado da partida">
+    <div key={matchKey} className={styles.stage} data-tone={tone} data-mode={mode} aria-label="Resultado da partida">
       <div className={styles.backdrop} style={arena ? { backgroundImage: `url("${encodeURI(arena).replace(/"/g, '%22')}")` } : undefined} aria-hidden="true" />
       <div className={styles.grid} aria-hidden="true" />
       <div className={styles.atmosphere} aria-hidden="true" />
@@ -50,7 +50,7 @@ export function MatchResultStage({ tone, mode, children, arena, matchKey }: {
       </div>
       <div className={styles.console}>
         <header className={styles.masthead}>
-          <div className={styles.brand}><span className={styles.flag} aria-hidden="true" /><div><b>ACORDA PORTUGAL</b><small>DESAFIO NACIONAL</small></div></div>
+          <div className={styles.brand}><img src="/images/launch-logo.webp" width={36} height={36} alt="" className={styles.brandLogo}/><div><b>ACORDA PORTUGAL</b><small>DESAFIO NACIONAL</small></div></div>
           <span className={styles.mode}>{mode}</span>
         </header>
         {children}
@@ -58,17 +58,17 @@ export function MatchResultStage({ tone, mode, children, arena, matchKey }: {
     </div>, document.body)
 }
 
-export function ResultHero({ tone, title, caption, score, label = 'PONTOS CONQUISTADOS', matchKey }: {
-  tone: ResultTone; title: string; caption: string; score: number; label?: string; matchKey: string
+export function ResultHero({ tone, title, caption, score, label = 'PONTOS CONQUISTADOS', matchKey, category }: {
+  tone: ResultTone; title: string; caption: string; score: number; label?: string; matchKey: string; category?: string
 }) {
   const shown = useResultCount(score, matchKey)
   const Icon = tone === 'gold' ? Crown : tone === 'jade' ? Trophy : Shield
   return <section className={styles.hero} aria-label={`${title}. ${score.toLocaleString('pt-PT')} pontos.`}>
     <div className={styles.heroOrbits} aria-hidden="true"><i/><i/><i/></div>
     <div className={styles.medal} aria-hidden="true"><div className={styles.medalInner}><Icon strokeWidth={1.6} /></div><div className={styles.wings}><span/><span/><span/><span/></div></div>
-    <div className={styles.heroTitle}><span className={styles.kicker}><span/> RELATÓRIO DE PARTIDA <span/></span><h1>{title}</h1><p>{caption}</p></div>
+    <div className={styles.heroTitle}><span className={styles.kicker}><span/> {category || 'PARTIDA CONCLUÍDA'} <span/></span><h1>{title}</h1></div>
     <div className={styles.score}><span className={styles.scoreLines} aria-hidden="true"/><strong aria-hidden="true">{shown.toLocaleString('pt-PT')}</strong><span className={styles.scoreLines} aria-hidden="true"/></div>
-    <div className={styles.scoreLabel}>{label}</div>
+    <div className={styles.scoreLabel}>{label}</div><p className={styles.heroCaption}>{caption}</p>
   </section>
 }
 

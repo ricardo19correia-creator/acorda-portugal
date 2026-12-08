@@ -43,7 +43,6 @@ export function DuelResultScreen({ duel, uid, profile, me, reward, rewardError, 
   const xp = useResultCount(reward?.newXp ?? profile?.xp ?? 0, duel.id, reward?.oldXp ?? profile?.xp ?? 0, 350)
   const earned = useResultCount(reward?.xp ?? 0, duel.id, 0, 450)
   const coins = useResultCount(reward?.euros ?? 0, duel.id, 0, 550)
-  const balance = useResultCount(reward?.newEuros ?? 0, duel.id, reward?.oldEuros ?? 0, 550)
   const prog = calculateLevelProgress(xp)
   const levelUp = !!reward?.leveledUp && prog.currentLevel.level >= reward.newLevel
   const incoming = duel.rematch?.status === 'pending' && duel.rematch.toUid === uid
@@ -58,12 +57,12 @@ export function DuelResultScreen({ duel, uid, profile, me, reward, rewardError, 
       <div className={s.side}>
         <section className={s.duelStats} aria-label="As tuas estatísticas">{[{v:`${correct}/${total}`,l:'Certas'},{v:wrong,l:'Erros'},{v:timeouts,l:'Tempo esg.'},{v:`${acc}%`,l:'Precisão'},{v:`${avg}s`,l:'Tempo médio'}].map(i => <div key={i.l} className={`${s.panel} ${s.duelStat}`}><b>{i.v}</b><small>{i.l}</small></div>)}</section>
         <section className={`${s.panel} ${s.progress}`} aria-label="Progressão de experiência">
-          <div className={s.progressTop}><div className={s.levelBadge}>{prog.currentLevel.level}</div><div className={s.levelText}><small>{levelUp ? 'NOVA PATENTE' : 'Patente nacional'}</small><b>{prog.currentLevel.cleanTitle}</b>{levelUp && <span className={s.levelUp}>↑ Subiste de nível!</span>}</div><div className={s.xpGain}><small>Experiência</small>{reward ? `+${num(earned)} XP` : '—'}</div></div>
+          <div className={s.progressTop}><div className={s.levelBadge}>{prog.currentLevel.level}</div><div className={s.levelText}><small>{levelUp ? 'NOVA PATENTE' : 'Patente nacional'}</small><b>{prog.currentLevel.cleanTitle}</b>{levelUp && <span className={s.levelUp}>↑ Subiste de nível!</span>}</div><div className={s.xpGain}><small>Experiência</small>{reward ? (reward.xp>0 ? 'Confirmada' : 'Sem ganhos') : '—'}</div></div>
           <div className={s.progressTrack} role="progressbar" aria-label="Progresso de nível" aria-valuenow={Math.round(prog.progressPercentage)} aria-valuemax={100}><span style={{width:`${prog.progressPercentage}%`}}/></div>
           <div className={s.progressNums}><b>{num(xp)} XP</b><span>{prog.isMaxLevel ? 'Nível máximo' : `${num(prog.xpRemaining)} XP para nível ${prog.nextLevel?.level}`}</span></div>
         </section>
-        {reward && <div className={s.rewards}><div className={`${s.panel} ${s.reward}`}><Zap/><b>+{num(earned)}</b><small>XP ganho</small></div><div className={`${s.panel} ${s.reward}`}><Coins/><b>+€{num(coins)}</b><small>Moeda de jogo</small></div><div className={`${s.panel} ${s.reward}`}><Shield/><b>€{num(balance)}</b><small>Saldo virtual</small></div></div>}
-        <div className={s.status} data-state={reward ? 'saved' : rewardError ? 'error' : 'pending'} role="status">{reward ? <><CheckCircle2/> Resultado livre confirmado · sem novas recompensas</> : rewardError ? <>Resultado por sincronizar <button type="button" disabled={claiming} onClick={onClaim}><RefreshCw/> Tentar novamente</button></> : <><RefreshCw className="animate-spin"/> A confirmar resultado…</>}</div>
+        {reward && (reward.xp>0||reward.euros>0) && <div className={s.rewards}><div className={`${s.panel} ${s.reward}`}><Zap/><div><b>+{num(earned)}</b><small>XP atribuído</small></div></div><div className={`${s.panel} ${s.reward}`}><Coins/><div><b>+{num(coins)}</b><small>Açordas</small></div></div><div className={`${s.panel} ${s.reward}`}><Shield/><div><b>{prog.currentLevel.level}</b><small>Patente</small></div></div></div>}
+        <div className={s.status} data-state={reward ? 'saved' : rewardError ? 'error' : 'pending'} role="status">{reward ? <><CheckCircle2/> {reward.xp>0||reward.euros>0?'Resultado histórico confirmado':'Resultado livre confirmado · sem recompensas'}</> : rewardError ? <>Resultado por sincronizar <button type="button" disabled={claiming} onClick={onClaim}><RefreshCw/> Tentar novamente</button></> : <><RefreshCw className="animate-spin"/> A confirmar resultado…</>}</div>
         {(incoming || outgoing || declined) && <div className={`${s.panel} ${s.rematch}`} role="status">{incoming ? <><span>{duel.rematch?.fromName} pediu revanche!</span><button type="button" disabled={rematchLoading} onClick={onAccept}>Aceitar</button><button type="button" disabled={rematchLoading} onClick={onDecline}>Recusar</button></> : outgoing ? 'A aguardar resposta à revanche…' : 'Revanche recusada. Procura outro adversário.'}</div>}
       </div>
     </main>
