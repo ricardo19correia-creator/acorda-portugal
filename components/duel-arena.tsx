@@ -79,6 +79,7 @@ import matchStyles from '@/components/quiz/match-arena.module.css'
 import { ArenaAtmosphere } from '@/components/quiz/arena-vista'
 import { getArenaPresentation } from '@/lib/arena-presentation'
 import { StudioFrame } from '@/components/quiz/studio-frame'
+import { usePresenterPrefetch } from '@/hooks/use-presenter-prefetch'
 import { MatchPresenter } from '@/components/quiz/match-presenter'
 import { RoundSpectacle, LockMeter } from '@/components/quiz/round-spectacle'
 import { useMatchSoundscape } from '@/hooks/use-match-soundscape'
@@ -501,6 +502,7 @@ export function DuelArena({
   // Both devices render the same committed round and immutable question/options.
   const currentQIndex = duel?.roundIndex ?? me?.currentQuestionIndex ?? 0
   const currentQuestion = duel?.questions ? duel.questions[currentQIndex] : null
+  usePresenterPrefetch(currentQuestion?.question, duel?.questions?.[currentQIndex+1]?.question, currentQIndex===0)
   const isFinishedForMe = me ? me.finished || currentQIndex >= (duel?.questions?.length || 10) : false
   // The committed answer also keeps the round locked after a page reload.
   const committedAnswer = me?.answers.find(a => a.questionIndex === currentQIndex)

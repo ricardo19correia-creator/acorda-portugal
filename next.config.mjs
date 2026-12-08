@@ -24,6 +24,10 @@ const nextConfig = {
   async headers() {
     return [
       {
+        source: '/assets/presenter/vasco-studio-v1.webp',
+        headers: [{ key: 'Cache-Control', value: 'no-cache, max-age=0, must-revalidate' }],
+      },
+      {
         source: '/__/auth/:path*',
         headers: [
           { key: 'Cache-Control', value: 'no-store, max-age=0, must-revalidate' },

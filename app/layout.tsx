@@ -13,6 +13,8 @@ import { AndroidImmersiveMode } from '@/components/navigation/AndroidImmersiveMo
 import { GamePreferenceSync } from '@/components/settings/GamePreferenceSync'
 import { RouteTracker } from '@/components/navigation/RouteTracker'
 import { AvatarPreviewProvider } from '@/components/ui/AvatarPreview'
+import { FreshVersionGate } from '@/components/startup/FreshVersionGate'
+import { BUILD_INFO } from '@/lib/build-info'
 import { LaunchIntro } from '@/components/startup/LaunchIntro'
 import './globals.css'
 
@@ -237,6 +239,7 @@ html.ap-arena-match #mobile-bottom-dock {
           <EconomyProvider>
             <AndroidImmersiveMode />
             <GamePreferenceSync />
+            <FreshVersionGate commit={BUILD_INFO.commit}/>
             <DeepLinkHandler />
             <RouteTracker />
             <ArenaLayoutSync />

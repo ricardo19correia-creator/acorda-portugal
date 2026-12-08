@@ -54,7 +54,7 @@ if not (dest / ".verified-v2").exists():
     config["phoneme_id_map"] = {k:v for k,v in config["phoneme_id_map"].items() if len(k)==1}
     (dest/"voice-legacy.json").write_text(json.dumps(config,ensure_ascii=False))
     for item in dest.iterdir():
-        if item.name not in {"piper","libespeak-ng.so.1","libpiper_phonemize.so.1","libonnxruntime.so.1.14.1","espeak-ng-data","voice.onnx","voice.onnx.json","voice-legacy.json"}:
+        if item.name not in {"piper","libespeak-ng.so.1","libpiper_phonemize.so.1","libonnxruntime.so.1.14.1","espeak-ng-data","voice.onnx","voice.onnx.json","voice-legacy.json","neural"}:
             if item.is_dir() and not item.is_symlink(): shutil.rmtree(item)
             else: item.unlink()
     (dest/"piper").chmod(0o755)

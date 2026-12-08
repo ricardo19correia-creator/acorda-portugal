@@ -37,3 +37,6 @@ public/audio/luna/
 
 # Pinned Portuguese presenter voice runtime, generated at build time
 presenter-runtime/
+
+# Neural presenter recordings built from the pinned voice model
+public/assets/presenter/neural-v3/

@@ -58,8 +58,8 @@ export function MatchResultStage({ tone, mode, children, arena, matchKey }: {
     </div>, document.body)
 }
 
-export function ResultHero({ tone, title, caption, score, label = 'PONTOS CONQUISTADOS', matchKey, category }: {
-  tone: ResultTone; title: string; caption: string; score: number; label?: string; matchKey: string; category?: string
+export function ResultHero({ tone, title, caption, score, label = 'PONTOS CONQUISTADOS', matchKey, category, presenter }: {
+  tone: ResultTone; title: string; caption: string; score: number; label?: string; matchKey: string; category?: string; presenter?: ReactNode
 }) {
   const shown = useResultCount(score, matchKey)
   const Icon = tone === 'gold' ? Crown : tone === 'jade' ? Trophy : Shield
@@ -68,16 +68,16 @@ export function ResultHero({ tone, title, caption, score, label = 'PONTOS CONQUI
     <div className={styles.medal} aria-hidden="true"><div className={styles.medalInner}><Icon strokeWidth={1.6} /></div><div className={styles.wings}><span/><span/><span/><span/></div></div>
     <div className={styles.heroTitle}><span className={styles.kicker}><span/> {category || 'PARTIDA CONCLUÍDA'} <span/></span><h1>{title}</h1></div>
     <div className={styles.score}><span className={styles.scoreLines} aria-hidden="true"/><strong aria-hidden="true">{shown.toLocaleString('pt-PT')}</strong><span className={styles.scoreLines} aria-hidden="true"/></div>
-    <div className={styles.scoreLabel}>{label}</div><p className={styles.heroCaption}>{caption}</p>
+    <div className={styles.scoreLabel}>{label}</div><p className={styles.heroCaption}>{caption}</p>{presenter&&<div className={styles.resultPresenter}>{presenter}</div>}
   </section>
 }
 
-export function ResultDuelHero({ tone, title, caption }: { tone: ResultTone; title: string; caption: string }) {
+export function ResultDuelHero({ tone, title, caption, presenter }: { tone: ResultTone; title: string; caption: string; presenter?: ReactNode }) {
   const Icon = tone === 'gold' ? Crown : tone === 'jade' ? Swords : Shield
   return <section className={`${styles.hero} ${styles.duelHero}`}>
     <div className={styles.heroOrbits} aria-hidden="true"><i/><i/><i/></div>
     <div className={styles.medal} aria-hidden="true"><div className={styles.medalInner}><Icon strokeWidth={1.6}/></div><div className={styles.wings}><span/><span/><span/><span/></div></div>
-    <div className={styles.heroTitle}><span className={styles.kicker}>DUELO CONCLUÍDO</span><h1>{title}</h1><p>{caption}</p></div>
+    <div className={styles.heroTitle}><span className={styles.kicker}>DUELO CONCLUÍDO</span><h1>{title}</h1><p>{caption}</p></div>{presenter&&<div className={styles.resultPresenter}>{presenter}</div>}
   </section>
 }
 

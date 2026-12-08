@@ -1,7 +1,9 @@
 'use client'
+import {PRESENTER_WELCOME,presenterSpeechUrl} from '@/lib/presenter'
+import {cleanQuestionPrompt} from '@/src/lib/cleanPrompt'
+import clips from '@/lib/presenter-clips.json'
+import {getGamePreference} from '@/lib/game-preferences'
 
-// Unlock once during the player's real gesture, before a fetched question is
-// available. Android WebView, iOS and desktop then share the same audio path.
 let context:AudioContext|undefined
 export function presenterAudioContext(){
   if(typeof window==='undefined')return
@@ -13,8 +15,38 @@ export function unlockPresenterAudio(){
   const ctx=presenterAudioContext()
   if(ctx&&ctx.state!=='running')void ctx.resume().catch(()=>{})
 }
+type Prepared={bytes:ArrayBuffer;buffer?:AudioBuffer;type:string}
+const cache=new Map<string,Promise<Prepared>>()
+const maxEntries=12
+export function preparePresenterAudio(line:string):Promise<Prepared>{
+  const text=line.trim()
+  const existing=cache.get(text)
+  if(existing){cache.delete(text);cache.set(text,existing);return existing}
+  const job=(async()=>{
+    const known=(clips as Record<string,string>)[text]
+    const url=known||await presenterSpeechUrl(cleanQuestionPrompt(text))
+    let response=await fetch(url,{signal:AbortSignal.timeout(10500)})
+    if(!response.ok&&response.status===503&&!known){await new Promise(r=>setTimeout(r,350));response=await fetch(url,{signal:AbortSignal.timeout(9000)})}
+    if(!response.ok)throw Error('voice')
+    const bytes=await response.arrayBuffer()
+    if(bytes.byteLength<10000)throw Error('empty speech')
+    const ctx=presenterAudioContext()
+    let buffer:AudioBuffer|undefined
+    if(ctx)try{buffer=await ctx.decodeAudioData(bytes.slice(0))}catch{}
+    return {bytes,buffer,type:response.headers.get('Content-Type')||'audio/wav'}
+  })().catch(e=>{cache.delete(text);throw e})
+  cache.set(text,job)
+  while(cache.size>maxEntries)cache.delete(cache.keys().next().value!)
+  return job
+}
+export function warmPresenterLines(lines:readonly string[]){
+  if(!getGamePreference('voices'))return
+  // Only actual questions already provided to the local match, never answers.
+  for(const line of lines.slice(0,3))if(line?.trim())void preparePresenterAudio(line).catch(()=>{})
+}
 export function installPresenterAudioUnlock(){
-  const unlock=()=>unlockPresenterAudio()
+  let warmed=false
+  const unlock=()=>{unlockPresenterAudio();if(!warmed&&getGamePreference('voices')){warmed=true;warmPresenterLines([PRESENTER_WELCOME,'Muito bem!','Força, vamos à próxima.'])}}
   window.addEventListener('pointerdown',unlock,{capture:true,passive:true})
   window.addEventListener('touchend',unlock,{capture:true,passive:true})
   window.addEventListener('keydown',unlock,{capture:true})

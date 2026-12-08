@@ -8,5 +8,5 @@ export async function GET() {
   return NextResponse.json({
     status: 'ok',
     data: BUILD_INFO,
-  })
+  }, { headers: { 'Cache-Control': 'no-store, max-age=0, must-revalidate' } })
 }

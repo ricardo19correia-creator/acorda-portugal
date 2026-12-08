@@ -10,6 +10,7 @@ import { ArenaAtmosphere } from './arena-vista'
 import { getArenaPresentation } from '@/lib/arena-presentation'
 import { canUseMeritArena } from '@/lib/merit-arenas'
 import { StudioFrame } from './studio-frame'
+import { usePresenterPrefetch } from '@/hooks/use-presenter-prefetch'
 import { MatchPresenter } from './match-presenter'
 import { RoundSpectacle, LockMeter } from './round-spectacle'
 import { useMatchSoundscape } from '@/hooks/use-match-soundscape'
@@ -733,6 +734,7 @@ export function QuizScreen({
     }
   }, [rawQ])
   const q = currentQuestion
+  usePresenterPrefetch(q.question || q.pergunta, questions[currentIndex+1]?.question || questions[currentIndex+1]?.pergunta, step===0)
   const total = questions?.length || 10
   // Only award time / accept input once the exact current image is actually visible.
   const [visualRetry, setVisualRetry] = useState(0)

@@ -1,31 +1,35 @@
 'use client'
 import {useGamePreference} from '@/components/settings/GamePreferenceSync'
 import {usePresenterVoice} from '@/hooks/use-presenter-voice'
-import {presenterLine,PRESENTER_PORTRAIT,type PresenterMoment} from '@/lib/presenter'
+import {VascoFaceRig} from './vasco-face-rig'
+import {presenterLine,PRESENTER_PORTRAIT,PRESENTER_SPEECH_POSE,PRESENTER_WELCOME,PRESENTER_BUILD,type PresenterMoment} from '@/lib/presenter'
 import s from './match-presenter.module.css'
 
 type Props={className?:string;roundKey:string;round:number;prompt:string;moment:PresenterMoment;questionId?:string;blocked?:boolean;compact?:boolean}
 export function MatchPresenter({className,roundKey,round,prompt,moment,questionId,blocked=false,compact=false}:Props){
   const reduced=useGamePreference('reducedMotion'),voices=useGamePreference('voices')
   const line=presenterLine(moment,prompt,round)
-  const {status,mouth,replay}=usePresenterVoice({line,speechKey:roundKey+':'+moment,questionId:moment==='question'?questionId:undefined,enabled:!blocked})
+  const {status,mouth,replay}=usePresenterVoice({line,speechKey:roundKey+':'+moment,questionId:moment==='question'?questionId:undefined,enabled:!blocked,intro:moment==='question'&&round===0?PRESENTER_WELCOME:undefined})
+  const pose=mouth<.14?0:mouth<.52?1:2
   const speaking=status==='speaking'&&!blocked,canPlay=voices&&!blocked&&status!=='loading'&&!speaking
   const label=!voices?'Locução desativada':blocked?'Em pausa':speaking?(moment==='question'?'A ler a pergunta':'Em direto'):status==='loading'?'A preparar locução':status==='ready'?'Toca para ouvir':status==='unavailable'?'Toca para tentar de novo':moment==='question'?'É a tua vez':'Resultado'
-  return <section className={[className,s.stage,compact?s.compact:''].filter(Boolean).join(' ')} data-moment={moment} data-speaking={speaking} data-reduced={reduced} data-voice-status={status} aria-label="Vasco, apresentador virtual">
+  return <section className={[className,s.stage,compact?s.compact:''].filter(Boolean).join(' ')} data-presenter-build={PRESENTER_BUILD} data-moment={moment} data-speaking={speaking} data-reduced={reduced} data-voice-status={status} aria-label="Vasco, apresentador virtual">
     <div className={s.broadcast}>
       <div className={s.character} aria-hidden="true">
         <div className={s.light}/>
-        <div className={s.figure} data-mouth={reduced||!speaking?0:mouth}>
+        <div className={s.figure} data-mouth={reduced||!speaking?0:pose}>
           {/* Both aligned renders are loaded at once: no frame/network flicker. */}
           <img className={s.portrait} src={PRESENTER_PORTRAIT} alt="" draggable={false}/>
-          <img className={s.speechPose} src="/assets/presenter/vasco-speech-v2.webp" alt="" draggable={false}/>
+          <img className={s.speechPose} src={PRESENTER_SPEECH_POSE} alt="" draggable={false}/>
+          <VascoFaceRig mouth={speaking?mouth:0} speaking={speaking} round={round} reduced={reduced}/>
         </div>
       </div>
       <div className={s.info}>
-        <div className={s.kicker}><i aria-hidden="true"/> APRESENTADOR OFICIAL</div>
+        <div className={s.kicker}><i aria-hidden="true"/> ESTÚDIO NACIONAL</div>
         <div className={s.name}>Vasco<span>.</span></div>
+        <div className={s.signature}>O TEU APRESENTADOR</div>
         <div className={s.signal}>
-          <div className={s.wave} aria-hidden="true" data-mouth={mouth}>{[.38,.68,1,.56,.86,.46,.74].map((h,i)=><i key={i} style={{height:`${h*100}%`}}/>)}</div>
+          <div className={s.wave} aria-hidden="true" data-mouth={pose}>{[.38,.68,1,.56,.86,.46,.74].map((h,i)=><i key={i} style={{height:`${h*100}%`}}/>)}</div>
           <span>{label}</span>
         </div>
       </div>

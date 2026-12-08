@@ -212,3 +212,6 @@
   .evolutionHeader{padding-bottom:3px}.evolutionRow{padding:1px 0}.evolutionRow+.evolutionRow{margin-top:4px;padding-top:5px}
   .actions{gap:4px;padding-top:4px}.primaryButton{min-height:39px}.secondaryButton{min-height:34px}
 }
+.resultPresenter{width:min(100%,310px);margin:2px auto 0;flex-shrink:0;display:block}
+.resultPresenter>section{height:clamp(52px,8.2dvh,72px);padding:0}
+@media(max-height:730px){.hero:has(.resultPresenter){padding-block:5px;gap:3px}.hero:has(.resultPresenter) .medal{width:clamp(38px,7.5dvh,59px)}.hero:has(.resultPresenter) .score strong{font-size:clamp(35px,10vw,62px)}}

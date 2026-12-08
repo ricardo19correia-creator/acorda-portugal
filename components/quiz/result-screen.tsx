@@ -1,6 +1,5 @@
 'use client'
-import { usePresenterVoice } from '@/hooks/use-presenter-voice'
-import { presenterLine } from '@/lib/presenter'
+import { MatchPresenter } from './match-presenter'
 
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -50,11 +49,10 @@ export function ResultScreen({ result, gameId, onReplay, onRestart, onGameEnd, l
   const eventLimit = eventOutcome?.dailyLimitReached && eventPoints === 0
   const streak = hasReward ? rewardOutcome?.newStreak : undefined
 
-  usePresenterVoice({line:presenterLine('finished','',0),speechKey:gameId+':result',enabled:true})
   return <MatchResultStage tone={tone} mode={gameType === 'event' ? 'EVENTO OFICIAL' : 'PARTIDA SOLO'} arena={arena} matchKey={gameId}>
     <main className={s.main}>
       <div className={s.spotlight}>
-        <ResultHero tone={tone} title={title} caption={caption} score={result.score} matchKey={gameId} category={categoryTitle} />
+        <ResultHero tone={tone} title={title} caption={caption} score={result.score} matchKey={gameId} category={categoryTitle} presenter={<MatchPresenter compact roundKey={gameId+':result'} round={0} prompt="" moment={accuracy>=80?'win':'finished'}/>} />
         <section className={s.metrics} aria-label="Estatísticas da partida">
           <div className={`${s.panel} ${s.metric}`}><CheckCircle2/><div><small>Respostas certas</small><b>{result.correct} <span>/ {result.total}</span></b></div></div>
           <div className={`${s.panel} ${s.metric}`}><Target/><div style={{flex:1}}><small>Precisão</small><b aria-label={`${accuracy}%`}>{animatedAccuracy}%</b><div className={s.accuracyBar} role="progressbar" aria-label="Precisão" aria-valuenow={accuracy} aria-valuemax={100}><i style={{width:`${accuracy}%`}}/></div></div></div>
