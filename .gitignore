@@ -34,3 +34,6 @@ public/audio/match/
 
 # Verified fictional character voice clips generated at build time
 public/audio/luna/
+
+# Pinned Portuguese presenter voice runtime, generated at build time
+presenter-runtime/

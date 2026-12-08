@@ -1,26 +1,41 @@
 'use client'
-import {useEffect,useState} from 'react'
 import {useGamePreference} from '@/components/settings/GamePreferenceSync'
 import {usePresenterVoice} from '@/hooks/use-presenter-voice'
-import {presenterLine,PRESENTER_ATLAS,type PresenterMoment} from '@/lib/presenter'
+import {presenterLine,PRESENTER_PORTRAIT,type PresenterMoment} from '@/lib/presenter'
 import s from './match-presenter.module.css'
+
 type Props={className?:string;roundKey:string;round:number;prompt:string;moment:PresenterMoment;questionId?:string;blocked?:boolean;compact?:boolean}
 export function MatchPresenter({className,roundKey,round,prompt,moment,questionId,blocked=false,compact=false}:Props){
   const reduced=useGamePreference('reducedMotion'),voices=useGamePreference('voices')
   const line=presenterLine(moment,prompt,round)
-  const {status,mouth}=usePresenterVoice({line,speechKey:roundKey+':'+moment,questionId:moment==='question'?questionId:undefined,enabled:!blocked})
-  const [blink,setBlink]=useState(false)
-  useEffect(()=>{
-    if(reduced||status==='speaking')return
-    let off:ReturnType<typeof setTimeout>;const timer=setInterval(()=>{setBlink(true);off=setTimeout(()=>setBlink(false),140)},4100)
-    return()=>{clearInterval(timer);clearTimeout(off);setBlink(false)}
-  },[reduced,status])
-  const frame=reduced?0:status==='speaking'?mouth:moment==='correct'||moment==='win'?3:blink?4:0
-  return <div className={[className,s.stage,compact?s.compact:''].filter(Boolean).join(' ')} data-moment={moment} data-speaking={status==='speaking'} data-reduced={reduced} aria-label="Vasco, apresentador virtual">
+  const {status,mouth,replay}=usePresenterVoice({line,speechKey:roundKey+':'+moment,questionId:moment==='question'?questionId:undefined,enabled:!blocked})
+  const speaking=status==='speaking'&&!blocked,canPlay=voices&&!blocked&&status!=='loading'&&!speaking
+  const label=!voices?'Locução desativada':blocked?'Em pausa':speaking?(moment==='question'?'A ler a pergunta':'Em direto'):status==='loading'?'A preparar locução':status==='ready'?'Toca para ouvir':status==='unavailable'?'Toca para tentar de novo':moment==='question'?'É a tua vez':'Resultado'
+  return <section className={[className,s.stage,compact?s.compact:''].filter(Boolean).join(' ')} data-moment={moment} data-speaking={speaking} data-reduced={reduced} data-voice-status={status} aria-label="Vasco, apresentador virtual">
     <div className={s.broadcast}>
-      <div className={s.identity}><span className={s.eyebrow}><i/> AP · ESTÚDIO NACIONAL</span><strong>VASCO</strong><small>APRESENTADOR VIRTUAL</small></div>
-      <div className={s.character} aria-hidden="true"><div className={s.halo}/><div className={s.figure} style={{backgroundImage:`url(${PRESENTER_ATLAS})`,backgroundPosition:`${frame*25}% 50%`}}/><div className={s.podium}/></div>
-      <div className={s.signal}><div className={s.wave} aria-hidden="true">{Array.from({length:7},(_,i)=><i key={i} style={{animationDelay:`${i*.075}s`}}/>)}</div><span>{!voices?'Voz desligada':blocked?'Em pausa':status==='speaking'?'Em direto':status==='loading'?'A preparar voz':status==='unavailable'?'Voz indisponível':moment==='question'?'A tua vez':moment==='locked'?'Em suspense':'Resultado'}</span></div>
+      <div className={s.character} aria-hidden="true">
+        <div className={s.light}/>
+        <div className={s.figure} data-mouth={reduced||!speaking?0:mouth}>
+          {/* Both aligned renders are loaded at once: no frame/network flicker. */}
+          <img className={s.portrait} src={PRESENTER_PORTRAIT} alt="" draggable={false}/>
+          <img className={s.speechPose} src="/assets/presenter/vasco-speech-v2.webp" alt="" draggable={false}/>
+        </div>
+      </div>
+      <div className={s.info}>
+        <div className={s.kicker}><i aria-hidden="true"/> APRESENTADOR OFICIAL</div>
+        <div className={s.name}>Vasco<span>.</span></div>
+        <div className={s.signal}>
+          <div className={s.wave} aria-hidden="true" data-mouth={mouth}>{[.38,.68,1,.56,.86,.46,.74].map((h,i)=><i key={i} style={{height:`${h*100}%`}}/>)}</div>
+          <span>{label}</span>
+        </div>
+      </div>
+      <button className={s.listen} type="button" aria-label={status==='ready'?'Ouvir pergunta':status==='unavailable'?'Tentar locução novamente':'Repetir locução'} title={voices?'Ouvir novamente':'Locução desativada nas definições'} disabled={!canPlay} onClick={e=>{e.stopPropagation();replay()}}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M11 5 6 9H3v6h3l5 4V5Z"/>
+          {voices?<><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18.5 6a8 8 0 0 1 0 12"/></>:<path d="m16 9 5 6m0-6-5 6"/>}
+        </svg>
+      </button>
+      <div className={s.lowerLine} aria-hidden="true"/>
     </div>
-  </div>
+  </section>
 }

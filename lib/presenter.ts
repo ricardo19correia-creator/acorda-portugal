@@ -15,8 +15,15 @@ export function presenterLine(moment:PresenterMoment, prompt:string, round:numbe
   const lines=REACTIONS[moment]
   return lines[Math.abs(Math.trunc(round||0))%lines.length]
 }
-export const PRESENTER_ATLAS = '/assets/presenter/vasco-studio-v1.webp'
-export const PRESENTER_MAX_SPEECH_MS = 14000
+export const PRESENTER_PORTRAIT = '/assets/presenter/vasco-studio-v2.webp'
+export const PRESENTER_SPEECH_VERSION = 'vasco-v2:'
+export async function presenterSpeechUrl(line:string):Promise<string> {
+  const data = new TextEncoder().encode(PRESENTER_SPEECH_VERSION + line.trim().normalize('NFC'))
+  const digest = await crypto.subtle.digest('SHA-256', data)
+  const key = Array.from(new Uint8Array(digest), b=>b.toString(16).padStart(2,'0')).join('')
+  return '/api/presenter/speech?key='+key
+}
+export const PRESENTER_MAX_SPEECH_MS = 22000
 export function portugueseVoice<T extends {lang:string;name:string;localService?:boolean}>(voices:readonly T[]):T|undefined {
   const valid=voices.filter(v=>v.lang.toLowerCase().replace('_','-')==='pt-pt')
   return valid.find(v=>/duarte|joão|joao|cristiano|antonio|antónio|male/i.test(v.name)) || valid.find(v=>v.localService) || valid[0]

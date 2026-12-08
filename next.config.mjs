@@ -1,5 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  outputFileTracingIncludes: {
+    '/api/presenter/speech': ['./presenter-runtime/**/*'],
+  },
   images: {
     unoptimized: true,
   },

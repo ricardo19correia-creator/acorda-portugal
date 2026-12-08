@@ -108,15 +108,3 @@ export async function liveResponse(token:string,contact:CallContact,question:Lun
   const text=callAnswer(contact,question,advice,intent,playerName,turn,finished)
   return {heard,text,audio:await voiceSpeech(token,contact,text,engine),pipeline,finished,intent}
 }
-
-// Original fictional Vasco, used only for canonical quiz prompts.
-export async function presenterSpeech(token:string,text:string):Promise<string> {
-  const result=await gateway(token,'/v4/ai/speech-model',{
-    text,voice:'Algieba',outputFormat:'wav',
-    instructions:'Read the exact question, in natural European Portuguese (pt-PT, Portugal, never Brazilian Portuguese). Original fictional male television quiz presenter, warm, confident, clear and measured, medium-low voice. Do not answer the question, add any words, imitate a person, shout, or include sound effects.',
-  },speechHeaders(STUDIO_SPEECH_MODEL),7000)
-  if(typeof result.audio!=='string'||result.audio.length>900000)throw Error('No presenter speech')
-  const wav=Buffer.from(result.audio,'base64')
-  if(wav.length<100||wav.toString('ascii',0,4)!=='RIFF'||wav.toString('ascii',8,12)!=='WAVE')throw Error('Invalid presenter speech')
-  return result.audio
-}

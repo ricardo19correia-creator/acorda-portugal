@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useSyncExternalStore } from 'react'
+import { installPresenterAudioUnlock } from '@/lib/presenter-audio'
 import { GAME_PREFERENCES, GAME_PREFERENCES_EVENT, getGamePreference, type GamePreference } from '@/lib/game-preferences'
 
 function subscribe(callback: () => void) {
@@ -18,6 +19,7 @@ export function useGamePreference(name: GamePreference) {
 
 /** Applies a changed preference everywhere, including navigation/quiz/cofre. */
 export function GamePreferenceSync() {
+  useEffect(installPresenterAudioUnlock, [])
   useEffect(() => {
     const sync = () => {
       document.documentElement.toggleAttribute('data-ap-reduced-motion', getGamePreference('reducedMotion'))
