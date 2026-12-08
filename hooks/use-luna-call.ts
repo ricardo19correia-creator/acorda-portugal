@@ -28,7 +28,8 @@ function normalizeStocks(data:any):CallStocks {
 export function useLunaCall(uid:string|undefined,mode:'solo'|'duel',matchId:string|undefined,index:number,question:any,canSelect=true) {
   const [stocks,setStocks]=useState<CallStocks>({}), [session,setSession]=useState<LunaSession|null>(null)
   const [pending,setPending]=useState(false), [used,setUsed]=useState(false), [error,setError]=useState('')
-  const [chooser,setChooser]=useState(false), [openingId,setOpeningId]=useState<string|null>(null)
+  const [chooser,setChooser]=useState(false), [openingId,setOpeningId]=useState<string|null>(null), [dialCancelable,setDialCancelable]=useState(false)
+  const dialAbort=useRef<AbortController|null>(null)
   const active=useRef<LunaSession|null>(null), busy=useRef(false), refreshGeneration=useRef(0)
   const scopeKey=`${uid || ''}:${matchId || ''}`
   const current=useRef({scopeKey,index,canSelect})
@@ -55,18 +56,27 @@ export function useLunaCall(uid:string|undefined,mode:'solo'|'duel',matchId:stri
     const un=onSnapshot(collection(db,'users',uid,'aid_inventory'),()=>void refresh(),()=>{})
     const refreshEvent=()=>void refresh()
     window.addEventListener('inventory_updated',refreshEvent);window.addEventListener('focus',refreshEvent)
-    return ()=>{cancelled=true;un();window.removeEventListener('inventory_updated',refreshEvent);window.removeEventListener('focus',refreshEvent);const old=active.current;if(old){active.current=null;old.microphone?.getTracks().forEach(t=>t.stop());void lunaRequest({action:'end',callId:old.callId},AbortSignal.timeout(4500)).catch(()=>{})}}
+    return ()=>{cancelled=true;dialAbort.current?.abort();un();window.removeEventListener('inventory_updated',refreshEvent);window.removeEventListener('focus',refreshEvent);const old=active.current;if(old){active.current=null;old.microphone?.getTracks().forEach(t=>t.stop());void lunaRequest({action:'end',callId:old.callId},AbortSignal.timeout(4500)).catch(()=>{})}}
   },[uid,scopeKey])
   const sessionIndex=useRef(index)
-  useEffect(()=>{setChooser(false);if(active.current && sessionIndex.current!==index)void close()},[index,close])
+  useEffect(()=>{setChooser(false);dialAbort.current?.abort();if(active.current && sessionIndex.current!==index)void close()},[index,close])
   useEffect(()=>{if(!canSelect&&!pending)setChooser(false)},[canSelect,pending])
   useEffect(()=>{if(!error||chooser)return;const t=setTimeout(()=>setError(''),5000);return ()=>clearTimeout(t)},[error,chooser])
   const stock=Object.values(stocks).reduce((a,b)=>a+b,0)
   const open=useCallback(()=>{if(uid&&matchId&&canSelect&&!used&&!busy.current&&!active.current)setChooser(true)},[uid,matchId,canSelect,used])
-  const dismiss=useCallback(()=>{if(!busy.current){setChooser(false);setError('')}},[])
+  const dismiss=useCallback(()=>{if(busy.current){if(!dialAbort.current)return;dialAbort.current.abort()}setChooser(false);setError('')},[])
   const start=useCallback(async(contactId:string,live=true,withMicrophone=true)=>{
     if(!uid || !matchId || !question || !stocks[contactId] || !getCallContact(contactId) || !canSelect || used || busy.current || active.current) return
-    busy.current=true;setPending(true);setOpeningId(contactId);setError('')
+    busy.current=true;setPending(true);setOpeningId(contactId);setError('');setDialCancelable(true)
+    const dial=new AbortController();dialAbort.current=dial
+    let timedOut=false
+    const cancelled=()=>dial.signal.aborted
+    const duringDial=<T,>(promise:Promise<T>):Promise<T>=>new Promise((resolve,reject)=>{
+      const abort=()=>reject(new DOMException('Chamada cancelada','AbortError'))
+      if(cancelled())abort()
+      else dial.signal.addEventListener('abort',abort,{once:true})
+      promise.then(value=>{dial.signal.removeEventListener('abort',abort);resolve(value)},reason=>{dial.signal.removeEventListener('abort',abort);reject(reason)})
+    })
     const startScope=scopeKey, startIndex=index
     let microphone:MediaStream|undefined, transferred=false
     try {
@@ -79,8 +89,9 @@ export function useLunaCall(uid:string|undefined,mode:'solo'|'duel',matchId:stri
           // even if activating playback fails. Never spend the aid on a blocked microphone.
           if(!navigator.mediaDevices?.getUserMedia)throw new Error('O microfone não está disponível neste dispositivo. Podes escrever e ouvir a IA. Nenhuma chamada gasta.')
           const audioReady=activateLunaAudio()
-          const capture=navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}})
-          const [audioResult,micResult]=await Promise.allSettled([audioReady,capture])
+          const capture=navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(stream=>{if(cancelled()){stream.getTracks().forEach(t=>t.stop());throw new DOMException('Chamada cancelada','AbortError')}microphone=stream;return stream})
+          const [audioResult,micResult]=await Promise.allSettled([duringDial(audioReady),duringDial(capture)])
+          if(cancelled()){if(micResult.status==='fulfilled')micResult.value.getTracks().forEach(t=>t.stop());return}
           if(micResult.status==='rejected'){
             const name=micResult.reason?.name
             if(name==='NotAllowedError'||name==='PermissionDeniedError'||name==='SecurityError'){
@@ -93,19 +104,22 @@ export function useLunaCall(uid:string|undefined,mode:'solo'|'duel',matchId:stri
           }
           microphone=micResult.value
           if(!microphone.getAudioTracks().some(t=>t.readyState==='live'))throw new Error('O microfone não está ativo. Nenhuma chamada gasta.')
-          if(audioResult.status==='rejected')await activateLunaAudio()
+          if(audioResult.status==='rejected')await duringDial(activateLunaAudio())
         }else{
           // Explicit text-to-voice mode: no getUserMedia and no microphone permission.
-          await activateLunaAudio()
+          await duringDial(activateLunaAudio())
         }
-        if(current.current.scopeKey!==startScope||current.current.index!==startIndex||!current.current.canSelect)return
-        preparation=await lunaRequest({action:'prepare-live',mode,matchId,index,question,contactId},AbortSignal.timeout(35000))
-        try{await prepareLiveAudio(preparation.farewellAudio);await prepareLiveAudio(preparation.greetingAudio)}
+        if(cancelled()||current.current.scopeKey!==startScope||current.current.index!==startIndex||!current.current.canSelect)return
+        const timeout=setTimeout(()=>{timedOut=true;dial.abort()},35000)
+        try{preparation=await lunaRequest({action:'prepare-live',mode,matchId,index,question,contactId},dial.signal)}finally{clearTimeout(timeout)}
+        try{await duringDial(Promise.all([prepareLiveAudio(preparation.farewellAudio),prepareLiveAudio(preparation.greetingAudio)]))}
         catch{throw new Error('Não foi possível reproduzir a voz IA. Nenhuma chamada foi gasta.')}
       }else{
-        try { await prepareLunaAudio(contactId) } catch { throw new Error('Não foi possível ativar o áudio do contacto. Nenhuma ajuda foi gasta. Tenta novamente.') }
+        try { await duringDial(prepareLunaAudio(contactId)) } catch { throw new Error('Não foi possível ativar o áudio do contacto. Nenhuma ajuda foi gasta. Tenta novamente.') }
       }
-      if(current.current.scopeKey!==startScope || current.current.index!==startIndex || !current.current.canSelect)return
+      if(cancelled()||current.current.scopeKey!==startScope || current.current.index!==startIndex || !current.current.canSelect)return
+      // Do not allow cancellation during the atomic inventory commit.
+      dialAbort.current=null;setDialCancelable(false)
       const data=await lunaRequest({action:'start',mode,matchId,index,question,contactId,live,...(live?{nonce:preparation.nonce}:{})},AbortSignal.timeout(7000))
       if(current.current.scopeKey!==startScope || current.current.index!==startIndex){
         void lunaRequest({action:'end',callId:data.callId}).catch(()=>{});return
@@ -114,8 +128,8 @@ export function useLunaCall(uid:string|undefined,mode:'solo'|'duel',matchId:stri
       setStocks(s=>data.stocks?normalizeStocks(data):{...s,[contactId]:data.stock})
       const connected:LunaSession={...data,question:data.question || previewLunaQuestion(normalizeLunaQuestion(question)!),...(live?{microphone,greetingText:preparation.greetingText,greetingAudio:preparation.greetingAudio,farewellText:preparation.farewellText,farewellAudio:preparation.farewellAudio}:{})};transferred=true
       setUsed(true);active.current=connected;sessionIndex.current=index;setChooser(false);setSession(connected)
-    } catch(e) { if(current.current.scopeKey===startScope)setError(e instanceof Error?e.message:'O contacto não conseguiu atender.') }
-    finally {if(!transferred)microphone?.getTracks().forEach(t=>t.stop());busy.current=false;setPending(false);setOpeningId(null)}
+    } catch(e) { if(current.current.scopeKey===startScope){if(timedOut)setError('O contacto demorou demasiado a atender. Nenhuma chamada foi gasta.');else if(!cancelled())setError(e instanceof Error?e.message:'O contacto não conseguiu atender.')} }
+    finally {if(!transferred)microphone?.getTracks().forEach(t=>t.stop());dialAbort.current=null;setDialCancelable(false);busy.current=false;setPending(false);setOpeningId(null)}
   },[uid,matchId,question,stocks,canSelect,used,mode,index,scopeKey])
-  return {stock,stocks,session,chooser,openingId,pending,used,error,open,dismiss,start,close,blocked:pending||Boolean(session)}
+  return {stock,stocks,session,chooser,openingId,pending,dialCancelable,used,error,open,dismiss,start,close,blocked:pending||Boolean(session)}
 }

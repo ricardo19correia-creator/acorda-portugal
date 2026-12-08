@@ -1385,7 +1385,7 @@ export function DuelArena({
         </div>
 
         {/* ========================================================= */}
-        {luna.chooser && <CallChooser stocks={luna.stocks} pending={luna.pending} openingId={luna.openingId} error={luna.error} onClose={luna.dismiss} onSelect={(id,live,withMicrophone)=>void luna.start(id,live,withMicrophone)}/>}
+        {luna.chooser && <CallChooser stocks={luna.stocks} pending={luna.pending} dialCancelable={luna.dialCancelable} openingId={luna.openingId} error={luna.error} onClose={luna.dismiss} onSelect={(id,live,withMicrophone)=>void luna.start(id,live,withMicrophone)}/>}
         {luna.session && <LunaCallModal session={luna.session} onClose={luna.close}/>}
         {/* MODAL DE PRÉ-VISUALIZAÇÃO / CONFIRMAÇÃO DE AJUDA 1V1      */}
         {/* ========================================================= */}

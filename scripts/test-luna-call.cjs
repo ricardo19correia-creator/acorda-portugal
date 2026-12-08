@@ -166,6 +166,17 @@ async function run(){
   assert.equal(segments.length,1);assert.deepEqual(speaking,[true,false]);assert(live.validVoiceAudio(segments[0]));assert(Buffer.from(segments[0],'base64').length<49000)
   for(let i=0;i<40;i++)vad.feed(voice,false)
   assert.equal(segments.length,1)
+  // Longer spoken questions must tolerate a short mid-sentence hesitation.
+  const longSegments=[], longDetector=listen.voiceDetector(16000,()=>{},audio=>longSegments.push(audio))
+  for(let i=0;i<190;i++)longDetector.feed(voice,true)
+  for(let i=0;i<27;i++)longDetector.feed(silence,true)
+  assert.equal(longSegments.length,0)
+  for(let i=0;i<25;i++)longDetector.feed(voice,true)
+  for(let i=0;i<35;i++)longDetector.feed(silence,true)
+  assert.equal(longSegments.length,1);assert(live.validVoiceAudio(longSegments[0]))
+  // Natural variation cannot change a recommendation or reveal a different answer.
+  const variants=[0,1,2].map(turn=>luna.callAnswer(founder,q,{key:'A',expert:true},'help','Ricardo',turn))
+  assert.equal(new Set(variants).size,3);assert(variants.every(t=>t.includes('opção A')&&t.includes('Lisboa')))
   docs.set('lunaInventory/player',{quantity:3,contacts:{AID_010:2},liveDay:new Date().toISOString().slice(0,10),liveRequests:999})
   process.env.AI_GATEWAY_API_KEY='mock-gateway'
   const prepare={...start,action:'prepare-live',matchId:'live-match',contactId:'AID_010'}

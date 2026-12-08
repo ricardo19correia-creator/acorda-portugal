@@ -134,7 +134,7 @@ export function callAnswer(contact:CallContact,q:LunaQuestion,advice:CallAdvice,
     else {
       const first=q.explanation.trim().match(/^.*?[.!?](?=\s|$)/)?.[0]||q.explanation.trim()
       const reason=first.length<=108&&first.split(/\s+/).length<=17?first:''
-      response=intent==='reason'&&reason?reason+' Por isso, mantenho '+option+'.':contact.lead+' Eu escolheria '+option+'.'+(reason?' '+reason:'')
+      response=intent==='reason'&&reason?reason+' Por isso, mantenho '+option+'.':turn%3===0?contact.lead+' Eu escolheria '+option+'.'+(reason?' '+reason:''):turn%3===1?'Olha, '+(reason?reason+' Por isso, eu iria para ':'eu iria para ')+option+'.':'Sabes o que eu acho? '+option[0].toUpperCase()+option.slice(1)+'.'+(reason?' '+reason:'')
     }
   }
   if(isLast)response+=' '+callGoodbye(contact,name,turn)

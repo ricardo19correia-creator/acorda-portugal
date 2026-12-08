@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowRight, Check, Coins, Headphones, Loader2, PhoneCall, Radio, X, Mic, MessageCircle, AudioLines, Lock, Clock3, Search, Sparkles, ShieldCheck, Crown, Bookmark } from 'lucide-react'
+import { ArrowRight, Check, Coins, Headphones, Loader2, PhoneCall, PhoneOff, Radio, X, Mic, MessageCircle, AudioLines, Lock, Clock3, Search, Sparkles, ShieldCheck, Crown, Bookmark } from 'lucide-react'
 import { CALL_CONTACTS, callIdentity, callPortrait, isFounderContact, type CallContact, type CallStocks } from '@/lib/luna'
 import styles from './call-directory.module.css'
 import { getGamePreference } from '@/lib/game-preferences'
+import { playCallTone } from '@/lib/luna-audio'
 
 export function ContactPortrait({contact,className,eager=false}:{contact:CallContact;className?:string;eager?:boolean}) {
   return <img className={className} src={callPortrait(contact)} alt={`${contact.name} — ${callIdentity(contact)}`} loading={eager?'eager':'lazy'} decoding="async" draggable={false} width={400} height={400}/>
@@ -57,18 +58,19 @@ export function ContactStore({stocks,balance,buying,onBuy,goalId,onGoal,focusQue
   </section>
 }
 
-export function CallChooser({stocks,pending,openingId,error,onClose,onSelect}:{stocks:CallStocks;pending:boolean;openingId:string|null;error:string;onClose:()=>void;onSelect:(id:string,live?:boolean,withMicrophone?:boolean)=>void}) {
+export function CallChooser({stocks,pending,dialCancelable,openingId,error,onClose,onSelect}:{stocks:CallStocks;pending:boolean;dialCancelable:boolean;openingId:string|null;error:string;onClose:()=>void;onSelect:(id:string,live?:boolean,withMicrophone?:boolean)=>void}) {
   const owned=useMemo(()=>CALL_CONTACTS.filter(c=>stocks[c.id]>0),[stocks])
   const [selected,setSelected]=useState(()=>owned[0]?.id||CALL_CONTACTS[0].id)
   const [ownedOnly,setOwnedOnly]=useState(owned.length>0)
   const [query,setQuery]=useState('')
   const dialog=useRef<HTMLDivElement|null>(null)
   const before=useRef<HTMLElement|null>(null)
-  const pendingRef=useRef(pending);pendingRef.current=pending
+  const pendingRef=useRef(pending&&!dialCancelable);pendingRef.current=pending&&!dialCancelable
   const chosen=CALL_CONTACTS.find(c=>c.id===selected)||CALL_CONTACTS[0]
   const count=stocks[chosen.id]||0
   const list=(ownedOnly?owned:CALL_CONTACTS).filter(c=>matches(c,query))
   const total=owned.reduce((n,c)=>n+(stocks[c.id]||0),0)
+  useEffect(()=>{if(!pending||!getGamePreference('sfx'))return;return playCallTone('ring',true)},[pending])
   useEffect(()=>{
     before.current=document.activeElement as HTMLElement;dialog.current?.focus()
     const old=document.body.style.overflow;document.body.style.overflow='hidden'
@@ -87,18 +89,18 @@ export function CallChooser({stocks,pending,openingId,error,onClose,onSelect}:{s
   }
   if(typeof document==='undefined')return null
   return createPortal(<div className={styles.overlay}>
-    <div className={styles.picker} role="dialog" aria-modal="true" aria-label="Escolher contacto da Linha Nacional" tabIndex={-1} ref={dialog} data-call-chooser="v8" data-pending={pending} data-motion-off={getGamePreference('reducedMotion')} style={accent(chosen)}>
+    <div className={styles.picker} role="dialog" aria-modal="true" aria-label="Escolher contacto da Linha Nacional" tabIndex={-1} ref={dialog} data-call-chooser="v9" data-pending={pending} data-motion-off={getGamePreference('reducedMotion')} style={accent(chosen)}>
       <header className={styles.header}>
-        <div className={styles.brandIcon}><Radio size={24}/></div>
-        <div className={styles.headerText}><span>ACORDA PORTUGAL</span><h2>Linha Nacional</h2></div>
+        <div className={styles.brandIcon}><PhoneCall size={24}/></div>
+        <div className={styles.headerText}><span>ACORDA PORTUGAL</span><h2>Contactos</h2></div>
         <div className={styles.headerStock} aria-label={stockText(total)}><PhoneCall size={15}/><b>{pretty(total)}</b><small>chamadas</small></div>
         <button type="button" onClick={onClose} disabled={pending} className={styles.close} aria-label="Fechar contactos"><X size={23}/></button>
       </header>
       <div className={styles.pickerBody}>
-        <div className={styles.sectionHeading}><span>01</span><div><h3>Escolhe o teu contacto</h3><p><Clock3 size={14}/> O relógio continua enquanto escolhes.</p><p>O Fundador acerta sempre; os restantes podem errar fora da sua área.</p></div></div>
+        <div className={styles.sectionHeading}><div><h3>A quem vais ligar?</h3><p><Clock3 size={14}/> O relógio continua enquanto escolhes.</p><p>O Fundador acerta sempre; os restantes podem errar fora da sua área.</p></div></div>
         <div className={styles.selectedCard} data-founder={isFounderContact(chosen)} key={chosen.id}>
           <div className={styles.selectedArt}><ContactPortrait contact={chosen} eager/><span className={styles.selectedSpark}>{isFounderContact(chosen)?<Crown size={15}/>:<Sparkles size={15}/>}</span></div>
-          <div className={styles.selectedInfo}><span className={styles.selectedLabel}><i/> {isFounderContact(chosen)?'EDIÇÃO LENDÁRIA':'CONTACTO SELECIONADO'}</span><h3>{chosen.name}</h3><p>{chosen.specialty}</p><small>Voz IA · {chosen.voiceLabel}</small><div className={styles.selectedStatus} data-owned={count>0}>{count>0?<><PhoneCall size={15}/>{stockText(count)} {count===1?'disponível':'disponíveis'}</>:<><Lock size={15}/>Na loja · {pretty(chosen.price)} Açordas</>}</div></div>
+          <div className={styles.selectedInfo}><span className={styles.selectedLabel}><i/> {isFounderContact(chosen)?'FUNDADOR':'CONTACTO IA'}</span><h3>{chosen.name}</h3><p>{chosen.specialty}</p><small>Voz IA · {chosen.voiceLabel}</small><div className={styles.selectedStatus} data-owned={count>0}>{count>0?<><PhoneCall size={15}/>{stockText(count)} {count===1?'disponível':'disponíveis'}</>:<><Lock size={15}/>Na loja · {pretty(chosen.price)} Açordas</>}</div></div>
         </div>
         <FilterBar ownedOnly={ownedOnly} setOwnedOnly={filter} ownedCount={owned.length} query={query} setQuery={setQuery} disabled={pending}/>
         <div className={styles.listHeading}><span>{ownedOnly?'Contactos com chamadas':'Todos os contactos'}</span><small>{list.length} resultado{list.length===1?'':'s'}</small></div>
@@ -108,11 +110,12 @@ export function CallChooser({stocks,pending,openingId,error,onClose,onSelect}:{s
           {list.length===0&&<div className={styles.empty}>{query?'Sem resultados para esta pesquisa.':'Não tens chamadas destes contactos.'} <button type="button" disabled={pending} onClick={()=>filter(false)}>Ver todos</button></div>}
         </div>
       </div>
+      {pending&&<div className={styles.outgoing} role="status" aria-live="polite"><div className={styles.outgoingPortrait}><ContactPortrait contact={CALL_CONTACTS.find(c=>c.id===openingId)||chosen} eager/></div><span>CHAMADA A SAIR</span><h3>{(CALL_CONTACTS.find(c=>c.id===openingId)||chosen).name}</h3><div className={styles.outgoingStatus}><i/> A estabelecer ligação…</div><p>Pode demorar alguns segundos. A ajuda só é descontada quando estiver pronta.</p>{dialCancelable&&<button type="button" className={styles.cancelDial} onClick={onClose}><PhoneOff size={23}/><span>Cancelar chamada</span></button>}</div>}
       <footer className={styles.footer}>
-        <div className={styles.sectionHeading}><span>02</span><div><h3>{count>0?'Como queres falar?':'Contacto sem chamadas'}</h3></div><small>{count>0?'Até 60 seg.':'Disponível na loja'}</small></div>
+        <div className={styles.sectionHeading}><div><h3>{count>0?'Iniciar chamada':'Contacto sem chamadas'}</h3></div><small>{count>0?'Até 60 seg.':'Disponível na loja'}</small></div>
         {error&&<div className={styles.error} role="alert"><b>Não foi possível ligar</b><p>{error}</p></div>}
         <button type="button" className={styles.callCta} disabled={pending||!count} onClick={()=>onSelect(chosen.id,true,true)}>
-          <div className={styles.callIcon}>{pending?<Loader2 size={22} className={styles.spin}/>:<Mic size={22}/>}</div><span className={styles.callText}><b>{pending?'A estabelecer ligação…':count?'Ligar a '+chosen.name:'Adquire uma chamada na loja'}</b><small>{pending?'Só descontamos quando estiver pronta.':'Conversa natural por microfone'}</small></span><ArrowRight size={20}/></button>
+          <div className={styles.callIcon}>{pending?<Loader2 size={22} className={styles.spin}/>:<PhoneCall size={22}/>}</div><span className={styles.callText}><b>{pending?'A estabelecer ligação…':count?'Ligar a '+chosen.name:'Adquire uma chamada na loja'}</b><small>{pending?'Só descontamos quando estiver pronta.':'Fala pelo microfone e ouve o contacto'}</small></span><ArrowRight size={20}/></button>
         <div className={styles.alternatives}><button type="button" disabled={pending||!count} onClick={()=>onSelect(chosen.id,true,false)}><MessageCircle size={19}/><span><b>Texto + voz</b><small>Sem microfone</small></span></button><button type="button" disabled={pending||!count} onClick={()=>onSelect(chosen.id,false)}><AudioLines size={19}/><span><b>Pista gravada</b><small>Sem conversa IA</small></span></button></div>
         <p className={styles.disclosure}><ShieldCheck size={13}/><span>Uma chamada por partida. Avatar IA do fundador e caricaturas IA não oficiais; vozes sintéticas. O microfone é enviado à IA na chamada por voz.</span></p>
       </footer>

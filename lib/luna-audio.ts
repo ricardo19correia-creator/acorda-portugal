@@ -9,6 +9,38 @@ const loading = new Map<string,Promise<void>>()
 const clipKey=(id:string,clip:LunaClip)=>id+':'+clip
 let current: AudioBufferSourceNode | undefined
 let generation = 0
+let voiceNodes: AudioNode[] = []
+const clearVoiceNodes=()=>{for(const node of voiceNodes){try{node.disconnect()}catch{}}voiceNodes=[]}
+
+// A wideband telephone channel: remove rumble, gently soften the very top
+// end and level the speech. Do not distort, pitch-shift or add artificial noise.
+function connectTelephone(source:AudioBufferSourceNode,ctx:AudioContext){
+  const low=ctx.createBiquadFilter();low.type='highpass';low.frequency.value=105;low.Q.value=.55
+  const high=ctx.createBiquadFilter();high.type='lowpass';high.frequency.value=6100;high.Q.value=.55
+  const level=ctx.createDynamicsCompressor();level.threshold.value=-21;level.knee.value=18;level.ratio.value=2.2;level.attack.value=.012;level.release.value=.15
+  source.connect(low);low.connect(high);high.connect(level);level.connect(ctx.destination)
+  voiceNodes=[low,high,level]
+}
+
+// Native-feeling ringback and short connection/end cues. All scheduled nodes
+// can be cancelled, and the same gesture-unlocked context is used as speech.
+export function playCallTone(kind:'ring'|'connect'|'end',repeat=false){
+  let ctx:AudioContext
+  try{ctx=getContext()}catch{return()=>{}}
+  const nodes=new Set<OscillatorNode>();let stopped=false
+  const pulse=(freq:number,delay:number,length:number,volume:number)=>{
+    const t=ctx.currentTime+delay,osc=ctx.createOscillator(),gain=ctx.createGain()
+    osc.type='sine';osc.frequency.value=freq;gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(volume,t+.018);gain.gain.setValueAtTime(volume,t+length-.035);gain.gain.linearRampToValueAtTime(0,t+length)
+    osc.connect(gain);gain.connect(ctx.destination);nodes.add(osc);osc.onended=()=>{nodes.delete(osc);osc.disconnect();gain.disconnect()};osc.start(t);osc.stop(t+length+.01)
+  }
+  const play=()=>{if(stopped||ctx.state!=='running')return;try{
+    if(kind==='ring'){pulse(425,0,.72,.035)}
+    else if(kind==='connect'){pulse(740,0,.09,.024);pulse(990,.10,.12,.02)}
+    else{pulse(425,0,.12,.026);pulse(340,.17,.13,.024)}
+  }catch{}}
+  play();const interval=repeat?setInterval(play,3200):undefined
+  return()=>{stopped=true;if(interval)clearInterval(interval);for(const node of nodes){try{node.stop()}catch{}}}
+}
 
 export function getContext() {
   const Audio = window.AudioContext || (window as any).webkitAudioContext
@@ -55,6 +87,7 @@ export function stopLunaAudio() {
     current.disconnect()
     current = undefined
   }
+  clearVoiceNodes()
 }
 
 export async function playLunaAudio(clip: LunaClip, base64: string | undefined, onEnd: () => void, contactId=LUNA_AID_ID) {
@@ -74,38 +107,41 @@ export async function playLunaAudio(clip: LunaClip, base64: string | undefined, 
   if (!buffer) throw new Error('A mensagem de voz não está disponível.')
   const source = ctx.createBufferSource()
   source.buffer = buffer
-  source.connect(ctx.destination)
+  connectTelephone(source,ctx)
   current = source
   source.onended = () => {
     if (current === source) current = undefined
     source.disconnect()
-    if (generation === request) onEnd()
+    if (generation === request) {clearVoiceNodes();onEnd()}
   }
   source.start()
   return true
 }
 
 // Live audio must never fall back to a prerecorded hint.
-let liveDecoded: {data:string;buffer:AudioBuffer}|undefined
+const liveDecoded=new Map<string,AudioBuffer>()
 export async function prepareLiveAudio(data:string) {
   if(typeof data!=='string'||!data)throw new Error('A voz IA não está disponível.')
   const ctx=getContext()
   if(ctx.state!=='running')throw new Error('O som está bloqueado.')
+  if(liveDecoded.has(data))return
   const buffer=await ctx.decodeAudioData(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer)
   if(buffer.duration<.2)throw new Error('A voz IA não está disponível.')
-  liveDecoded={data,buffer}
+  liveDecoded.set(data,buffer)
+  while(liveDecoded.size>5)liveDecoded.delete(liveDecoded.keys().next().value!)
 }
 export async function playLiveAudio(data:string,onEnd:()=>void,contactId=LUNA_AID_ID) {
   stopLunaAudio()
   const request=generation
-  if(liveDecoded?.data!==data)await prepareLiveAudio(data)
+  if(!liveDecoded.has(data))await prepareLiveAudio(data)
   if(generation!==request)return false
   const ctx=getContext()
-  if(ctx.state!=='running'||!liveDecoded)throw new Error('O áudio está bloqueado.')
-  const source=ctx.createBufferSource();source.buffer=liveDecoded.buffer
-  source.connect(ctx.destination)
+  const buffer=liveDecoded.get(data)
+  if(ctx.state!=='running'||!buffer)throw new Error('O áudio está bloqueado.')
+  const source=ctx.createBufferSource();source.buffer=buffer
+  connectTelephone(source,ctx)
   current=source
-  source.onended=()=>{if(current===source)current=undefined;source.disconnect();if(generation===request)onEnd()}
+  source.onended=()=>{if(current===source)current=undefined;source.disconnect();if(generation===request){clearVoiceNodes();onEnd()}}
   source.start()
   return true
 }
