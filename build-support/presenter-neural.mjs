@@ -19,6 +19,9 @@ ort.env.wasm.numThreads=1
 ort.env.logLevel='error'
 ort.env.wasm.wasmPaths=fileURLToPath(new URL('./',import.meta.url))
 const session=await ort.InferenceSession.create(new Uint8Array(readFileSync(new URL('./model.onnx',import.meta.url))),{executionProviders:['wasm'],graphOptimizationLevel:'all'})
+const profiles=JSON.parse(readFileSync(new URL('./call-voice-profiles.json',import.meta.url),'utf8'))
+const vasco={voice:1,speed:1.04,pitch:.10,range:1.13,pause:.14,host:true}
+function voiceProfile(id){if(!id||id==='vasco')return vasco;const p=profiles[id];if(!p)throw Error('unknown voice profile');return p}
 const ABREVIATURAS=/(?:(?<![\p{L}])(?:sr|sra|dr|dra|prof|profa|eng|arq|exmo|etc|pág|vol|av|n\.º|cf|ex)|(?<![\p{L}])\p{Lu})\.$/iu
 function sentences(text){
   const parts=[];let current=''
@@ -46,14 +49,16 @@ function noise(n,seed){
   for(let i=0;i<n;i+=2){const r=Math.sqrt(-2*Math.log(1-random())),th=2*Math.PI*random();out[i]=r*Math.cos(th);if(i+1<n)out[i+1]=r*Math.sin(th)}
   return out
 }
-async function utterance(phones,seed,question){
-  const count=phones.ids.length,speed=1.04
+async function utterance(phones,seed,question,profile,sentence){
+  const expressive=profile.host, excited=expressive&&/!["…)]*$/.test(sentence), short=sentence.length<44
+  const count=phones.ids.length,speed=profile.speed+(excited?.055:expressive&&short?.025:0)
+  const pitch=profile.pitch+(excited?.55:expressive&&short?.15:0), range=profile.range+(excited?.06:0)
   const ints=v=>new ort.Tensor('int64',BigInt64Array.from(v.map(BigInt)),[1,count])
   const scalar=v=>new ort.Tensor('float32',Float32Array.of(v),[1])
   const floats=v=>new ort.Tensor('float32',v,[1,v.length])
   const run=async(n,off,boost)=>session.run({
-    tokens:ints(phones.ids),stress:ints(phones.acento),voice:new ort.Tensor('int64',BigInt64Array.of(1n),[1]),
-    speed:scalar(speed),pitch_shift:scalar(0),pitch_range:scalar(1.035),
+    tokens:ints(phones.ids),stress:ints(phones.acento),voice:new ort.Tensor('int64',BigInt64Array.of(BigInt(profile.voice)),[1]),
+    speed:scalar(speed),pitch_shift:scalar(pitch*Math.log(2)/12),pitch_range:scalar(range),
     noise:floats(n),pitch_offset:floats(off),voice_boost:floats(boost),
   })
   const zero=new Float32Array(1)
@@ -85,14 +90,14 @@ function encodeWav(samples){
   for(let i=0;i<len;i++){const fade=Math.min(1,(i+1)/96,(len-i)/144);wav.writeInt16LE(Math.round(Math.max(-.99,Math.min(.99,samples[lo+i]*gain*fade))*32767),44+2*i)}
   return wav
 }
-async function say(text){
+async function say(text,profile=vasco){
   const chunks=[];let seed=createHash('sha256').update(text).digest().readUInt32LE(0)
   for(const sentence of sentences(text)){
     const fitted=fit(sentence)
-    for(let i=0;i<fitted.length;i++)chunks.push(await utterance(fitted[i],seed++,i===fitted.length-1&&SubidaPT.simNao(sentence)))
+    for(let i=0;i<fitted.length;i++)chunks.push(await utterance(fitted[i],seed++,i===fitted.length-1&&SubidaPT.simNao(sentence),profile,sentence))
   }
   if(!chunks.length)throw Error('empty speech')
-  const pause=Math.round(config.sample_rate*.14)
+  const pause=Math.round(config.sample_rate*profile.pause)
   const samples=new Float32Array(chunks.reduce((s,c)=>s+c.length,0)+pause*(chunks.length-1));let at=0
   for(const c of chunks){samples.set(c,at);at+=c.length+pause}
   return encodeWav(samples)
@@ -101,10 +106,10 @@ async function say(text){
 // bounded line via stdin. Never accept arbitrary remote text directly.
 if(process.argv[2]==='--batch'){
   const pairs=JSON.parse(readFileSync(process.argv[3],'utf8'))
-  for(const [text,destination] of pairs)writeFileSync(destination,await say(text))
+  for(const [text,destination,id] of pairs)writeFileSync(destination,await say(text,voiceProfile(id)))
 }else{
   const text=readFileSync(0,'utf8').trim()
   if(!text||text.length>900)throw Error('invalid speech length')
-  process.stdout.write(await say(text))
+  process.stdout.write(await say(text,voiceProfile(process.argv[2]==='--profile'?process.argv[3]:undefined)))
 }
 await session.release()

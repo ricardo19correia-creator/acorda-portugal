@@ -57,14 +57,18 @@ if not (dest/'.verified-v3').exists():
         shutil.copy2(files[3],dest/'model.onnx')
     (dest/'.verified-v3').write_text('verified\n')
 shutil.copy2(root/'build-support/presenter-neural.mjs',dest/'runner.mjs')
+shutil.copy2(root/'lib/call-voice-profiles.json',dest/'call-voice-profiles.json')
 # Versioned, static opening/reactions ensure the first syllable does not wait
 # for a server cold start. Exactly the same voice/engine as the live question.
 manifest=json.loads((root/'lib/presenter-clips.json').read_text())
 pairs=[]
+version=hashlib.sha256((dest/'runner.mjs').read_bytes()+(root/'lib/presenter-clips.json').read_bytes()).hexdigest()
+marker=dest/'host-voice-v4.verified'
+changed=not marker.exists() or marker.read_text()!=version
 for text,rel in manifest.items():
     p=root/'public'/rel.lstrip('/')
     p.parent.mkdir(parents=True,exist_ok=True)
-    if not p.exists() or p.stat().st_size<10000:pairs.append([text,str(p)])
+    if changed or not p.exists() or p.stat().st_size<10000:pairs.append([text,str(p)])
 if pairs:
     with tempfile.TemporaryDirectory(prefix='ap-clips-') as tmp:
         batch=Path(tmp)/'batch.json';batch.write_text(json.dumps(pairs,ensure_ascii=False))
@@ -72,4 +76,5 @@ if pairs:
 for _,rel in manifest.items():
     p=root/'public'/rel.lstrip('/')
     if p.read_bytes()[:4]!=b'RIFF' or p.stat().st_size<10000:raise RuntimeError('Invalid neural recording '+rel)
+marker.write_text(version)
 print('Vasco neural M02: '+str(len(manifest))+' verified pt-PT studio clips')

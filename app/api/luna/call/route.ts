@@ -6,11 +6,11 @@ import { playerCallName, callGreeting, callGoodbye, callAdvice, resolveCallAdvic
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
-export const maxDuration = 30
+export const maxDuration = 40
 import { gatewayToken, prepareCallExchange, liveResponse, validVoiceAudio, LIVE_CALL_SECONDS, LIVE_MAX_TURNS, type LiveMessage, type CallVoiceEngine } from '@/lib/luna-live'
 // Voice and text calls use the live gateway; recorded hints are always recorded.
 const aiEnabled = (req:Request) => Boolean(gatewayToken(req))
-const savedVoiceEngine = (value:unknown):CallVoiceEngine => value==='premium'?'premium':value==='studio'?'studio':'classic'
+const savedVoiceEngine = (value:unknown):CallVoiceEngine => value==='premium'?'premium':value==='studio'?'studio':value==='neural'?'neural':'classic'
 const fail = (message:string, status=400) => NextResponse.json({success:false,message},{status})
 class CallError extends Error { constructor(message:string, public status=409){super(message)} }
 const keyOf = (uid:string, mode:string, matchId:string) => createHash('sha256').update(JSON.stringify([uid,mode,matchId])).digest('hex')
@@ -56,7 +56,7 @@ export async function POST(req:Request) {
         if(used>=maximum)throw new CallError('A linha de voz IA está temporariamente indisponível. A tua chamada continua no inventário. Tenta mais tarde ou escolhe a pista gravada.',503)
         const profile=user.data()
         const name=playerCallName(profile?.displayName,profile?.name,identity.name,profile?.nickname)
-        tx.set(stockRef,{livePreparation:{nonce,callId,index,contactId,status:'preparing',playerName:name,createdAt:now,expiresAt:now+30000}},{merge:true})
+        tx.set(stockRef,{livePreparation:{nonce,callId,index,contactId,status:'preparing',playerName:name,createdAt:now,expiresAt:now+40000}},{merge:true})
         tx.set(budgetRef,{liveRequests:used+1},{merge:true})
         return name
       })

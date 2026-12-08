@@ -2,6 +2,7 @@
 const nextConfig = {
   outputFileTracingIncludes: {
     '/api/presenter/speech': ['./presenter-runtime/**/*'],
+    '/api/luna/call': ['./presenter-runtime/neural/**/*'],
   },
   images: {
     unoptimized: true,

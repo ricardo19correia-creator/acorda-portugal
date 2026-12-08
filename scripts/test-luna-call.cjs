@@ -32,7 +32,8 @@ const db={
   });chain=run.catch(()=>{});return run}
 }
 const auth=req=>req.headers.get('authorization')?{uid:req.headers.get('authorization')}:null
-const live=load('lib/luna-live.ts',{'./luna':luna})
+let neuralAvailable=false,neuralRequests=[]
+const live=load('lib/luna-live.ts',{'./luna':luna,'./luna-neural':{neuralCallSpeech:async(contact,text)=>{if(!neuralAvailable)throw Error('Local voice unavailable');neuralRequests.push({id:contact.id,text});return neuralAvailable}}})
 const listen=load('lib/luna-listen.ts',{'./luna-audio':{}})
 const route=load('app/api/luna/call/route.ts',{'next/server':{NextResponse:{json:(body,init)=>Response.json(body,init)}},'@/lib/firebase-admin':{getAdminFirestore:()=>db},'@/lib/exclusive-session':{verifyPlayerSession:auth},'@/lib/luna':luna,'@/lib/luna-live':live})
 async function request(body,uid='player') {
@@ -110,6 +111,7 @@ async function run(){
   assert.equal(new Set(luna.CALL_CONTACTS.map(c=>c.offTopic)).size,27)
   assert.equal(new Set(luna.CALL_CONTACTS.map(c=>c.smallTalk)).size,27)
   assert.equal(new Set(luna.CALL_CONTACTS.map(c=>c.uncertain)).size,27)
+  const profiles=require('../lib/call-voice-profiles.json');assert.equal(Object.keys(profiles).length,27);assert.equal(new Set(Object.values(profiles).map(p=>JSON.stringify(p))).size,27);for(const c of luna.CALL_CONTACTS)assert.equal(profiles[c.id].voice,c.delivery.includes('feminine')?0:1,c.id)
   const maleVoices=new Set(['Achird','Algenib','Algieba','Alnilam','Charon','Enceladus','Fenrir','Iapetus','Orus','Puck','Rasalgethi','Sadachbia','Sadaltager','Schedar','Umbriel','Zubenelgenubi'])
   for(const c of luna.CALL_CONTACTS)assert.equal(maleVoices.has(c.studioVoice),!c.delivery.includes('feminine'),c.name)
   const founder=luna.getCallContact(luna.FOUNDER_AID_ID)
@@ -263,17 +265,18 @@ async function run(){
     await request({action:'end',callId:activated.callId})
     assert.deepEqual(docs.get('lunaCalls/'+activated.callId).history,[]);assert.equal(docs.get('lunaCalls/'+activated.callId).playerName,'')
     providerFailure=false;studioFailure=true
+    neuralAvailable=segments[0]
     docs.get('lunaInventory/player').livePreparation.createdAt=0
     const alternate={...prepare,matchId:'fallback-match'}
     const fallback=await request(alternate)
-    assert.equal(fallback.status,200);assert.equal(speechRequests.at(-1).model,'openai/tts-1')
+    assert.equal(fallback.status,200);assert.equal(neuralRequests.at(-1).id,'AID_010')
     assert.equal(docs.get('lunaInventory/player').contacts.AID_010,1)
     const fallbackCall=await request({...alternate,action:'start',live:true,nonce:fallback.nonce})
-    assert.equal(fallbackCall.status,200);assert.equal(docs.get('lunaCalls/'+fallbackCall.callId).voiceEngine,'classic')
+    assert.equal(fallbackCall.status,200);assert.equal(docs.get('lunaCalls/'+fallbackCall.callId).voiceEngine,'neural')
     studioFailure=false
     directFailure=true
     const alternateTurn=await request({action:'live-turn',callId:fallbackCall.callId,audio:segments[0]})
-    assert.equal(alternateTurn.status,200);assert.equal(speechRequests.at(-1).model,'openai/tts-1');assert.equal(directCalls,2);assert.equal(transcriptionCalls,1)
+    assert.equal(alternateTurn.status,200);assert.equal(neuralRequests.at(-1).id,'AID_010');assert.equal(directCalls,2);assert.equal(transcriptionCalls,1)
     assert.equal(docs.get('lunaCalls/'+fallbackCall.callId).voicePipeline,'separate')
     directFailure=false
     const nextTurn=await request({action:'live-turn',callId:fallbackCall.callId,audio:segments[0]})

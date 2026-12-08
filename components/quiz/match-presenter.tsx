@@ -2,14 +2,14 @@
 import {useGamePreference} from '@/components/settings/GamePreferenceSync'
 import {usePresenterVoice} from '@/hooks/use-presenter-voice'
 import {VascoFaceRig} from './vasco-face-rig'
-import {presenterLine,PRESENTER_PORTRAIT,PRESENTER_SPEECH_POSE,PRESENTER_WELCOME,PRESENTER_BUILD,type PresenterMoment} from '@/lib/presenter'
+import {presenterLine,PRESENTER_PORTRAIT,PRESENTER_SPEECH_POSE,presenterIntro,PRESENTER_BUILD,type PresenterMoment} from '@/lib/presenter'
 import s from './match-presenter.module.css'
 
 type Props={className?:string;roundKey:string;round:number;prompt:string;moment:PresenterMoment;questionId?:string;blocked?:boolean;compact?:boolean}
 export function MatchPresenter({className,roundKey,round,prompt,moment,questionId,blocked=false,compact=false}:Props){
   const reduced=useGamePreference('reducedMotion'),voices=useGamePreference('voices')
   const line=presenterLine(moment,prompt,round)
-  const {status,mouth,replay}=usePresenterVoice({line,speechKey:roundKey+':'+moment,questionId:moment==='question'?questionId:undefined,enabled:!blocked,intro:moment==='question'&&round===0?PRESENTER_WELCOME:undefined})
+  const {status,mouth,replay}=usePresenterVoice({line,speechKey:roundKey+':'+moment,questionId:moment==='question'?questionId:undefined,enabled:!blocked,intro:moment==='question'?presenterIntro(round):undefined})
   const pose=mouth<.14?0:mouth<.52?1:2
   const speaking=status==='speaking'&&!blocked,canPlay=voices&&!blocked&&status!=='loading'&&!speaking
   const label=!voices?'Locução desativada':blocked?'Em pausa':speaking?(moment==='question'?'A ler a pergunta':'Em direto'):status==='loading'?'A preparar locução':status==='ready'?'Toca para ouvir':status==='unavailable'?'Toca para tentar de novo':moment==='question'?'É a tua vez':'Resultado'

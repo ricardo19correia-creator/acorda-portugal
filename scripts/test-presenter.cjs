@@ -4,7 +4,7 @@ const ts=require('typescript'),root=path.join(__dirname,'..')
 const source=fs.readFileSync(path.join(root,'lib/presenter.ts'),'utf8')
 const result=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText
 const m={exports:{}};new Function('exports','module',result)(m.exports,m)
-const {presenterLine,portugueseVoice,PRESENTER_PORTRAIT,PRESENTER_RIG,PRESENTER_WELCOME}=m.exports
+const {presenterLine,presenterIntro,portugueseVoice,PRESENTER_PORTRAIT,PRESENTER_RIG,PRESENTER_WELCOME}=m.exports
 assert.equal(presenterLine('question','Qual é a capital?',0),'Qual é a capital?')
 assert.notEqual(presenterLine('correct','SECRET ANSWER',0),presenterLine('correct','SECRET ANSWER',1))
 assert(!presenterLine('correct','SECRET ANSWER',3).includes('SECRET'))
@@ -14,8 +14,9 @@ assert(fs.statSync(path.join(root,'public',PRESENTER_PORTRAIT)).size<180000)
 assert(fs.statSync(path.join(root,'public/assets/presenter/vasco-speech-v2.webp')).size<180000)
 const manifest=require('../lib/presenter-clips.json')
 for(const [line,asset] of Object.entries(manifest)){assert(line.length>4);assert(fs.statSync(path.join(root,'public',asset)).size>500)}
-assert.equal(Object.keys(manifest).length,29)
+assert.equal(Object.keys(manifest).length,50)
 assert(manifest[PRESENTER_WELCOME])
+for(let r=0;r<20;r++){const intro=presenterIntro(r);if(intro)assert(manifest[intro]);for(const moment of ['locked','correct','wrong','timeout','win','loss','draw','finished'])assert(manifest[presenterLine(moment,'ignored',r)],moment+':'+r)}
 const rig=JSON.parse(fs.readFileSync(path.join(root,'public',PRESENTER_RIG),'utf8'));assert(rig.vertexCount>=1000&&rig.indices.length>=5000&&rig.vertices.length===rig.vertexCount*rig.stride);assert(rig.indices.every(i=>i>=0&&i<rig.vertexCount))
 for(const file of ['components/quiz/quiz-screen.tsx','components/duel-arena.tsx','app/jogar/competitivo/page.tsx','app/jogar/treino/page.tsx','app/competicao/page.tsx'])assert(fs.readFileSync(path.join(root,file),'utf8').includes('<MatchPresenter'),file)
-console.log('Presenter: exact prompt, rotated reactions, pt-PT voices, 29 neural studio clips, five game integrations and 3D face surface verified.')
+console.log('Presenter: exact prompt, rotated reactions, pt-PT voices, 50 neural studio clips, five game integrations and 3D face surface verified.')

@@ -1,0 +1,191 @@
+{
+  "AID_009": {
+    "voice": 1,
+    "speed": 1.02,
+    "pitch": -0.7,
+    "range": 1.1,
+    "pause": 0.19
+  },
+  "AID_010": {
+    "voice": 1,
+    "speed": 0.94,
+    "pitch": -1.2,
+    "range": 0.96,
+    "pause": 0.19
+  },
+  "AID_011": {
+    "voice": 0,
+    "speed": 1.04,
+    "pitch": -0.6,
+    "range": 1.13,
+    "pause": 0.13
+  },
+  "AID_012": {
+    "voice": 1,
+    "speed": 1.08,
+    "pitch": 0.7,
+    "range": 1.13,
+    "pause": 0.13
+  },
+  "AID_013": {
+    "voice": 0,
+    "speed": 1.09,
+    "pitch": 1.1,
+    "range": 1.18,
+    "pause": 0.13
+  },
+  "AID_014": {
+    "voice": 1,
+    "speed": 0.98,
+    "pitch": 0.5,
+    "range": 1.18,
+    "pause": 0.19
+  },
+  "AID_015": {
+    "voice": 0,
+    "speed": 0.94,
+    "pitch": -1.4,
+    "range": 1.07,
+    "pause": 0.19
+  },
+  "AID_016": {
+    "voice": 1,
+    "speed": 1.01,
+    "pitch": 1.15,
+    "range": 1.05,
+    "pause": 0.19
+  },
+  "AID_017": {
+    "voice": 0,
+    "speed": 1.06,
+    "pitch": 0.65,
+    "range": 1.23,
+    "pause": 0.13
+  },
+  "AID_018": {
+    "voice": 1,
+    "speed": 0.97,
+    "pitch": -0.45,
+    "range": 1.09,
+    "pause": 0.19
+  },
+  "AID_019": {
+    "voice": 1,
+    "speed": 1.04,
+    "pitch": -0.2,
+    "range": 1.02,
+    "pause": 0.13
+  },
+  "AID_020": {
+    "voice": 1,
+    "speed": 0.92,
+    "pitch": 0.9,
+    "range": 1.09,
+    "pause": 0.19
+  },
+  "AID_021": {
+    "voice": 1,
+    "speed": 0.93,
+    "pitch": -1.6,
+    "range": 1.04,
+    "pause": 0.19
+  },
+  "AID_022": {
+    "voice": 1,
+    "speed": 1.09,
+    "pitch": -0.55,
+    "range": 1.19,
+    "pause": 0.13
+  },
+  "AID_023": {
+    "voice": 0,
+    "speed": 1.01,
+    "pitch": -0.1,
+    "range": 1.14,
+    "pause": 0.19
+  },
+  "AID_024": {
+    "voice": 1,
+    "speed": 1.04,
+    "pitch": 0.4,
+    "range": 1.22,
+    "pause": 0.13
+  },
+  "AID_025": {
+    "voice": 1,
+    "speed": 0.96,
+    "pitch": 1.45,
+    "range": 0.95,
+    "pause": 0.19
+  },
+  "AID_026": {
+    "voice": 1,
+    "speed": 1.1,
+    "pitch": 1.25,
+    "range": 1.15,
+    "pause": 0.13
+  },
+  "AID_027": {
+    "voice": 0,
+    "speed": 0.96,
+    "pitch": -0.95,
+    "range": 1.04,
+    "pause": 0.19
+  },
+  "AID_028": {
+    "voice": 1,
+    "speed": 0.95,
+    "pitch": -1.05,
+    "range": 1.13,
+    "pause": 0.19
+  },
+  "AID_029": {
+    "voice": 1,
+    "speed": 0.91,
+    "pitch": -1.9,
+    "range": 1.07,
+    "pause": 0.19
+  },
+  "AID_030": {
+    "voice": 1,
+    "speed": 1.06,
+    "pitch": 1.7,
+    "range": 1.16,
+    "pause": 0.13
+  },
+  "AID_031": {
+    "voice": 1,
+    "speed": 1.07,
+    "pitch": -0.9,
+    "range": 1.18,
+    "pause": 0.13
+  },
+  "AID_032": {
+    "voice": 0,
+    "speed": 1.08,
+    "pitch": 1.5,
+    "range": 1.16,
+    "pause": 0.13
+  },
+  "AID_033": {
+    "voice": 0,
+    "speed": 1.02,
+    "pitch": 0.35,
+    "range": 1.08,
+    "pause": 0.19
+  },
+  "AID_034": {
+    "voice": 1,
+    "speed": 0.9,
+    "pitch": -0.3,
+    "range": 0.96,
+    "pause": 0.19
+  },
+  "AID_035": {
+    "voice": 1,
+    "speed": 0.99,
+    "pitch": -1.45,
+    "range": 1.01,
+    "pause": 0.19
+  }
+}

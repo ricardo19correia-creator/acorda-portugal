@@ -502,7 +502,7 @@ export function DuelArena({
   // Both devices render the same committed round and immutable question/options.
   const currentQIndex = duel?.roundIndex ?? me?.currentQuestionIndex ?? 0
   const currentQuestion = duel?.questions ? duel.questions[currentQIndex] : null
-  usePresenterPrefetch(currentQuestion?.question, duel?.questions?.[currentQIndex+1]?.question, currentQIndex===0)
+  usePresenterPrefetch(currentQuestion?.question, duel?.questions?.[currentQIndex+1]?.question, currentQIndex)
   const isFinishedForMe = me ? me.finished || currentQIndex >= (duel?.questions?.length || 10) : false
   // The committed answer also keeps the round locked after a page reload.
   const committedAnswer = me?.answers.find(a => a.questionIndex === currentQIndex)

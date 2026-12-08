@@ -21,7 +21,7 @@ function promptBank() {
   const map=new Map<string,string>()
   for(const q of [...QuestionRegistry.getInstance().getAllQuestions(),...EMERGENCY_FALLBACK_QUESTIONS]){
     const text=canonical(q.question)
-    if(text&&text.length<=700){map.set(keyFor(text),text);map.set(keyFor(text,'vasco-v2:'),text)}
+    if(text&&text.length<=700){map.set(keyFor(text),text);map.set(keyFor(text,'vasco-v2:'),text);map.set(keyFor(text,'vasco-v3:'),text)}
   }
   prompts=map
   return map

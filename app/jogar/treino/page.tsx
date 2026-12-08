@@ -17,7 +17,7 @@ const questions=[
 export default function Treino(){
   const [started,setStarted]=useState(false),[index,setIndex]=useState(0),[choice,setChoice]=useState<number|null>(null),[score,setScore]=useState(0),[attempt,setAttempt]=useState(0)
   const q=questions[index]
-  usePresenterPrefetch(started?q?.question:questions[0]?.question,questions[index+1]?.question,index===0)
+  usePresenterPrefetch(started?q?.question:questions[0]?.question,questions[index+1]?.question,index)
   function start(){setStarted(true);setIndex(0);setChoice(null);setScore(0);setAttempt(x=>x+1)}
   return <div className={s.shell}><SiteHeader/><main className={s.main}><div className={s.quiz}>
     <div className={s.quizPanel}>

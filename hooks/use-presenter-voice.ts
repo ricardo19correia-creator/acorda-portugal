@@ -21,7 +21,7 @@ export function usePresenterVoice({line,speechKey,questionId,enabled,intro}:{lin
     const playKey=speechKey+':'+attempt
     if(!enabled||!voicesEnabled||!visible||!line||heard.current===playKey)return
     const ctx=presenterAudioContext(),synth=window.speechSynthesis
-    const introLine=attempt===0&&intro&&introHeard.current!==speechKey?intro:undefined
+    const introLine=intro&&introHeard.current!==speechKey?intro:undefined
     const sequence=[...(introLine?[introLine]:[]),line]
     // Preload real question at the same time that the short recorded welcome
     // starts. Later rounds have been decoded before the transition.

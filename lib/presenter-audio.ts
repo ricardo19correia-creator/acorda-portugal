@@ -24,7 +24,7 @@ export function preparePresenterAudio(line:string):Promise<Prepared>{
   if(existing){cache.delete(text);cache.set(text,existing);return existing}
   const job=(async()=>{
     const known=(clips as Record<string,string>)[text]
-    const url=known||await presenterSpeechUrl(cleanQuestionPrompt(text))
+    const url=known?known+'?v=4':await presenterSpeechUrl(cleanQuestionPrompt(text))
     let response=await fetch(url,{signal:AbortSignal.timeout(known?10000:33000)})
     if(!response.ok&&response.status===503&&!known){await new Promise(r=>setTimeout(r,350));response=await fetch(url,{signal:AbortSignal.timeout(33000)})}
     if(!response.ok)throw Error('voice')
@@ -47,7 +47,7 @@ export function warmPresenterLines(lines:readonly string[]){
 }
 export function installPresenterAudioUnlock(){
   let warmed=false
-  const unlock=()=>{unlockPresenterAudio();if(!warmed&&getGamePreference('voices')){warmed=true;warmPresenterLines([PRESENTER_WELCOME,'Muito bem!','Força, vamos à próxima.'])}}
+  const unlock=()=>{unlockPresenterAudio();if(!warmed&&getGamePreference('voices')){warmed=true;warmPresenterLines([PRESENTER_WELCOME,'Ora aí está! Muito bem!','Força, vamos à próxima.'])}}
   window.addEventListener('pointerdown',unlock,{capture:true,passive:true})
   window.addEventListener('touchend',unlock,{capture:true,passive:true})
   window.addEventListener('keydown',unlock,{capture:true})

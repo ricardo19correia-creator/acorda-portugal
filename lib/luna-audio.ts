@@ -37,7 +37,7 @@ export async function prepareLunaAudio(contactId=LUNA_AID_ID) {
     const key=clipKey(contactId,clip)
     if (decoded.has(key)) return
     const base=contactId===LUNA_AID_ID ? '/audio/luna/' : '/audio/luna/v2/'+contactId+'/'
-    const response = await fetch(base+clip+'.wav?v='+(contactId===LUNA_AID_ID?'8':'7'), {signal: AbortSignal.timeout(6000)})
+    const response = await fetch(base+clip+'.wav?v='+'10', {signal: AbortSignal.timeout(6000)})
     if (!response.ok) throw new Error('O áudio do contacto está temporariamente indisponível.')
     const buffer = await ctx.decodeAudioData(await response.arrayBuffer())
     if (buffer.duration < 1) throw new Error('O áudio do contacto está indisponível.')
@@ -69,13 +69,11 @@ export async function playLunaAudio(clip: LunaClip, base64: string | undefined, 
       buffer = await ctx.decodeAudioData(bytes.buffer)
     } catch { /* If generative audio cannot decode, the verified clip still works. */ }
   }
-  const isFallback=!buffer
   buffer ||= decoded.get(clipKey(contactId,clip))
   if (request !== generation) return false
   if (!buffer) throw new Error('A mensagem de voz não está disponível.')
   const source = ctx.createBufferSource()
   source.buffer = buffer
-  if(isFallback)source.playbackRate.value=getCallContact(contactId)?.clipRate || 1
   source.connect(ctx.destination)
   current = source
   source.onended = () => {
@@ -97,11 +95,6 @@ export async function prepareLiveAudio(data:string) {
   if(buffer.duration<.2)throw new Error('A voz IA não está disponível.')
   liveDecoded={data,buffer}
 }
-const originalVoiceDetune: Record<string,number> = {
-  AID_009: -35, AID_030: 45, // casual
-  AID_021: -25, AID_034: -75, // firm
-  AID_018: 35, AID_035: -35, // smooth
-}
 export async function playLiveAudio(data:string,onEnd:()=>void,contactId=LUNA_AID_ID) {
   stopLunaAudio()
   const request=generation
@@ -110,7 +103,6 @@ export async function playLiveAudio(data:string,onEnd:()=>void,contactId=LUNA_AI
   const ctx=getContext()
   if(ctx.state!=='running'||!liveDecoded)throw new Error('O áudio está bloqueado.')
   const source=ctx.createBufferSource();source.buffer=liveDecoded.buffer
-  if(source.detune)source.detune.value=originalVoiceDetune[contactId]||0
   source.connect(ctx.destination)
   current=source
   source.onended=()=>{if(current===source)current=undefined;source.disconnect();if(generation===request)onEnd()}

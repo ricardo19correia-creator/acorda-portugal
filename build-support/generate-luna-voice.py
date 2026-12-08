@@ -1,56 +1,43 @@
-"""Generate verified Portuguese speech for original fictional contacts.
-Model: rhasspy/piper-voices pt_PT-tugão-medium; dataset CC0.
-https://huggingface.co/rhasspy/piper-voices/blob/main/pt/pt_PT/tug%C3%A3o/medium/MODEL_CARD
-One generic synthetic model, never a cloned real-life personality.
+"""Build original Portuguese call-character voices with the pinned neural studio.
+Two licensed base speakers; 27 independent synthetic profiles, not voice clones.
+Keep the legacy URL layout for installed Android clients.
 """
 from pathlib import Path
-import hashlib, json, os, subprocess, sys, tempfile, urllib.request, wave
-
-root = Path(__file__).resolve().parent.parent
-out = root / "public" / "audio" / "luna"
-contacts = json.loads((root / "lib" / "call-contacts.json").read_text())
-clips = []
-for contact in contacts:
-    folder = out if contact["id"] == "AID_009" else out / "v2" / contact["id"]
-    clips.append((folder / "hello.wav", contact["greeting"]))
-    clips.append((folder / "bye.wav", contact["recordedGoodbye"]))
-    for letter in "ABCD":
-        line = f'{contact["lead"]} Eu escolheria a opção {letter}. Boa sorte!'
-        clips.append((folder / f"{letter.lower()}.wav", line))
-        clips.append((folder / f"unsure-{letter.lower()}.wav", f'{contact["uncertain"]} Eu escolheria a opção {letter}. Boa sorte!'))
-
+import hashlib, json, os, subprocess, tempfile, wave
+root=Path(__file__).resolve().parent.parent
+out=root/'public'/'audio'/'luna'
+runtime=root/'presenter-runtime'/'neural'
+contacts=json.loads((root/'lib'/'call-contacts.json').read_text())
+profiles=json.loads((root/'lib'/'call-voice-profiles.json').read_text())
+assert set(profiles)=={c['id'] for c in contacts}
+pairs=[]
+for c in contacts:
+    folder=out if c['id']=='AID_009' else out/'v2'/c['id']
+    folder.mkdir(parents=True,exist_ok=True)
+    pairs.extend([[c['greeting'],str(folder/'hello.wav'),c['id']],[c['recordedGoodbye'],str(folder/'bye.wav'),c['id']]])
+    for letter in 'ABCD':
+        pairs.append([f"{c['lead']} Eu escolheria a opção {letter}. Boa sorte!",str(folder/(letter.lower()+'.wav')),c['id']])
+        pairs.append([f"{c['uncertain']} Eu escolheria a opção {letter}. Boa sorte!",str(folder/('unsure-'+letter.lower()+'.wav')),c['id']])
 def valid(p):
     try:
-        with wave.open(str(p), "rb") as f:
-            return f.getnframes() > f.getframerate() and f.getnchannels() == 1
-    except (OSError, EOFError, wave.Error):
-        return False
-
-if all(valid(p) for p, _ in clips):
-    print(f"Linha Nacional: all {len(clips)} voice clips verified")
-    sys.exit(0)
-
-with tempfile.TemporaryDirectory(prefix="luna-voice-") as tmp:
-    temp = Path(tmp)
-    env = dict(os.environ, PYTHONPATH=str(temp / "deps"))
-    subprocess.run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "--quiet", "--target", str(temp / "deps"), "piper-tts==1.8.0"], check=True, timeout=180)
-    base = "https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_PT/tug%C3%A3o/medium/pt_PT-tug%C3%A3o-medium.onnx"
-    model = temp / "voice.onnx"
-    for suffix, dest, digest in [
-        ("", model, "7d21dbef0251852d72940bd95967c76c"),
-        (".json", Path(str(model) + ".json"), "4b09a0a27ff46c75e6a9c59add84e56a"),
-    ]:
-        urllib.request.urlretrieve(base + suffix, dest)
-        if hashlib.md5(dest.read_bytes()).hexdigest() != digest:
-            raise RuntimeError("Linha Nacional: model checksum mismatch")
-    # Keep one ONNX model in memory, rather than starting 75 subprocesses.
-    sys.path.insert(0,str(temp / "deps"))
-    from piper import PiperVoice
-    voice = PiperVoice.load(str(model))
-    for dest, line in clips:
-        if valid(dest): continue
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        with wave.open(str(dest), "wb") as wav:
-            voice.synthesize_wav(line,wav)
-        if not valid(dest): raise RuntimeError("Invalid voice clip " + str(dest))
-    print(f"Linha Nacional: {len(clips)} validated speech clips · {sum(p.stat().st_size for p,_ in clips)} bytes")
+        with wave.open(str(p),'rb') as f: return f.getnframes()>f.getframerate() and f.getnchannels()==1 and f.getframerate()==24000 and f.getsampwidth()==2
+    except (OSError, EOFError, wave.Error): return False
+fingerprint=hashlib.sha256((root/'lib'/'call-contacts.json').read_bytes()+(root/'lib'/'call-voice-profiles.json').read_bytes()+(runtime/'runner.mjs').read_bytes()).hexdigest()
+marker=runtime/'call-voice-v3.verified'
+if not marker.exists() or marker.read_text()!=fingerprint or not all(valid(p) for _,p,_ in pairs):
+    # Split across two model sessions only on 2+ CPUs, no 270 process startups.
+    workers=min(2,os.cpu_count() or 1)
+    with tempfile.TemporaryDirectory(prefix='call-neural-') as tmp:
+        jobs=[]
+        for i in range(workers):
+            batch=Path(tmp)/f'batch{i}.json';batch.write_text(json.dumps(pairs[i::workers],ensure_ascii=False))
+            jobs.append(subprocess.Popen(['node',str(runtime/'runner.mjs'),'--batch',str(batch)]))
+        try:
+            for job in jobs:
+                if job.wait(timeout=900)!=0: raise RuntimeError('Neural call voice generation failed')
+        finally:
+            for job in jobs:
+                if job.poll() is None: job.kill()
+    if not all(valid(p) for _,p,_ in pairs): raise RuntimeError('Invalid neural call recordings')
+    marker.write_text(fingerprint)
+print(f'Linha Nacional: {len(pairs)} verified neural clips · {len(profiles)} independent profiles · European Portuguese')

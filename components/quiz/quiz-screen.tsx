@@ -734,7 +734,7 @@ export function QuizScreen({
     }
   }, [rawQ])
   const q = currentQuestion
-  usePresenterPrefetch(q.question || q.pergunta, questions[currentIndex+1]?.question || questions[currentIndex+1]?.pergunta, step===0)
+  usePresenterPrefetch(q.question || q.pergunta, questions[currentIndex+1]?.question || questions[currentIndex+1]?.pergunta, step)
   const total = questions?.length || 10
   // Only award time / accept input once the exact current image is actually visible.
   const [visualRetry, setVisualRetry] = useState(0)
