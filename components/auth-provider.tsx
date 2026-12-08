@@ -603,6 +603,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               dailyVault: data.dailyVault || null,
               dailyMissions: data.dailyMissions || null,
               dailyReward: data.dailyReward,
+              historical_conquests: Array.isArray(data.historical_conquests) ? data.historical_conquests : [],
+              event_rewards: data.event_rewards && typeof data.event_rewards === 'object' ? data.event_rewards : {},
+
             }
 
             setProfile(prev => docSnap.metadata.fromCache && prev?.uid === currentUser.uid && prev.xp > xpVal ? {...loadedProfile,xp:prev.xp,level:calculateLevelProgress(prev.xp).currentLevel.level} : loadedProfile)

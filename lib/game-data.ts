@@ -236,6 +236,9 @@ export type EquippedCosmetics = {
 }
 
 export type UserProfile = {
+  historical_conquests?: Array<{ eventId: string; eventName: string; placement: number; rewardName: string; title: string; acordas: number; rewardId?: string; conqueredAt?: string }>
+  event_rewards?: Record<string, { position?: number; placement?: number; amount?: number; acordas?: number; title?: string; trophyName?: string; rewardId?: string }>
+
   dailyReward?: { lastClaimedDate: string; currentDay: number }
   uid: string
   displayName: string
