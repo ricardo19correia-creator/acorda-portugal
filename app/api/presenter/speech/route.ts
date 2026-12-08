@@ -9,7 +9,7 @@ import { PRESENTER_SPEECH_VERSION } from '@/lib/presenter'
 
 export const runtime='nodejs'
 export const dynamic='force-dynamic'
-export const maxDuration=15
+export const maxDuration=35
 const version=PRESENTER_SPEECH_VERSION
 const error=(status:number)=>NextResponse.json({error:'Não foi possível preparar a locução.'},{status,headers:{'Cache-Control':'no-store'}})
 const canonical=(text:string)=>cleanQuestionPrompt(text).normalize('NFC')
@@ -67,7 +67,7 @@ async function synthesizeNeural(text:string):Promise<Buffer>{
     const child=spawn(process.execPath,[join(dir,'runner.mjs')],{cwd:dir,env:{...process.env,OMP_NUM_THREADS:'1'},stdio:['pipe','pipe','pipe']})
     const parts:Buffer[]=[];let size=0,settled=false,stderr=''
     const finish=(reason?:Error,wav?:Buffer)=>{if(settled)return;settled=true;clearTimeout(timer);reason?reject(reason):resolve(wav!)}
-    const timer=setTimeout(()=>{child.kill('SIGKILL');finish(new Error('neural speech timeout'))},6500)
+    const timer=setTimeout(()=>{child.kill('SIGKILL');finish(new Error('neural speech timeout'))},Math.min(24000,Math.max(12000,9000+text.length*38)))
     child.stdout.on('data',(data:Buffer)=>{size+=data.length;if(size>2000000){child.kill('SIGKILL');finish(new Error('speech size'))}else parts.push(data)})
     child.stderr.on('data',(data:Buffer)=>{if(stderr.length<500)stderr+=data.toString().slice(0,500)})
     child.on('error',finish);child.stdin.on('error',()=>{})
@@ -92,7 +92,7 @@ async function audioFor(key:string,text:string){
     while(cachedBytes+wav.length>12_000_000&&memory.size){
       const oldest=memory.keys().next().value!;cachedBytes-=memory.get(oldest)!.wav.length;memory.delete(oldest)
     }
-    memory.set(key,audio);cachedBytes+=wav.length
+    if(audio.engine==='neural-m02'){memory.set(key,audio);cachedBytes+=wav.length}
     return audio
   }).finally(()=>inFlight.delete(key))
   inFlight.set(key,work)
@@ -102,10 +102,10 @@ async function reply(key:string){
   const text=promptBank().get(key)
   if(!text)return error(404)
   try {
-    const {wav,engine}=await audioFor(key,text)
+    const {wav,engine}=await audioFor(keyFor(text),text)
     return new Response(new Uint8Array(wav),{headers:{
       'Content-Type':'audio/wav','Content-Length':String(wav.length),
-      'Cache-Control':engine==='neural-m02'?'public, max-age=31536000, s-maxage=31536000, immutable':'public, max-age=60, s-maxage=60',
+      'Cache-Control':engine==='neural-m02'?'public, max-age=31536000, s-maxage=31536000, immutable':'no-store',
       'X-Presenter-Voice':engine,
       'X-Content-Type-Options':'nosniff',
     }})

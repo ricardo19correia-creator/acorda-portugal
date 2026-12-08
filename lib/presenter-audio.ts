@@ -25,14 +25,15 @@ export function preparePresenterAudio(line:string):Promise<Prepared>{
   const job=(async()=>{
     const known=(clips as Record<string,string>)[text]
     const url=known||await presenterSpeechUrl(cleanQuestionPrompt(text))
-    let response=await fetch(url,{signal:AbortSignal.timeout(10500)})
-    if(!response.ok&&response.status===503&&!known){await new Promise(r=>setTimeout(r,350));response=await fetch(url,{signal:AbortSignal.timeout(9000)})}
+    let response=await fetch(url,{signal:AbortSignal.timeout(known?10000:33000)})
+    if(!response.ok&&response.status===503&&!known){await new Promise(r=>setTimeout(r,350));response=await fetch(url,{signal:AbortSignal.timeout(33000)})}
     if(!response.ok)throw Error('voice')
     const bytes=await response.arrayBuffer()
     if(bytes.byteLength<10000)throw Error('empty speech')
     const ctx=presenterAudioContext()
     let buffer:AudioBuffer|undefined
     if(ctx)try{buffer=await ctx.decodeAudioData(bytes.slice(0))}catch{}
+    if(response.headers.get('X-Presenter-Voice')==='piper-fallback')cache.delete(text)
     return {bytes,buffer,type:response.headers.get('Content-Type')||'audio/wav'}
   })().catch(e=>{cache.delete(text);throw e})
   cache.set(text,job)

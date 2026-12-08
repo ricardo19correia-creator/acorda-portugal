@@ -1,5 +1,5 @@
 export const BUILD_INFO = {
-  version: '1.1.2-vasco.3',
+  version: '1.1.2-vasco.4',
   commit: process.env.VERCEL_GIT_COMMIT_SHA || 'local-audit',
   buildDate: '2026-12-08',
   target: process.env.VERCEL_ENV || 'local',
