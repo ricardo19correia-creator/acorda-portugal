@@ -111,6 +111,7 @@ export interface OfficialEventConfig {
   timezone: string
   published?: boolean
   active?: boolean
+  registrationPaused?: boolean
   enabled?: boolean
   rewards: OfficialEventReward[]
   teams?: OfficialEventTeams

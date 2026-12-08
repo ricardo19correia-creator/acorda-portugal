@@ -1,3 +1,4 @@
+import { matchStartBlock } from '@/lib/admin-game-settings'
 import type { QueryDocumentSnapshot, Transaction, Firestore } from 'firebase-admin/firestore'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
@@ -83,6 +84,8 @@ function shuffleArray<T>(array: T[]): T[] {
 
 export async function POST(request: NextRequest) {
   try {
+    const blocked=await matchStartBlock(false)
+    if(blocked)return NextResponse.json({error:blocked},{status:503})
     const authHeader = request.headers.get('Authorization')
     if (!authHeader?.startsWith('Bearer ')) {
       return NextResponse.json(
@@ -160,6 +163,7 @@ export async function POST(request: NextRequest) {
     const startMs = new Date(startStr).getTime()
     const endMs = new Date(endStr).getTime()
 
+    if(eventConfig.registrationPaused===true)return NextResponse.json({error:'As novas participações estão temporariamente suspensas.'},{status:403})
     if (nowMs < startMs) {
       return NextResponse.json(
         {
@@ -376,7 +380,7 @@ export async function POST(request: NextRequest) {
       const [live, existing, attempts] = await Promise.all([tx.get(eventDocRef), tx.get(matchDocRef), tx.get(attemptsRef)])
       if (existing.exists) return { error: 'Tentativa já reservada. Volta a tentar.', status: 409 }
       const config = {...COROA_EVENT, ...live.data()} as OfficialEventConfig
-      if (getEventStatus(config) !== 'active' || config.published === false || config.enabled === false) return {error: 'O evento não está ativo.', status: 403}
+      if (getEventStatus(config) !== 'active' || config.published === false || config.enabled === false || config.registrationPaused===true) return {error: 'O evento não está ativo.', status: 403}
       const days = attempts.data()?.days || {}
       const used = Number(days[lisbonDateStr] || 0)
       if (used >= config.rules.maxDailyMatches) return {error: 'Já utilizaste as cinco tentativas de hoje. Volta amanhã!', status: 429}

@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { verifyAdminRequest, recordAdminAuditLog } from '@/lib/admin-auth'
 import { QuestionRegistry } from '@/lib/question-system/registry'
 import { deduplicateQuestions } from '@/lib/question-system/deduplicator'
+import { getAdminFirestore } from '@/lib/firebase-admin'
+import { validateQuestion } from '@/lib/question-system/validator'
 import { MAIN_CATEGORIES } from '@/lib/categories-data'
 
 export const dynamic = 'force-dynamic'
@@ -136,10 +138,14 @@ export async function POST(req: Request) {
         difficulty: questionData?.difficulty ?? questionData?.dificuldade ?? question.difficulty,
       }
 
+      const validation=validateQuestion(updated)
+      if(!validation.normalizedQuestion)return NextResponse.json({error:'Pergunta inválida: devem existir quatro opções diferentes e uma resposta válida.'},{status:400})
+      const db=getAdminFirestore()
+      await db.collection('adminQuestionDrafts').doc(questionId).set({questionId,status:'pending_release',question:JSON.parse(JSON.stringify(updated)),updatedAt:new Date().toISOString(),adminUid:authResult.adminUser.uid})
       await recordAdminAuditLog({
         adminUid: authResult.adminUser.uid,
         adminEmail: authResult.adminUser.email,
-        action: 'QUESTION_EDITED',
+        action: 'QUESTION_DRAFT_SAVED',
         entity: 'QUESTION',
         entityId: questionId,
         details: `Editou a pergunta ${questionId}`,
@@ -150,12 +156,13 @@ export async function POST(req: Request) {
 
       return NextResponse.json({
         success: true,
-        message: `Pergunta ${questionId} atualizada com sucesso.`,
+        message: `Rascunho de ${questionId} guardado. Publicação requer uma nova versão do banco.`,
         question: updated,
       })
     }
 
     if (action === 'mark_duplicate') {
+      await getAdminFirestore().collection('adminQuestionDrafts').doc(questionId).set({questionId,status:'duplicate_review',reason:String(reason||'Identificada no scanner').slice(0,300),updatedAt:new Date().toISOString(),adminUid:authResult.adminUser.uid},{merge:true})
       await recordAdminAuditLog({
         adminUid: authResult.adminUser.uid,
         adminEmail: authResult.adminUser.email,

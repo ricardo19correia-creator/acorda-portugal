@@ -76,6 +76,7 @@ export async function GET(request: NextRequest) {
         published: Boolean(d.published ?? true),
         active: Boolean(d.active ?? true),
         enabled: Boolean(d.enabled ?? true),
+        registrationPaused:d.registrationPaused===true,
         rewards: COROA_EVENT.rewards,
         status: d.status,
         closedAt: d.closedAt,

@@ -261,6 +261,9 @@ export function SiteHeader() {
             )}
 
             <nav aria-label="Acessos rápidos do jogador" className={styles.menuSections}>
+              {user?.emailVerified===true&&user.email?.trim().toLowerCase()==='ricardo19correia@gmail.com'&&<section aria-label="Proprietário" className={styles.menuSection}>
+                <h3>Proprietário</h3><div className={styles.menuList}><Link href="/admin/controlo" onClick={closeMenu} className={styles.menuLink} data-accent="gold"><span className={styles.menuIcon}><Lock aria-hidden="true"/></span><span className={styles.menuLinkCopy}><strong>Sala de administração</strong><small>Controlo privado do jogo</small></span><ChevronRight className={styles.menuChevron} aria-hidden="true"/></Link></div>
+              </section>}
               {canSeeVault && <section aria-label="As tuas recompensas" className={styles.menuSection}>
                 <h3>O meu progresso</h3>
                 <div className={styles.menuList}>{playerLinks.map(renderMenuLink)}</div>

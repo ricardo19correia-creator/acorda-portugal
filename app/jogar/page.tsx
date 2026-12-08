@@ -169,6 +169,23 @@ function JogarContainer() {
   // Uma partida só começa após uma ação explícita do utilizador (parâmetros de partida presentes)
   const isMatch = Boolean(rawCategoryParam || districtParam || cityParam || gameParam || playParam || isEventMatch)
 
+  // Read the operational switch once before each new match. Never interrupt a running quiz.
+  const gateKey=isMatch?searchParams.toString():''
+  const [gameGate,setGameGate]=useState<{key:string;blocked:string|null}|null>(null)
+  const [gateRetry,setGateRetry]=useState(0)
+  useEffect(()=>{
+    if(!isMatch||!user)return
+    const controller=new AbortController()
+    const timeout=setTimeout(()=>controller.abort(),6000)
+    let active=true
+    fetch('/api/game-status',{cache:'no-store',signal:controller.signal}).then(async res=>{
+      if(!res.ok)throw new Error('Estado indisponível')
+      const data=await res.json()
+      if(active)setGameGate({key:gateKey,blocked:data.maintenanceMode===true?(data.maintenanceMessage||'Novas partidas temporariamente suspensas.'):null})
+    }).catch(()=>{if(active)setGameGate({key:gateKey,blocked:'Não foi possível verificar o estado do jogo. Tenta novamente.'})}).finally(()=>clearTimeout(timeout))
+    return ()=>{active=false;controller.abort();clearTimeout(timeout)}
+  },[gateKey,isMatch,user?.uid,gateRetry])
+
   // Limpeza de resíduos de partida se estiver na Central de Jogo (evita retoma acidental)
   useEffect(() => {
     if (!isMatch) {
@@ -287,6 +304,12 @@ function JogarContainer() {
         </main>
       </div>
     )
+  }
+
+  if(isMatch&&user&&(gameGate?.key!==gateKey||gameGate.blocked)){
+    return <div className="min-h-[100dvh] grid place-items-center bg-slate-950 text-white p-5"><div className="max-w-md rounded-3xl border border-white/15 bg-slate-900 p-6 text-center space-y-4">
+      {gameGate?.key===gateKey&&gameGate.blocked?<><AlertTriangle className="mx-auto text-amber-300" size={36}/><h1 className="text-xl font-black">Partida temporariamente indisponível</h1><p className="text-sm text-slate-300">{gameGate.blocked}</p><button onClick={()=>{setGameGate(null);setGateRetry(v=>v+1)}} className="rounded-xl bg-emerald-500 text-slate-950 font-bold p-3 w-full">Tentar novamente</button><button onClick={()=>router.push('/jogar')} className="text-slate-300 text-sm">Voltar à central</button></>:<><RefreshCw className="animate-spin mx-auto text-emerald-400" size={32}/><p>A preparar a arena…</p></>}
+    </div></div>
   }
 
   // 1. PARTIDA ATIVA: Renderiza o motor de quiz oficial sem qualquer alteração interna

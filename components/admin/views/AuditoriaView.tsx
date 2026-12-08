@@ -44,7 +44,7 @@ export function AuditoriaView({ getIdToken }: AuditoriaViewProps) {
             <span>Trilho Imutável de Auditoria (Admin Audit Log)</span>
           </h3>
           <p className="text-xs text-slate-400 mt-0.5">
-            Registo criptograficamente rastreável de todas as ações executadas no Centro de Controlo.
+            Registos de operações administrativas guardados na base de dados.
           </p>
         </div>
 

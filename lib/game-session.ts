@@ -122,7 +122,7 @@ export function resolveCategoryMetadata(
     return { name: 'Meu Distrito', subtitle: 'Desafio Local do Concelho', emoji: '🏘️', special: false }
   }
   if (slug === 'modo-maluco' || slug === 'perguntas-idiotas') {
-    return { name: 'Modo Maluco', subtitle: 'Humor & Caos Insano', emoji: '🤪', special: true }
+    return { name: 'Modo Maluco', subtitle: 'Caos total · Não confies na primeira impressão', emoji: '🤪', special: true }
   }
   if (slug === 'desafio-visual') {
     return { name: 'Desafio Visual', subtitle: 'Observação & Detalhe', emoji: '👁️', special: true }
@@ -159,6 +159,10 @@ export function getEmergencyQuestionsForCategory(categorySlug: string): SessionQ
   if (isVisualCategory(slug)) {
     const selected = selectBalancedMatchQuestions(visualQuestionPool(), 10)
     return selected.map((q, i) => formatSessionQuestion(q, i, selected.length))
+  }
+  if (['modo-maluco','perguntas-idiotas','maluco'].includes(slug)) {
+    const selected=selectBalancedMatchQuestions(loadQuestionsPool('modo-maluco'),10)
+    return selected.map((q,i)=>formatSessionQuestion(q,i,selected.length))
   }
   if (slug.includes('historia')) {
     return [

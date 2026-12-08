@@ -256,7 +256,7 @@ export function loadQuestionsPool(
     filtered = registry.getJogarTudo(targetDiff)
   } else if (isMaluco) {
     // EXCLUSIVAMENTE Modo Maluco
-    filtered = registry.getTemaCompleto('modo-maluco', targetDiff)
+    filtered = subcategory && !['all','todas','todos'].includes(subcategory) ? registry.getBySubtheme('modo-maluco',subcategory,targetDiff) : registry.getTemaCompleto('modo-maluco', targetDiff)
   } else if (isRandom) {
     // MODO ALEATÓRIO: Roleta com todas as categorias (exceto maluco) e dificuldades diversas
     filtered = shuffleQuestions(registry.getJogarTudo())
@@ -540,11 +540,12 @@ export function selectBalancedMatchQuestions(
   // =========================================================================
   if (unseenPool.length >= targetCount) {
     const visualMode = cleanPool.every(isPlayableVisualQuestion)
-    if (isNational || visualMode) {
+    const chaosMode = cleanPool.every(q => q.category === 'modo-maluco')
+    if (isNational || visualMode || chaosMode) {
       // Balanceamento por categorias distintas de Portugal
       const byCategory = new Map<string, Question[]>()
       for (const q of unseenPool) {
-        const catKey = (visualMode ? q.subcategory || q.category : q.category || 'portugal').toLowerCase()
+        const catKey = ((visualMode || chaosMode) ? q.subcategory || q.category : q.category || 'portugal').toLowerCase()
         if (!byCategory.has(catKey)) {
           byCategory.set(catKey, [])
         }

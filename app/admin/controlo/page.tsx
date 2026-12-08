@@ -40,7 +40,7 @@ export default function CentroDeControloPage() {
 
   const [isMounted, setIsMounted] = useState(false)
   const [activeModule, setActiveModule] = useState<AdminModuleId>('dashboard')
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true)
 
   // Estado de Autorização do Servidor
   const [adminUser, setAdminUser] = useState<AdminUserRecord | null>(null)
@@ -50,6 +50,7 @@ export default function CentroDeControloPage() {
   // Dados Globais do Dashboard
   const [dashboardData, setDashboardData] = useState<any>(null)
   const [isRefreshing, setIsRefreshing] = useState(false)
+  const [dashboardError, setDashboardError] = useState<string|null>(null)
 
   useEffect(() => {
     setIsMounted(true)
@@ -80,7 +81,7 @@ export default function CentroDeControloPage() {
     if (!user && authResolved) {
       setIsCheckingAuth(false)
       setAdminUser(null)
-      setAuthError('Sessão não iniciada. Por favor, inicia sessão com a tua conta autorizada de administrador.')
+      setAuthError('Sala privada do proprietário. Inicia sessão com a conta Google verificada ricardo19correia@gmail.com.')
       return
     }
 
@@ -93,6 +94,8 @@ export default function CentroDeControloPage() {
     }
 
     setIsCheckingAuth(true)
+    setAdminUser(null)
+    setDashboardData(null)
     setAuthError(null)
 
     try {
@@ -127,11 +130,11 @@ export default function CentroDeControloPage() {
         headers: { Authorization: `Bearer ${token}` },
       })
       const json = await res.json()
-      if (json.success) {
-        setDashboardData(json.data)
-      }
+      if (res.status===401||res.status===403) {setAdminUser(null);setAuthError('Sessão administrativa expirada.');setDashboardData(null);return}
+      if (!res.ok||!json.success) throw new Error(json.error||'Erro na atualização.')
+      setDashboardData(json.data);setDashboardError(null)
     } catch (e) {
-      console.error('[DASHBOARD FETCH ERROR]', e)
+      setDashboardError(e instanceof Error?e.message:'Falha ao carregar dados.')
     } finally {
       setIsRefreshing(false)
     }
@@ -146,6 +149,8 @@ export default function CentroDeControloPage() {
   useEffect(() => {
     if (adminUser) {
       refreshDashboardData()
+      const timer=window.setInterval(()=>{if(!document.hidden)void refreshDashboardData()},15000)
+      return ()=>window.clearInterval(timer)
     }
   }, [adminUser, refreshDashboardData])
 
@@ -233,7 +238,7 @@ export default function CentroDeControloPage() {
       {/* Barra Lateral com os 17 Módulos */}
       <AdminSidebar
         activeModule={activeModule}
-        onSelectModule={setActiveModule}
+        onSelectModule={(id)=>{setActiveModule(id);if(window.innerWidth<768)setIsSidebarCollapsed(true)}}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
         onExitAdmin={() => router.push('/')}
@@ -257,6 +262,7 @@ export default function CentroDeControloPage() {
             <DashboardView
               data={dashboardData}
               onNavigateToModule={(mod: string) => setActiveModule(mod as AdminModuleId)}
+              error={dashboardError} isRefreshing={isRefreshing} onRefresh={refreshDashboardData}
             />
           )}
 
@@ -278,7 +284,7 @@ export default function CentroDeControloPage() {
 
           {activeModule === 'rankings' && <RankingsView getIdToken={getIdToken} />}
 
-          {activeModule === 'distritos' && <DistritosView />}
+          {activeModule === 'distritos' && <DashboardView mode="distritos" data={dashboardData} error={dashboardError} onNavigateToModule={m=>setActiveModule(m as AdminModuleId)} onRefresh={refreshDashboardData} isRefreshing={isRefreshing}/>}
 
           {activeModule === 'missoes' && <MissoesView />}
 
@@ -290,9 +296,9 @@ export default function CentroDeControloPage() {
 
           {activeModule === 'monetizacao' && <MonetizacaoView getIdToken={getIdToken} />}
 
-          {activeModule === 'estatisticas' && <EstatisticasView />}
+          {activeModule === 'estatisticas' && <DashboardView mode="estatisticas" data={dashboardData} error={dashboardError} onNavigateToModule={m=>setActiveModule(m as AdminModuleId)} onRefresh={refreshDashboardData} isRefreshing={isRefreshing}/>}
 
-          {activeModule === 'alertas' && <AlertasView />}
+          {activeModule === 'alertas' && <DashboardView mode="alertas" data={dashboardData} error={dashboardError} onNavigateToModule={m=>setActiveModule(m as AdminModuleId)} onRefresh={refreshDashboardData} isRefreshing={isRefreshing}/>}
 
           {activeModule === 'seguranca' && <SegurancaView adminUser={adminUser} />}
 

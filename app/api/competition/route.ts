@@ -1,3 +1,4 @@
+import { matchStartBlock } from '@/lib/admin-game-settings'
 import { NextResponse } from 'next/server'
 import { getAdminFirestore } from '@/lib/firebase-admin'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
@@ -14,6 +15,7 @@ export async function POST(req:Request){
     const identity=await verifyPlayerSession(req)
     if(!identity)return NextResponse.json({error:'Inicia sessão para participar.'},{status:401,headers})
     const body=await req.json()
+    if((body.mode==='queue'&&['search','create','join'].includes(body.action))||(body.mode==='daily'&&body.action==='start')){const blocked=await matchStartBlock(body.mode==='queue');if(blocked)return NextResponse.json({error:blocked},{status:503,headers})}
     const db=getAdminFirestore(),uid=identity.uid
     let result:any
     switch(body.mode){

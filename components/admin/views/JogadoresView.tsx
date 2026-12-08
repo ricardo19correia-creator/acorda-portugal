@@ -26,13 +26,19 @@ interface JogadoresViewProps {
 export function JogadoresView({ getIdToken }: JogadoresViewProps) {
   const [players, setPlayers] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [nextCursor,setNextCursor]=useState<string|null>(null)
+  const [listError,setListError]=useState<string|null>(null)
+  const [dossier,setDossier]=useState<any>(null)
+  const [detailError,setDetailError]=useState<string|null>(null)
+  const [detailLoading,setDetailLoading]=useState(false)
+  const [editDistrict,setEditDistrict]=useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [districtFilter, setDistrictFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
 
   // Modais de Ação
   const [selectedPlayer, setSelectedPlayer] = useState<any | null>(null)
-  const [actionModalType, setActionModalType] = useState<'ban' | 'suspend' | 'coins' | 'edit' | null>(null)
+  const [actionModalType, setActionModalType] = useState<'ban' | 'suspend' | 'coins' | 'edit' | 'disconnect' | null>(null)
   const [modalReason, setModalReason] = useState('')
   const [coinAmount, setCoinAmount] = useState<number>(100)
   const [editLevel, setEditLevel] = useState<number>(1)
@@ -45,13 +51,15 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
     setTimeout(() => setToastMessage(null), 3500)
   }
 
-  const loadPlayers = async () => {
+  const loadPlayers = async (cursor?:string) => {
+    setListError(null)
     setLoading(true)
     try {
       const token = await getIdToken()
       if (!token) return
 
       const params = new URLSearchParams()
+      if(cursor)params.set('cursor',cursor)
       if (searchQuery) params.set('q', searchQuery)
       if (districtFilter !== 'all') params.set('district', districtFilter)
       if (statusFilter !== 'all') params.set('status', statusFilter)
@@ -60,11 +68,11 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
         headers: { Authorization: `Bearer ${token}` },
       })
       const data = await res.json()
-      if (data.success) {
-        setPlayers(data.players || [])
-      }
+      if (!data.success) throw new Error(data.error||'Erro na consulta.')
+      setPlayers(old=>cursor?[...old,...data.players]:data.players||[])
+      setNextCursor(data.nextCursor||null)
     } catch (e) {
-      console.error('Erro ao carregar jogadores:', e)
+      setListError(e instanceof Error?e.message:'Erro de comunicação.')
     } finally {
       setLoading(false)
     }
@@ -95,6 +103,8 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
 
       if (actionModalType === 'ban') {
         payload.data.reason = modalReason || 'Violou as regras da comunidade.'
+      } else if(actionModalType==='disconnect'){
+        payload.data.reason=modalReason||'Encerramento administrativo de sessão.'
       } else if (actionModalType === 'suspend') {
         payload.data.reason = modalReason || 'Suspensão preventiva temporária.'
       } else if (actionModalType === 'coins') {
@@ -103,8 +113,8 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
         payload.data.reason = modalReason || 'Ajuste administrativo'
       } else if (actionModalType === 'edit') {
         payload.action = 'update_stats'
-        payload.data.level = editLevel
         payload.data.xp = editXp
+        if(editDistrict)payload.data.district=editDistrict
       }
 
       const res = await fetch('/api/admin/players', {
@@ -161,8 +171,22 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
     }
   }
 
+  const openDossier=async(p:any)=>{
+    setDossier({player:p});setDetailLoading(true);setDetailError(null)
+    try{
+      const token=await getIdToken()
+      if(!token)throw new Error('Sessão expirada.')
+      const res=await fetch('/api/admin/players?uid='+encodeURIComponent(p.uid),{headers:{Authorization:'Bearer '+token},cache:'no-store'})
+      const json=await res.json();if(!res.ok||!json.success)throw new Error(json.error||'Erro ao consultar ficha.')
+      setDossier(json)
+    }catch(e){setDetailError(e instanceof Error?e.message:'Erro de comunicação.')}finally{setDetailLoading(false)}
+  }
+  const formatDate=(v:any)=>v?new Date(v).toLocaleString('pt-PT',{timeZone:'Europe/Lisbon'}):'—'
   return (
     <div className="space-y-6">
+      <div className="rounded-2xl border border-emerald-500/30 bg-emerald-950/30 p-4"><h2 className="text-xl font-black text-white">Gestão de jogadores</h2><p className="text-xs text-slate-300 mt-1">Consulta fichas individuais, saldos reais, atividade, partidas, transações e moderação. As operações de alteração ficam registadas.</p></div>
+      {listError&&<div role="alert" className="rounded-xl bg-red-950 p-3 text-red-200 text-sm">{listError}</div>}
+
       {/* Toast Feedback */}
       {toastMessage && (
         <div className="fixed bottom-10 right-10 z-50 rounded-2xl border border-emerald-500/40 bg-slate-950 px-5 py-3 text-xs font-black text-emerald-300 shadow-2xl backdrop-blur-xl animate-in zoom-in-95">
@@ -212,7 +236,7 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
 
           <button
             type="button"
-            onClick={loadPlayers}
+            onClick={()=>loadPlayers()}
             className="flex h-9 w-9 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 transition-colors cursor-pointer"
             title="Recarregar"
           >
@@ -230,7 +254,7 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
                 <th className="px-5 py-3.5">Jogador</th>
                 <th className="px-4 py-3.5">Distrito</th>
                 <th className="px-4 py-3.5">Nível / XP</th>
-                <th className="px-4 py-3.5">Saldo (€)</th>
+                <th className="px-4 py-3.5">Acordas</th>
                 <th className="px-4 py-3.5">V / D</th>
                 <th className="px-4 py-3.5">Rating</th>
                 <th className="px-4 py-3.5">Estado</th>
@@ -264,7 +288,7 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
                             {p.displayName?.[0]?.toUpperCase() || 'J'}
                           </div>
                           <div className="flex flex-col min-w-0">
-                            <span className="font-bold text-white truncate">{p.displayName || 'Jogador Anónimo'}</span>
+                            <button type="button" onClick={()=>openDossier(p)} className="font-bold text-emerald-300 underline text-left truncate">{p.displayName || 'Jogador'}</button>
                             <span className="text-[10px] text-slate-400 font-mono">@{p.username || p.uid?.slice(0, 8)}</span>
                           </div>
                         </div>
@@ -282,7 +306,7 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
                       </td>
 
                       <td className="px-4 py-3.5 font-bold font-mono text-amber-400">
-                        €{(p.coins || 0).toLocaleString()}
+                        {(p.coins || 0).toLocaleString('pt-PT')}
                       </td>
 
                       <td className="px-4 py-3.5 font-mono text-[11px]">
@@ -312,6 +336,9 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
 
                       <td className="px-5 py-3.5 text-right">
                         <div className="flex items-center justify-end gap-1.5">
+                          <button type="button" onClick={()=>openDossier(p)} className="p-1.5 rounded-lg border border-emerald-500/30 text-emerald-300" title="Ficha do jogador">Ficha</button>
+                          <button type="button" onClick={()=>{setSelectedPlayer(p);setModalReason('');setActionModalType('disconnect')}} className="p-1.5 rounded-lg border border-white/10" title="Desligar sessão">Sair</button>
+                          {!isBanned&&!isSuspended&&<button type="button" onClick={()=>{setSelectedPlayer(p);setModalReason('');setActionModalType('suspend')}} className="p-1.5 rounded-lg border border-amber-500/30 text-amber-300" title="Suspender conta">Susp.</button>}
                           {/* Ajustar Moedas */}
                           <button
                             type="button"
@@ -332,6 +359,7 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
                               setSelectedPlayer(p)
                               setEditLevel(p.level || 1)
                               setEditXp(p.xp || 0)
+                              setEditDistrict(p.district||'')
                               setActionModalType('edit')
                             }}
                             className="p-1.5 rounded-lg border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 transition-all cursor-pointer"
@@ -373,6 +401,21 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
         </div>
       </div>
 
+      {nextCursor&&<button type="button" disabled={loading} onClick={()=>loadPlayers(nextCursor)} className="w-full border border-white/10 rounded-xl p-3 text-sm text-emerald-300 font-bold">Carregar mais jogadores</button>}
+      {dossier&&<div role="dialog" aria-modal="true" aria-label="Ficha do jogador" className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3">
+        <section className="w-full max-w-3xl max-h-[88dvh] overflow-y-auto rounded-3xl bg-slate-950 border border-emerald-400/30 p-5 space-y-4">
+          <div className="flex items-start justify-between gap-3"><div><h2 className="text-xl font-black text-white">{dossier.player.displayName}</h2><p className="text-xs text-slate-400 break-all">{dossier.player.uid}</p></div><button onClick={()=>setDossier(null)} className="text-slate-200 text-sm border border-white/10 rounded-xl p-2">Fechar</button></div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+            {Object.entries({Email:dossier.player.email||'Sem email no perfil',Distrito:dossier.player.district||'—',Localidade:dossier.player.city||'—',Estado:dossier.player.accountStatus,Acordas:dossier.player.coins?.toLocaleString('pt-PT'),XP:dossier.player.xp,Nível:dossier.player.level,Jogos:dossier.player.gamesPlayed,Acertos:dossier.player.correctAnswers,Registo:formatDate(dossier.player.createdAt),'Último jogo':dossier.player.lastPlayedDate||'—',Conquistas:dossier.player.unlockedAchievements?.length||0}).map(([label,value])=><div key={label} className="bg-white/5 rounded-xl p-3 min-w-0"><span className="text-slate-400 block">{label}</span><b className="text-white break-words">{String(value??'—')}</b></div>)}
+          </div>
+          {detailLoading?<p>A consultar atividade e histórico…</p>:detailError?<p role="alert" className="text-red-300">{detailError}</p>:<>
+            <div className="rounded-xl bg-emerald-950/40 p-3"><b className="text-emerald-300 text-sm">{dossier.presence?'Online · '+({playing:'A jogar',duel:'Em duelo',browsing:'A navegar'} as any)[dossier.presence.activity]:'Sem presença ativa'}</b><p className="text-xs text-slate-400">{dossier.presence?formatDate(dossier.presence.lastSeen):''} · Evento Coroa: {dossier.event?.points||0} pontos / {dossier.event?.matches||0} partidas</p></div>
+            <h3 className="font-bold text-white">Últimas recompensas de partidas</h3>
+            {dossier.games?.length?dossier.games.map((g:any)=><div key={g.id} className="border-b border-white/10 py-2 text-xs text-slate-300">{g.category||'Partida'} · {g.correctAnswers}/{g.totalQuestions} · +{g.xpEarned} XP · +{g.coinsEarned} Acordas · {formatDate(g.date)}</div>):<p className="text-xs text-slate-400">Sem partidas registadas.</p>}
+            <h3 className="font-bold text-white">Últimas transações do jogador</h3>
+            {dossier.transactions?.length?dossier.transactions.map((t:any)=><div key={t.id} className="border-b border-white/10 py-2 text-xs text-slate-300">{t.type} · {t.amount.toLocaleString('pt-PT')} Acordas · {t.reason} · {formatDate(t.date)}</div>):<p className="text-xs text-slate-400">Sem transações registadas.</p>}
+          </>}
+        </section></div>}
       {/* Modal de Ação Administrativa */}
       {actionModalType && selectedPlayer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-150">
@@ -382,7 +425,8 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
                 {actionModalType === 'ban' && '🚫 Banir Jogador'}
                 {actionModalType === 'suspend' && '⏳ Suspender Jogador'}
                 {actionModalType === 'coins' && '💰 Ajustar Saldo (€ Acorda)'}
-                {actionModalType === 'edit' && '✏️ Editar Nível & XP'}
+                {actionModalType === 'edit' && 'Editar XP e distrito'}
+                {actionModalType === 'disconnect' && 'Encerrar sessão ativa'}
               </h3>
               <button
                 type="button"
@@ -416,13 +460,7 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
               {actionModalType === 'edit' && (
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="font-bold text-slate-400">Nível:</label>
-                    <input
-                      type="number"
-                      value={editLevel}
-                      onChange={(e) => setEditLevel(Number(e.target.value))}
-                      className="w-full rounded-xl border border-white/15 bg-slate-950 p-2 text-xs text-white font-mono"
-                    />
+                    <label className="font-bold text-slate-400">Distrito:</label><select value={editDistrict} onChange={e=>setEditDistrict(e.target.value)} className="w-full rounded-xl border border-white/15 bg-slate-950 p-2 text-xs text-white"><option value="">Manter</option>{VALID_DISTRICTS.map(d=><option key={d}>{d}</option>)}</select>
                   </div>
                   <div className="space-y-1">
                     <label className="font-bold text-slate-400">XP Total:</label>
@@ -436,7 +474,7 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
                 </div>
               )}
 
-              {(actionModalType === 'ban' || actionModalType === 'suspend' || actionModalType === 'coins') && (
+              {(actionModalType === 'ban' || actionModalType === 'suspend' || actionModalType === 'coins' || actionModalType === 'disconnect') && (
                 <div className="space-y-1">
                   <label className="font-bold text-slate-400">Motivo da Ação (Audit Log):</label>
                   <input

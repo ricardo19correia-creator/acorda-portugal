@@ -15,7 +15,6 @@ import { PORTO_LISBOA_QUESTIONS } from '@/lib/data/porto-lisboa-questions'
 import questionsDesafioNacionalRaw from '@/src/data/questions_desafio_nacional.json'
 import questionsDataRaw from '@/lib/data/questions.json'
 import vilaRealDataRaw from '@/data/perguntas_vila_real_500.json'
-import modoMalucoDataRaw from '@/data/perguntas_modo_maluco_5000.json'
 
 // Importações dos ficheiros das 18 categorias oficiais em lib/data/categories/
 import catAtualidadeRaw from '@/lib/data/categories/atualidade.json'
@@ -134,12 +133,7 @@ export class QuestionRegistry {
       }
     }
 
-    // 4. Modo Maluco (5.000 Qs)
-    if (Array.isArray(modoMalucoDataRaw)) {
-      for (const q of modoMalucoDataRaw) {
-        rawList.push({ ...q, defaultCategory: 'modo-maluco' })
-      }
-    }
+    // Modo Maluco v2: the single canonical category bank above; historical dumps are not playable.
 
     // 5. Banco Oficial: Porto ⚔️ Lisboa — O Grande Duelo
     if (Array.isArray(PORTO_LISBOA_QUESTIONS)) {
@@ -293,7 +287,7 @@ export class QuestionRegistry {
    */
   public getBySubtheme(themeSlug: string, subthemeSlug: string, difficulty?: number): Question[] {
     const normTheme = normalizeCategorySlug(themeSlug)
-    const normSub = normalizeCategorySlug(subthemeSlug)
+    const normSub = normalizeCategorySlug(getCategoryBySlug(normTheme)?.subcategories.find(s => s.id === subthemeSlug)?.name || subthemeSlug)
     const key = `${normTheme}::${normSub}`
 
     let list = this.bySubtheme.get(key)
@@ -356,7 +350,7 @@ export class QuestionRegistry {
       const subthemeStats: SubthemeStat[] = []
       for (const sub of cat.subcategories) {
         totalSubthemesCount++
-        const subSlug = normalizeCategorySlug(sub.id || sub.name)
+        const subSlug = normalizeCategorySlug(cat.slug === 'modo-maluco' ? sub.name : sub.id || sub.name)
         const key = `${cat.slug}::${subSlug}`
         const subQuestions = this.bySubtheme.get(key) || themeQuestions.filter((q) => {
           if (!q.subcategory) return false

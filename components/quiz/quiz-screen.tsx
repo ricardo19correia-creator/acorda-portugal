@@ -1550,10 +1550,10 @@ export function QuizScreen({
               <h1 className={visualStyles.prompt}>{qPrompt}</h1>
             </section>
               ) : (
-                <div className={matchStyles.questionCard} data-feedback={answerFeedback}>
+                <div className={matchStyles.questionCard} data-feedback={answerFeedback} data-chaos={categorySlug==='modo-maluco'||categorySlug==='perguntas-idiotas'?'true':undefined}>
                   <StudioFrame/>
                   <div className={matchStyles.questionMeta}>
-                    <span>{categorySlug === 'porto-vs-lisboa' || eventId === 'porto-lisboa-duelo' ? 'Porto × Lisboa' : category?.name || 'Cultura geral'}</span>
+                    <span>{categorySlug === 'porto-vs-lisboa' || eventId === 'porto-lisboa-duelo' ? 'Porto × Lisboa' : (categorySlug==='modo-maluco'||categorySlug==='perguntas-idiotas')?'⚡ MODO MALUCO · CAOS TOTAL':category?.name || 'Cultura geral'}</span>
                     <span>{DIFFICULTY_NAMES[questionTier(questionDifficulty)-1]}{eventId === 'porto-lisboa-duelo' || categorySlug === 'porto-vs-lisboa' ? questionDifficulty >= 5 ? ' · 1,5×' : questionDifficulty === 4 ? ' · 1,25×' : ' · 1×' : gameType === 'normal' ? ' · +' + Math.round(60*difficultyFactor(questionDifficulty)) + ' XP' : ''}</span>
                   </div>
                   <div className={matchStyles.questionBody}>

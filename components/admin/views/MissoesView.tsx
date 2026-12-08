@@ -14,7 +14,7 @@ export function MissoesView() {
             <span>Missões Diárias & Semanais</span>
           </h3>
           <p className="text-xs text-slate-400 mt-0.5">
-            Configuração de requisitos, metas e recompensas de XP/Moedas.
+            Catálogo de referência. Os requisitos e recompensas são definidos pelo motor do jogo.
           </p>
         </div>
       </div>

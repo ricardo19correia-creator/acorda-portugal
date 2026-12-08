@@ -1,0 +1,48 @@
+const assert=require('node:assert/strict')
+const Module=require('node:module')
+const fs=require('node:fs'),path=require('node:path'),ts=require('typescript')
+const root=path.resolve(__dirname,'..')
+const orig=Module._resolveFilename
+Module._resolveFilename=function(s,...args){if(s.startsWith('@/'))s=path.join(root,s.slice(2));return orig.call(this,s,...args)}
+for(const ext of ['.ts','.tsx'])require.extensions[ext]=(m,file)=>m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true,resolveJsonModule:true}}).outputText,file)
+const { QuestionRegistry }=require('../lib/question-system/registry.ts')
+const { MAIN_CATEGORIES }=require('../lib/categories-data.ts')
+const { loadQuestionsPool,selectBalancedMatchQuestions }=require('../src/lib/questionEngine.ts')
+const { isVerifiedAnswer }=require('../lib/xp-integrity.ts')
+const { isVerifiedOwner }=require('../lib/admin-auth.ts')
+const { adminPlayer,validAdminUid }=require('../lib/admin-player-control.ts')
+const reg=QuestionRegistry.getInstance(),pool=reg.getTemaCompleto('modo-maluco')
+assert.equal(pool.length,150, 'only 150 newly curated questions may be playable')
+assert.equal(new Set(pool.map(q=>q.id)).size,150)
+assert.equal(new Set(pool.map(q=>q.question)).size,150)
+for(const q of pool){
+  assert.match(q.id,/^mm-chaos-v2-/)
+  assert.equal(q.options.length,4)
+  assert.equal(new Set(q.options.map(o=>o.trim().toLowerCase())).size,4)
+  assert.ok(q.correctAnswer>=0&&q.correctAnswer<4)
+  assert.ok(q.explanation?.length>10)
+  assert.equal(reg.getQuestionById(q.id).correctAnswer,q.correctAnswer)
+  for(let i=0;i<4;i++)assert.equal(isVerifiedAnswer(q,{selectedOption:'A',selectedAnswerText:q.options[i]}),i===q.correctAnswer)
+}
+const ct=MAIN_CATEGORIES.find(c=>c.slug==='modo-maluco')
+for(const s of ct.subcategories){
+  const sub=loadQuestionsPool('modo-maluco',undefined,s.id)
+  assert.equal(sub.length,15,s.id)
+  assert.ok(sub.every(q=>q.subcategory===s.name))
+  assert.equal(selectBalancedMatchQuestions(sub,10).length,10)
+}
+const recent=new Set()
+for(let i=0;i<15;i++){
+  const match=selectBalancedMatchQuestions(pool,10,recent,false)
+  assert.equal(match.length,10)
+  assert.ok(match.every(q=>!recent.has(q.id)))
+  match.forEach(q=>recent.add(q.id))
+}
+assert.equal(recent.size,150)
+assert.ok(!reg.getJogarTudo().some(q=>q.category==='modo-maluco'||q.id.startsWith('mm-chaos-v2-')))
+assert.equal(isVerifiedOwner({anonymous:false,emailVerified:true,email:'ricardo19correia@gmail.com'}),true)
+for(const bad of [{anonymous:true,emailVerified:true,email:'ricardo19correia@gmail.com'},{anonymous:false,emailVerified:false,email:'ricardo19correia@gmail.com'},{anonymous:false,emailVerified:true,email:'admin@acordaportugal.pt'},{anonymous:false,emailVerified:true,email:'random@example.com'},null])assert.equal(isVerifiedOwner(bad),false)
+assert.equal(adminPlayer('test',{acordas:4000300,coins:300,xp:123,secretHash:'do-not-expose'}).coins,4000300)
+assert.equal('secretHash' in adminPlayer('test',{secretHash:'secret'}),false)
+assert.equal(validAdminUid('../someone-else'),false)
+console.log('PASS: 150 new verified questions, 10 distinct subthemes, 15 rounds without repeat, National isolation, strict founder authorization, safe wallet projection.')

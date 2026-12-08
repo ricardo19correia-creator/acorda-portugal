@@ -62,7 +62,7 @@ export function Events() {
   const countdown = getEventCountdown(event, serverNow)
   const used = Math.min(event.rules.maxDailyMatches, data?.attemptsToday || 0)
   const remaining = Math.max(0, event.rules.maxDailyMatches - used)
-  const active = state === 'active' && event.published !== false && event.enabled !== false
+  const active = state === 'active' && event.published !== false && event.enabled !== false && event.registrationPaused !== true
   const prize = event.rewards.reduce((sum,r) => sum + r.acordas, 0)
   const ranked = data?.ranking || []
   const start = () => {
@@ -79,7 +79,7 @@ export function Events() {
     <section className={styles.hero} aria-label="Coroa de Portugal">
       <div className={styles.heroArt}/><div className={styles.heroAura}/>
       <div className={styles.heroCopy}>
-        <div className={styles.heroMeta}><span data-active={active} className={styles.status}><i/> {data ? getEventStatusLabel(state) : 'A sincronizar'}</span><span>EVENTO FUNDADOR</span></div>
+        <div className={styles.heroMeta}><span data-active={active} className={styles.status}><i/> {data ? event.registrationPaused===true?'Participação em pausa':getEventStatusLabel(state) : 'A sincronizar'}</span><span>EVENTO FUNDADOR</span></div>
         <div className={styles.kicker}>UMA NAÇÃO · UM CAMPEÃO</div>
         <h2>COROA DE<br/><em>PORTUGAL</em></h2>
         <p>O teu conhecimento é a tua glória. Conquista o topo da classificação nacional e grava o teu nome na história do jogo.</p>
@@ -87,11 +87,11 @@ export function Events() {
       </div>
       <div className={styles.heroCrown} aria-hidden="true"><div className={styles.orbit}/><img src="/images/events/coroa-2026.svg" alt="" /><span>01</span></div>
       <div className={styles.bottomHero}>
-        <div className={styles.countdown}><small>{state === 'upcoming' ? 'COMEÇA EM' : active ? 'TERMINA EM' : 'COMPETIÇÃO ENCERRADA'}</small>
+        <div className={styles.countdown}><small>{state === 'upcoming' ? 'COMEÇA EM' : active || event.registrationPaused===true&&state==='active' ? 'TERMINA EM' : 'COMPETIÇÃO ENCERRADA'}</small>
           <div className={styles.digits}>{[[countdown?.days,'D'],[countdown?.hours,'H'],[countdown?.minutes,'M'],[countdown?.seconds,'S']].map(([value,label])=><div key={String(label)}><strong>{two(Number(value || 0))}</strong><span>{label}</span></div>)}</div>
         </div>
         <button className={styles.play} type="button" disabled={!data || error || !active || !authResolved || (Boolean(user) && remaining === 0)} onClick={start}>
-          <div><b>{!data || error ? 'A sincronizar…' : !active ? 'Evento não disponível' : !user ? 'Entrar para competir' : remaining === 0 ? 'Limite de hoje atingido' : 'Disputar a coroa'}</b><small>{active && user ? remaining + ' tentativas disponíveis hoje' : active ? 'Participação gratuita' : 'Consulta a classificação'}</small></div><ArrowRight size={24}/>
+          <div><b>{!data || error ? 'A sincronizar…' : !active ? event.registrationPaused===true?'Participação em pausa':'Evento não disponível' : !user ? 'Entrar para competir' : remaining === 0 ? 'Limite de hoje atingido' : 'Disputar a coroa'}</b><small>{active && user ? remaining + ' tentativas disponíveis hoje' : active ? 'Participação gratuita' : 'Consulta a classificação'}</small></div><ArrowRight size={24}/>
         </button>
       </div>
     </section>

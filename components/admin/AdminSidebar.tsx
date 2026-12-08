@@ -57,13 +57,13 @@ interface NavItem {
 }
 
 export const ADMIN_NAV_ITEMS: NavItem[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'dashboard', label: 'Sala de comando', icon: LayoutDashboard },
   { id: 'jogadores', label: 'Jogadores', icon: Users },
   { id: 'teste-fechado', label: 'Testadores Google Play', icon: Users, badge: 'Android' },
   { id: 'feedback', label: 'Feedbacks & Suporte', icon: MessageSquarePlus, badge: 'Tickets', badgeColor: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' },
   { id: 'comunidade', label: 'Comunidade', icon: MessageSquarePlus, badge: 'Live', badgeColor: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' },
   { id: 'multiplayer', label: 'Multiplayer 1v1', icon: Swords, badge: 'Live' },
-  { id: 'perguntas', label: 'Perguntas & Duplicados', icon: HelpCircle, badge: '20K' },
+  { id: 'perguntas', label: 'Perguntas & Duplicados', icon: HelpCircle, badge: 'Banco' },
   { id: 'rankings', label: 'Rankings', icon: Trophy },
   { id: 'distritos', label: 'Distritos & Regiões', icon: MapPin },
   { id: 'missoes', label: 'Missões', icon: Target },
@@ -97,7 +97,7 @@ export function AdminSidebar({
     <aside
       className={cn(
         'relative flex flex-col bg-slate-950 border-r border-white/10 transition-all duration-300 z-30 h-screen sticky top-0',
-        isCollapsed ? 'w-20' : 'w-72'
+        isCollapsed ? 'w-14 sm:w-20 shrink-0' : 'w-64 sm:w-72 fixed sm:sticky inset-y-0 left-0 shadow-2xl sm:shadow-none shrink-0'
       )}
     >
       {/* Topo do Menu com Logótipo Oficial */}
@@ -121,7 +121,7 @@ export function AdminSidebar({
       </div>
 
       {/* Lista de Navegação dos 17 Módulos */}
-      <nav className="flex-1 overflow-y-auto p-3 space-y-1 custom-scrollbar">
+      <nav className="flex-1 overflow-y-auto p-1.5 sm:p-3 space-y-1 custom-scrollbar">
         {ADMIN_NAV_ITEMS.map((item) => {
           const Icon = item.icon
           const isActive = activeModule === item.id
@@ -141,7 +141,7 @@ export function AdminSidebar({
                   ? 'text-red-400/70 hover:bg-red-500/10 hover:text-red-300'
                   : 'text-slate-400 hover:bg-white/5 hover:text-white'
               )}
-              title={isCollapsed ? item.label : undefined}
+              aria-label={item.label} title={item.label}
             >
               <Icon
                 className={cn(

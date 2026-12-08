@@ -294,7 +294,7 @@ export const MAIN_CATEGORIES: MainCategory[] = [
     group: 'especial_caos',
     tone: 'red',
     icon: Laugh,
-    description: 'Humor absurdo, perguntas inesperadas, regras caóticas e lógica invertida.',
+    description: '150 enigmas originais: rasteiras, humor português, códigos absurdos e regras invertidas. Lê antes de disparar!',
     difficultyDefault: 'Insano',
     special: true,
     tags: ['maluco', 'humor', 'caos', 'absurdo', 'pegadinhas', 'modo-maluco'],

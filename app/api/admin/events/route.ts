@@ -121,6 +121,7 @@ export async function GET(req: NextRequest) {
     }
 
     const sortedRanking = sortEventParticipants(rawParticipants)
+    const [participantCount,matchCount]=await Promise.all([targetDocRef.collection('participants').count().get(),targetDocRef.collection('matches').count().get()])
 
     // 4. Se o modo for 'questions' ou detalhado, devolver a pool de perguntas do evento
     let eventQuestions: any[] = []
@@ -152,10 +153,8 @@ export async function GET(req: NextRequest) {
     const closureMetrics = {
       status: closureStatus,
       statusLabel: getEventStatusLabel(closureStatus),
-      totalPlayers: rawParticipants.length,
-      totalMatches:
-        (currentEvent.teams?.porto?.matchesPlayed || 0) +
-        (currentEvent.teams?.lisboa?.matchesPlayed || 0),
+      totalPlayers: participantCount.data().count,
+      totalMatches: matchCount.data().count,
       isRankingFrozen: Boolean(
         (finalSnapshot && (finalSnapshot.status === 'frozen' || finalSnapshot.status === 'closed')) ||
         currentEvent.status === 'ended' ||
@@ -182,7 +181,7 @@ export async function GET(req: NextRequest) {
       currentEvent,
       status: closureStatus,
       statusLabel: getEventStatusLabel(closureStatus),
-      participantsCount: rawParticipants.length,
+      participantsCount: participantCount.data().count,
       ranking: finalSnapshot?.rankingFinal?.slice(0, 50) || sortedRanking.slice(0, 50),
       questionsCount: eventQuestions.length,
       questions: mode === 'questions' ? eventQuestions : eventQuestions.slice(0, 20),
@@ -207,6 +206,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}))
     const { action, eventId, config } = body
+    if(eventId!==COROA_EVENT_ID)return NextResponse.json({error:'Só a Coroa de Portugal está disponível na administração atual.'},{status:404})
 
     if (!action || !eventId) {
       return NextResponse.json(
@@ -219,28 +219,13 @@ export async function POST(req: NextRequest) {
     const eventDocRef = db.collection('events').doc(eventId)
 
     if (action === 'update_config') {
-      const payload: Record<string, any> = {
-        updatedAt: FieldValue.serverTimestamp(),
-      }
-
-      if (config.name) payload.name = String(config.name)
-      if (config.title) payload.title = String(config.title)
-      if (config.subtitle !== undefined) payload.subtitle = String(config.subtitle)
-      if (config.description !== undefined) payload.description = String(config.description)
-      if (config.startDate) payload.startDate = String(config.startDate)
-      if (config.endDate) payload.endDate = String(config.endDate)
-      if (config.startAt) payload.startAt = String(config.startAt)
-      if (config.endAt) payload.endAt = String(config.endAt)
-      if (config.published !== undefined) payload.published = Boolean(config.published)
-      if (config.active !== undefined) payload.active = Boolean(config.active)
-      if (config.enabled !== undefined) payload.enabled = Boolean(config.enabled)
-      if (config.dailyMatchLimit !== undefined) {
-        payload.dailyMatchLimit = Number(config.dailyMatchLimit)
-        payload['rules.maxDailyMatches'] = Number(config.dailyMatchLimit)
-      }
-      if (Array.isArray(config.rewards)) payload.rewards = config.rewards
-
-      await eventDocRef.set(payload, { merge: true })
+      if(!config||typeof config.registrationPaused!=='boolean')return NextResponse.json({error:'Indica se as novas participações estão ativas.'},{status:400})
+      const snap=await eventDocRef.get()
+      const current=snap.exists?snap.data():COROA_EVENT
+      if(current?.rewardsDistributed||['closing','processing','ended'].includes(current?.status)||Date.now()>=new Date(current?.endAt||current?.endDate||COROA_EVENT.endAt).getTime())return NextResponse.json({error:'O evento já está a encerrar ou terminou.'},{status:409})
+      const payload={registrationPaused:config.registrationPaused,updatedAt:FieldValue.serverTimestamp()}
+      // If not seeded yet preserve all official fields, without replacing an existing configuration.
+      await eventDocRef.set(snap.exists?payload:{...COROA_EVENT,...payload},{merge:true})
 
       await recordAdminAuditLog({
         adminUid: authResult.adminUser.uid,

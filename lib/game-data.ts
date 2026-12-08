@@ -24,6 +24,7 @@ import {
 } from 'lucide-react'
 import { PROGRESSION_LEVELS, calculateLevelProgress, type LevelTier, type LevelProgressInfo } from '@/lib/progression'
 import questions from './data/questions.json'
+import chaosQuestions from './data/categories/modo-maluco.json'
 import { cleanQuestionPrompt } from '@/src/lib/cleanPrompt'
 
 
@@ -491,7 +492,8 @@ export type QuizQuestion = {
   image?: string
 }
 
-const allQuestions: QuizQuestion[] = (questions as any[]).map((q, i) => {
+const playableDemoRows = [...(questions as any[]).filter(q => !String(q.category || q.tema || '').toLowerCase().includes('maluco') && !String(q.question || '').toLowerCase().includes('modo maluco')), ...chaosQuestions]
+const allQuestions: QuizQuestion[] = playableDemoRows.map((q, i) => {
   let correctIndex = -1
   if (typeof q.correctAnswer === 'number') {
     correctIndex = q.correctAnswer
@@ -525,7 +527,7 @@ const allQuestions: QuizQuestion[] = (questions as any[]).map((q, i) => {
     question: cleanQuestion,
     category: cleanCategory,
     index: i + 1,
-    total: questions.length,
+    total: playableDemoRows.length,
     points,
     options,
     correct: correctKey,

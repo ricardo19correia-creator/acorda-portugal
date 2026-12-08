@@ -176,7 +176,7 @@ export function PerguntasView({ getIdToken }: PerguntasViewProps) {
 
       const json = await res.json()
       if (json.success) {
-        showToast('Pergunta atualizada com sucesso!')
+        showToast(json.message || 'Rascunho guardado para próxima publicação.')
         setSelectedQuestion(null)
         loadQuestions()
       }
@@ -595,7 +595,7 @@ export function PerguntasView({ getIdToken }: PerguntasViewProps) {
                 disabled={isSubmitting}
                 className="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black uppercase tracking-wider disabled:opacity-50"
               >
-                {isSubmitting ? 'A guardar...' : 'Guardar Alterações'}
+                {isSubmitting ? 'A guardar...' : 'Guardar rascunho'}
               </button>
             </div>
           </div>

@@ -1,3 +1,4 @@
+import { matchStartBlock } from '@/lib/admin-game-settings'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { findOrCreateMatchmakingRoom } from '@/lib/duel'
@@ -7,6 +8,8 @@ export const dynamic = 'force-dynamic'
 
 export async function POST(request: NextRequest) {
   try {
+    const blocked=await matchStartBlock(true)
+    if(blocked)return NextResponse.json({error:blocked},{status:503})
     const authHeader = request.headers.get('Authorization')
     if (!authHeader?.startsWith('Bearer ')) {
       return NextResponse.json({ error: 'Não autorizado. Inicia sessão para jogar duelos.' }, { status: 401 })

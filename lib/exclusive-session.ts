@@ -14,6 +14,7 @@ export type SessionRecord = {
   recoveryHash?: string
   authTime: number
   isActive: boolean
+  adminBlocked?: boolean
   createdAt: number
   deviceId: string
   platform: string
@@ -74,7 +75,8 @@ export async function verifyPlayerSession(request: Request, suppliedToken?: stri
     const identity = await verifyStrictPlayerIdentity(token)
     if (!identity || identity.anonymous) return null
     const db = getAdminFirestore()
-    const snap = await db.collection(SESSION_COLLECTION).doc(identity.uid).get()
+    const [snap,profile] = await Promise.all([db.collection(SESSION_COLLECTION).doc(identity.uid).get(),db.collection('users').doc(identity.uid).get()])
+    if(snap.data()?.adminBlocked===true||profile.data()?.banned===true||profile.data()?.suspended===true)return null
     return ownsSession(snap.exists ? snap.data() as SessionRecord : null, secret) ? identity : null
   } catch { return null }
 }
@@ -92,14 +94,15 @@ function publicMarker(record: SessionRecord, active = true) {
 export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret: string, action: 'claim' | 'restore' | 'status', device: SessionDevice) {
   const db = getAdminFirestore()
   const ref = db.collection(SESSION_COLLECTION).doc(identity.uid)
+  const userRef = db.collection('users').doc(identity.uid)
   // A read-only heartbeat needs neither a transaction nor a commit. Always
   // check the private, authoritative lease; never trust a public ID or cache.
   if (action === 'status') {
-    const current = await ref.get()
+    const [current,profile] = await Promise.all([ref.get(),userRef.get()])
+    if(current.data()?.adminBlocked===true||profile.data()?.banned===true||profile.data()?.suspended===true)return null
     const existing = current.exists ? current.data() as SessionRecord : null
     return ownsSession(existing, secret) ? {sessionId:existing!.sessionId,secret:null} : null
   }
-  const userRef = db.collection('users').doc(identity.uid)
   const deletedRef = db.collection('deleted_accounts').doc(identity.uid)
   return db.runTransaction(async (tx: any) => {
     const current = await tx.get(ref)
@@ -111,7 +114,7 @@ export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret
     const recover = action === 'restore' && decision.status === 'conflict' && ownsRecovery(existing, device.recovery, identity.authTime)
     if (decision.status === 'conflict' && !recover) return null
     const [user, deleted] = await Promise.all([tx.get(userRef), tx.get(deletedRef)])
-    if (deleted.exists) return null
+    if (deleted.exists || existing?.adminBlocked===true || user.data()?.banned===true || user.data()?.suspended===true) return null
     if (recover) {
       const replacement = randomBytes(32).toString('hex')
       tx.update(ref, {secretHash:secretHash(replacement)})

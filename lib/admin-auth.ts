@@ -28,40 +28,16 @@ export interface AdminAuditLogEntry {
 
 export const OWNER_EMAIL = 'ricardo19correia@gmail.com'
 
-const ADMIN_WHITELIST = new Set([
-  'ricardo19correia@gmail.com',
-  'suporte@acordaportugal.pt',
-  'admin@acordaportugal.pt',
-  'contacto@acordaportugal.pt',
-  ...(process.env.OWNER_EMAIL ? [process.env.OWNER_EMAIL.trim().toLowerCase()] : []),
-  ...(process.env.ADMIN_EMAILS ? process.env.ADMIN_EMAILS.split(',').map((e) => e.trim().toLowerCase()) : []),
-])
-
-const ADMIN_UID_WHITELIST = new Set([
-  ...(process.env.OWNER_UID ? [process.env.OWNER_UID.trim()] : []),
-  ...(process.env.ADMIN_UIDS ? process.env.ADMIN_UIDS.split(',').map((u) => u.trim()) : []),
-])
-
 import { verifyStrictPlayerIdentity } from '@/lib/personal-avatar-auth'
 
-/** Only Firebase-verified account information can confer administrative rights. */
-async function verifyFirebaseIdToken(token: string) {
-  try {
-    const identity = await verifyStrictPlayerIdentity(token)
-    if (!identity || identity.anonymous) return null
-    return {
-      uid: identity.uid,
-      email: (identity.email || '').trim().toLowerCase(),
-      emailVerified: identity.emailVerified === true,
-      displayName: identity.name || '',
-      customClaims: identity.customClaims || {},
-    }
-  } catch { return null }
+/** Only the founder's verified Firebase email grants access. Display names,
+ * profile fields, anonymous accounts and previously stored roles cannot grant it.
+ */
+export function isVerifiedOwner(identity: { anonymous?: boolean; emailVerified?: boolean; email?: string } | null): boolean {
+  return !!identity && identity.anonymous === false && identity.emailVerified === true &&
+    identity.email?.trim().toLowerCase() === OWNER_EMAIL
 }
 
-/**
- * Validação rigorosa no servidor para pedidos à Master Control
- */
 export async function verifyAdminRequest(req: Request): Promise<{
   authorized: boolean
   adminUser?: AdminUserRecord
@@ -70,160 +46,25 @@ export async function verifyAdminRequest(req: Request): Promise<{
   error?: string
   status: number
 }> {
+  const token = req.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1]
+  if (!token) return {authorized:false,status:401,error:'Inicia sessão com a tua conta de proprietário.'}
   try {
-    const authHeader = req.headers.get('authorization')
-    let token = ''
-
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      token = authHeader.substring(7).trim()
+    const identity = await verifyStrictPlayerIdentity(token)
+    if (!identity || identity.anonymous) return {authorized:false,status:401,error:'Sessão inválida ou expirada.'}
+    if (!isVerifiedOwner(identity)) return {authorized:false,status:403,error:'Sala privada. Entra com a conta Google verificada do proprietário.'}
+    const { getAdminFirestore } = await import('@/lib/firebase-admin')
+    const db = getAdminFirestore()
+    const [record,deleted] = await Promise.all([db.collection('adminUsers').doc(identity.uid).get(),db.collection('deleted_accounts').doc(identity.uid).get()])
+    if (deleted.exists || (record.exists && record.data()?.active === false)) return {authorized:false,status:403,error:'Conta administrativa desativada.'}
+    const adminUser: AdminUserRecord = {
+      uid: identity.uid, email: OWNER_EMAIL, role:'owner', displayName:identity.name || 'Ricardo Moreira',
+      active:true, createdAt:record.data()?.createdAt || new Date().toISOString(), permissions:['ALL'],
     }
-
-    if (!token) {
-      const customTokenHeader = req.headers.get('x-admin-token')
-      if (customTokenHeader) {
-        token = customTokenHeader.trim()
-      }
-    }
-
-    if (!token) {
-      return {
-        authorized: false,
-        error: 'Token de autenticação não fornecido no cabeçalho Authorization.',
-        status: 401,
-      }
-    }
-
-    const verified = await verifyFirebaseIdToken(token)
-    if (!verified) {
-      return {
-        authorized: false,
-        error: 'Token de autenticação inválido ou expirado.',
-        status: 401,
-      }
-    }
-
-    const { uid, email, emailVerified, displayName, customClaims } = verified
-
-    // Determinar se é o proprietário legítimo
-    const isOwner =
-      ADMIN_UID_WHITELIST.has(uid) ||
-      (emailVerified && (email === OWNER_EMAIL || ADMIN_WHITELIST.has(email)))
-
-    const hasAdminClaim = Boolean(
-      customClaims?.admin === true ||
-      customClaims?.master === true ||
-      customClaims?.owner === true ||
-      customClaims?.role === 'owner' ||
-      customClaims?.role === 'admin'
-    )
-
-    console.log('[ADMIN AUTH AUDIT]', {
-      uid,
-      isOwner,
-      hasAdminClaim,
-    })
-
-    let adminRecord: AdminUserRecord | null = null
-
-    // Consultar ou gravar registo na coleção adminUsers do Firestore (com proteção contra erros)
-    try {
-      const { getAdminFirestore } = await import('@/lib/firebase-admin')
-      const db = getAdminFirestore()
-      const adminDocRef = db.collection('adminUsers').doc(uid)
-      const adminDoc = await adminDocRef.get().catch(() => null)
-
-      if (adminDoc && adminDoc.exists) {
-        adminRecord = adminDoc.data() as AdminUserRecord
-      } else if (isOwner) {
-        adminRecord = {
-          uid,
-          email,
-          role: 'owner',
-          displayName: displayName || 'Proprietário Acorda Portugal',
-          active: true,
-          createdAt: new Date().toISOString(),
-          lastLoginAt: new Date().toISOString(),
-          permissions: ['ALL'],
-        }
-        void adminDocRef.set(adminRecord, { merge: true }).catch(() => {})
-      }
-    } catch (firestoreErr) {
-      console.warn('[ADMIN AUTH] Firestore adminUsers lookup notice:', firestoreErr)
-    }
-
-    if (adminRecord && adminRecord.active !== true) {
-      return { authorized: false, error: 'Conta administrativa desativada.', status: 403 }
-    }
-
-    // 1. Autorização por Proprietário (Owner)
-    if (isOwner) {
-      return {
-        authorized: true,
-        verifiedEmail: email,
-        verifiedUid: uid,
-        adminUser: adminRecord || {
-          uid,
-          email,
-          role: 'owner',
-          displayName: displayName || 'Proprietário Acorda Portugal',
-          active: true,
-          createdAt: new Date().toISOString(),
-          lastLoginAt: new Date().toISOString(),
-          permissions: ['ALL'],
-        },
-        status: 200,
-      }
-    }
-
-    // 2. Autorização por Custom Claims no Token (Firebase Auth Claims)
-    if (hasAdminClaim) {
-      return {
-        authorized: true,
-        verifiedEmail: email,
-        verifiedUid: uid,
-        adminUser: adminRecord || {
-          uid,
-          email,
-          role: (customClaims?.role as AdminRole) || 'admin',
-          displayName: displayName || 'Administrador',
-          active: true,
-          createdAt: new Date().toISOString(),
-          lastLoginAt: new Date().toISOString(),
-          permissions: ['ALL'],
-        },
-        status: 200,
-      }
-    }
-
-    // 3. Autorização por Documento Ativo na Coleção adminUsers
-    if (adminRecord && adminRecord.active) {
-      return {
-        authorized: true,
-        verifiedEmail: email,
-        verifiedUid: uid,
-        adminUser: {
-          ...adminRecord,
-          uid,
-        },
-        status: 200,
-      }
-    }
-
-    // Acesso Recusado (403)
-    return {
-      authorized: false,
-      verifiedEmail: email,
-      verifiedUid: uid,
-      error: `Acesso recusado (403). A conta (${email || 'Sem Email'}, UID: ${uid}) não possui privilégios de administrador.`,
-      status: 403,
-    }
-  } catch (error: any) {
-    console.error('[ADMIN AUTH ERROR]', error?.message || error)
-    return {
-      authorized: false,
-      error: 'Erro interno ao validar autorização administrativa.',
-      status: 500,
-    }
+    // Other game APIs use this record for moderation. It never grants access here.
+    if (!record.exists) await record.ref.set(adminUser)
+    return {authorized:true,status:200,adminUser,verifiedEmail:OWNER_EMAIL,verifiedUid:identity.uid}
+  } catch {
+    return {authorized:false,status:503,error:'Não foi possível verificar a autorização. Tenta novamente.'}
   }
 }
 

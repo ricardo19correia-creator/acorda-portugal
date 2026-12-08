@@ -1,180 +1,64 @@
 import { NextResponse } from 'next/server'
-import { verifyAdminRequest, recordAdminAuditLog } from '@/lib/admin-auth'
+import { verifyAdminRequest } from '@/lib/admin-auth'
 import { getAdminFirestore } from '@/lib/firebase-admin'
-import { FieldValue } from 'firebase-admin/firestore'
+import { FieldPath } from 'firebase-admin/firestore'
+import { adminPlayer,adminGame,adminTransaction,adminDate,validAdminUid,mutateAdminPlayer,AdminControlError } from '@/lib/admin-player-control'
+import { VERIFIED_PRESENCE_COLLECTION,filterActiveRealPlayers } from '@/lib/presence-core'
+import { COROA_EVENT_ID } from '@/lib/events-service'
 
-export const dynamic = 'force-dynamic'
-
-export async function GET(req: Request) {
-  const authResult = await verifyAdminRequest(req)
-  if (!authResult.authorized) {
-    return NextResponse.json({ error: authResult.error }, { status: authResult.status })
-  }
-
-  try {
-    const { searchParams } = new URL(req.url)
-    const searchQuery = (searchParams.get('q') || '').trim().toLowerCase()
-    const districtFilter = searchParams.get('district') || 'all'
-    const statusFilter = searchParams.get('status') || 'all'
-    const limitCount = Math.min(100, Math.max(10, Number(searchParams.get('limit') || 50)))
-
-    const db = getAdminFirestore()
-    let queryRef = db.collection('users').limit(limitCount * 2)
-
-    const snap = await queryRef.get()
-    let players = snap.docs.map((d: any) => ({
-      uid: d.id,
-      ...d.data(),
-    })) as any[]
-
-    // Filtragem em memória para flexibilidade de pesquisa
-    if (searchQuery) {
-      players = players.filter((p) => {
-        const name = (p.displayName || '').toLowerCase()
-        const username = (p.username || '').toLowerCase()
-        const email = (p.email || '').toLowerCase()
-        const uid = (p.uid || '').toLowerCase()
-        return (
-          name.includes(searchQuery) ||
-          username.includes(searchQuery) ||
-          email.includes(searchQuery) ||
-          uid.includes(searchQuery)
-        )
-      })
+export const dynamic='force-dynamic'
+const headers={'Cache-Control':'private, no-store, max-age=0'}
+const json=(data:any,status=200)=>NextResponse.json(data,{status,headers})
+export async function GET(req:Request){
+  const auth=await verifyAdminRequest(req);if(!auth.authorized)return json({error:auth.error},auth.status)
+  try{
+    const params=new URL(req.url).searchParams,db=getAdminFirestore(),uid=params.get('uid')
+    if(uid){
+      if(!validAdminUid(uid))return json({error:'UID inválido.'},400)
+      const ref=db.collection('users').doc(uid)
+      const [profile,presence,games,txs,mission,event]=await Promise.all([
+        ref.get(),db.collection(VERIFIED_PRESENCE_COLLECTION).doc(uid).get(),
+        ref.collection('match_rewards').orderBy('processedAt','desc').limit(20).get(),
+        ref.collection('transactions').orderBy('createdAt','desc').limit(30).get(),
+        db.collection('dailyMissionProgress').doc(uid).get(),
+        db.collection('events').doc(COROA_EVENT_ID).collection('participants').doc(uid).get(),
+      ])
+      if(!profile.exists)return json({error:'Jogador não encontrado.'},404)
+      const active=filterActiveRealPlayers([presence.data()]).players[0]
+      const e=event.data(), m=mission.data()
+      return json({success:true,player:adminPlayer(uid,profile.data()),presence:active?{activity:active.activity,lastSeen:active.lastSeen,gameId:active.currentGameId}:null,
+        games:games.docs.map((d:any)=>adminGame(d.id,d.data())),transactions:txs.docs.map((d:any)=>adminTransaction(d.id,d.data())),
+        event:e?{points:Number(e.eventPoints||0),matches:Number(e.countedMatches||0),lastPlayedAt:adminDate(e.lastPlayedAt)}:null,
+        mission:m?{date:m.date||null,updatedAt:adminDate(m.updatedAt)}:null})
     }
-
-    if (districtFilter !== 'all') {
-      players = players.filter((p) => (p.district || '').toLowerCase() === districtFilter.toLowerCase())
-    }
-
-    if (statusFilter !== 'all') {
-      players = players.filter((p) => {
-        const status = p.accountStatus || (p.banned ? 'BANNED' : p.suspended ? 'SUSPENDED' : 'ACTIVE')
-        return status.toLowerCase() === statusFilter.toLowerCase()
-      })
-    }
-
-    players = players.slice(0, limitCount)
-
-    return NextResponse.json({
-      success: true,
-      players,
-      totalCount: players.length,
-    })
-  } catch (error: any) {
-    console.error('[API ADMIN PLAYERS GET ERROR]', error)
-    return NextResponse.json({ error: 'Erro ao listar jogadores.' }, { status: 500 })
-  }
-}
-
-export async function POST(req: Request) {
-  const authResult = await verifyAdminRequest(req)
-  if (!authResult.authorized || !authResult.adminUser) {
-    return NextResponse.json({ error: authResult.error }, { status: authResult.status })
-  }
-
-  try {
-    const body = await req.json().catch(() => ({}))
-    const { action, targetUid, data } = body
-
-    if (!action || !targetUid) {
-      return NextResponse.json({ error: 'Parâmetros "action" e "targetUid" são obrigatórios.' }, { status: 400 })
-    }
-
-    const db = getAdminFirestore()
-    const userDocRef = db.collection('users').doc(targetUid)
-    const userSnap = await userDocRef.get()
-
-    if (!userSnap.exists) {
-      return NextResponse.json({ error: 'Jogador não encontrado.' }, { status: 404 })
-    }
-
-    const prevData = userSnap.data() || {}
-    let updatePayload: Record<string, any> = { updatedAt: FieldValue.serverTimestamp() }
-    let actionDescription = ''
-
-    switch (action) {
-      case 'ban':
-        updatePayload.banned = true
-        updatePayload.accountStatus = 'BANNED'
-        updatePayload.banReason = data?.reason || 'Violou as regras da comunidade.'
-        actionDescription = `Baniu o jogador ${prevData.displayName || targetUid}: ${updatePayload.banReason}`
-        break
-
-      case 'suspend':
-        updatePayload.suspended = true
-        updatePayload.accountStatus = 'SUSPENDED'
-        updatePayload.suspendedUntil = data?.until || null
-        updatePayload.suspendReason = data?.reason || 'Suspensão temporária preventiva.'
-        actionDescription = `Suspendeu o jogador ${prevData.displayName || targetUid}`
-        break
-
-      case 'restore':
-        updatePayload.banned = false
-        updatePayload.suspended = false
-        updatePayload.accountStatus = 'ACTIVE'
-        updatePayload.banReason = null
-        updatePayload.suspendReason = null
-        actionDescription = `Restaurou a conta do jogador ${prevData.displayName || targetUid}`
-        break
-
-      case 'update_stats':
-        if (typeof data?.coins === 'number') updatePayload.coins = Math.max(0, data.coins)
-        if (typeof data?.level === 'number') updatePayload.level = Math.max(1, data.level)
-        if (typeof data?.xp === 'number') updatePayload.xp = Math.max(0, data.xp)
-        if (typeof data?.district === 'string') updatePayload.district = data.district
-        actionDescription = `Alterou estatísticas do jogador ${prevData.displayName || targetUid}`
-        break
-
-      case 'adjust_coins':
-        const delta = Number(data?.amount || 0)
-        const currentCoins = Number(prevData.coins || 0)
-        const finalCoins = Math.max(0, currentCoins + delta)
-        updatePayload.coins = finalCoins
-        actionDescription = `${delta >= 0 ? 'Adicionou' : 'Removeu'} ${Math.abs(delta)} moedas ao jogador ${prevData.displayName || targetUid}. Motivo: ${data?.reason || 'Ajuste administrativo'}`
-        break
-
-      default:
-        return NextResponse.json({ error: `Ação desconhecida: "${action}"` }, { status: 400 })
-    }
-
-    await userDocRef.update(updatePayload)
-
-    // Sincronizar em publicProfiles para consistência de Rankings e perfis públicos
-    if (action === 'update_stats' || action === 'ban' || action === 'restore') {
-      try {
-        const pubDocRef = db.collection('publicProfiles').doc(targetUid)
-        const pubPayload: Record<string, any> = { updatedAt: FieldValue.serverTimestamp() }
-        if (typeof updatePayload.xp === 'number') pubPayload.xp = updatePayload.xp
-        if (typeof updatePayload.level === 'number') pubPayload.level = updatePayload.level
-        if (typeof updatePayload.district === 'string') pubPayload.district = updatePayload.district
-        if (typeof updatePayload.banned === 'boolean') pubPayload.banned = updatePayload.banned
-        await pubDocRef.set(pubPayload, { merge: true })
-      } catch (pubErr) {
-        console.warn('[ADMIN] Aviso ao sincronizar publicProfiles:', pubErr)
+    const search=(params.get('q')||'').trim().toLocaleLowerCase('pt-PT'),district=params.get('district')||'all',status=params.get('status')||'all'
+    const limit=Math.min(100,Math.max(10,Math.floor(Number(params.get('limit'))||50)))
+    let cursor=params.get('cursor')||'',more=true
+    const players:any[]=[]
+    // Scan bounded pages with an exact cursor; never silently truncate a search to the first 100 profiles.
+    for(let i=0;i<10&&players.length<limit&&more;i++){
+      let q=db.collection('users').orderBy(FieldPath.documentId()).limit(100)
+      if(cursor)q=q.startAfter(cursor)
+      const snap=await q.get()
+      more=snap.size===100
+      for(const d of snap.docs){
+        cursor=d.id
+        const p=adminPlayer(d.id,d.data())
+        if(search&&![p.displayName,p.username,p.email,p.uid].some(v=>v.toLocaleLowerCase('pt-PT').includes(search)))continue
+        if(district!=='all'&&p.district!==district)continue
+        if(status!=='all'&&p.accountStatus!==status)continue
+        players.push(p)
+        if(players.length===limit){more=true;break}
       }
     }
-
-    // Gravar no log de auditoria
-    await recordAdminAuditLog({
-      adminUid: authResult.adminUser.uid,
-      adminEmail: authResult.adminUser.email,
-      action: `PLAYER_${action.toUpperCase()}`,
-      entity: 'USER',
-      entityId: targetUid,
-      details: actionDescription,
-      previousValue: prevData,
-      newValue: { ...prevData, ...updatePayload },
-      status: 'SUCCESS',
-    })
-
-    return NextResponse.json({
-      success: true,
-      message: actionDescription,
-      updatedUser: { ...prevData, ...updatePayload },
-    })
-  } catch (error: any) {
-    console.error('[API ADMIN PLAYERS POST ERROR]', error)
-    return NextResponse.json({ error: error.message || 'Erro ao executar ação administrativa.' }, { status: 500 })
-  }
+    return json({success:true,players,totalCount:players.length,nextCursor:more&&cursor?cursor:null})
+  }catch{ return json({error:'Não foi possível consultar os jogadores.'},503) }
+}
+export async function POST(req:Request){
+  const auth=await verifyAdminRequest(req);if(!auth.authorized||!auth.adminUser)return json({error:auth.error},auth.status)
+  try{
+    const {action,targetUid,data}=await req.json()
+    const result=await mutateAdminPlayer(auth.adminUser,targetUid,action,data)
+    return json({success:true,...result})
+  }catch(e){return json({error:e instanceof AdminControlError?e.message:'A ação não foi concluída.'},e instanceof AdminControlError?e.status:500)}
 }

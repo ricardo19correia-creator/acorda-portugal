@@ -18,7 +18,7 @@ export function SegurancaView({ adminUser }: SegurancaViewProps) {
             <span>Segurança & Autorização Server-Side</span>
           </h3>
           <p className="text-xs text-slate-400 mt-0.5">
-            Estado da blindagem criptográfica e privilégios da conta administradora.
+            Autorização verificada no servidor e privilégios da conta proprietária.
           </p>
         </div>
       </div>
