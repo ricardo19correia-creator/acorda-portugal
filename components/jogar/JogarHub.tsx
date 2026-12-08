@@ -212,9 +212,9 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
         <JourneyPocket xp={profile?.xp}/>
         <section className={styles.explore} aria-label="Mais desafios">
           <CategoryCatalog loadingAction={loadingAction} onSelect={slug => handleAction('/jogar?cat=' + slug, true, slug)} />
-          <Link href="/eventos?event=porto-lisboa" className={styles.event}>
+          <Link href="/eventos" className={styles.event}>
             <span className={styles.eventIcon}><Swords size={23}/></span>
-            <span className={styles.eventCopy}><small>Eventos nacionais</small><b>Porto × Lisboa</b><span>Descobre o grande duelo</span></span>
+            <span className={styles.eventCopy}><small>Eventos nacionais</small><b>Coroa de Portugal</b><span>Temporada 01 · 50.000 Acordas em prémios</span></span>
             <span className={styles.eventArrow}>Ver evento <ArrowRight size={17}/></span>
           </Link>
         </section>

@@ -1,4 +1,4 @@
-import type { QueryDocumentSnapshot } from 'firebase-admin/firestore'
+import type { QueryDocumentSnapshot, Transaction, Firestore } from 'firebase-admin/firestore'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminFirestore, getAdminAuth } from '@/lib/firebase-admin'
@@ -6,6 +6,8 @@ import { FieldValue } from 'firebase-admin/firestore'
 import { QuestionRegistry } from '@/lib/question-system/registry'
 import type { Question } from '@/src/types/quiz'
 import {
+  COROA_EVENT_ID, COROA_EVENT, COROA_GRACE_MS,
+  getEventStatus,
   OFFICIAL_PORTUGAL_EM_JOGO_ID,
   OFFICIAL_EVENT_CONFIG_PORTUGAL_EM_JOGO,
   OFFICIAL_PORTO_LISBOA_ID,
@@ -64,7 +66,7 @@ function isEligibleEventQuestion(q: Question): boolean {
   // Se for uma pergunta do Desafio Nacional
   if (qIdLower.startsWith('dn_') || qIdLower.startsWith('q_dn_')) return true
 
-  return true
+  return false
 }
 
 /**
@@ -104,12 +106,12 @@ export async function POST(request: NextRequest) {
     const body = await request.json().catch(() => ({}))
     const {
       eventId: requestedEventId,
-      eventSlug = 'porto-lisboa-o-grande-duelo',
+      eventSlug = 'coroa-de-portugal',
       matchId,
       gameType,
     } = body
 
-    if (!matchId || typeof matchId !== 'string') {
+    if (!matchId || typeof matchId !== 'string' || matchId.includes('/') || matchId.length > 200) {
       return NextResponse.json({ error: 'matchId obrigatório.' }, { status: 400 })
     }
 
@@ -127,21 +129,21 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const db = getAdminFirestore()
+    const db: Firestore = getAdminFirestore()
     const targetEventId = canonicalizeEventId(requestedEventId)
 
-    const isPortoLisboa =
-      targetEventId === OFFICIAL_PORTO_LISBOA_ID ||
-      eventSlug.includes('porto') ||
-      eventSlug.includes('duelo')
-
-    const baseEventConfig = isPortoLisboa
-      ? OFFICIAL_EVENT_CONFIG_PORTO_LISBOA
-      : OFFICIAL_EVENT_CONFIG_PORTUGAL_EM_JOGO
+    if (targetEventId !== COROA_EVENT_ID || gameType !== 'event') {
+      return NextResponse.json({ error: 'Este evento já não está disponível.' }, { status: 410 })
+    }
+    const isPortoLisboa = false
+    const baseEventConfig = COROA_EVENT
 
     // 1. Obter e validar o evento oficial no Firestore
     const eventDocRef = db.collection('events').doc(targetEventId)
-    const eventSnap = await eventDocRef.get().catch(() => null)
+    const eventSnap = await eventDocRef.get()
+    if (!eventSnap.exists) {
+      try { await eventDocRef.create({...baseEventConfig, createdAt: FieldValue.serverTimestamp()}) } catch (error: any) { if (error?.code !== 6) throw error }
+    }
 
     let eventConfig: OfficialEventConfig = baseEventConfig
     if (eventSnap && eventSnap.exists) {
@@ -173,7 +175,7 @@ export async function POST(request: NextRequest) {
       eventConfig.status === 'processing' ||
       eventConfig.status === 'ended' ||
       eventConfig.status === 'error_pending' ||
-      eventConfig.active === false ||
+      eventConfig.active === false || eventConfig.enabled === false || eventConfig.published === false ||
       eventConfig.rewardsDistributed === true ||
       nowMs >= endMs
 
@@ -216,7 +218,7 @@ export async function POST(request: NextRequest) {
 
     // 3. Verificar se a partida já existe na subcoleção matches do evento (idempotência de início)
     const matchDocRef = eventDocRef.collection('matches').doc(matchId)
-    const existingMatchSnap = await matchDocRef.get().catch(() => null)
+    const existingMatchSnap = await matchDocRef.get()
 
     const registry = QuestionRegistry.getInstance()
 
@@ -229,6 +231,9 @@ export async function POST(request: NextRequest) {
         )
       }
 
+      if (matchData.status !== 'in_progress' || nowMs - Number(matchData.startedAtMs || 0) > COROA_GRACE_MS) {
+        return NextResponse.json({error: 'Esta tentativa já terminou ou expirou.'}, {status: 409})
+      }
       // Se já existia, recuperar as perguntas guardadas
       const savedQIds: string[] = Array.isArray(matchData.questionIds) ? matchData.questionIds : []
       const restoredQuestions: Question[] = []
@@ -362,27 +367,28 @@ export async function POST(request: NextRequest) {
     const finalQuestions = selected.slice(0, 10)
     const finalQuestionIds = finalQuestions.map((q) => String(q.id))
 
-    // 7. Registar a partida como ativa no backend
+    if (finalQuestions.length !== 10 || new Set(finalQuestionIds).size !== 10) {
+      return NextResponse.json({error: 'Perguntas temporariamente indisponíveis.'}, {status: 503})
+    }
     const lisbonDateStr = getLisbonDateString()
-    await matchDocRef.set(
-      {
-        matchId,
-        id: matchId,
-        gameType: 'event',
-        eventId: targetEventId,
-        eventSlug,
-        userId,
-        team: userTeam || null,
-        status: 'in_progress',
-        questionIds: finalQuestionIds,
-        date: lisbonDateStr,
-        startedAtMs: nowMs,
-        createdAtMs: nowMs,
-        createdAt: FieldValue.serverTimestamp(),
-        updatedAt: FieldValue.serverTimestamp(),
-      },
-      { merge: true }
-    )
+    const attemptsRef = eventDocRef.collection('attempts').doc(userId)
+    const reservation = await db.runTransaction(async (tx: Transaction) => {
+      const [live, existing, attempts] = await Promise.all([tx.get(eventDocRef), tx.get(matchDocRef), tx.get(attemptsRef)])
+      if (existing.exists) return { error: 'Tentativa já reservada. Volta a tentar.', status: 409 }
+      const config = {...COROA_EVENT, ...live.data()} as OfficialEventConfig
+      if (getEventStatus(config) !== 'active' || config.published === false || config.enabled === false) return {error: 'O evento não está ativo.', status: 403}
+      const days = attempts.data()?.days || {}
+      const used = Number(days[lisbonDateStr] || 0)
+      if (used >= config.rules.maxDailyMatches) return {error: 'Já utilizaste as cinco tentativas de hoje. Volta amanhã!', status: 429}
+      tx.set(attemptsRef, {days: {...days, [lisbonDateStr]: used + 1}}, {merge: true})
+      tx.create(matchDocRef, {
+        matchId, id: matchId, gameType: 'event', eventId: targetEventId, eventSlug: 'coroa-de-portugal', userId,
+        team: null, status: 'in_progress', questionIds: finalQuestionIds, date: lisbonDateStr,
+        startedAtMs: Date.now(), createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
+      })
+      return {error: null, status: 200}
+    })
+    if (reservation.error) return NextResponse.json({error: reservation.error}, {status: reservation.status})
 
     // 8. Reservar perguntas no histórico do utilizador (anti-repetição)
     try {

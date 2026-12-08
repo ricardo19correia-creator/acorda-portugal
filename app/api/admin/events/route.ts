@@ -4,6 +4,7 @@ import { getAdminFirestore } from '@/lib/firebase-admin'
 import { verifyAdminRequest, recordAdminAuditLog } from '@/lib/admin-auth'
 import { FieldValue } from 'firebase-admin/firestore'
 import {
+  COROA_EVENT, COROA_EVENT_ID, officialEventConfig,
   OFFICIAL_PORTO_LISBOA_ID,
   OFFICIAL_EVENT_CONFIG_PORTO_LISBOA,
   OFFICIAL_PORTUGAL_EM_JOGO_ID,
@@ -29,7 +30,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const { searchParams } = new URL(req.url)
-    const eventId = searchParams.get('eventId') || OFFICIAL_PORTO_LISBOA_ID
+    const eventId = searchParams.get('eventId') || COROA_EVENT_ID
     const mode = searchParams.get('mode') || 'details' // 'details' | 'questions' | 'ranking'
 
     const db = getAdminFirestore()
@@ -41,6 +42,7 @@ export async function GET(req: NextRequest) {
 
     if (eventsSnap && !eventsSnap.empty) {
       eventsSnap.forEach((docSnap: QueryDocumentSnapshot) => {
+        if (docSnap.id !== COROA_EVENT_ID) return
         const d = docSnap.data() || {}
         eventsList.push({
           id: docSnap.id,
@@ -68,23 +70,15 @@ export async function GET(req: NextRequest) {
       })
     }
 
-    // Se a base de dados ainda não tiver os canónicos, acrescentar
-    if (!eventsList.some((e) => e.id === OFFICIAL_PORTO_LISBOA_ID)) {
-      eventsList.unshift(OFFICIAL_EVENT_CONFIG_PORTO_LISBOA)
-    }
-    if (!eventsList.some((e) => e.id === OFFICIAL_PORTUGAL_EM_JOGO_ID)) {
-      eventsList.push(OFFICIAL_EVENT_CONFIG_PORTUGAL_EM_JOGO)
-    }
+    if (!eventsList.some(e => e.id === COROA_EVENT_ID)) eventsList.push(COROA_EVENT)
 
     // 2. Obter detalhes do evento selecionado
     const canonicalId = canonicalizeEventId(eventId)
     const targetDocRef = eventsRef.doc(canonicalId)
     const targetSnap = await targetDocRef.get().catch(() => null)
 
-    const baseEvent =
-      canonicalId === OFFICIAL_PORTUGAL_EM_JOGO_ID
-        ? OFFICIAL_EVENT_CONFIG_PORTUGAL_EM_JOGO
-        : OFFICIAL_EVENT_CONFIG_PORTO_LISBOA
+    const baseEvent = officialEventConfig(canonicalId)
+    if (!baseEvent) return NextResponse.json({error:'Evento desconhecido.'}, {status:404})
 
     const currentEvent: OfficialEventConfig = targetSnap?.exists
       ? { ...baseEvent, ...(targetSnap.data() as OfficialEventConfig) }
@@ -266,10 +260,10 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === 'seed_event') {
-      const baseConfig =
-        eventId === OFFICIAL_PORTO_LISBOA_ID
-          ? OFFICIAL_EVENT_CONFIG_PORTO_LISBOA
-          : OFFICIAL_EVENT_CONFIG_PORTUGAL_EM_JOGO
+      const baseConfig = officialEventConfig(eventId)
+      if (!baseConfig) return NextResponse.json({error:'Evento desconhecido.'}, {status:404})
+      const existing = await eventDocRef.get()
+      if (existing.exists) return NextResponse.json({success:true,message:'Evento já sincronizado; progresso preservado.'})
 
       await eventDocRef.set(
         {

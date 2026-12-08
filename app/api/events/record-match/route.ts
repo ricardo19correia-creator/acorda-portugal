@@ -7,7 +7,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getAdminFirestore, getAdminAuth } from '@/lib/firebase-admin'
 import { FieldValue } from 'firebase-admin/firestore'
 import {
-  calculateEventPoints,
+  calculateEventPoints, COROA_EVENT, COROA_EVENT_ID, COROA_GRACE_MS, crownMatchPoints, crownAnswersMatch,
   getLisbonDateString,
   OFFICIAL_PORTUGAL_EM_JOGO_ID,
   OFFICIAL_EVENT_CONFIG_PORTUGAL_EM_JOGO,
@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Validação estrita: partidas abandonadas, incompletas ou corruptas não geram pontos de evento
-    if (isAbandoned === true || clientTotalQuestions < 3 || typeof clientScore !== 'number' || !Number.isFinite(clientScore) || clientScore < 0) {
+    if (isAbandoned === true || clientTotalQuestions !== 10 || typeof clientScore !== 'number' || !Number.isFinite(clientScore) || clientScore < 0) {
       return NextResponse.json({
         success: false,
         message: 'Partida não elegível para pontos de evento (abandonada, incompleta ou inválida).',
@@ -82,6 +82,7 @@ export async function POST(request: NextRequest) {
 
     const db = getAdminFirestore()
     const targetEventId = canonicalizeEventId(requestedEventId)
+    if (targetEventId !== COROA_EVENT_ID || gameType !== 'event') return NextResponse.json({error:'Evento indisponível.'}, {status:410})
 
     const userRef = db.collection('users').doc(userId)
     const rewardRef = userRef.collection('match_rewards').doc(matchId)
@@ -102,6 +103,12 @@ export async function POST(request: NextRequest) {
     if (existingReward.exists && existingUser.exists) {
       return NextResponse.json({success:true, ...existingResult(existingUser.data(), existingReward.data(), existingMatch.data())})
     }
+    const reserved = existingMatch.data()
+    if (!existingMatch.exists || reserved?.userId !== userId || reserved?.status !== 'in_progress' ||
+        Date.now() - Number(reserved?.startedAtMs || 0) > COROA_GRACE_MS ||
+        !crownAnswersMatch(reserved?.questionIds || [], Array.isArray(body.answers) ? body.answers.map((a: any) => String(a?.questionId || '')) : [])) {
+      return NextResponse.json({success:false,error:'Partida não reservada, expirada ou respostas incompletas.'},{status:422})
+    }
     const eventAnswers: MatchAnswerPayload[] = []
     const registry = QuestionRegistry.getInstance()
     const used = new Set<string>()
@@ -109,25 +116,22 @@ export async function POST(request: NextRequest) {
       const questionId = String(answer?.questionId || '')
       if (!questionId || used.has(questionId)) continue
       used.add(questionId)
-      const canonical = registry.getQuestionById(questionId) || emergencyXpQuestion(questionId)
+      const canonical = registry.getQuestionById(questionId)
       if (!canonical) continue
       eventAnswers.push({questionId, categoryId:canonical.category, subcategory:canonical.subcategory, prompt:canonical.question,
-        selectedOption:answer.selectedOption, isCorrect:isVerifiedAnswer(canonical, answer)})
+        selectedOption:answer.selectedOption, isCorrect:typeof answer.selectedAnswerText === 'string' && isVerifiedAnswer(canonical, answer)})
     }
-    if (eventAnswers.length < 3) return NextResponse.json({success:false,error:'Respostas do evento não verificadas.'},{status:422})
+    if (eventAnswers.length !== 10) return NextResponse.json({success:false,error:'Respostas do evento não verificadas.'},{status:422})
     const correctAnswers = eventAnswers.filter(a=>a.isCorrect).length
     const totalQuestions = eventAnswers.length
-    const score = Math.max(0, Math.min(Math.round(clientScore), correctAnswers * 350))
+    const score = crownMatchPoints(correctAnswers)
 
     // Obter documento do evento oficial no Firestore
     let eventSnap = await eventDocRef.get().catch(() => null)
 
     let activeEvent: OfficialEventConfig
 
-    const baseDefaultEvent =
-      targetEventId === OFFICIAL_PORTO_LISBOA_ID
-        ? OFFICIAL_EVENT_CONFIG_PORTO_LISBOA
-        : OFFICIAL_EVENT_CONFIG_PORTUGAL_EM_JOGO
+    const baseDefaultEvent = COROA_EVENT
 
     if (!eventSnap || !eventSnap.exists) {
       activeEvent = baseDefaultEvent
@@ -165,7 +169,7 @@ export async function POST(request: NextRequest) {
     const isFrozenOrEnded =
       activeEvent.status === 'processing' ||
       activeEvent.status === 'ended' ||
-      activeEvent.active === false ||
+      activeEvent.active === false || activeEvent.published === false || activeEvent.enabled === false || activeEvent.status === 'error_pending' ||
       activeEvent.rewardsDistributed === true
 
     if (isFrozenOrEnded) {
@@ -198,7 +202,7 @@ export async function POST(request: NextRequest) {
         (matchData.createdAt?.toMillis ? matchData.createdAt.toMillis() : 0)
       )
 
-      if (startedAt && startedAt > endMs) {
+      if (!startedAt || startedAt >= endMs || now >= endMs + COROA_GRACE_MS) {
         return NextResponse.json({
           success: false,
           message: `Esta partida foi iniciada após o horário oficial de encerramento (${endStr}) e não pontua no evento.`,
@@ -209,13 +213,13 @@ export async function POST(request: NextRequest) {
       console.log(`[EVENT_CUTOFF] Partida ${matchId} permitida a terminar pois foi iniciada legitimamente antes do encerramento.`)
     }
 
-    const isPortoLisboa = targetEventId === OFFICIAL_PORTO_LISBOA_ID
+    const isPortoLisboa = false
     const pointDivisor = Number(activeEvent.rules?.pointDivisor || (isPortoLisboa ? 1 : 10))
     const maxPointsPerMatch = Number(activeEvent.rules?.maxEventPointsPerMatch || (isPortoLisboa ? 3000 : 100))
     const maxDailyMatches = Number(activeEvent.rules?.maxDailyMatches || activeEvent.dailyMatchLimit || 10)
 
     // Data de hoje calculada de forma autoritativa no fuso de Lisboa
-    const todayDateStr = getLisbonDateString()
+    const todayDateStr = String(reserved?.date || getLisbonDateString())
 
     // Validação estrita anti-fraude da pontuação:
     let safeScore = typeof score === 'number' && !isNaN(score) ? Math.max(0, Math.round(score)) : 0
@@ -227,9 +231,7 @@ export async function POST(request: NextRequest) {
 
     // Cálculo dos pontos do evento:
     // No Porto vs Lisboa são os pontos reais da partida (ex: 800, 600)
-    const potentialEventPoints = isPortoLisboa
-      ? safeScore
-      : calculateEventPoints(safeScore, pointDivisor, maxPointsPerMatch)
+    const potentialEventPoints = crownMatchPoints(correctAnswers)
 
     console.log(`[EVENT] partida terminada: matchId=${matchId}, userId=${userId}, score=${safeScore}`)
     console.log(`[EVENT] evento identificado: eventId=${targetEventId}`)
@@ -240,7 +242,7 @@ export async function POST(request: NextRequest) {
     // TRANSAÇÃO ATÓMICA E IDEMPOTENTE:
     // Garante atomicamente que o mesmo matchId NUNCA é processado duas vezes.
     const result = await db.runTransaction(async (transaction: any) => {
-      const [matchSnap, rewardSnap, uSnap, pSnap, journeySnap] = await Promise.all([transaction.get(matchRef), transaction.get(rewardRef), transaction.get(userRef), transaction.get(participantRef), transaction.get(journeyRef(db,userId))])
+      const [matchSnap, rewardSnap, uSnap, pSnap, journeySnap, liveEvent] = await Promise.all([transaction.get(matchRef), transaction.get(rewardRef), transaction.get(userRef), transaction.get(participantRef), transaction.get(journeyRef(db,userId)), transaction.get(eventDocRef)])
       if (rewardSnap.exists) return existingResult(uSnap.data(), rewardSnap.data(), matchSnap.data())
       if (matchSnap.exists) {
         const mData = matchSnap.data() || {}
@@ -256,6 +258,7 @@ export async function POST(request: NextRequest) {
         }
       }
 
+      if (!matchSnap.exists || !uSnap.exists || liveEvent.data()?.active === false || liveEvent.data()?.status === 'processing' || liveEvent.data()?.status === 'ended') throw new Error('Partida ou evento indisponível.')
       const pData = pSnap.exists ? pSnap.data() : {}
       const uData = uSnap.exists ? uSnap.data() : {}
 
@@ -266,7 +269,7 @@ export async function POST(request: NextRequest) {
         null
 
       const dailyMatches = pData.dailyMatches || {}
-      const todayCount = Number(dailyMatches[todayDateStr] ?? pData.matchesToday ?? 0)
+      const todayCount = Number(dailyMatches[todayDateStr] ?? 0)
 
       const displayName =
         pData.displayName ||
@@ -398,7 +401,7 @@ export async function POST(request: NextRequest) {
           userId,
           type: 'earn',
           amount: totalAwardedCoins,
-          reason: `Evento Oficial: Portugal em Jogo (${correctAnswers}/${totalQuestions} corretas)`,
+          reason: `Evento Oficial: Coroa de Portugal (${correctAnswers}/${totalQuestions} corretas)`,
           matchId,
           createdAt: FieldValue.serverTimestamp(),
         })
@@ -413,7 +416,7 @@ export async function POST(request: NextRequest) {
             matchId,
             gameType: 'event',
             eventId: targetEventId,
-            eventSlug: eventSlug || 'primeiro-desafio-nacional-portugal-em-jogo',
+            eventSlug: 'coroa-de-portugal',
             userId,
             team: userTeam || null,
             score,
@@ -493,7 +496,7 @@ export async function POST(request: NextRequest) {
           matchId,
           gameType: 'event',
           eventId: targetEventId,
-          eventSlug: eventSlug || (targetEventId === OFFICIAL_PORTO_LISBOA_ID ? 'porto-lisboa-o-grande-duelo' : 'primeiro-desafio-nacional-portugal-em-jogo'),
+          eventSlug: 'coroa-de-portugal',
           userId,
           team: userTeam || null,
           score,
@@ -528,20 +531,6 @@ export async function POST(request: NextRequest) {
         },
         { merge: true }
       )
-
-      // Se for o Grande Duelo e o utilizador tiver equipa, somar pontos da equipa atomicamente
-      if (targetEventId === OFFICIAL_PORTO_LISBOA_ID && userTeam) {
-        transaction.update(
-          eventDocRef,
-          {
-            [`teams.${userTeam}.points`]: FieldValue.increment(potentialEventPoints),
-            [`teams.${userTeam}.matchesPlayed`]: FieldValue.increment(1),
-            totalMatches: FieldValue.increment(1),
-            totalPoints: FieldValue.increment(potentialEventPoints),
-            updatedAt: FieldValue.serverTimestamp(),
-          }
-        )
-      }
 
       transaction.set(
         participantRef,

@@ -171,8 +171,8 @@ function resolveCategoryInfo(
     categorySlug === 'evento-portugal-em-jogo'
   ) {
     return {
-      name: 'PORTUGAL EM JOGO',
-      subtitle: 'Primeiro Desafio Nacional — Evento Oficial',
+      name: 'COROA DE PORTUGAL',
+      subtitle: 'Temporada 01 — Competição Nacional',
       emoji: '🏆',
       special: true,
     }
@@ -435,6 +435,10 @@ export function QuizScreen({
   // 3. REFS ESTÁVEIS
   const authSyncDoneRef = useRef(false)
   const eventInitDoneRef = useRef(false)
+  const [eventReadyId, setEventReadyId] = useState<string | null>(null)
+  const [eventInitError, setEventInitError] = useState<string | null>(null)
+  const [eventInitRetry, setEventInitRetry] = useState(0)
+  const eventReady = gameType !== 'event' || eventReadyId === gameId
   const recordedAnswersRef = useRef<MatchAnswerPayload[]>([])
   const questionStartTimeRef = useRef<number>(Date.now())
   const isLockingInRef = useRef(false)
@@ -528,7 +532,7 @@ export function QuizScreen({
   // Sincronização reactiva: quando o utilizador autenticado carrega o perfil do Firestore
   // e o jogador ainda está na pergunta 1 sem ter dado respostas, atualiza a pool com o histórico completo
   useEffect(() => {
-    if (!authSyncDoneRef.current && user?.uid && profile?.answeredQuestionIds?.length) {
+    if (gameType !== 'event' && !authSyncDoneRef.current && user?.uid && profile?.answeredQuestionIds?.length) {
       authSyncDoneRef.current = true
       if (step === 0 && phase === 'answering' && recordedAnswersRef.current.length === 0) {
         const fresh = createGameQuestions(
@@ -547,49 +551,31 @@ export function QuizScreen({
     }
   }, [user?.uid, profile?.answeredQuestionIds, categorySlug, subcategorySlug, difficultyParam, districtParam, cityParam, step, phase])
 
-  // Inicialização e reserva segura da partida do evento no backend
+  // The timer and UI stay locked until the server confirms the exact reserved questions.
   useEffect(() => {
-    if (gameType !== 'event' || !eventId || eventInitDoneRef.current) return
-    eventInitDoneRef.current = true
+    if (gameType !== 'event' || !eventId || !user?.uid) return
     let cancelled = false
-    const initBackendEventMatch = async () => {
+    setEventInitError(null)
+    setEventReadyId(null)
+    const init = async () => {
       try {
-        const idToken = await (user as any)?.getIdToken?.()
-        if (!idToken) return
-        const res = await fetch('/api/events/match/init', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${idToken}`,
-          },
-          body: JSON.stringify({
-            eventId,
-            eventSlug: eventSlug || 'primeiro-desafio-nacional-portugal-em-jogo',
-            matchId: gameId,
-            gameType: 'event',
-          }),
-        })
-        if (res.ok && !cancelled) {
-          const data = await res.json()
-          if (Array.isArray(data.questions) && data.questions.length >= 10) {
-            // Se o jogador ainda estiver no início, aplicar as perguntas canónicas selecionadas pelo backend
-            if (step === 0 && phase === 'answering' && recordedAnswersRef.current.length === 0) {
-              const formatted = data.questions.map((q: any, i: number) =>
-                formatEngineQuestion(q, i, data.questions.length)
-              )
-              setQuizQuestions(formatted)
-            }
-          }
-        }
-      } catch (err) {
-        console.warn('[EVENT_MATCH_INIT_WARN]', err)
+        const token = await user.getIdToken()
+        const res = await fetch('/api/events/match/init', {method:'POST', headers:{'Content-Type':'application/json', Authorization:'Bearer '+token},
+          body:JSON.stringify({eventId,eventSlug:'coroa-de-portugal',matchId:gameId,gameType:'event'})})
+        const data = await res.json()
+        if (!res.ok || !Array.isArray(data.questions) || data.questions.length !== 10) throw new Error(data.error || 'Não foi possível reservar a partida.')
+        if (cancelled) return
+        setQuizQuestions(data.questions.map((q: any, i: number) => formatEngineQuestion(q,i,10)))
+        setSeconds(60)
+        questionStartTimeRef.current = Date.now()
+        setEventReadyId(gameId)
+      } catch (error) {
+        if (!cancelled) setEventInitError(error instanceof Error ? error.message : 'Não foi possível iniciar a partida.')
       }
     }
-    void initBackendEventMatch()
-    return () => {
-      cancelled = true
-    }
-  }, [gameType, eventId, eventSlug, gameId, user, step, phase])
+    void init()
+    return () => { cancelled = true }
+  }, [gameType, eventId, gameId, user, eventInitRetry])
 
   // Sincronização segura de arena equipada com try/catch dentro de useEffect
   useEffect(() => {
@@ -626,6 +612,9 @@ export function QuizScreen({
   // Resolução Autoritativa da Arena (Prioridade: Evento Oficial -> URL -> LocalStorage -> Perfil -> Padrão SSOT)
   const arenaResolution = useMemo(() => {
     try {
+      if (eventId === 'coroa-de-portugal-2026') {
+        return resolveArenaForGame({arenaId:'arena_sala_do_trono', categorySlug})
+      }
       const isPortoLisboaEvent =
         categorySlug === 'porto-vs-lisboa' ||
         categorySlug === 'porto-lisboa' ||
@@ -734,14 +723,14 @@ export function QuizScreen({
     }
   }, [rawQ])
   const q = currentQuestion
-  usePresenterPrefetch(q.question || q.pergunta, questions[currentIndex+1]?.question || questions[currentIndex+1]?.pergunta, step)
+  usePresenterPrefetch(eventReady ? q.question || q.pergunta : '', eventReady ? questions[currentIndex+1]?.question || questions[currentIndex+1]?.pergunta : '', step)
   const total = questions?.length || 10
   // Only award time / accept input once the exact current image is actually visible.
   const [visualRetry, setVisualRetry] = useState(0)
   const [visualMedia, setVisualMedia] = useState<{ key: string; status: 'ready' | 'error' } | null>(null)
   const visualKey = `${gameId}:${step}:${q.id}:${visualRetry}`
   const visualStatus = visualMedia?.key === visualKey ? visualMedia.status : 'loading'
-  const visualReady = !isVisualMode || (visualStatus === 'ready' && !showCinematicIntro)
+  const visualReady = eventReady && (!isVisualMode || (visualStatus === 'ready' && !showCinematicIntro))
   const visualSrc = q.image && (visualRetry ? `${q.image}?retry=${visualRetry}` : q.image)
   useEffect(() => {
     if (isVisualMode && visualReady) questionStartTimeRef.current = Date.now()
@@ -780,7 +769,7 @@ export function QuizScreen({
           category: q.category,
         }
       : null,
-    disabled: phase !== 'answering' || selected !== null || !visualReady,
+    disabled: gameType === 'event' || phase !== 'answering' || selected !== null || !visualReady,
     onFreezeApplied: () => {
       // Congela o cronómetro durante 15s sem somar segundos ao relógio
     },
@@ -789,8 +778,8 @@ export function QuizScreen({
   const luna = useLunaCall(user?.uid, 'solo', gameId, step, q ? {
     id:q.id, question:q.question || q.pergunta, options:q.options, category:q.category, subcategory:q.subcategory,
     correct:q.correct || (['A','B','C','D'][q.correctAnswer ?? 0]), explanation:q.explanation || q.explicacao || '',
-  } : null, phase === 'answering' && selected === null && visualReady && !isFrozen && seconds>0)
-  const { playCue, stopCue } = useMatchSoundscape(Boolean(user && q) && phase !== 'finished' && !isFinalizingMatch, luna.blocked || !visualReady || showCinematicIntro ? 'quiet' : phase === 'revealed' ? 'revealed' : selected !== null ? 'locking' : seconds <= WARNING_TIME_THRESHOLD && !isFrozen ? 'urgent' : 'thinking')
+  } : null, gameType !== 'event' && phase === 'answering' && selected === null && visualReady && !isFrozen && seconds>0)
+  const { playCue, stopCue } = useMatchSoundscape(Boolean(user && q) && eventReady && phase !== 'finished' && !isFinalizingMatch, luna.blocked || !visualReady || showCinematicIntro ? 'quiet' : phase === 'revealed' ? 'revealed' : selected !== null ? 'locking' : seconds <= WARNING_TIME_THRESHOLD && !isFrozen ? 'urgent' : 'thinking')
   const lunaPauseStart = useRef<number|null>(null)
   useEffect(()=>{
     if (luna.blocked && lunaPauseStart.current===null) lunaPauseStart.current=Date.now()
@@ -914,7 +903,7 @@ export function QuizScreen({
             if (idToken) {
               console.log(`[EVENT] A submeter resultado da partida de evento ${gid} para o evento ${eventId}...`)
               const evData = await submitXpReward(user?.uid || effectiveUserId, '/api/events/record-match', gid, {
-                  matchId: gid, eventId, eventSlug: eventSlug || 'primeiro-desafio-nacional-portugal-em-jogo',
+                  matchId: gid, eventId, eventSlug: eventSlug || 'coroa-de-portugal',
                   score: finalResult.score, correctAnswers: finalResult.correct, totalQuestions: finalResult.total,
                   categorySlug: categorySlug || 'portugal-em-jogo', answers: recordedAnswersRef.current, gameType:'event',
               })
@@ -983,51 +972,12 @@ export function QuizScreen({
                   }
                 }
               } else {
-                const errBody = evData
-                console.warn('[EVENT] Resposta de erro do endpoint /api/events/record-match:', errBody)
-                // Fallback de resiliência: atribuir recompensa da partida para nunca perder progresso
-                try {
-                  const fallbackOutcome = await awardMatchReward({
-                    userId: user?.uid || effectiveUserId,
-                    matchId: gid,
-                    categorySlug: categorySlug || 'portugal-em-jogo',
-                    categoryName: 'Portugal em Jogo',
-                    matchType: 'solo_quiz',
-                    gameType: 'event',
-                    eventId,
-                    correctAnswers: finalResult.correct,
-                    totalQuestions: finalResult.total,
-                    score: finalResult.score,
-                    bestStreak: finalResult.bestStreak,
-                    answers: recordedAnswersRef.current,
-                  })
-                  setRewardOutcome(fallbackOutcome)
-                } catch (fbErr) {
-                  console.warn('[EVENT_FALLBACK_ERR]', fbErr)
-                  setRewardSyncError('Não foi possível guardar a recompensa.')
-                }
+                setRewardSyncError('O resultado da Coroa ainda não foi confirmado.')
               }
             }
           } catch (eventErr) {
             console.warn('[EVENT_MATCH_SUBMISSION_ERROR]', eventErr)
-            // Fallback de segurança em caso de exceção de rede
-            try {
-              const fallbackOutcome = await awardMatchReward({
-                userId: user?.uid || effectiveUserId,
-                matchId: gid,
-                categorySlug: categorySlug || 'portugal-em-jogo',
-                categoryName: 'Portugal em Jogo',
-                matchType: 'solo_quiz',
-                gameType: 'event',
-                eventId,
-                correctAnswers: finalResult.correct,
-                totalQuestions: finalResult.total,
-                score: finalResult.score,
-                bestStreak: finalResult.bestStreak,
-                answers: recordedAnswersRef.current,
-              })
-              setRewardOutcome(fallbackOutcome)
-            } catch { setRewardSyncError('Não foi possível guardar a recompensa.') }
+            setRewardSyncError('O resultado da Coroa está por sincronizar. Tenta novamente.')
           }
         } else {
           // ===================================================================
@@ -1321,16 +1271,11 @@ export function QuizScreen({
     stopCue()
     advancingStepRef.current = null
     eventInitDoneRef.current = false
+    if (gameType === 'event') { router.replace('/eventos'); return }
     const nextGameId = safeRandomUUID()
-    if (gameType === 'event' && eventId) {
-      router.replace(
-        `/jogar?cat=${encodeURIComponent(categorySlug)}&gameType=event&eventId=${encodeURIComponent(eventId)}&eventSlug=${encodeURIComponent(eventSlug || '')}&game=${nextGameId}`
-      )
-    } else {
-      router.replace(
-        `/jogar?cat=${encodeURIComponent(categorySlug)}&gameType=normal&game=${nextGameId}`
-      )
-    }
+    router.replace(
+      `/jogar?cat=${encodeURIComponent(categorySlug)}&gameType=normal&game=${nextGameId}`
+    )
     setQuizQuestions(
       createGameQuestions(
         categorySlug,
@@ -1409,6 +1354,17 @@ export function QuizScreen({
   if (!user) {
     const currentTarget = typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '/jogar'
     return <AuthWallView targetUrl={currentTarget} />
+  }
+
+  if (!eventReady) {
+    return <div className="fixed inset-0 z-50 grid place-items-center bg-[#07120f] px-5 text-white">
+      <div className="w-full max-w-sm rounded-3xl border border-amber-400/40 p-7 text-center bg-[#15221c] space-y-4">
+        <p className="text-xs font-black tracking-widest text-amber-300">COROA DE PORTUGAL · TEMPORADA 01</p>
+        <h2 className="text-xl font-black">{eventInitError ? 'Não foi possível entrar' : 'A preparar a arena'}</h2>
+        <p className="text-sm text-slate-300">{eventInitError || 'A verificar a tua tentativa e a reservar as 10 perguntas oficiais.'}</p>
+        {eventInitError && <button className="w-full rounded-xl bg-amber-400 px-4 py-3 text-slate-950 font-bold" onClick={()=>setEventInitRetry(n=>n+1)}>Tentar novamente</button>}
+        <button className="w-full rounded-xl border border-white/20 px-4 py-3 font-bold" onClick={()=>router.replace('/eventos')}>Voltar ao evento</button>
+      </div></div>
   }
 
   // 2.5 A processar e a registar resultado de partida oficial no servidor
@@ -1627,7 +1583,7 @@ export function QuizScreen({
                   )
                 })}
               </div>
-              <div className={matchStyles.aidArea}>
+              {gameType === 'event' ? <div className={matchStyles.aidArea}><p className="text-center text-xs text-amber-200 font-semibold">Competição justa · Ajudas desativadas</p></div> : <div className={matchStyles.aidArea}>
                 {(aidToast || luna.error) && <div className={matchStyles.toast} role="status">{luna.error || aidToast}</div>}
                 <QuizPowerUpsBar
                   stockLuna={luna.stock} lunaUsed={luna.used} onUseLuna={luna.open}
@@ -1637,7 +1593,7 @@ export function QuizScreen({
                   disabled={phase !== 'answering' || selected !== null || !visualReady || luna.blocked}
                   onUse5050={() => executeUseAid('5050')} onUseFreeze={() => executeUseAid('freeze')} onUsePublicVote={() => executeUseAid('publicVote')}
                 />
-              </div>
+              </div>}
             </section>
           </main>
           <footer className={matchStyles.footer}>

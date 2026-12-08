@@ -522,7 +522,7 @@ export function GameHub() {
               className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 px-5 py-3.5 font-display text-xs sm:text-sm font-black uppercase tracking-wider text-white hover:brightness-110 shadow-lg shadow-purple-600/30 transition-all cursor-pointer"
             >
               <Swords className="h-4 w-4" />
-              <span>Entrar no Duelo 1v1</span>
+              <span>Disputar a Coroa 1v1</span>
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
@@ -864,46 +864,43 @@ export function GameHub() {
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
                   </span>
-                  Evento Especial Ativo
+                  Temporada 01
                 </span>
                 <span className="rounded-full bg-amber-500/10 border border-amber-400/30 px-2.5 py-0.5 text-[0.65rem] font-bold uppercase text-amber-300">
-                  Dificuldade Extrema
+                  Competição Nacional
                 </span>
               </div>
 
               <div className="space-y-1">
                 <h4 className="font-display text-2xl sm:text-3xl font-black uppercase text-white tracking-tight flex items-center gap-2 flex-wrap">
-                  <span className="text-blue-400">PORTO</span>
-                  <span className="text-amber-400">⚔️</span>
-                  <span className="text-rose-400">LISBOA</span>
-                  <span className="text-sm sm:text-lg text-slate-300 font-bold">— O Grande Duelo</span>
+                  <span className="text-amber-300">COROA DE PORTUGAL</span>
                 </h4>
                 <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  O confronto definitivo de conhecimento entre as duas capitais e os dois gigantes do futebol (FC Porto e SL Benfica). Perguntas exclusivas de elite e <strong className="text-amber-300">15.000 Acordas</strong> para o campeão!
+                  O grande desafio nacional de conhecimento. Conquista o teu lugar no pódio e disputa <strong className="text-amber-300">50.000 Acordas</strong> em recompensas.
                 </p>
               </div>
 
               {/* Badges de Regras */}
               <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
                 <span className="rounded-xl bg-slate-950/70 border border-white/10 px-2.5 py-1 text-slate-300 font-bold">
-                  🔵 Cidade do Porto &amp; FC Porto
+                  10 perguntas
                 </span>
                 <span className="rounded-xl bg-slate-950/70 border border-white/10 px-2.5 py-1 text-slate-300 font-bold">
-                  🔴 Cidade de Lisboa &amp; SL Benfica
+                  5 tentativas/dia
                 </span>
                 <span className="rounded-xl bg-slate-950/70 border border-white/10 px-2.5 py-1 text-amber-300 font-bold">
-                  🥇 15.000 Acordas
+                  25.000 Acordas para o campeão
                 </span>
               </div>
             </div>
 
             <div className="relative z-10 flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center gap-3 shrink-0">
               <Link
-                href="/eventos?event=porto-lisboa"
+                href="/eventos"
                 className="button-game-gold inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3.5 font-display text-xs sm:text-sm font-black uppercase tracking-wider cursor-pointer shadow-lg hover:scale-105 active:scale-95 transition-transform text-slate-950"
               >
                 <Swords className="h-4 w-4" />
-                <span>Entrar no Duelo</span>
+                <span>Disputar a Coroa</span>
                 <ChevronRight className="h-4 w-4" />
               </Link>
 

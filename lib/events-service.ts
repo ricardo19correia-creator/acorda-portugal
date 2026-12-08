@@ -177,14 +177,17 @@ export const OFFICIAL_PORTUGAL_EM_JOGO_ID = 'portugal-em-jogo-2026'
 export const OFFICIAL_PORTO_LISBOA_ID = 'porto-lisboa-duelo'
 export const OFFICIAL_PORTO_LISBOA_2026_ALIAS = 'porto-lisboa-2026'
 export const OFFICIAL_PORTO_LISBOA_SLUG = 'porto-lisboa-o-grande-duelo'
-export const DEFAULT_OFFICIAL_EVENT_ID = OFFICIAL_PORTO_LISBOA_ID
+export const COROA_EVENT_ID = 'coroa-de-portugal-2026'
+export const COROA_GRACE_MS = 20 * 60 * 1000
+export const DEFAULT_OFFICIAL_EVENT_ID = COROA_EVENT_ID
 
 /**
  * Normaliza qualquer ID ou alias do evento para o ID canónico no Firestore
  */
 export function canonicalizeEventId(id?: string | null): string {
-  if (!id) return OFFICIAL_PORTO_LISBOA_ID
+  if (!id) return DEFAULT_OFFICIAL_EVENT_ID
   const clean = String(id).trim().toLowerCase()
+  if (clean === 'coroa-de-portugal' || clean === COROA_EVENT_ID) return COROA_EVENT_ID
   if (
     clean === 'porto-lisboa-2026' ||
     clean === 'porto-lisboa' ||
@@ -324,7 +327,53 @@ export const OFFICIAL_EVENT_CONFIG_PORTUGAL_EM_JOGO: OfficialEventConfig = {
   rewardsDistributed: false,
 }
 
-export const OFFICIAL_EVENT: OfficialEventConfig = OFFICIAL_EVENT_CONFIG_PORTO_LISBOA
+export const COROA_EVENT: OfficialEventConfig = {
+  id: COROA_EVENT_ID,
+  name: 'Coroa de Portugal',
+  title: 'Coroa de Portugal',
+  subtitle: 'A Primeira Grande Competição Nacional',
+  tag: 'Temporada 01',
+  type: 'Competição individual',
+  theme: 'História, geografia, cultura, desporto e conhecimento nacional',
+  description: 'Portugal inteiro, uma única coroa. Enfrenta dez perguntas por partida e sobe na classificação nacional.',
+  startDate: '2026-12-08T00:00:00Z',
+  endDate: '2026-12-22T00:00:00Z',
+  startAt: '2026-12-08T00:00:00Z',
+  endAt: '2026-12-22T00:00:00Z',
+  timezone: 'Europe/Lisbon',
+  published: true,
+  active: true,
+  enabled: true,
+  dailyMatchLimit: 5,
+  rules: { maxDailyMatches: 5, pointDivisor: 1, maxEventPointsPerMatch: 1000 },
+  scoring: { pointDivisor: 1, maxEventPointsPerMatch: 1000 },
+  rewards: [
+    { position: 1, title: 'Campeão de Portugal', trophyName: 'Coroa de Ouro · Temporada 01', acordas: 25000, medal: '🥇', label: '25.000 Acordas + 5.000 XP + título e troféu' },
+    { position: 2, title: 'Mestre Lusitano', trophyName: 'Coroa de Prata · Temporada 01', acordas: 15000, medal: '🥈', label: '15.000 Acordas + 3.000 XP + título e troféu' },
+    { position: 3, title: 'Guardião da Coroa', trophyName: 'Coroa de Bronze · Temporada 01', acordas: 10000, medal: '🥉', label: '10.000 Acordas + 2.000 XP + título e troféu' },
+  ],
+  rewardsDistributed: false,
+}
+
+export const OFFICIAL_EVENT: OfficialEventConfig = COROA_EVENT
+
+export function officialEventConfig(id: string): OfficialEventConfig | undefined {
+  switch (canonicalizeEventId(id)) {
+    case COROA_EVENT_ID: return COROA_EVENT
+    case OFFICIAL_PORTO_LISBOA_ID: return OFFICIAL_EVENT_CONFIG_PORTO_LISBOA
+    case OFFICIAL_PORTUGAL_EM_JOGO_ID: return OFFICIAL_EVENT_CONFIG_PORTUGAL_EM_JOGO
+  }
+}
+
+export function crownMatchPoints(correct: number): number {
+  return Number.isFinite(correct) ? Math.max(0, Math.min(10, Math.floor(correct))) * 100 : 0
+}
+
+export function crownAnswersMatch(reserved: string[], submitted: string[]): boolean {
+  return reserved.length === 10 && submitted.length === 10 &&
+    new Set(reserved).size === 10 && new Set(submitted).size === 10 &&
+    reserved.every((id, i) => id === submitted[i])
+}
 
 /**
  * Devolve a data atual em formato YYYY-MM-DD no fuso horário Europe/Lisbon (Portugal Continental)
@@ -354,12 +403,12 @@ export function getEventStatus(
   if (!event) return null
 
   // 1. Estados explícitos persistidos no Firestore têm precedência
-  if (event.status === 'ended' || event.rewardsDistributed === true || event.active === false) {
-    return 'ended'
-  }
   if (event.status === 'processing') return 'processing'
   if (event.status === 'closing') return 'closing'
   if (event.status === 'error_pending') return 'error_pending'
+  if (event.status === 'ended' || event.rewardsDistributed === true || event.active === false) {
+    return 'ended'
+  }
 
   // 2. Cálculo temporal no fuso horário Europe/Lisbon
   const startStr = event.startDate || event.startAt
@@ -369,9 +418,10 @@ export function getEventStatus(
   const startMs = new Date(startStr).getTime()
   const endMs = new Date(endStr).getTime()
   const curMs = now.getTime()
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || startMs >= endMs) return null
 
   if (curMs < startMs) return 'upcoming'
-  if (curMs >= endMs) return 'ended'
+  if (curMs >= endMs) return event.id === COROA_EVENT_ID && curMs < endMs + COROA_GRACE_MS ? 'closing' : 'ended'
   return 'active'
 }
 
@@ -526,87 +576,15 @@ export function sortEventParticipants(list: EventParticipant[]): EventParticipan
 /**
  * Subscrição a eventos publicados em tempo real a partir do Firestore
  */
-export function subscribePublishedEvents(
-  callback: (events: OfficialEventConfig[]) => void
-): Unsubscribe {
+export function subscribePublishedEvents(callback: (events: OfficialEventConfig[]) => void): Unsubscribe {
   if (!db) {
-    callback([OFFICIAL_EVENT_CONFIG_PORTUGAL_EM_JOGO])
+    callback([COROA_EVENT])
     return () => {}
   }
-
-  try {
-    const eventsRef = collection(db, 'events')
-    return onSnapshot(
-      eventsRef,
-      (snapshot) => {
-        const list: OfficialEventConfig[] = []
-        snapshot.forEach((docSnap) => {
-          const data = docSnap.data() || {}
-          if (data.published === true || data.active === true || data.enabled === true) {
-            list.push({
-              id: docSnap.id,
-              name: data.name || data.title || 'Evento Especial',
-              title: data.title || data.name || 'Evento Especial',
-              subtitle: data.subtitle || '',
-              tag: data.tag || 'Oficial',
-              type: data.type || 'Evento Especial',
-              theme: data.theme || '',
-              description: data.description || '',
-              startDate: data.startDate || data.startAt || '',
-              endDate: data.endDate || data.endAt || '',
-              startAt: data.startAt || data.startDate || '',
-              endAt: data.endAt || data.endDate || '',
-              timezone: data.timezone || 'Europe/Lisbon',
-              published: Boolean(data.published ?? true),
-              active: Boolean(data.active ?? true),
-              enabled: Boolean(data.enabled ?? true),
-              rewards: Array.isArray(data.rewards)
-                ? data.rewards
-                : OFFICIAL_EVENT_CONFIG_PORTUGAL_EM_JOGO.rewards,
-              rules: {
-                maxDailyMatches: Number(data.rules?.maxDailyMatches || 10),
-                pointDivisor: Number(data.rules?.pointDivisor || 10),
-                maxEventPointsPerMatch: Number(data.rules?.maxEventPointsPerMatch || 100),
-              },
-              scoring: {
-                pointDivisor: Number(data.scoring?.pointDivisor || data.rules?.pointDivisor || 10),
-                maxEventPointsPerMatch: Number(
-                  data.scoring?.maxEventPointsPerMatch || data.rules?.maxEventPointsPerMatch || 100
-                ),
-              },
-              dailyMatchLimit: Number(data.dailyMatchLimit || data.rules?.maxDailyMatches || 10),
-              rewardsDistributed: Boolean(data.rewardsDistributed),
-              status: data.status,
-              closedAt: data.closedAt,
-              finalSnapshot: data.finalSnapshot || data.closureSnapshot,
-              teams: data.teams || (docSnap.id === OFFICIAL_PORTO_LISBOA_ID ? OFFICIAL_EVENT_CONFIG_PORTO_LISBOA.teams : undefined),
-            })
-          }
-        })
-
-        if (list.length === 0) {
-          // Fallback autoritativo para os eventos canónicos oficiais
-          callback([OFFICIAL_EVENT_CONFIG_PORTO_LISBOA, OFFICIAL_EVENT_CONFIG_PORTUGAL_EM_JOGO])
-        } else {
-          // Assegurar que os eventos canónicos configurados estão sempre presentes
-          const hasPortoLisboa = list.some((e) => e.id === OFFICIAL_PORTO_LISBOA_ID)
-          const hasPortugal = list.some((e) => e.id === OFFICIAL_PORTUGAL_EM_JOGO_ID)
-          const merged = [...list]
-          if (!hasPortoLisboa) merged.unshift(OFFICIAL_EVENT_CONFIG_PORTO_LISBOA)
-          if (!hasPortugal) merged.push(OFFICIAL_EVENT_CONFIG_PORTUGAL_EM_JOGO)
-          callback(merged)
-        }
-      },
-      (err) => {
-        console.warn('[EVENTS] Aviso na subscrição de eventos, a usar configuração oficial:', err)
-        callback([OFFICIAL_EVENT_CONFIG_PORTO_LISBOA, OFFICIAL_EVENT_CONFIG_PORTUGAL_EM_JOGO])
-      }
-    )
-  } catch (err) {
-    console.error('[EVENTS] Falha na subscrição de eventos:', err)
-    callback([OFFICIAL_EVENT_CONFIG_PORTO_LISBOA, OFFICIAL_EVENT_CONFIG_PORTUGAL_EM_JOGO])
-    return () => {}
-  }
+  return onSnapshot(doc(db, 'events', COROA_EVENT_ID), snap => {
+    const data = snap.data()
+    callback([{ ...COROA_EVENT, ...data, id: COROA_EVENT_ID }])
+  }, () => callback([COROA_EVENT]))
 }
 
 /**

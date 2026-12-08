@@ -21,7 +21,7 @@ function submit(item: PendingReward): Promise<any> {
       body: JSON.stringify(item.body), signal: AbortSignal.timeout(20000), cache: 'no-store',
     })
     let data = await response.json()
-    if (item.route === '/api/events/record-match' && data.success === false && data.eventEnded === true) {
+    if (item.route === '/api/events/record-match' && item.body.eventId !== 'coroa-de-portugal-2026' && data.success === false && data.eventEnded === true) {
       // The event cannot accept points anymore. Preserve global XP for the
       // completed questions by submitting the SAME receipt ID to normal mode.
       const normalBody = {...item.body, gameId:item.id, matchType:'solo_quiz', gameType:'normal'}

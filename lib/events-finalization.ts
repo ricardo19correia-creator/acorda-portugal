@@ -5,7 +5,7 @@ import { getAdminFirestore } from '@/lib/firebase-admin'
 import { verifyAdminRequest, recordAdminAuditLog } from '@/lib/admin-auth'
 import { FieldValue } from 'firebase-admin/firestore'
 import {
-  sortEventParticipants,
+  sortEventParticipants, COROA_EVENT_ID, COROA_GRACE_MS, officialEventConfig,
   OFFICIAL_PORTUGAL_EM_JOGO_ID,
   OFFICIAL_EVENT_CONFIG_PORTUGAL_EM_JOGO,
   OFFICIAL_PORTO_LISBOA_ID,
@@ -36,12 +36,10 @@ import {
  */
 export async function finalizeEndedEvent(body:any, authResult:Awaited<ReturnType<typeof verifyAdminRequest>>) {
   try {
-    const targetEventId = canonicalizeEventId(body.eventId || OFFICIAL_PORTO_LISBOA_ID)
+    const targetEventId = canonicalizeEventId(body.eventId || COROA_EVENT_ID)
 
-    const baseEvent =
-      targetEventId === OFFICIAL_PORTO_LISBOA_ID
-        ? OFFICIAL_EVENT_CONFIG_PORTO_LISBOA
-        : OFFICIAL_EVENT_CONFIG_PORTUGAL_EM_JOGO
+    const baseEvent = officialEventConfig(targetEventId)
+    if (!baseEvent) return NextResponse.json({error: 'Evento desconhecido.'}, {status: 404})
 
     const db = getAdminFirestore()
     const eventDocRef = db.collection('events').doc(targetEventId)
@@ -59,7 +57,7 @@ export async function finalizeEndedEvent(body:any, authResult:Awaited<ReturnType
     const force = Boolean(body.force)
     const forceRetry = Boolean(body.forceRetry)
 
-    if (!Number.isFinite(endMs) || (now < endMs && !force)) {
+    if (!Number.isFinite(endMs) || (now < endMs + (targetEventId === COROA_EVENT_ID ? COROA_GRACE_MS : 0) && !force)) {
       return NextResponse.json(
         {
           error: `O evento ainda não terminou. Data oficial de fim: ${endStr} (Europe/Lisbon).`,
@@ -174,6 +172,10 @@ export async function finalizeEndedEvent(body:any, authResult:Awaited<ReturnType
         trophyName = 'MEDALHA DE PRATA — PORTO × LISBOA 2026'
       }
 
+      if (targetEventId === COROA_EVENT_ID) {
+        const reward = baseEvent.rewards.find(r => r.position === placement)!
+        rewardAcordas = reward.acordas; title = reward.title; trophyName = reward.trophyName || reward.title
+      }
       const rewardId = `${targetEventId}:${participant.userId}:${placement === 1 ? '1st-place' : placement === 2 ? '2nd-place' : '3rd-place'}`
 
       return {
@@ -204,12 +206,9 @@ export async function finalizeEndedEvent(body:any, authResult:Awaited<ReturnType
         endedAt: eventData.endDate || eventData.endAt || baseEvent.endDate,
         closedAt: new Date().toISOString(),
         totalPlayers: sortedRankings.length,
-        totalMatches: (eventData.teams?.porto?.matchesPlayed || 0) + (eventData.teams?.lisboa?.matchesPlayed || 0),
+        totalMatches: list.reduce((sum, p) => sum + (p.countedMatches || 0), 0),
         winningTeam,
-        teamStats: {
-          porto: eventData.teams?.porto || baseEvent.teams!.porto,
-          lisboa: eventData.teams?.lisboa || baseEvent.teams!.lisboa,
-        },
+        ...(baseEvent.teams ? {teamStats: {porto: eventData.teams?.porto || baseEvent.teams.porto, lisboa: eventData.teams?.lisboa || baseEvent.teams.lisboa}} : {}),
         rankingFinal: sortedRankings.slice(0, 100),
         top3: top3Winners,
         status: 'frozen',
@@ -257,6 +256,9 @@ export async function finalizeEndedEvent(body:any, authResult:Awaited<ReturnType
         xpAmount = 6000
       }
 
+      if (targetEventId === COROA_EVENT_ID) {
+        titleId = `title_coroa_2026_${placement}`; badgeId = `badge_coroa_2026_${placement}`; trophyId = `trophy_coroa_2026_${placement}`; xpAmount = [0,5000,3000,2000][placement]
+      }
       const historicalConquest = {
         eventId: targetEventId,
         eventName: targetEventId === OFFICIAL_PORTO_LISBOA_ID ? 'PORTO × LISBOA 2026' : eventData.name,
@@ -487,7 +489,7 @@ export async function finalizeEndedEvent(body:any, authResult:Awaited<ReturnType
         action: 'EVENT_CLOSED_OFFICIALLY',
         entity: 'EVENT',
         entityId: targetEventId,
-        details: `Encerrou oficialmente o evento ${targetEventId}. Top 3 consagrado e 100.000 Acordas distribuídos.`,
+        details: `Encerrou oficialmente o evento ${targetEventId}. Top 3 consagrado e ${top3Winners.reduce((sum,w)=>sum+w.rewardAcordas,0)} Acordas distribuídos.`,
         newValue: {
           totalParticipants: sortedRankings.length,
           top3: top3Winners,

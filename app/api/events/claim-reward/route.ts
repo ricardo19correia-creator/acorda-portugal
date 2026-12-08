@@ -6,6 +6,7 @@ import { getAdminFirestore, getAdminAuth } from '@/lib/firebase-admin'
 import { FieldValue } from 'firebase-admin/firestore'
 import {
   sortEventParticipants,
+  COROA_EVENT_ID, canonicalizeEventId,
   OFFICIAL_PORTUGAL_EM_JOGO_ID,
   OFFICIAL_EVENT_CONFIG_PORTUGAL_EM_JOGO,
   OFFICIAL_PORTO_LISBOA_ID,
@@ -33,7 +34,9 @@ export async function POST(request: NextRequest) {
 
     const userId = decodedToken.uid
     const body = await request.json().catch(() => ({}))
-    const targetEventId = body.eventId || OFFICIAL_PORTO_LISBOA_ID
+    const targetEventId = canonicalizeEventId(body.eventId || COROA_EVENT_ID)
+    if (targetEventId === COROA_EVENT_ID) return NextResponse.json({error: 'Os prémios da Coroa são atribuídos automaticamente após a validação final.'}, {status: 400})
+    if (targetEventId !== OFFICIAL_PORTO_LISBOA_ID && targetEventId !== OFFICIAL_PORTUGAL_EM_JOGO_ID) return NextResponse.json({error: 'Evento desconhecido.'}, {status:404})
 
     const baseEvent =
       targetEventId === OFFICIAL_PORTO_LISBOA_ID

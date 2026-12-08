@@ -44,7 +44,7 @@ export function ResultScreen({ result, gameId, onReplay, onRestart, onGameEnd, l
   const activeDetail = detail === null ? null : details[detail]
   useEffect(() => { setDetail(null) }, [gameId])
   const isPortoLisboa = eventId === 'porto-lisboa-duelo' || eventSlug?.includes('porto-lisboa') || eventOutcome?.team === 'porto' || eventOutcome?.team === 'lisboa' || (typeof window !== 'undefined' && /porto-(?:vs-)?lisboa/.test(window.location.search))
-  const rankingHref = gameType === 'event' && eventOutcome ? isPortoLisboa ? '/eventos/porto-vs-lisboa' : '/eventos' : '/rankings'
+  const rankingHref = gameType === 'event' ? '/eventos' : '/rankings'
   const eventPoints = eventOutcome?.eventPointsAdded ?? 0
   const eventLimit = eventOutcome?.dailyLimitReached && eventPoints === 0
   const streak = hasReward ? rewardOutcome?.newStreak : undefined
@@ -52,7 +52,7 @@ export function ResultScreen({ result, gameId, onReplay, onRestart, onGameEnd, l
   return <MatchResultStage tone={tone} mode={gameType === 'event' ? 'EVENTO OFICIAL' : 'PARTIDA SOLO'} arena={arena} matchKey={gameId}>
     <main className={s.main}>
       <div className={s.spotlight}>
-        <ResultHero tone={tone} title={title} caption={caption} score={result.score} matchKey={gameId} category={categoryTitle} presenter={<MatchPresenter compact roundKey={gameId+':result'} round={0} prompt="" moment={accuracy>=80?'win':'finished'}/>} />
+        <ResultHero tone={tone} title={title} caption={caption} score={gameType === 'event' ? eventOutcome?.eventPointsAdded ?? result.correct * 100 : result.score} matchKey={gameId} category={categoryTitle} presenter={<MatchPresenter compact roundKey={gameId+':result'} round={0} prompt="" moment={accuracy>=80?'win':'finished'}/>} />
         <section className={s.metrics} aria-label="Estatísticas da partida">
           <div className={`${s.panel} ${s.metric}`}><CheckCircle2/><div><small>Respostas certas</small><b>{result.correct} <span>/ {result.total}</span></b></div></div>
           <div className={`${s.panel} ${s.metric}`}><Target/><div style={{flex:1}}><small>Precisão</small><b aria-label={`${accuracy}%`}>{animatedAccuracy}%</b><div className={s.accuracyBar} role="progressbar" aria-label="Precisão" aria-valuenow={accuracy} aria-valuemax={100}><i style={{width:`${accuracy}%`}}/></div></div></div>
@@ -81,15 +81,15 @@ export function ResultScreen({ result, gameId, onReplay, onRestart, onGameEnd, l
             </div><ChevronRight className={s.journeyArrow} aria-hidden="true"/>
           </Link>}
         </section>
-        {gameType === 'event' && eventOutcome && (eventPoints > 0 || eventLimit) && <div className={`${s.panel} ${s.event}`} data-team={eventOutcome.team ?? undefined}><Flag/><div><b>{eventOutcome.teamName || (eventOutcome.team === 'porto' ? 'Invicta & Dragões' : eventOutcome.team === 'lisboa' ? 'Capital & Águias' : 'Portugal em Jogo')}</b><small>{eventLimit ? `Limite diário atingido (${eventOutcome.maxDailyMatches ?? 10}). XP e moedas continuam a contar.` : eventOutcome.team ? `+${num(eventOutcome.teamPointsAdded ?? eventPoints)} pts para a equipa${eventOutcome.dailyMatchesToday ? ` · ${eventOutcome.dailyMatchesToday}/${eventOutcome.maxDailyMatches ?? 10} hoje` : ''}` : eventOutcome.dailyMatchesToday ? `${eventOutcome.dailyMatchesToday}/${eventOutcome.maxDailyMatches ?? 10} partidas hoje` : 'Resultado contabilizado no evento'}</small></div>{eventPoints > 0 && <strong>+{num(eventPoints)} PTS</strong>}</div>}
+        {gameType === 'event' && eventOutcome && <div className={`${s.panel} ${s.event}`} data-team={eventOutcome.team ?? undefined}><Flag/><div><b>{eventOutcome.teamName || (eventOutcome.team === 'porto' ? 'Invicta & Dragões' : eventOutcome.team === 'lisboa' ? 'Capital & Águias' : 'Coroa de Portugal')}</b><small>{eventLimit ? `Limite diário atingido (${eventOutcome.maxDailyMatches ?? 10}). XP e moedas continuam a contar.` : eventOutcome.team ? `+${num(eventOutcome.teamPointsAdded ?? eventPoints)} pts para a equipa${eventOutcome.dailyMatchesToday ? ` · ${eventOutcome.dailyMatchesToday}/${eventOutcome.maxDailyMatches ?? 10} hoje` : ''}` : eventOutcome.dailyMatchesToday ? `${eventOutcome.dailyMatchesToday}/${eventOutcome.maxDailyMatches ?? 10} partidas hoje` : 'Resultado contabilizado no evento'}</small></div>{<strong>+{num(eventPoints)} PTS</strong>}</div>}
         {!!details.length && <button className={s.detailButton} type="button" onClick={() => setDetail(0)}><Gift/> {details.length} {details.length === 1 ? 'nova recompensa desbloqueada' : 'novas recompensas desbloqueadas'} <ChevronRight/></button>}
         {savingReward ? <div className={s.status} data-state="pending" role="status"><RefreshCw className="animate-spin"/> A guardar o progresso no servidor…</div> : syncError ? <div className={s.status} data-state="error" role="alert"><AlertCircle/> Resultado por sincronizar {onGameEnd && <button type="button" onClick={() => void onGameEnd(gameId, result)}>Tentar novamente</button>}</div> : hasReward ? <div className={s.status} role="status"><CheckCircle2/> Progresso guardado</div> : <div className={s.status} data-state="pending" role="status"><AlertCircle/> Recompensas ainda por confirmar</div>}
       </div>
     </main>
     <footer className={s.actions}>
-      <button type="button" className={s.primaryButton} onClick={onReplay || onRestart} disabled={!onReplay && !onRestart}><RotateCcw/> Jogar novamente <ChevronRight/></button>
+      <button type="button" className={s.primaryButton} onClick={onReplay || onRestart} disabled={!onReplay && !onRestart}><RotateCcw/> {gameType === 'event' ? 'Voltar à Coroa' : 'Jogar novamente'} <ChevronRight/></button>
       <div className={s.actionRow}>
-        <Link className={s.secondaryButton} href={rankingHref}><Trophy/> {gameType === 'event' && eventOutcome ? 'Ranking evento' : 'Ranking'}</Link>
+        <Link className={s.secondaryButton} href={rankingHref}><Trophy/> {gameType === 'event' ? 'Ranking evento' : 'Ranking'}</Link>
         <Link className={s.secondaryButton} href="/jogar"><ArrowLeft/> Jogar</Link>
         {onExit ? <button className={s.secondaryButton} type="button" onClick={onExit}><Home/> Menu</button> : <Link className={s.secondaryButton} href="/"><Home/> Menu</Link>}
       </div>

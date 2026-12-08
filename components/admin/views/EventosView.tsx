@@ -21,7 +21,7 @@ import {
   HelpCircle,
 } from 'lucide-react'
 import {
-  subscribePublishedEvents,
+  subscribePublishedEvents, COROA_EVENT, COROA_EVENT_ID,
   type OfficialEventConfig,
   getEventStatus,
   getEventStatusLabel,
@@ -52,7 +52,7 @@ export function EventosView() {
   const { user } = useAuth()
   const [events, setEvents] = useState<OfficialEventConfig[]>([])
   const [loading, setLoading] = useState(true)
-  const [selectedEventId, setSelectedEventId] = useState<string>(OFFICIAL_PORTO_LISBOA_ID)
+  const [selectedEventId, setSelectedEventId] = useState<string>(COROA_EVENT_ID)
 
   // Subscrição em tempo real aos eventos publicados
   useEffect(() => {
@@ -61,7 +61,7 @@ export function EventosView() {
         setEvents(list)
       } else {
         // Fallback para as duas configurações oficiais caso Firestore ainda esteja em sincronização inicial
-        setEvents([OFFICIAL_EVENT_CONFIG_PORTO_LISBOA, OFFICIAL_EVENT_CONFIG_PORTUGAL_EM_JOGO])
+        setEvents([COROA_EVENT])
       }
       setLoading(false)
     })
@@ -117,7 +117,7 @@ export function EventosView() {
     const fetchRanking = async () => {
       setRankingLoading(true)
       try {
-        const res = await fetch(`/api/admin/events?type=ranking&eventId=${selectedEventId}`)
+        const res = await fetch(`/api/admin/events?mode=ranking&eventId=${selectedEventId}`, {headers: {Authorization: `Bearer ${await user?.getIdToken()}`}})
         if (res.ok && isMounted) {
           const data = await res.json()
           if (data && Array.isArray(data.ranking)) {
@@ -150,7 +150,7 @@ export function EventosView() {
           ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
         },
         body: JSON.stringify({
-          action: 'autoSeed',
+          action: 'seed_event',
           eventId: selectedEventId,
         }),
       })
@@ -203,9 +203,7 @@ export function EventosView() {
   const selectedEvent = useMemo(() => {
     return (
       events.find((e) => e.id === selectedEventId) ||
-      (selectedEventId === OFFICIAL_PORTO_LISBOA_ID
-        ? OFFICIAL_EVENT_CONFIG_PORTO_LISBOA
-        : OFFICIAL_EVENT_CONFIG_PORTUGAL_EM_JOGO)
+      COROA_EVENT
     )
   }, [events, selectedEventId])
 
@@ -240,7 +238,7 @@ export function EventosView() {
           </button>
 
           <Link
-            href={selectedEventId === OFFICIAL_PORTO_LISBOA_ID ? '/eventos?event=porto-lisboa' : '/eventos?event=portugal-em-jogo'}
+            href='/eventos'
             target="_blank"
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-display font-black text-xs uppercase tracking-wider transition cursor-pointer shadow-lg shadow-amber-500/20"
           >
@@ -260,82 +258,10 @@ export function EventosView() {
       {/* ========================================================= */}
       {/* 2. SELETOR DE EVENTO PRINCIPAL                            */}
       {/* ========================================================= */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Card Porto vs Lisboa */}
-        <button
-          type="button"
-          onClick={() => setSelectedEventId(OFFICIAL_PORTO_LISBOA_ID)}
-          className={cn(
-            'p-5 rounded-3xl border text-left transition-all cursor-pointer relative overflow-hidden shadow-xl',
-            selectedEventId === OFFICIAL_PORTO_LISBOA_ID
-              ? 'border-amber-400/80 bg-gradient-to-br from-[#071330] via-[#050b1d] to-[#200713] shadow-[0_0_30px_rgba(59,130,246,0.3)]'
-              : 'border-white/10 bg-slate-900/60 hover:bg-slate-900/90'
-          )}
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/20 border border-blue-400/40 px-2.5 py-0.5 text-[10px] font-black uppercase text-blue-300">
-              <Swords className="h-3 w-3 text-amber-400" />
-              Flagship Special Event
-            </span>
-            <span className="text-[10px] font-bold text-emerald-400 flex items-center gap-1">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              Ativo
-            </span>
-          </div>
-
-          <h4 className="font-display font-black text-xl text-white tracking-tight">
-            PORTO ⚔️ LISBOA — O Grande Duelo
-          </h4>
-          <p className="text-xs text-slate-300 mt-1 line-clamp-2">
-            Confronto exclusivo de conhecimento entre as duas cidades e os dois clubes (FC Porto e SL Benfica).
-          </p>
-
-          <div className="mt-3 flex items-center gap-3 text-[11px] font-mono text-slate-400">
-            <span>80 Perguntas Elite</span>
-            <span>•</span>
-            <span>15.000 Acordas</span>
-            <span>•</span>
-            <span>10 Jogos/Dia</span>
-          </div>
-        </button>
-
-        {/* Card Portugal em Jogo */}
-        <button
-          type="button"
-          onClick={() => setSelectedEventId(OFFICIAL_PORTUGAL_EM_JOGO_ID)}
-          className={cn(
-            'p-5 rounded-3xl border text-left transition-all cursor-pointer relative overflow-hidden shadow-xl',
-            selectedEventId === OFFICIAL_PORTUGAL_EM_JOGO_ID
-              ? 'border-amber-400/80 bg-gradient-to-br from-emerald-950/40 via-slate-900 to-amber-950/30 shadow-[0_0_30px_rgba(16,185,129,0.3)]'
-              : 'border-white/10 bg-slate-900/60 hover:bg-slate-900/90'
-          )}
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 px-2.5 py-0.5 text-[10px] font-black uppercase text-emerald-300">
-              <Trophy className="h-3 w-3 text-amber-400" />
-              Competição Nacional
-            </span>
-            <span className="text-[10px] font-bold text-emerald-400 flex items-center gap-1">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              Ativo
-            </span>
-          </div>
-
-          <h4 className="font-display font-black text-xl text-white tracking-tight">
-            PORTUGAL EM JOGO
-          </h4>
-          <p className="text-xs text-slate-300 mt-1 line-clamp-2">
-            Primeiro Desafio Nacional aberto a todas as partidas regulares de quiz geral.
-          </p>
-
-          <div className="mt-3 flex items-center gap-3 text-[11px] font-mono text-slate-400">
-            <span>Todas as Categorias</span>
-            <span>•</span>
-            <span>10.000 Acordas</span>
-            <span>•</span>
-            <span>10 Jogos/Dia</span>
-          </div>
-        </button>
+      <div className="rounded-3xl border border-amber-400/40 bg-gradient-to-br from-emerald-950 to-slate-950 p-5">
+        <p className="text-xs font-bold uppercase text-amber-300">Temporada 01 · {statusLabel}</p>
+        <h4 className="text-xl font-black text-white mt-1">Coroa de Portugal</h4>
+        <p className="text-xs text-slate-300 mt-1">Competição nacional · 5 tentativas diárias · 50.000 Acordas em prémios</p>
       </div>
 
       {/* ========================================================= */}
