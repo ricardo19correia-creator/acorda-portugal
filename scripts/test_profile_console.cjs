@@ -23,7 +23,7 @@ async function testIdentity(){
       return result
     }},
     '@/lib/firebase':{db:{},auth},
-    '@/lib/avatars':{getAvatarById:id=>({image:'/avatars/'+id+'.webp'}),isValidAvatarId:id=>['starter','owned','locked'].includes(id)},
+    '@/lib/avatars':{getAvatarById:(id='starter')=>({id,image:'/avatars/'+id+'.webp'}),isValidAvatarId:id=>['starter','starter2','owned','locked'].includes(id),isFreeAvatar:id=>['starter','starter2'].includes(id)},
     '@/lib/economy-helpers':{extractUserEquipped:data=>({avatarId:data.avatarId,avatarImage:data.photoURL}),extractUserInventory:data=>data.inventory,extractUserLevel:data=>data.level,extractUserXp:data=>data.xp},
     '@/data/constants':{STARTER_AVATAR_ID:'starter'}
   }
@@ -31,13 +31,17 @@ async function testIdentity(){
   assert.equal(validatePlayerName('   Riky  Moreira  '),'Riky Moreira')
   for(const name of ['', 'x'.repeat(25), 'test@example.com'])assert.throws(()=>validatePlayerName(name))
   const saved=await savePlayerIdentity({uid:'uid',displayName:'Novo Nome'})
-  assert.equal(saved.photoURL,photo)
+  assert.equal(saved.photoURL,'/avatars/starter.webp')
   assert.equal(saved.displayName,'Novo Nome')
   assert.equal(writes.length,3)
   const privateFields=writes.find(w=>w.ref==='users/uid').fields
   assert.equal(privateFields.displayName,'Novo Nome')
-  for (const key of ['photoURL','avatar','xp','coins','district','city','inventory','equipped','districtLocked'])assert(!(key in privateFields),key)
-  assert.equal(writes.find(w=>w.ref==='publicProfiles/uid').fields.photoURL,photo)
+  for (const key of ['xp','coins','district','city','inventory','districtLocked'])assert(!(key in privateFields),key)
+  assert.equal(privateFields.photoURL,'/avatars/starter.webp')
+  assert.equal(privateFields.equipped.avatarId,'starter')
+  assert(!('frameId' in privateFields.equipped))
+  assert.equal(writes.find(w=>w.ref==='publicProfiles/uid').fields.photoURL,'/avatars/starter.webp')
+  assert.equal(writes.find(w=>w.ref==='publicPresence/uid').fields.photoURL,'/avatars/starter.webp')
   assert.equal(writes.find(w=>w.ref==='publicPresence/uid').fields.displayName,'Novo Nome')
   assert(writes.every(w=>w.options.merge===true))
   const selected=await savePlayerIdentity({uid:'uid',avatarId:'owned'})
@@ -46,6 +50,8 @@ async function testIdentity(){
   assert.equal(newFields.equipped.avatarId,'owned')
   assert(!('frameId' in newFields.equipped))
   assert(!('inventory' in newFields))
+  const free=await savePlayerIdentity({uid:'uid',avatarId:'starter2'})
+  assert.equal(free.photoURL,'/avatars/starter2.webp')
   const previousWrites=writes
   await assert.rejects(savePlayerIdentity({uid:'uid',avatarId:'locked'}),/não pertence/)
   assert.equal(writes,previousWrites)
@@ -56,7 +62,7 @@ async function testIdentity(){
   assert.equal(writes[1].fields.xp,266680)
   assert.equal(writes[1].fields.district,'Vila Real')
   assert(!('email' in writes[1].fields))
-  console.log('PASS profile: validated names, private/public/presence atomic writes, no progression/territory overwrite, photo preservation, owned-only avatars.')
+  console.log('PASS profile: validated names, private/public/presence atomic writes, no progression/territory overwrite, personal photo migration, free and owned-only avatars.')
 }
 function testPreferences(){
   const window=new EventTarget()
