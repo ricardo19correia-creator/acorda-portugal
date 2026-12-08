@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { bearerToken, cookieSecret, openPlayerSession, closePlayerSession, SESSION_COOKIE } from '@/lib/exclusive-session'
 import { verifyStrictPlayerIdentity } from '@/lib/personal-avatar-auth'
+import { grantLaunchOwnerCredit } from '@/lib/launch-owner-credit'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -27,6 +28,8 @@ export async function POST(request: Request) {
     }
     const result = await openPlayerSession(identity, secret, data.action, data)
     if (!result) return NextResponse.json({ok:false,code:'SESSION_REPLACED',error:'Esta conta está ligada noutro dispositivo. Inicia sessão novamente para a utilizares aqui.'}, {status:409,headers})
+    // A verified, active session retries the one-time launch credit after profile creation.
+    try { await grantLaunchOwnerCredit(identity) } catch { console.warn('[SESSION] Launch credit temporarily unavailable') }
     const response = NextResponse.json({ok:true,sessionId:result.sessionId}, {headers})
     // Renew the persistent cookie on a validated restore, not on page close.
     // Never emit a cookie for a failed or displaced device.

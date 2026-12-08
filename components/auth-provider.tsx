@@ -405,6 +405,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     currentUidRef.current = currentUser.uid
     const userDocRef = doc(db, 'users', currentUser.uid)
 
+    // A successful server-verified session belongs to this UID, not to an old
+    // deleted account that previously used the device. Retain UID tombstones.
+    try {
+      if (localStorage.getItem('account_deleted_' + currentUser.uid) !== 'true') {
+        localStorage.removeItem('account_deleted')
+        sessionStorage.removeItem('account_deleted')
+      }
+    } catch {}
     // Se a conta estiver marcada como eliminada localmente, abortar imediatamente e desautenticar
     if (typeof window !== 'undefined' && (
       localStorage.getItem('account_deleted') === 'true' ||
