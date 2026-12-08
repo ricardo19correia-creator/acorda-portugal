@@ -1,4 +1,6 @@
 'use client'
+import { usePresenterVoice } from '@/hooks/use-presenter-voice'
+import { presenterLine } from '@/lib/presenter'
 
 import React, { type ReactNode } from 'react'
 import Link from 'next/link'
@@ -48,6 +50,7 @@ export function DuelResultScreen({ duel, uid, profile, me, reward, rewardError, 
   const incoming = duel.rematch?.status === 'pending' && duel.rematch.toUid === uid
   const outgoing = duel.rematch?.status === 'pending' && duel.rematch.fromUid === uid
   const declined = duel.rematch?.status === 'declined' && duel.rematch.fromUid === uid
+  usePresenterVoice({line:presenterLine(winner?'win':draw?'draw':confirmedWinner?'loss':'finished','',0),speechKey:duel.id+':result',enabled:true})
   return <MatchResultStage tone={tone} mode="MODO LIVRE · NÃO CLASSIFICATIVO" arena={arena} matchKey={duel.id}>
     <main className={s.main}>
       <div className={s.duelSpotlight}>

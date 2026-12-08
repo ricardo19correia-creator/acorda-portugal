@@ -47,6 +47,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   const muteRef = useRef(false)
   const volumeRef = useRef(DEFAULT_VOLUME)
   const stageRef = useRef<MatchMusicStage|null>(null)
+  const narrationRef = useRef(false)
   const ownerRef = useRef<symbol|null>(null)
   const fadeRef = useRef<number|null>(null)
   const attemptRef = useRef(0)
@@ -59,7 +60,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     if (!audio) return
     if (fadeRef.current !== null) cancelAnimationFrame(fadeRef.current)
     fadeRef.current = null
-    const target = volumeRef.current * matchMusicScale(stageRef.current)
+    const target = volumeRef.current * matchMusicScale(stageRef.current) * (narrationRef.current ? .22 : 1)
     audio.muted = muteRef.current || stageRef.current === 'quiet' || target === 0
     if (instant || audio.muted || audio.paused) { audio.volume = target; return }
     const from = audio.volume, start = performance.now()
@@ -80,6 +81,12 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     ownerRef.current = stage === null ? null : owner
     applyMix(stage === 'quiet')
   }, [applyMix])
+
+  useEffect(()=>{
+    const sync=(event:Event)=>{narrationRef.current=Boolean((event as CustomEvent<boolean>).detail);applyMix()}
+    window.addEventListener('ap-presenter-speaking',sync)
+    return()=>window.removeEventListener('ap-presenter-speaking',sync)
+  },[applyMix])
 
   const startAudio = useCallback(async () => {
     const audio = audioRef.current

@@ -99,7 +99,7 @@ export default function DefinicoesPage() {
               <label className={styles.volume}><span>Volume da música <strong>{isMuted ? '0%' : `${Math.round(volume * 100)}%`}</strong></span><input aria-label="Volume da música" type="range" min={0} max={1} step={0.05} value={isMuted ? 0 : volume} onChange={e => { if (isMuted) toggleMute(); setVolume(Number(e.target.value)) }} /></label>
             </div>
             <Row title="Efeitos sonoros" description="Respostas, recompensas, reações e efeitos da arena."><Toggle label="Efeitos sonoros" checked={sfx} onChange={() => togglePreference('sfx')} /></Row>
-            <Row title="Locuções em português" description="Vozes dos pacotes de som e comentários disponíveis."><Toggle label="Locuções em português" checked={voices} onChange={() => togglePreference('voices')} /></Row>
+            <Row title="Locuções em português" description="Vasco lê as perguntas e reage às partidas; inclui também outras locuções do jogo."><Toggle label="Locuções em português" checked={voices} onChange={() => togglePreference('voices')} /></Row>
           </Section>
           <Section number="03" title="Dispositivo" note="Preferências guardadas neste dispositivo." icon={Smartphone}>
             <Row title="Vibração" description={vibrationSupport === 'old-apk' ? 'Esta versão do APK não inclui a permissão de vibração. É necessário atualizar o APK quando estiver disponível.' : 'Feedback nas respostas e no cofre, em dispositivos compatíveis.'}>{vibrationSupport === 'supported' ? <Toggle label="Vibração" checked={haptics} onChange={() => togglePreference('haptics')} /> : <span className={styles.statusChip}>{vibrationSupport === 'checking' ? 'A verificar…' : 'Indisponível'}</span>}</Row>

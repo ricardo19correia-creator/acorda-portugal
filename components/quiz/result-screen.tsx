@@ -1,4 +1,6 @@
 'use client'
+import { usePresenterVoice } from '@/hooks/use-presenter-voice'
+import { presenterLine } from '@/lib/presenter'
 
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -48,6 +50,7 @@ export function ResultScreen({ result, gameId, onReplay, onRestart, onGameEnd, l
   const eventLimit = eventOutcome?.dailyLimitReached && eventPoints === 0
   const streak = hasReward ? rewardOutcome?.newStreak : undefined
 
+  usePresenterVoice({line:presenterLine('finished','',0),speechKey:gameId+':result',enabled:true})
   return <MatchResultStage tone={tone} mode={gameType === 'event' ? 'EVENTO OFICIAL' : 'PARTIDA SOLO'} arena={arena} matchKey={gameId}>
     <main className={s.main}>
       <div className={s.spotlight}>

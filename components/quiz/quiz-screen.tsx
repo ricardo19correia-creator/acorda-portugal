@@ -10,6 +10,7 @@ import { ArenaAtmosphere } from './arena-vista'
 import { getArenaPresentation } from '@/lib/arena-presentation'
 import { canUseMeritArena } from '@/lib/merit-arenas'
 import { StudioFrame } from './studio-frame'
+import { MatchPresenter } from './match-presenter'
 import { RoundSpectacle, LockMeter } from './round-spectacle'
 import { useMatchSoundscape } from '@/hooks/use-match-soundscape'
 import { MATCH_LOCK_MS, MATCH_CORRECT_HOLD_MS, MATCH_WRONG_HOLD_MS } from '@/lib/match-presentation'
@@ -1553,7 +1554,7 @@ export function QuizScreen({
                   </div>
                 </div>
                 </div>
-                {!isVisualMode && <div className={matchStyles.stageSpace} aria-hidden="true"/>}
+                <MatchPresenter className={isVisualMode ? undefined : matchStyles.stageSpace} compact={isVisualMode} roundKey={gameId+':'+step+':'+q.id} round={step} questionId={String(q.id)} prompt={qPrompt} moment={answerFeedback==='idle'?'question':answerFeedback} blocked={!visualReady || showCinematicIntro || luna.blocked || luna.pending || isExitModalOpen || Boolean(selectedPreviewAid)}/>
               </div>
               {isVisualMode ? (
             <section className={cn(visualStyles.stage, matchStyles.visualQuestion)} aria-label="Desafio Visual">

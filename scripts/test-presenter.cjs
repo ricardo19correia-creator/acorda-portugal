@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict')
+const fs=require('node:fs'),path=require('node:path')
+const ts=require('typescript'),root=path.join(__dirname,'..')
+const source=fs.readFileSync(path.join(root,'lib/presenter.ts'),'utf8')
+const result=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText
+const m={exports:{}};new Function('exports','module',result)(m.exports,m)
+const {presenterLine,portugueseVoice,PRESENTER_ATLAS}=m.exports
+assert.equal(presenterLine('question','Qual é a capital?',0),'Qual é a capital?')
+assert.notEqual(presenterLine('correct','SECRET ANSWER',0),presenterLine('correct','SECRET ANSWER',1))
+assert(!presenterLine('correct','SECRET ANSWER',3).includes('SECRET'))
+assert.equal(portugueseVoice([{lang:'pt-BR',name:'Português'}]),undefined)
+assert.equal(portugueseVoice([{lang:'pt-PT',name:'João'},{lang:'pt-PT',name:'Maria',localService:true}]).name,'João')
+assert(fs.statSync(path.join(root,'public',PRESENTER_ATLAS)).size<180000)
+const manifest=require('../lib/presenter-clips.json')
+for(const [line,asset] of Object.entries(manifest)){assert(line.length>4);assert(fs.statSync(path.join(root,'public',asset)).size>500)}
+assert.equal(Object.keys(manifest).length,26)
+for(const file of ['components/quiz/quiz-screen.tsx','components/duel-arena.tsx','app/jogar/competitivo/page.tsx','app/jogar/treino/page.tsx','app/competicao/page.tsx'])assert(fs.readFileSync(path.join(root,file),'utf8').includes('<MatchPresenter'),file)
+console.log('Presenter: exact prompt, rotated reactions, pt-PT voices, 26 audio clips, five game integrations and small atlas verified.')
