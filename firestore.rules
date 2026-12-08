@@ -340,6 +340,11 @@ service cloud.firestore {
     // 👑 COLEÇÕES DO CENTRO DE CONTROLO MÁXIMO
     // ==========================================
 
+    // Inscrições do teste fechado: acesso apenas através de rotas privadas do servidor.
+    match /closedTestApplicants/{applicantId} {
+      allow read, write: if false;
+    }
+
     // Utilizadores Administradores
     match /adminUsers/{adminId} {
       allow read: if isAuthenticated() && (request.auth.uid == adminId || isAdmin());

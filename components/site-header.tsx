@@ -85,6 +85,7 @@ export function SiteHeader() {
     { label: 'Conquistas', description: 'Consulta o teu progresso', href: '/conquistas', icon: Award, accent: 'gold' },
   ]
   const commonLinks = [
+    { label: 'Teste fechado Android', description: 'Inscreve-te como testador Google Play', href: '/teste-fechado', icon: Users, accent: 'green' },
     { label: 'Comunidade', description: 'Participa e descobre', href: '/comunidade', icon: Users, accent: 'green' },
     { label: 'Definições', description: 'Som, efeitos e preferências', href: '/definicoes', icon: Settings, accent: 'neutral' },
     { label: 'Ajuda e suporte', description: 'Esclarece as tuas dúvidas', href: '/ajuda', icon: CircleHelp, accent: 'neutral' },

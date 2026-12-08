@@ -164,6 +164,15 @@ export default function BetaPage() {
             </Link>
           </div>
 
+          <Link href="/teste-fechado" className="group flex flex-col gap-3 rounded-2xl border border-amber-500/35 bg-gradient-to-r from-emerald-950 to-slate-950 p-5 text-left shadow-md transition-colors hover:border-amber-400 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="mb-1 text-[10px] font-black uppercase tracking-widest text-amber-300">Google Play · Android</p>
+              <h2 className="font-display text-lg font-black text-white">Queres fazer parte do teste fechado?</h2>
+              <p className="mt-1 text-xs leading-relaxed text-slate-300">Inscreve-te para receber o convite oficial e ajudar o Desafio Nacional a chegar à Google Play.</p>
+            </div>
+            <span className="shrink-0 rounded-lg bg-amber-300 px-4 py-3 text-center text-sm font-black text-slate-950">Inscrever-me →</span>
+          </Link>
+
           {/* Rodapé Interno do Cartão */}
           <div className="pt-2 border-t border-white/5">
             <p className="text-[11px] font-mono text-slate-400">

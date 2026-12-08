@@ -311,6 +311,12 @@ export function TermosContent() {
             simples: recolher apenas o estritamente necessário para que possas desfrutar do jogo, guardar as tuas partidas e
             competir de forma justa com a comunidade.
           </p>
+          <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-4">
+            <h4 className="text-sm font-bold text-emerald-300 mb-2">Inscrições para o teste fechado Android</h4>
+            <p className="text-xs sm:text-sm text-slate-300">
+              Se te candidatares ao teste fechado, guardamos o email da conta Google, as confirmações de participação, a data de inscrição e o estado do convite, com base no teu consentimento. O email é acessível apenas à administração autorizada e pode ser incluído na lista de testadores da Google Play para te dar acesso ao teste. Não é utilizado para comunicações comerciais. Conservamos estes dados enquanto forem necessários para organizar o teste e gerir o acesso. Podes retirar o consentimento ou solicitar o apagamento a qualquer momento através de suporte@acordaportugal.pt; a retirada pode impedir a tua participação.
+            </p>
+          </div>
           <p>
             Não recolhemos dados desnecessários, não realizamos rastreamento intrusivo e não vendemos os teus dados a
             terceiros. O contacto oficial para privacidade e dados é:{' '}

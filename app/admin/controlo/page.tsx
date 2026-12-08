@@ -13,6 +13,7 @@ import type { AdminUserRecord } from '@/lib/admin-auth'
 import { DashboardView } from '@/components/admin/views/DashboardView'
 import { JogadoresView } from '@/components/admin/views/JogadoresView'
 import { ComunidadeView } from '@/components/admin/views/ComunidadeView'
+import { ClosedTestView } from '@/components/admin/views/ClosedTestView'
 import { FeedbackView } from '@/components/admin/views/FeedbackView'
 import { MultiplayerView } from '@/components/admin/views/MultiplayerView'
 import { PerguntasView } from '@/components/admin/views/PerguntasView'
@@ -260,6 +261,8 @@ export default function CentroDeControloPage() {
           )}
 
           {activeModule === 'jogadores' && <JogadoresView getIdToken={getIdToken} />}
+
+          {activeModule === 'teste-fechado' && <ClosedTestView getIdToken={getIdToken} />}
 
           {activeModule === 'feedback' && (
             <FeedbackView getIdToken={getIdToken} adminUser={adminUser} />
