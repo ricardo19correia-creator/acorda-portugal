@@ -9,7 +9,8 @@ import {
   Radio,
   ExternalLink,
 } from 'lucide-react'
-import { GlobalBackButton } from '@/components/navigation/GlobalBackButton'
+import Link from 'next/link'
+import { Gamepad2 } from 'lucide-react'
 import type { AdminUserRecord } from '@/lib/admin-auth'
 
 interface AdminHeaderProps {
@@ -41,18 +42,15 @@ export function AdminHeader({
           <Menu className="h-4 w-4" />
         </button>
 
-        <GlobalBackButton
-          showAlways={true}
-          fallbackUrl="/"
-          variant="header"
-          label="Sair do Cockpit"
-          className="hidden sm:inline-flex text-xs py-1"
-        />
+        <Link href="/" aria-label="Voltar ao modo jogador" title="Voltar ao modo jogador" className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-950/40 px-2.5 py-2 text-xs font-bold text-emerald-200">
+          <Gamepad2 className="h-4 w-4" /><span>Jogar</span>
+        </Link>
 
         <div className="flex items-center gap-2">
-          <h1 className="font-display text-sm sm:text-base font-black uppercase tracking-wider text-white">
-            {activeModuleName}
-          </h1>
+          <div className="min-w-0">
+            <p className="text-[9px] font-bold uppercase tracking-wider text-amber-400">Modo Proprietário</p>
+            <h1 className="font-display text-xs sm:text-base font-black uppercase tracking-wider text-white break-words">{activeModuleName}</h1>
+          </div>
 
           {isEmergencyActive && (
             <span className="flex items-center gap-1.5 rounded-full border border-red-500/40 bg-red-950/80 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-red-400 animate-pulse">

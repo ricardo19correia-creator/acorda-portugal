@@ -40,27 +40,37 @@ const boundedInt=(v:unknown,min:number,max:number)=>typeof v==='number' && Numbe
  * no arbitrary profile patch, no negative or non-integer virtual currency. */
 export async function mutateAdminPlayer(admin:AdminUserRecord,uid:string,action:string, data:any={}){
   if(!validAdminUid(uid))throw new AdminControlError('UID inválido.')
-  if(!['ban','suspend','restore','disconnect','update_stats','adjust_coins'].includes(action))throw new AdminControlError('Ação desconhecida.')
+  if(!['ban','suspend','restore','disconnect','update_stats','adjust_coins','restore_founder_balance'].includes(action))throw new AdminControlError('Ação desconhecida.')
   if(admin.uid===uid&&['ban','suspend','disconnect'].includes(action))throw new AdminControlError('A conta proprietária não pode ser bloqueada por este painel.')
-  const reason=text(data?.reason,300).trim()
+  const founderRestore=action==='restore_founder_balance'
+  if(founderRestore&&(admin.role!=='owner'||admin.uid!==uid))throw new AdminControlError('Operação reservada à própria conta proprietária.',403)
+  const reason=founderRestore?'Reposição única do saldo do fundador autorizada em 09/12/2026':text(data?.reason,300).trim()
   if(['ban','suspend','adjust_coins','disconnect'].includes(action)&&!reason)throw new AdminControlError('Indica o motivo da ação.')
   const db=getAdminFirestore(),user=db.collection('users').doc(uid),pub=db.collection('publicProfiles').doc(uid)
-  const audit=db.collection('adminAuditLogs').doc(),receipt=user.collection('transactions').doc(audit.id)
+  const audit=founderRestore?db.collection('adminAuditLogs').doc('founder_balance_restore_20261209'):db.collection('adminAuditLogs').doc()
+  const receipt=user.collection('transactions').doc(audit.id)
   return db.runTransaction(async(tx:any)=>{
     const [snap,deleted]=await Promise.all([tx.get(user),tx.get(db.collection('deleted_accounts').doc(uid))])
     if(!snap.exists||deleted.exists)throw new AdminControlError('Jogador não encontrado.',404)
     const p=snap.data()||{},before=adminPlayer(uid,p),update:Record<string,any>={updatedAt:FieldValue.serverTimestamp()},publicUpdate:Record<string,any>={}
     let after={...before}
-    if(action==='adjust_coins'){
-      if(!boundedInt(data.amount,-1000000000,1000000000)||data.amount===0)throw new AdminControlError('O ajuste deve ser um inteiro diferente de zero (máximo 1 000 000 000).')
-      const next=before.coins+data.amount
+    if(founderRestore){
+      const already=await tx.get(audit)
+      if(already.exists)return {message:'Reposição do fundador já registada.',updatedUser:before}
+    }
+    if(action==='adjust_coins'||founderRestore){
+      const amount=founderRestore?Math.max(0,4000000-before.coins):data.amount
+      if(!boundedInt(amount,-1000000000,1000000000)||(!founderRestore&&amount===0))throw new AdminControlError('O ajuste deve ser um inteiro diferente de zero (máximo 1 000 000 000).')
+      const next=before.coins+amount
       if(!boundedInt(next,0,Number.MAX_SAFE_INTEGER))throw new AdminControlError('Saldo insuficiente ou inválido.')
       Object.assign(update,getCanonicalBalancePayload(next))
       for(const alias of ['acorda','acordasVirtuais','virtualAcordas','moeda','saldo','virtualMoney','walletBalance'])if(alias in p)update[alias]=next
       if(p.wallet&&typeof p.wallet==='object')for(const key of Object.keys(p.wallet))if(['coins','acordas','euros','moedas','saldo','balance','walletBalance','virtualAcordas','acordasVirtuais','acorda','moeda','virtualMoney'].includes(key))update['wallet.'+key]=next
       after.coins=next
-      const entry={id:receipt.id,userId:uid,type:data.amount>0?'ADMIN_CREDIT':'ADMIN_DEBIT',amount:Math.abs(data.amount),reason,adminUid:admin.uid,createdAt:FieldValue.serverTimestamp()}
-      tx.create(receipt,entry);tx.create(db.collection('transactions').doc(audit.id),entry)
+      if(amount!==0){
+        const entry={id:receipt.id,userId:uid,type:amount>0?'ADMIN_CREDIT':'ADMIN_DEBIT',amount:Math.abs(amount),reason,adminUid:admin.uid,createdAt:FieldValue.serverTimestamp()}
+        tx.create(receipt,entry);tx.create(db.collection('transactions').doc(audit.id),entry)
+      }
     }else if(action==='update_stats'){
       if(data.xp!==undefined){
         if(!boundedInt(data.xp,0,1000000000))throw new AdminControlError('XP inválido.')
@@ -91,6 +101,6 @@ export async function mutateAdminPlayer(admin:AdminUserRecord,uid:string,action:
     tx.update(user,update)
     if(Object.keys(publicUpdate).length)tx.set(pub,{...publicUpdate,updatedAt:FieldValue.serverTimestamp()},{merge:true})
     tx.create(audit,{id:audit.id,timestamp:new Date().toISOString(),adminUid:admin.uid,adminEmail:admin.email,action:'PLAYER_'+action.toUpperCase(),entity:'USER',entityId:uid,details:reason||action,previousValue:before,newValue:after,status:'SUCCESS'})
-    return {message:action==='adjust_coins'?'Saldo atualizado: '+after.coins.toLocaleString('pt-PT')+' Acordas.':'Ação registada com sucesso.',updatedUser:after}
+    return {message:(action==='adjust_coins'||founderRestore)?'Saldo atualizado: '+after.coins.toLocaleString('pt-PT')+' Acordas.':'Ação registada com sucesso.',updatedUser:after}
   })
 }

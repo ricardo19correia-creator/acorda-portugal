@@ -11,7 +11,6 @@ import { resetGlobalArenaState } from '@/lib/game-active-state'
 // Módulos Oficiais do Menu Principal Vivo do Acorda Portugal
 import { HomeHero } from '@/components/home/HomeHero'
 import { PlayerStatusHud } from '@/components/home/PlayerStatusHud'
-import { LobbyVaultObject } from '@/components/vault/LobbyVaultObject'
 import { ThreeChallengePaths } from '@/components/home/ThreeChallengePaths'
 import { SiteFooter } from '@/components/site-footer'
 import styles from '@/components/home/Lobby.module.css'
@@ -62,9 +61,7 @@ export default function HomePage() {
 
         <main className={styles.lobby}>
           <PlayerStatusHud user={user} profile={profile} onOpenAuth={handleOpenAuth} />
-          <HomeHero onStartGame={handleStartGame} isAuthenticated={Boolean(user)}>
-            <LobbyVaultObject onOpenAuth={handleOpenAuth} isAuthenticated={Boolean(user)} />
-          </HomeHero>
+          <HomeHero onStartGame={handleStartGame} isAuthenticated={Boolean(user)} />
           <ThreeChallengePaths onStartGame={handleStartGame} />
         </main>
         <SiteFooter />

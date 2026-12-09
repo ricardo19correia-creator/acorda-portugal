@@ -51,6 +51,8 @@ export default function CentroDeControloPage() {
 
   // Estado de Autorização do Servidor
   const [adminUser, setAdminUser] = useState<AdminUserRecord | null>(null)
+  const [founderBalanceStatus,setFounderBalanceStatus]=useState<{uid:string;message:string;error:boolean}|null>(null)
+  const [founderBalanceRetry,setFounderBalanceRetry]=useState(0)
   const [isCheckingAuth, setIsCheckingAuth] = useState(true)
   const [authError, setAuthError] = useState<string | null>(null)
   const [authStatusCode, setAuthStatusCode] = useState(401)
@@ -226,6 +228,24 @@ export default function CentroDeControloPage() {
     }
   }, [adminUser, refreshDashboardData])
 
+  useEffect(()=>{
+    if(!adminUser||adminUser.role!=='owner'||adminUser.uid!==user?.uid)return
+    const uid=adminUser.uid,controller=new AbortController()
+    void (async()=>{
+      try{
+        const token=await getIdToken()
+        if(!token||controller.signal.aborted||auth.currentUser?.uid!==uid)return
+        const res=await fetch('/api/admin/players',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:'restore_founder_balance',targetUid:uid}),signal:controller.signal,cache:'no-store'})
+        const result=await res.json()
+        if(!res.ok||!result.success)throw new Error(result.error||'Não foi possível repor o saldo.')
+        if(!controller.signal.aborted&&auth.currentUser?.uid===uid)setFounderBalanceStatus({uid,message:result.message,error:false})
+      }catch(e){
+        if(!controller.signal.aborted&&auth.currentUser?.uid===uid)setFounderBalanceStatus({uid,message:e instanceof Error?e.message:'Falha na reposição.',error:true})
+      }
+    })()
+    return()=>controller.abort()
+  },[adminUser,user?.uid,getIdToken,founderBalanceRetry])
+
   if (!isMounted || !authResolved || isCheckingAuth) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
@@ -306,6 +326,10 @@ export default function CentroDeControloPage() {
 
         {/* Ecrã Ativo */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto max-w-7xl w-full mx-auto">
+          {activeModule==='dashboard'&&founderBalanceStatus?.uid===adminUser.uid&&<div role="status" className="mb-4 rounded-xl border border-amber-400/30 bg-amber-950/30 p-3 text-sm text-amber-100">
+            <strong>Saldo do perfil de jogador: </strong>{founderBalanceStatus.message}
+            {founderBalanceStatus.error&&<button type="button" className="ml-2 underline" onClick={()=>setFounderBalanceRetry(n=>n+1)}>Repetir reposição</button>}
+          </div>}
           {activeModule === 'dashboard' && (
             <DashboardView
               data={dashboardData}

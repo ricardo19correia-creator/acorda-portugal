@@ -134,6 +134,7 @@ export function SiteHeader() {
 
   // Only useful secondary destinations. Private shortcuts require a real account.
   const playerLinks = [
+    { label: 'Cofre diário', description: 'Abre a tua recompensa diária', href: '/cofre', icon: Lock, accent: 'gold' },
     { label: 'Conquistas', description: 'Consulta o teu progresso', href: '/conquistas', icon: Award, accent: 'gold' },
   ]
   const commonLinks = [
@@ -256,12 +257,6 @@ export function SiteHeader() {
               <span>ENTRAR</span>
             </Link>
           )}
-          {canShowOwner && (
-            <a href="/admin/controlo?entry=hud" aria-label="Abrir Centro de Controlo" title="Centro de Controlo"
-              className={styles.control} style={{minWidth:36,color:'#ffe0a0',flexShrink:0}}>
-              <Lock size={19} aria-hidden="true" /><span className="hidden sm:inline">CONTROLO</span>
-            </a>
-          )}
           <button
             type="button"
             onClick={openMenu}
@@ -290,7 +285,7 @@ export function SiteHeader() {
           <div className={styles.menuHeading}>
             <div className={styles.menuHeadingBrand}>
               <BrandLogo markOnly size="md" className={styles.menuCrest} />
-              <div><p className={styles.menuEyebrow}>ACORDA PORTUGAL</p><h2 id={menuTitleId}>Meu menu</h2></div>
+              <div><p className={styles.menuEyebrow}>ACORDA PORTUGAL</p><h2 id={menuTitleId}>{canShowOwner ? 'Modo Jogador' : 'Meu menu'}</h2></div>
             </div>
             <button type="button" className={styles.menuClose} onClick={closeMenu} aria-label="Fechar menu" autoFocus>
               <X aria-hidden="true" />
@@ -301,7 +296,7 @@ export function SiteHeader() {
             <section aria-label="Proprietário" className={styles.menuSection} style={{flex:'0 0 auto',padding:'10px 16px',borderBottom:'1px solid #d5b87b2a'}}>
               <a href="/admin/controlo?entry=menu" onClick={closeMenu} className={styles.menuLink} style={{borderColor:'#d9ba78',background:'#d7ad4f1b'}} data-accent="gold">
                 <span className={styles.menuIcon}><Lock aria-hidden="true"/></span>
-                <span className={styles.menuLinkCopy}><strong>Centro de Controlo</strong><small>Proprietário · Acesso privado</small></span>
+                <span className={styles.menuLinkCopy}><strong>Entrar no Modo Proprietário</strong><small>Centro de Controlo · Mesma conta · Acesso privado</small></span>
                 <ChevronRight className={styles.menuChevron} aria-hidden="true"/>
               </a>
             </section>
@@ -316,6 +311,7 @@ export function SiteHeader() {
                 <Link href="/perfil" onClick={closeMenu} className={styles.menuProfileLink}>
                   <span className={styles.menuProfileName}>{profile?.displayName || user.displayName || 'Jogador'}</span>
                   <span className={styles.menuProfileMeta}>{profile ? userTier : 'A sincronizar perfil…'}</span>
+                  {canShowOwner && <span className={styles.menuProfileMeta} style={{color:'#e4c078'}}>Fundador verificado · Perfil de jogador</span>}
                   <span className={styles.menuProfileMeta} style={{overflowWrap:'anywhere'}}>{sessionEmail || 'Conta sem email associado'}</span>
                   <span className={styles.menuProfileAction}>Ver perfil <ChevronRight aria-hidden="true" /></span>
                 </Link>
