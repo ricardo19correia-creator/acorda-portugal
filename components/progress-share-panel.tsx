@@ -120,11 +120,11 @@ export function ProgressSharePanel({progress, shareUrl = SHARE_URL, browserPage 
   return <div className={styles.content}>
     <div className={styles.intro}>
       <span className={styles.kicker}>ACORDA PORTUGAL · DESAFIO NACIONAL</span>
-      <h2>{progress?(isPublic?'Uma história no Hall da Glória':'Mostra a tua lenda.'): 'Desafia os teus amigos.'}</h2>
-      <p>{progress?(isPublic?'Um registo oficial do percurso deste jogador.':'O teu percurso, numa imagem à altura de Portugal.'):'Convida quem quiseres a competir contigo no desafio nacional.'}</p>
+      <h2>{progress?(isPublic?'Uma história no Hall da Glória':'O teu jogo. A tua glória.'): 'Desafia os teus amigos.'}</h2>
+      <p>{progress?(isPublic?'Um registo oficial do percurso deste jogador.':'Lança o desafio ao mundo com o teu cartão oficial.'):'Convida quem quiseres a competir contigo no desafio nacional.'}</p>
     </div>
     <div className={progress?styles.studio:styles.guestStudio}>
-      {progress && <div className={styles.preview} data-share-artwork="national-v2">
+      {progress && <div className={styles.preview} data-share-artwork="national-v3">
         <div className={styles.artFrame}>
           {preview?<img src={preview} alt={`Cartão de progresso de ${progress.name}: ${progress.xp} XP, prestígio ${progress.level}`}/>:<div className={styles.placeholder}>{cardFailed?<><ImageDown size={29}/><span>Não conseguimos preparar o cartão.</span><button type="button" className={styles.retry} onClick={()=>setAttempt(n=>n+1)}>Tentar novamente</button></>:<><Loader2 className={styles.spinner} size={29}/><span>A preparar o cartão oficial…</span></>}</div>}
         </div>
@@ -135,7 +135,7 @@ export function ProgressSharePanel({progress, shareUrl = SHARE_URL, browserPage 
         <div className={styles.primaryActions}>
           <button type="button" className={styles.primary} onClick={()=>void share(progress&&file?'image':'text')} disabled={busy || (!!progress&&!file&&!cardFailed)}>
             <span className={styles.shareMedal}>{busy?<Loader2 size={26} className={styles.spinner}/>:<Share2 size={26}/>}</span>
-            <span className={styles.primaryText}><strong>{progress&&(!cardFailed)?'Partilhar cartão':'Partilhar ligação'}</strong><small>{progress&&!cardFailed?'Imagem HD + ligação':'Envia a quem quiseres'}</small></span><ArrowUpRight size={22}/>
+            <span className={styles.primaryText}><strong>{progress&&(!cardFailed)?'Lançar o desafio':'Partilhar ligação'}</strong><small>{progress&&!cardFailed?'Cartão HD + ligação oficial':'Envia a quem quiseres'}</small></span><ArrowUpRight size={22}/>
           </button>
           {progress && <button type="button" className={styles.secondary} disabled={!file||busy} onClick={saveImage}><Download size={18}/><span>Guardar imagem</span></button>}
           {progress && <button type="button" className={styles.secondary} onClick={()=>void share('text')} disabled={busy}><Share2 size={18}/><span>Só texto e ligação</span></button>}
@@ -171,7 +171,7 @@ export function ShareDialog({children,onClose}: {children:React.ReactNode;onClos
   },[])
   return <dialog ref={ref} className={styles.dialog} aria-label="Partilhar progresso" onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===e.currentTarget)onClose()}}>
     <div className={styles.dialogInner}>
-      <header className={styles.dialogHeader}><div><span className={styles.headerMedal}><Share2 size={20}/></span><span><small>HALL DA GLÓRIA</small><strong>Estúdio de partilha</strong></span></div><button autoFocus type="button" aria-label="Fechar partilha" onClick={onClose}><X size={21}/></button></header>
+      <header className={styles.dialogHeader}><div><span className={styles.headerMedal}><Share2 size={20}/></span><span><small>HALL DA GLÓRIA</small><strong>Glória Social</strong></span></div><button autoFocus type="button" aria-label="Fechar partilha" onClick={onClose}><X size={21}/></button></header>
       {children}
     </div>
   </dialog>
