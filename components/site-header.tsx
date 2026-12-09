@@ -54,14 +54,14 @@ export function SiteHeader() {
   // Resolve the private shortcut against the same authoritative API that protects the console.
   // The result is bound to the current Firebase UID, never to the public player name.
   useEffect(() => {
-    if (!open || !authResolved || !user || user.isAnonymous) return
+    if (!authResolved || !user || user.isAnonymous) return
     const controller = new AbortController()
     const uid = user.uid
     const verify = async () => {
       try {
         const current = auth.currentUser
         if (!current || current.uid !== uid || current.isAnonymous) return
-        const token = await current.getIdToken()
+        const token = await current.getIdToken(open)
         const response = await fetch('/api/admin/auth', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal: controller.signal })
         const data = await response.json().catch(() => null)
         if (controller.signal.aborted || auth.currentUser?.uid !== uid) return
@@ -228,6 +228,12 @@ export function SiteHeader() {
               <span>ENTRAR</span>
             </Link>
           )}
+          {authResolved && canShowOwner && (
+            <a href="/admin/controlo?entry=hud" aria-label="Abrir Centro de Comando" title="Centro de Comando"
+              className={styles.control} style={{width:36,minWidth:36,color:'#ffe0a0'}}>
+              <Lock size={19} aria-hidden="true" />
+            </a>
+          )}
           <button
             type="button"
             onClick={openMenu}
@@ -264,6 +270,9 @@ export function SiteHeader() {
           </div>
 
           {open && <div className={styles.menuBody}>
+            {authResolved && canShowOwner && <section aria-label="Proprietário" className={styles.menuSection}>
+              <h3>Proprietário</h3><div className={styles.menuList}><a href="/admin/controlo?entry=menu" onClick={closeMenu} className={styles.menuLink} style={{borderColor:"#d9ba78",background:"#d7ad4f1b"}} data-accent="gold"><span className={styles.menuIcon}><Lock aria-hidden="true"/></span><span className={styles.menuLinkCopy}><strong>Centro de Comando</strong><small>Proprietário · Acesso privado</small></span><ChevronRight className={styles.menuChevron} aria-hidden="true"/></a></div>
+            </section>}
             {!authResolved ? (
               <div className={styles.menuGuest} role="status">A verificar a tua sessão…</div>
             ) : canSeeVault && user ? (
@@ -290,9 +299,6 @@ export function SiteHeader() {
             )}
 
             <nav aria-label="Acessos rápidos do jogador" className={styles.menuSections}>
-              {authResolved && canShowOwner && <section aria-label="Proprietário" className={styles.menuSection}>
-                <h3>Proprietário</h3><div className={styles.menuList}><a href="/admin/controlo?entry=menu" onClick={closeMenu} className={styles.menuLink} data-accent="gold"><span className={styles.menuIcon}><Lock aria-hidden="true"/></span><span className={styles.menuLinkCopy}><strong>Centro de Comando</strong><small>Proprietário · Acesso privado</small></span><ChevronRight className={styles.menuChevron} aria-hidden="true"/></a></div>
-              </section>}
               {canSeeVault && <section aria-label="As tuas recompensas" className={styles.menuSection}>
                 <h3>O meu progresso</h3>
                 <div className={styles.menuList}>{playerLinks.map(renderMenuLink)}</div>
