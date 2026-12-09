@@ -41,7 +41,7 @@ function Movement({player}:{player:RankingPlayer}) {
 }
 function Podium({players,mode,uid,onSelect}:{players:RankingPlayer[];mode:ArenaMode;uid?:string;onSelect:(p:RankingPlayer)=>void}) {
   return <section className={s.podiumStage} aria-label="Pódio da classificação">
-    <div className={s.stageHeading}><span><span className={s.stageIcon}><Crown size={19}/></span><span><strong>Pódio de Elite</strong><small>O lugar dos melhores</small></span></span><span className={s.stageUnit}>TOP 3 <i/> {unit(mode)}</span></div>
+    <div className={s.stageHeading}><span><span className={s.stageIcon}><Crown size={19}/></span><span><strong>Pódio de Elite</strong><small>Os melhores em palco</small></span></span><span className={s.stageUnit}>TOP 3 <i/> {unit(mode)}</span></div>
     <div className={s.spotlights} aria-hidden="true"/>
     <div className={s.podium}>
       {[1,0,2].map(i=>{
@@ -157,23 +157,23 @@ export default function RankingsPage() {
   }
 
   return <div className={s.shell}><SiteHeader/>
-    <main className={s.arena} data-ranking-design="hall-premium-v2">
+    <main className={s.arena} data-ranking-design="hall-esports-v3">
       <header className={s.hero}>
         <div className={s.heroImage} aria-hidden="true"/>
         <div className={s.flagRail} aria-hidden="true"/>
         <div className={s.heroContent}>
           <div className={s.eyebrow}><span className={s.liveDot}/> DESAFIO NACIONAL <span className={s.heroDivider}/> LIGA OFICIAL</div>
           <h1><span>HALL DA</span> <em>GLÓRIA</em></h1>
-          <p>O teu nome. O teu distrito. A tua história.</p>
+          <p>Conquista o topo. Deixa a tua marca.</p>
         </div>
         <div className={s.heroArt}><ChampionshipTrophy/></div>
         <div className={s.heroActions}>
             <span className={s.liveState}><span className={board&&!error?s.onlineDot:s.waitDot}/>{error?'Ligação indisponível':board?'Classificação oficial':'A sincronizar'}</span>
             <button type="button" onClick={()=>refreshRef.current()} disabled={refreshing} className={s.iconAction} aria-label="Atualizar ranking" title="Atualizar ranking"><RefreshCw size={15} className={refreshing?s.spin:''}/></button>
-            <button type="button" onClick={()=>setSharing(true)} className={s.shareAction} aria-label="Partilhar o meu progresso" title="Partilhar o meu progresso"><Share2 size={18}/><span>Partilhar</span></button>
+            <button type="button" onClick={()=>setSharing(true)} className={s.shareAction} aria-label="Partilhar o meu progresso" title="Partilhar o meu progresso"><Share2 size={18}/><span>Partilhar glória</span></button>
         </div>
       </header>
-      <div className={s.heroActions} style={{position:'relative',bottom:'auto',left:'auto',margin:'12px 0'}}><Link className={s.goldButton} href="/competicao?tab=liga"><Swords size={16}/> Liga Portuguesa · nova</Link><Link className={s.outlineButton} href="/competicao?tab=distritos"><Flag size={16}/> Guerra semanal</Link></div>
+      <div className={s.heroActions} style={{position:'relative',bottom:'auto',left:'auto',margin:'12px 0',display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',maxWidth:'none'}}><Link className={s.goldButton} href="/competicao?tab=liga"><Swords size={16}/> Liga Portuguesa</Link><Link className={s.outlineButton} href="/competicao?tab=distritos"><Flag size={16}/> Guerra semanal</Link></div>
       <nav className={s.tabs} aria-label="Modalidades de ranking">
         {tabs.map(({id,label,icon:Icon})=><button key={id} type="button" aria-pressed={mode===id} className={mode===id?s.tabActive:s.tab} onClick={()=>switchMode(id)}><Icon/><span>{label}</span></button>)}
       </nav>
