@@ -20,7 +20,10 @@ interface MultiplayerViewProps {
 export function MultiplayerView({ getIdToken }: MultiplayerViewProps) {
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
-  const [selectedDuel, setSelectedDuel] = useState<any | null>(null)
+  const [selectedDuel, setSelectedDuel] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [lastUpdated, setLastUpdated] = useState<number | null>(null)
+  const [now, setNow] = useState(Date.now())
   const [toastMessage, setToastMessage] = useState<string | null>(null)
 
   const showToast = (msg: string) => {
@@ -32,17 +35,15 @@ export function MultiplayerView({ getIdToken }: MultiplayerViewProps) {
     setLoading(true)
     try {
       const token = await getIdToken()
-      if (!token) return
-
+      if (!token) throw new Error('Sessão administrativa expirada.')
       const res = await fetch('/api/admin/duels', {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${token}` }, cache: 'no-store',
       })
       const json = await res.json()
-      if (json.success) {
-        setData(json)
-      }
+      if (!res.ok || !json.success) throw new Error(json.error || 'Não foi possível consultar os duelos.')
+      setData(json); setError(null); setLastUpdated(Date.now())
     } catch (e) {
-      console.error('Erro ao obter dados de multiplayer:', e)
+      setError(e instanceof Error ? e.message : 'Erro de comunicação.'); setData(null)
     } finally {
       setLoading(false)
     }
@@ -50,9 +51,10 @@ export function MultiplayerView({ getIdToken }: MultiplayerViewProps) {
 
   useEffect(() => {
     loadDuels()
-    const interval = setInterval(loadDuels, 6000)
-    return () => clearInterval(interval)
-  }, [])
+    const interval = setInterval(() => { if (!document.hidden) void loadDuels() }, 3000)
+    const clock = setInterval(() => setNow(Date.now()), 250)
+    return () => { clearInterval(interval); clearInterval(clock) }
+  }, [getIdToken])
 
   const handleForceCancel = async (duelId: string) => {
     if (!confirm(`Tem a certeza que deseja terminar forçadamente o duelo ${duelId}?`)) return
@@ -86,7 +88,10 @@ export function MultiplayerView({ getIdToken }: MultiplayerViewProps) {
 
   const activeDuels = data?.activeDuels || []
   const queueTickets = data?.queueTickets || []
-  const recentFinishedGames = data?.recentFinishedGames || []
+  const watched = activeDuels.find((d: any) => d.id === selectedDuel)
+  const round = watched?.roundIndex ?? watched?.playerA?.currentQuestionIndex ?? watched?.player1?.currentQuestionIndex
+  const question = Number.isInteger(round) ? watched?.questions?.[round] : null
+  const participants = watched ? [watched.playerA || watched.player1, watched.playerB || watched.player2].filter(Boolean) : []
 
   return (
     <div className="space-y-6">
@@ -121,6 +126,21 @@ export function MultiplayerView({ getIdToken }: MultiplayerViewProps) {
         </button>
       </div>
 
+      {error && <div role="alert" className="rounded-xl border border-red-500/40 bg-red-950/40 p-4 text-sm text-red-200">{error}</div>}
+      <p className="text-xs text-slate-400">{lastUpdated ? 'Última leitura: '+new Date(lastUpdated).toLocaleTimeString('pt-PT')+' · atualização automática de 3 em 3 segundos' : 'A aguardar dados do servidor.'}</p>
+      {selectedDuel && <section className="rounded-3xl border border-emerald-500/40 bg-slate-900 p-4 sm:p-6 space-y-4">
+        <div className="flex items-center justify-between gap-2"><h3 className="font-black text-emerald-300 flex items-center gap-2"><Radio size={18}/> Modo espectador · leitura privada</h3><button type="button" onClick={()=>setSelectedDuel(null)} className="rounded-xl border border-white/15 p-2 text-xs">Fechar</button></div>
+        {!watched ? <p className="text-sm text-slate-400">A partida já não está na lista ativa ou os dados estão indisponíveis.</p> : <>
+          <div className="text-xs text-slate-400">Sala {watched.code || watched.id} · {watched.status} · {watched.arenaName || 'Arena não indicada'}</div>
+          {question ? <div className="rounded-2xl bg-slate-950 border border-amber-500/25 p-4 space-y-3"><p className="text-xs font-bold text-amber-300">Pergunta {round+1} de {watched.questions.length} · {question.category}</p><p className="font-black text-white">{question.question}</p><div className="grid gap-2 sm:grid-cols-2">{(question.options||[]).map((o:any)=><div key={o.key} className="rounded-xl border border-white/10 p-3 text-sm"><b className="text-amber-300">{o.key}</b> {o.text}</div>)}</div></div> : <p className="text-xs text-slate-400">Sem pergunta ativa disponível.</p>}
+          <div className="grid gap-3 md:grid-cols-2">{participants.map((player:any,i:number)=>{
+            const answer=player.answers?.find((a:any)=>a.questionIndex===round)
+            const deadline=typeof player.questionDeadline==='number'?player.questionDeadline:null
+            return <article key={player.uid||i} className="rounded-2xl bg-slate-950 border border-white/10 p-4 space-y-2"><div className="flex justify-between gap-2"><b>{player.displayName||'Jogador'}</b><b className="text-emerald-300">{typeof player.score==='number'?player.score+' pts':'—'}</b></div><p className="text-xs text-slate-400">{player.district||'Distrito não indicado'} · {player.finished?'Terminou':deadline!==null?Math.max(0,Math.ceil((deadline-now)/1000))+' s restantes (estimativa)':'Sem cronómetro'}</p><p className="text-sm">{answer ? 'Resposta: '+(answer.selectedOption||'Sem resposta')+' · '+(answer.status||'Registada') : 'Ainda sem resposta registada nesta ronda'}</p><div className="flex flex-wrap gap-1">{(player.answers||[]).map((a:any)=><span key={a.questionIndex} className={'rounded-md border px-2 py-1 text-[10px] '+(a.status==='CORRECT'?'border-emerald-500/40 text-emerald-300':a.status==='WRONG'?'border-red-500/40 text-red-300':'border-white/10 text-slate-400')} title={'Pergunta '+(a.questionIndex+1)+': '+a.status}>{a.questionIndex+1} · {a.selectedOption||'—'}</span>)}</div></article>
+          })}</div>
+        </>}
+        <p className="text-xs text-slate-500">Observação de dados do jogo, sem acesso ao ecrã, microfone ou dispositivo do jogador. Não altera a partida.</p>
+      </section>}
       {/* Grade de Duelos Ativos */}
       <div className="space-y-4">
         <h3 className="font-display text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
@@ -131,13 +151,13 @@ export function MultiplayerView({ getIdToken }: MultiplayerViewProps) {
         {activeDuels.length === 0 ? (
           <div className="rounded-3xl border border-white/10 bg-slate-900/80 p-8 text-center text-xs text-slate-400">
             <Swords className="h-8 w-8 text-slate-600 mx-auto mb-2" />
-            <span>Nenhuma partida 1v1 ativa neste momento.</span>
+            <span>{error?'Consulta indisponível.':!data?'A carregar partidas...':'Nenhuma partida 1v1 ativa na lista consultada.'}</span>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {activeDuels.map((duel: any) => {
-              const p1 = duel.player1 || {}
-              const p2 = duel.player2 || {}
+              const p1 = duel.playerA || duel.player1 || {}
+              const p2 = duel.playerB || duel.player2 || {}
 
               return (
                 <div
@@ -161,8 +181,8 @@ export function MultiplayerView({ getIdToken }: MultiplayerViewProps) {
                         <Users className="h-5 w-5" />
                       </div>
                       <span className="font-bold text-white truncate max-w-full">{p1.displayName || 'Jogador 1'}</span>
-                      <span className="text-[10px] text-slate-400">📍 {p1.district || 'Lisboa'}</span>
-                      <span className="text-emerald-400 font-mono font-bold mt-1">{p1.score || 0} pts</span>
+                      <span className="text-[10px] text-slate-400">📍 {p1.district || '—'}</span>
+                      <span className="text-emerald-400 font-mono font-bold mt-1">{p1.score ?? '—'} pts</span>
                     </div>
 
                     {/* VS */}
@@ -179,18 +199,19 @@ export function MultiplayerView({ getIdToken }: MultiplayerViewProps) {
                         {p2.displayName || 'Jogador 2'}
                       </span>
                       <span className="text-[10px] text-slate-400">
-                        📍 {p2.district || 'Portugal'}
+                        📍 {p2.district || '—'}
                       </span>
-                      <span className="text-cyan-400 font-mono font-bold mt-1">{p2.score || 0} pts</span>
+                      <span className="text-cyan-400 font-mono font-bold mt-1">{p2.score ?? '—'} pts</span>
                     </div>
                   </div>
 
                   {/* Informações da Sala */}
                   <div className="flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-white/10">
                     <span>
-                      Progresso: <strong className="text-white">{(duel.currentQuestionIndex || 0) + 1}/10</strong>
+                      Progresso: <strong className="text-white">{(duel.roundIndex ?? p1.currentQuestionIndex ?? 0) + 1}/{duel.questions?.length ?? '—'}</strong>
                     </span>
 
+                    <button type="button" onClick={()=>setSelectedDuel(duel.id)} className="rounded-lg border border-emerald-500/40 px-2 py-1 text-emerald-300 font-bold">Assistir</button>
                     <button
                       type="button"
                       onClick={() => handleForceCancel(duel.id)}
@@ -221,10 +242,10 @@ export function MultiplayerView({ getIdToken }: MultiplayerViewProps) {
             {queueTickets.map((t: any) => (
               <div key={t.id} className="p-3 rounded-2xl border border-white/5 bg-slate-950/60 text-xs space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-white">{t.playerName || t.userId?.slice(0, 8)}</span>
-                  <span className="text-[10px] text-amber-400 font-mono">Rating: {t.rating || 1000}</span>
+                  <span className="font-bold text-white">{t.displayName || t.playerName || t.userId?.slice(0, 8)}</span>
+                  <span className="text-[10px] text-amber-400 font-mono">Rating: {t.rating ?? '—'}</span>
                 </div>
-                <span className="text-[10px] text-slate-400 block">📍 {t.district || 'Lisboa'}</span>
+                <span className="text-[10px] text-slate-400 block">📍 {t.district || '—'}</span>
               </div>
             ))}
           </div>
