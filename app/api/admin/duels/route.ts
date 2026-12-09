@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { verifyAdminRequest } from '@/lib/admin-auth'
 import { getAdminFirestore } from '@/lib/firebase-admin'
-import { FieldValue } from 'firebase-admin/firestore'
+import { FieldValue, type Transaction } from 'firebase-admin/firestore'
 
 export const dynamic = 'force-dynamic'
 const json = (body: any, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'private, no-store, max-age=0', 'Vary': 'Authorization' } })
@@ -80,7 +80,7 @@ export async function POST(req: Request) {
     if (action === 'terminate_duel' && typeof duelId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(duelId)) {
       const duelRef = db.collection('duels').doc(duelId)
       const safeReason = typeof reason === 'string' && reason.trim() ? reason.trim().slice(0, 300) : 'Terminado pelo Administrador no Centro de Controlo.'
-      const result = await db.runTransaction(async tx => {
+      const result = await db.runTransaction(async (tx: Transaction) => {
         const snap = await tx.get(duelRef)
         if (!snap.exists) return 404
         if (!['waiting', 'matched', 'playing'].includes(snap.data()?.status)) return 409
