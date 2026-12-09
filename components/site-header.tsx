@@ -26,6 +26,7 @@ import { BrandLogo } from '@/components/brand-logo'
 import { UserAvatar } from '@/components/user-avatar'
 import { useAuth } from '@/components/auth-provider'
 import { auth } from '@/lib/firebase'
+import { onIdTokenChanged, type User as FirebaseUser } from 'firebase/auth'
 import { hasVaultSession } from '@/components/vault/VaultSessionOnly'
 import { performLogout } from '@/lib/auth-helpers'
 import { calculateLevelProgress } from '@/lib/progression'
@@ -43,34 +44,38 @@ export function SiteHeader() {
   const isMain = isMainDestination(pathname)
   const { user, profile, authResolved } = useAuth()
   const canSeeVault = hasVaultSession({ user, authResolved })
-  // A shortcut is not authorization. The private page and every API validate the session server-side.
+  // Observe Firebase directly: profile/session hydration must not hide the owner entry.
+  // This is navigation only. Every privileged request still checks identity on the server.
   const ownerEmail = 'ricardo19correia@gmail.com'
-  const isOwnerCandidate = !!user && !user.isAnonymous && (user.email?.trim().toLowerCase() === ownerEmail || (user.providerData || []).some(p => p.providerId === 'google.com' && p.email?.trim().toLowerCase() === ownerEmail))
+  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null)
+  useEffect(() => onIdTokenChanged(auth, setFirebaseUser), [])
+  const ownerSession = firebaseUser && auth.currentUser?.uid === firebaseUser.uid ? firebaseUser : null
+  const isOwnerCandidate = !!ownerSession && !ownerSession.isAnonymous && (
+    ownerSession.email?.trim().toLowerCase() === ownerEmail ||
+    ownerSession.providerData.some(p => p.providerId === 'google.com' && p.email?.trim().toLowerCase() === ownerEmail)
+  )
   const { formattedCoins, isBalancePulsing, isLoaded: isEconomyLoaded } = useEconomy()
   const [open, setOpen] = useState(false)
   const [verifiedOwnerUid, setVerifiedOwnerUid] = useState<string | null>(null)
-  const canShowOwner = !!user && !user.isAnonymous && (isOwnerCandidate || verifiedOwnerUid === user.uid)
-
-  // Resolve the private shortcut against the same authoritative API that protects the console.
-  // The result is bound to the current Firebase UID, never to the public player name.
+  const canShowOwner = !!ownerSession && !ownerSession.isAnonymous && (isOwnerCandidate || verifiedOwnerUid === ownerSession.uid)
   useEffect(() => {
-    if (!authResolved || !user || user.isAnonymous) return
+    if (!ownerSession || ownerSession.isAnonymous) return
     const controller = new AbortController()
-    const uid = user.uid
+    const uid = ownerSession.uid
     const verify = async () => {
       try {
-        const current = auth.currentUser
-        if (!current || current.uid !== uid || current.isAnonymous) return
-        const token = await current.getIdToken(open)
+        const token = await ownerSession.getIdToken()
+        if (auth.currentUser?.uid !== uid) return
         const response = await fetch('/api/admin/auth', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal: controller.signal })
         const data = await response.json().catch(() => null)
-        if (controller.signal.aborted || auth.currentUser?.uid !== uid) return
-        setVerifiedOwnerUid(response.ok && data?.authorized === true && data?.uid === uid ? uid : null)
+        if (!controller.signal.aborted && auth.currentUser?.uid === uid) {
+          setVerifiedOwnerUid(response.ok && data?.authorized === true && data?.uid === uid ? uid : null)
+        }
       } catch { if (!controller.signal.aborted) setVerifiedOwnerUid(null) }
     }
     void verify()
     return () => controller.abort()
-  }, [open, authResolved, user])
+  }, [open, ownerSession])
   const [loggingOut, setLoggingOut] = useState(false)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const menuId = useId()
@@ -228,10 +233,10 @@ export function SiteHeader() {
               <span>ENTRAR</span>
             </Link>
           )}
-          {authResolved && canShowOwner && (
+          {canShowOwner && (
             <a href="/admin/controlo?entry=hud" aria-label="Abrir Centro de Comando" title="Centro de Comando"
-              className={styles.control} style={{width:36,minWidth:36,color:'#ffe0a0'}}>
-              <Lock size={19} aria-hidden="true" />
+              className={styles.control} style={{minWidth:36,color:'#ffe0a0',flexShrink:0}}>
+              <Lock size={19} aria-hidden="true" /><span className="hidden sm:inline">CONTROLO</span>
             </a>
           )}
           <button
@@ -270,7 +275,7 @@ export function SiteHeader() {
           </div>
 
           {open && <div className={styles.menuBody}>
-            {authResolved && canShowOwner && <section aria-label="Proprietário" className={styles.menuSection}>
+            {canShowOwner && <section aria-label="Proprietário" className={styles.menuSection}>
               <h3>Proprietário</h3><div className={styles.menuList}><a href="/admin/controlo?entry=menu" onClick={closeMenu} className={styles.menuLink} style={{borderColor:"#d9ba78",background:"#d7ad4f1b"}} data-accent="gold"><span className={styles.menuIcon}><Lock aria-hidden="true"/></span><span className={styles.menuLinkCopy}><strong>Centro de Comando</strong><small>Proprietário · Acesso privado</small></span><ChevronRight className={styles.menuChevron} aria-hidden="true"/></a></div>
             </section>}
             {!authResolved ? (
