@@ -130,3 +130,12 @@
 @keyframes municipalCamera{0%,100%{transform:scale(1.025) translateY(0)}50%{transform:scale(1.055) translateY(-1px) rotate(.3deg)}}
 @media(max-height:700px){.stage[data-cast=local] .name{font-size:clamp(13px,3.8vw,22px)}.stage[data-cast=local] .info{gap:1px}}
 @media(prefers-reduced-motion:reduce){.municipalPortrait img{animation:none}}
+
+/* Exclusive category presenters: independent of the call-contact artwork. */
+.exclusivePortrait{width:100%;height:100%;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 42% 42%,#234a58,#0a1422 80%)}
+.exclusivePortrait .castPortrait{object-position:center 25%;animation:exclusiveCamera 9s ease-in-out infinite;transform-origin:50% 30%}
+.stage[data-cast=tribute] .broadcast{background:linear-gradient(112deg,#183849,#101d31 55%,#090f1d);border-color:#72d4b674}
+.stage[data-cast=tribute] .name{font-size:clamp(16px,4.6vw,32px);line-height:1.04}
+.photoCredit{pointer-events:auto;font-size:clamp(7px,1.8vw,10px);color:#c6dce5;line-height:1.1;text-decoration:underline;text-underline-offset:2px}
+@keyframes exclusiveCamera{0%,100%{transform:scale(1.015)}50%{transform:scale(1.045) translateY(-1px)}}
+@media(prefers-reduced-motion:reduce){.exclusivePortrait .castPortrait{animation:none}}

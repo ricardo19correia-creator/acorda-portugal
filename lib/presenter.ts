@@ -1,3 +1,5 @@
+import contacts from './call-contacts.json'
+import presenterRegistry from './presenter-cast.json'
 /** Original game host. No private information or answer keys are sent to speech. */
 export type PresenterMoment = 'question' | 'locked' | 'correct' | 'wrong' | 'timeout' | 'win' | 'loss' | 'draw' | 'finished'
 const REACTIONS: Record<Exclude<PresenterMoment,'question'>,string[]> = {
@@ -18,7 +20,7 @@ export function presenterLine(moment:PresenterMoment, prompt:string, round:numbe
 export const PRESENTER_PORTRAIT = '/assets/presenter/vasco-studio-v2.webp'
 export const PRESENTER_SPEECH_POSE = '/assets/presenter/vasco-speech-v2.webp'
 export const PRESENTER_RIG = '/assets/presenter/vasco-face-rig-v3.json'
-export const PRESENTER_BUILD = 'vasco-v3'
+export const PRESENTER_BUILD = 'exclusive-cast-v4'
 export const PRESENTER_WELCOME = 'Ora viva! Preparado? Vamos jogar!'
 const TRANSITIONS=['Vamos a esta!','Ora bem, atenção!','Bora lá!','Seguimos!','Vamos ver o que sabes.']
 export function presenterIntro(round:number):string|undefined {
@@ -41,27 +43,16 @@ export function portugueseVoice<T extends {lang:string;name:string;localService?
 /** Existing editorial portraits are explicitly virtual, not endorsements.
  * A local studio uses the original digital host until an authorised guest
  * has agreed to provide voice, likeness and performance assets. */
-export type PresenterCast = { name:string; portrait:string; studio:string; offset:number; territory?:string }
-const CAST:Record<string,PresenterCast>={
-  national:{name:'Fernando Mendes',portrait:'fernando-mendes',studio:'ESTÚDIO NACIONAL',offset:0},
-  comedy:{name:'Joana Marques',portrait:'joana-marques',studio:'ESTÚDIO DE HUMOR',offset:3},
-  chaos:{name:'António Raminhos',portrait:'antonio-raminhos',studio:'ESTÚDIO DO CAOS',offset:5},
-  football:{name:'Fernando Santos',portrait:'fernando-santos',studio:'ARENA DE FUTEBOL',offset:2},
-  sport:{name:'Rosa Mota',portrait:'rosa-mota',studio:'ARENA DESPORTIVA',offset:4},
-  history:{name:'Manuel Luís Goucha',portrait:'manuel-luis-goucha',studio:'ESTÚDIO DE HISTÓRIA',offset:1},
-  geography:{name:'Catarina Furtado',portrait:'catarina-furtado',studio:'PORTUGAL EM REVISTA',offset:2},
-  culture:{name:'Herman José',portrait:'herman-jose',studio:'ESTÚDIO CULTURAL',offset:4},
-  food:{name:'Miguel Rocha Vieira',portrait:'miguel-rocha-vieira',studio:'SABORES DE PORTUGAL',offset:1},
-  visual:{name:'Luís de Matos',portrait:'luis-de-matos',studio:'ESTÚDIO VISUAL',offset:2},
-  news:{name:'Ricardo Araújo Pereira',portrait:'ricardo-araujo-pereira',studio:'PORTUGAL EM DEBATE',offset:2},
-  politics:{name:'Ricardo Araújo Pereira',portrait:'ricardo-araujo-pereira',studio:'PORTUGAL POLÍTICO',offset:4},
-  science:{name:'Nuno Markl',portrait:'nuno-markl',studio:'ESTÚDIO DESCOBERTA',offset:1},
-  cinema:{name:'Daniela Ruah',portrait:'daniela-ruah',studio:'CINEMA E TELEVISÃO',offset:2},
-  entertainment:{name:'Cristina Ferreira',portrait:'cristina-ferreira',studio:'ESTÚDIO DE PERSONALIDADES',offset:3},
-  music:{name:'Mariza',portrait:'mariza',studio:'PALCO DA MÚSICA',offset:5},
-  world:{name:'João Baião',portrait:'joao-baiao',studio:'PORTUGAL E O MUNDO',offset:6},
-  business:{name:'Cristina Ferreira',portrait:'cristina-ferreira',studio:'EMPRESAS PORTUGUESAS',offset:1},
+export type PresenterCast = { name:string; portrait:string; studio:string; offset:number; territory?:string; photoUrl?:string; photoSource?:string }
+/** Telephone contacts and quiz hosts are independently managed. */
+const identityKey=(name:string)=>name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')
+const callNames=new Set(contacts.map(c=>identityKey(c.name)))
+const callPortraits=new Set(contacts.map(c=>identityKey(c.portrait.split('/').pop()?.replace(/\.[^.]+$/,'')||'')))
+export function isCallPresenterIdentity(name:string,portrait=''){
+  return callNames.has(identityKey(name))||Boolean(portrait&&callPortraits.has(identityKey(portrait)))
 }
+const ORIGINAL:PresenterCast={name:'Vasco',portrait:'',studio:'ESTÚDIO NACIONAL',offset:0}
+const CAST:Record<string,PresenterCast>=Object.fromEntries(Object.entries(presenterRegistry).map(([key,person])=>[key,isCallPresenterIdentity(person.name,person.portrait)?{...ORIGINAL,studio:person.studio}:person]))
 export type PresenterTerritory = {city?:string|null;district?:string|null}
 const cleanTerritory=(value?:string|null)=>typeof value==='string'?value.replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,60):''
 const normalizeCast=(value:string)=>value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
