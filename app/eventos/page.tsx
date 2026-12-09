@@ -1,6 +1,8 @@
 'use client'
 
 import React, { Suspense } from 'react'
+import Link from 'next/link'
+import { Trophy } from 'lucide-react'
 import { BackgroundFx } from '@/components/background-fx'
 import { SiteHeader } from '@/components/site-header'
 import { Events } from '@/components/events'
@@ -22,6 +24,7 @@ export default function EventosPage() {
               </div>
             }
           >
+            <div className="mx-auto max-w-5xl px-4 pt-4"><Link href="/jogar/royale#weekly" className="flex items-center justify-between gap-3 rounded-2xl border border-amber-400/40 bg-slate-950/90 p-4 text-amber-200"><div><strong className="block text-sm">Grande Desafio Nacional</strong><small className="text-slate-300">Domingos · 20:00 · Portugal continental</small></div><Trophy size={26}/></Link></div>
             <Events />
           </Suspense>
         </main>
