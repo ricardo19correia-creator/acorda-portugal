@@ -37,3 +37,34 @@ export function portugueseVoice<T extends {lang:string;name:string;localService?
   const valid=voices.filter(v=>v.lang.toLowerCase().replace('_','-')==='pt-pt')
   return valid.find(v=>/duarte|joão|joao|cristiano|antonio|antónio|male/i.test(v.name)) || valid.find(v=>v.localService) || valid[0]
 }
+
+/** Editorial casting for clearly labelled virtual tributes, using existing
+ * in-game portraits. This does not imply participation or authentic voices. */
+export type PresenterCast = { name:string; portrait:string; studio:string; offset:number }
+const CAST:Record<string,PresenterCast>={
+  national:{name:'Fernando Mendes',portrait:'fernando-mendes',studio:'ESTÚDIO NACIONAL',offset:0},
+  comedy:{name:'Ricardo Araújo Pereira',portrait:'ricardo-araujo-pereira',studio:'ESTÚDIO DE HUMOR',offset:3},
+  sport:{name:'João Baião',portrait:'joao-baiao',studio:'ESTÚDIO DESPORTIVO',offset:2},
+  history:{name:'Manuel Luís Goucha',portrait:'manuel-luis-goucha',studio:'ESTÚDIO DE HISTÓRIA',offset:1},
+  geography:{name:'Catarina Furtado',portrait:'catarina-furtado',studio:'PORTUGAL EM REVISTA',offset:2},
+  culture:{name:'Herman José',portrait:'herman-jose',studio:'ESTÚDIO CULTURAL',offset:4},
+  food:{name:'Fernando Mendes',portrait:'fernando-mendes',studio:'SABORES DE PORTUGAL',offset:1},
+  visual:{name:'Luís de Matos',portrait:'luis-de-matos',studio:'ESTÚDIO VISUAL',offset:2},
+  news:{name:'Ricardo Araújo Pereira',portrait:'ricardo-araujo-pereira',studio:'PORTUGAL EM DEBATE',offset:2},
+  science:{name:'Nuno Markl',portrait:'nuno-markl',studio:'ESTÚDIO DESCOBERTA',offset:1},
+  entertainment:{name:'Cristina Ferreira',portrait:'cristina-ferreira',studio:'ESTÚDIO DE ENTRETENIMENTO',offset:2},
+}
+export function presenterCast(categorySlug?:string):PresenterCast{
+  const c=(categorySlug||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+  if(/visual/.test(c))return CAST.visual
+  if(/maluco|idiota|humor|caos/.test(c))return CAST.comedy
+  if(/desporto|futebol|modalidade/.test(c))return CAST.sport
+  if(/historia/.test(c))return CAST.history
+  if(/geografia|territorio|distrito|cidade|mundo/.test(c))return CAST.geography
+  if(/gastronomia|simbolo|comida/.test(c))return CAST.food
+  if(/politic|atualidade|empresa/.test(c))return CAST.news
+  if(/ciencia|tecnologia/.test(c))return CAST.science
+  if(/cinema|televisao|personalidade|entretenimento/.test(c))return CAST.entertainment
+  if(/cultura|tradicao|musica|fado/.test(c))return CAST.culture
+  return CAST.national
+}

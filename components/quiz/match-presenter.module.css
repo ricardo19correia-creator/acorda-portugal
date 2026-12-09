@@ -99,3 +99,13 @@
 .compact .signal{margin-top:0}
 @media(max-height:700px) and (orientation:portrait){.signature{display:none}.figure{height:139%}.name{font-size:clamp(20px,5.7vw,31px)}.kicker{font-size:7px}.listen{width:32px;height:32px}.signal{margin-top:1px}}
 @media(max-height:650px) and (orientation:landscape){.signature{display:none}.figure{height:139%}.name{font-size:19px}.kicker{font-size:7px}.listen{width:30px;height:30px}.signal{margin-top:0}}
+
+/* Virtual tribute: a still portrait, never a fabricated live appearance. */
+.stage[data-cast=tribute] .figure{height:100%;width:100%;aspect-ratio:auto;top:0;mask-image:none;filter:none}
+.stage[data-cast=tribute] .character{flex-basis:34%}
+.castPortrait{display:block;width:100%;height:100%;object-fit:cover;object-position:center 30%;mask-image:linear-gradient(90deg,#000 82%,transparent 100%);pointer-events:none}
+.stage[data-cast=tribute] .name{font-size:clamp(16px,4.6vw,32px);line-height:1.04;letter-spacing:-.025em;white-space:normal}
+.stage[data-cast=tribute] .kicker{white-space:normal;letter-spacing:.05em}
+.castDisclosure{font-size:clamp(6px,1.65vw,9px);font-weight:750;color:#e5ca93;line-height:1.12;letter-spacing:.025em}
+.compact[data-cast=tribute] .name{font-size:clamp(14px,4vw,25px)}
+@media(max-height:700px){.stage[data-cast=tribute] .name{font-size:clamp(14px,3.8vw,22px)}.castDisclosure{font-size:7px}.stage[data-cast=tribute] .info{gap:1px}.stage[data-cast=tribute] .kicker{font-size:7px}}

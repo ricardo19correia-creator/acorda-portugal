@@ -5,6 +5,7 @@ import { AidArtwork } from '@/components/aid-artwork'
 import { submitXpReward } from '@/lib/pending-xp'
 import { isVisualCategory, isPlayableVisualQuestion, visualQuestionPool } from '@/lib/visual-questions'
 import visualStyles from './visual-quiz.module.css'
+import { VisualZoom } from './visual-zoom'
 import matchStyles from './match-arena.module.css'
 import { ArenaAtmosphere } from './arena-vista'
 import { getArenaPresentation } from '@/lib/arena-presentation'
@@ -1512,7 +1513,7 @@ export function QuizScreen({
                   </div>
                 </div>
                 </div>
-                <MatchPresenter className={isVisualMode ? undefined : matchStyles.stageSpace} compact={isVisualMode} roundKey={gameId+':'+step+':'+q.id} round={step} questionId={String(q.id)} prompt={qPrompt} moment={answerFeedback==='idle'?'question':answerFeedback} blocked={!visualReady || showCinematicIntro || luna.blocked || luna.pending || isExitModalOpen || Boolean(selectedPreviewAid)}/>
+                <MatchPresenter categorySlug={categorySlug} className={isVisualMode ? undefined : matchStyles.stageSpace} compact={isVisualMode} roundKey={gameId+':'+step+':'+q.id} round={step} questionId={String(q.id)} prompt={qPrompt} moment={answerFeedback==='idle'?'question':answerFeedback} blocked={!visualReady || showCinematicIntro || luna.blocked || luna.pending || isExitModalOpen || Boolean(selectedPreviewAid)}/>
               </div>
               {isVisualMode ? (
             <section className={cn(visualStyles.stage, matchStyles.visualQuestion)} aria-label="Desafio Visual">
@@ -1539,6 +1540,7 @@ export function QuizScreen({
                     loading="eager"
                   />
                 )}
+                {visualSrc && visualStatus === 'ready' && phase === 'answering' && selected === null && seconds > 0 && !luna.blocked && !isExitModalOpen && !selectedPreviewAid && <VisualZoom key={visualKey} src={visualSrc} seconds={seconds}/>}
                 {visualStatus !== 'ready' && (
                   <div className={visualStyles.status} role="status">
                     {visualStatus === 'error' ? (

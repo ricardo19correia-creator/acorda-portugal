@@ -46,3 +46,24 @@
   .head { padding:7px 12px; }
   .prompt { padding:12px 10px; }
 }
+
+.zoomTrigger{position:absolute;z-index:2;right:9px;bottom:9px;display:flex;align-items:center;gap:6px;border:1px solid #e8cc8caa;border-radius:10px;padding:8px 11px;background:#071c1cef;color:#f5dc9c;font-size:12px;font-weight:800;box-shadow:0 3px 14px #0009;cursor:pointer}
+.zoomTrigger:focus-visible,.zoomDialog button:focus-visible,.zoomDialog input:focus-visible{outline:2px solid #f5dc9c;outline-offset:3px}
+.zoomDialog{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(100vw,1100px);height:100dvh;max-width:100vw;max-height:100dvh;padding:0;border:1px solid #c8a667;background:#071413;color:#fff4d9;border-radius:0;overflow:hidden}
+.zoomDialog[open]{display:flex;flex-direction:column}
+.zoomDialog::backdrop{background:#020706ed}
+.zoomHeader,.zoomControls{display:flex;align-items:center;gap:12px;padding:9px 14px;background:#102725;flex-shrink:0}
+.zoomHeader{border-bottom:1px solid #d5b66e66;padding-top:max(9px,env(safe-area-inset-top));font-size:13px;letter-spacing:.08em}
+.zoomHeader strong{flex:1}
+.zoomHeader span{font-variant-numeric:tabular-nums;color:#f6d794;font-size:17px;font-weight:800}
+.zoomDialog button{min-width:40px;min-height:40px;border:1px solid #d5b66e66;border-radius:9px;background:#152f2c;color:#f6d794;font-size:19px;font-weight:800;cursor:pointer}
+.zoomDialog button:disabled{opacity:.35;cursor:default}
+.zoomViewport{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;background:#030909;touch-action:pan-x pan-y}
+.zoomViewport[data-zoomed=true]{cursor:grab}
+.zoomViewport[data-zoomed=true]:active{cursor:grabbing}
+.zoomCanvas{display:grid;place-items:center;min-width:100%;min-height:100%}
+.zoomCanvas img{display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;user-select:none;pointer-events:none}
+.zoomControls{justify-content:center;border-top:1px solid #d5b66e55}
+.zoomControls input{width:min(35vw,220px);accent-color:#edcd87}
+.zoomControls button:last-child{font-size:13px;min-width:58px}
+.zoomHint{flex-shrink:0;margin:0;padding:0 8px max(7px,env(safe-area-inset-bottom));text-align:center;color:#abc4ba;font-size:11px;background:#102725}
