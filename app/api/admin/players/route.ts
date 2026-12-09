@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { verifyAdminRequest } from '@/lib/admin-auth'
-import { getAdminFirestore } from '@/lib/firebase-admin'
+import { getAdminFirestore, getAdminApp } from '@/lib/firebase-admin'
+import { getAuth } from 'firebase-admin/auth'
 import { FieldPath } from 'firebase-admin/firestore'
 import { adminPlayer,adminGame,adminTransaction,adminDate,validAdminUid,mutateAdminPlayer,AdminControlError } from '@/lib/admin-player-control'
 import { VERIFIED_PRESENCE_COLLECTION,filterActiveRealPlayers } from '@/lib/presence-core'
@@ -24,9 +25,14 @@ export async function GET(req:Request){
         db.collection('events').doc(COROA_EVENT_ID).collection('participants').doc(uid).get(),
       ])
       if(!profile.exists)return json({error:'Jogador não encontrado.'},404)
+      let authAccount:{email:string|null;verified:boolean;status:string}={email:null,verified:false,status:'indisponível'}
+      try {
+        const record=await getAuth(getAdminApp()).getUser(uid)
+        authAccount={email:record.email||null,verified:record.emailVerified,status:record.disabled?'desativada':'registada'}
+      } catch(e:any) { if(e?.code==='auth/user-not-found')authAccount.status='sem conta Firebase' }
       const active=filterActiveRealPlayers([presence.data()]).players[0]
       const e=event.data(), m=mission.data()
-      return json({success:true,player:adminPlayer(uid,profile.data()),presence:active?{activity:active.activity,lastSeen:active.lastSeen,gameId:active.currentGameId}:null,
+      return json({success:true,player:adminPlayer(uid,profile.data()),authAccount,presence:active?{activity:active.activity,lastSeen:active.lastSeen,gameId:active.currentGameId}:null,
         games:games.docs.map((d:any)=>adminGame(d.id,d.data())),transactions:txs.docs.map((d:any)=>adminTransaction(d.id,d.data())),
         event:e?{points:Number(e.eventPoints||0),matches:Number(e.countedMatches||0),lastPlayedAt:adminDate(e.lastPlayedAt)}:null,
         mission:m?{date:m.date||null,updatedAt:adminDate(m.updatedAt)}:null})
@@ -43,6 +49,7 @@ export async function GET(req:Request){
       more=snap.size===100
       for(const d of snap.docs){
         cursor=d.id
+        if(d.data()?.mergedIntoUid)continue
         const p=adminPlayer(d.id,d.data())
         if(search&&![p.displayName,p.username,p.email,p.uid].some(v=>v.toLocaleLowerCase('pt-PT').includes(search)))continue
         if(district!=='all'&&p.district!==district)continue
