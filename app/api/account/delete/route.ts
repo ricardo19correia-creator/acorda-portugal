@@ -1,6 +1,6 @@
 import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
-import { verifyFirebaseIdToken } from '@/lib/firebase-admin'
+import { verifyAdminRequest } from '@/lib/admin-auth'
 import { deleteUserCompletely } from '@/lib/account-deletion'
 
 export const dynamic = 'force-dynamic'
@@ -36,16 +36,13 @@ export async function POST(req: NextRequest) {
     // Se um targetUid for especificado no body, apenas administradores podem eliminar outra conta
     const targetUid = (body.targetUid && typeof body.targetUid === 'string') ? body.targetUid.trim() : verified.uid
     if (targetUid !== verified.uid) {
-      // Verificar se o chamador é admin
-      const { getAdminFirestore } = await import('@/lib/firebase-admin')
-      const adminDb = getAdminFirestore()
-      const adminDoc = await adminDb.collection('adminUsers').doc(verified.uid).get()
-      if (!adminDoc.exists) {
-        return NextResponse.json(
-          { error: 'Permissão negada. Apenas administradores podem eliminar contas de terceiros.' },
-          { status: 403 }
-        )
+      // Legacy adminUsers records cannot authorize destructive operations.
+      const owner = await verifyAdminRequest(new Request(req.url, { headers: { Authorization: 'Bearer ' + idToken } }))
+      if (!owner.authorized || owner.adminUser?.uid !== verified.uid) {
+        return NextResponse.json({ error: 'Permissão negada. Apenas o proprietário verificado pode eliminar contas de terceiros.' }, { status: 403 })
       }
+      // Third-party deletion must use a dedicated audited and confirmed operation.
+      return NextResponse.json({ error: 'Eliminação administrativa não disponível neste endpoint de autoeliminação.' }, { status: 403 })
     }
 
     // Executar a eliminação total e atómica no backend
