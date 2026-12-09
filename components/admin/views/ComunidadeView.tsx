@@ -31,16 +31,6 @@ import {
   type CommunityCategory,
   COMMUNITY_CATEGORIES,
 } from '@/types/community'
-import {
-  collection,
-  doc,
-  query,
-  orderBy,
-  limit,
-  onSnapshot,
-  updateDoc,
-} from 'firebase/firestore'
-import { db } from '@/lib/firebase'
 import { UserAvatar } from '@/components/user-avatar'
 import { DEFAULT_AVATAR } from '@/lib/avatars'
 import { cn } from '@/lib/utils'
@@ -76,139 +66,70 @@ export function ComunidadeView({ getIdToken, adminUser }: ComunidadeViewProps) {
     setTimeout(() => setNotificationMsg(null), 4000)
   }
 
-  // 1. Escuta em tempo real das publicações
+  const [loadError, setLoadError] = useState('')
+  const [scope, setScope] = useState('')
+  const requestId = React.useRef(0)
+
+  const loadTab = useCallback(async (manual = false) => {
+    const id = ++requestId.current
+    if (manual) setRefreshing(true)
+    try {
+      const token = await getIdToken()
+      if (!token) throw new Error('Sessão administrativa expirada.')
+      const res = await fetch('/api/admin/community?tab=' + activeTab, {
+        headers: { Authorization: 'Bearer ' + token }, cache: 'no-store',
+      })
+      const data = await res.json()
+      if (!res.ok || !data.success) throw new Error(data.error || 'Erro na consulta.')
+      if (id !== requestId.current) return
+      if (activeTab === 'posts') setPosts(data.posts || [])
+      if (activeTab === 'comments') setComments(data.comments || [])
+      if (activeTab === 'reports') setReports(data.reports || [])
+      setScope(data.scope || 'Até 200 registos recentes deste separador.')
+      setLoadError('')
+    } catch (e) {
+      if (id !== requestId.current) return
+      if (activeTab === 'posts') setPosts([])
+      if (activeTab === 'comments') setComments([])
+      if (activeTab === 'reports') setReports([])
+      setLoadError(e instanceof Error ? e.message : 'Erro de comunicação.')
+    } finally {
+      if (id === requestId.current) { setLoading(false); setRefreshing(false) }
+    }
+  }, [getIdToken, activeTab])
+
   useEffect(() => {
     setLoading(true)
-    const q = query(
-      collection(db, 'community_posts'),
-      orderBy('createdAt', 'desc'),
-      limit(200)
-    )
+    setLoadError('')
+    setScope('')
+    void loadTab()
+    const timer = window.setInterval(() => { if (!document.hidden) void loadTab() }, 30000)
+    return () => { ++requestId.current; window.clearInterval(timer) }
+  }, [loadTab])
 
-    const unsubscribe = onSnapshot(
-      q,
-      (snapshot) => {
-        const items: CommunityPost[] = snapshot.docs.map((d) => ({
-          postId: d.id,
-          ...(d.data() as any),
-        }))
-        setPosts(items)
-        setLoading(false)
-      },
-      (err) => {
-        console.error('[ADMIN POSTS SNAPSHOT ERROR]', err)
-        setLoading(false)
-      }
-    )
-
-    return () => unsubscribe()
-  }, [])
-
-  // 2. Escuta em tempo real das denúncias
-  useEffect(() => {
-    const q = query(
-      collection(db, 'community_reports'),
-      orderBy('createdAt', 'desc'),
-      limit(200)
-    )
-
-    const unsubscribe = onSnapshot(
-      q,
-      (snapshot) => {
-        const items: CommunityReport[] = snapshot.docs.map((d) => ({
-          reportId: d.id,
-          ...(d.data() as any),
-        }))
-        setReports(items)
-      },
-      (err) => {
-        console.error('[ADMIN REPORTS SNAPSHOT ERROR]', err)
-      }
-    )
-
-    return () => unsubscribe()
-  }, [])
-
-  // Moderação de Post
-  const handleUpdatePostStatus = async (postId: string, status: CommunityPostStatus) => {
-    setActionLoadingId(`post_${postId}`)
+  const moderate = async (action: string, id: string, status: string, postId?: string) => {
+    const key = action + '_' + id
+    if (!window.confirm('Confirmar esta alteração de moderação?')) return
+    setActionLoadingId(key)
     try {
-      await updateDoc(doc(db, 'community_posts', postId), {
-        status,
-        updatedAt: new Date().toISOString(),
-        moderatedAt: new Date().toISOString(),
+      const token = await getIdToken()
+      if (!token) throw new Error('Sessão administrativa expirada.')
+      const res = await fetch('/api/admin/community', {
+        method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, id, status, postId }),
       })
-      notify(`Publicação marcada como ${status}.`)
-    } catch {
-      notify('Erro ao moderar.', 'error')
-    } finally {
-      setActionLoadingId(null)
-    }
+      const data = await res.json()
+      if (!res.ok || !data.success) throw new Error(data.error || 'Erro ao moderar.')
+      notify('Alteração guardada e registada na auditoria.')
+      await loadTab()
+    } catch (e) {
+      notify(e instanceof Error ? e.message : 'Erro ao moderar.', 'error')
+    } finally { setActionLoadingId(null) }
   }
-
-  // Moderação de Comentário
-  const handleUpdateCommentStatus = async (
-    postId: string,
-    commentId: string,
-    status: CommunityPostStatus
-  ) => {
-    setActionLoadingId(`comment_${commentId}`)
-    try {
-      await updateDoc(doc(db, 'community_posts', postId, 'comments', commentId), {
-        status,
-        updatedAt: new Date().toISOString(),
-        moderatedAt: new Date().toISOString(),
-      })
-      notify(`Comentário marcado como ${status}.`)
-    } catch {
-      notify('Erro ao moderar.', 'error')
-    } finally {
-      setActionLoadingId(null)
-    }
-  }
-
-  // Resolução de Denúncia
-  const handleResolveReport = async (reportId: string, status: 'resolved' | 'dismissed') => {
-    setActionLoadingId(`report_${reportId}`)
-    try {
-      await updateDoc(doc(db, 'community_reports', reportId), {
-        status,
-        reviewedAt: new Date().toISOString(),
-      })
-      notify(`Denúncia marcada como ${status}.`)
-    } catch {
-      notify('Erro ao processar.', 'error')
-    } finally {
-      setActionLoadingId(null)
-    }
-  }
-
-  // Ação Combinada: Ocultar conteúdo denunciado e resolver denúncia
-  const handleModerateReportTarget = async (report: CommunityReport, actionStatus: 'hidden' | 'removed') => {
-    setActionLoadingId(`report_target_${report.reportId}`)
-    try {
-      if (report.targetType === 'post') {
-        await updateDoc(doc(db, 'community_posts', report.targetId), {
-          status: actionStatus,
-          updatedAt: new Date().toISOString(),
-        })
-      } else if (report.postId) {
-        await updateDoc(doc(db, 'community_posts', report.postId, 'comments', report.targetId), {
-          status: actionStatus,
-          updatedAt: new Date().toISOString(),
-        })
-      }
-      await updateDoc(doc(db, 'community_reports', report.reportId), {
-        status: 'resolved',
-        reviewedAt: new Date().toISOString(),
-      })
-      notify(`Conteúdo marcado como ${actionStatus} e denúncia resolvida.`)
-    } catch {
-      notify('Erro ao moderar denúncia.', 'error')
-    } finally {
-      setActionLoadingId(null)
-    }
-  }
+  const handleUpdatePostStatus = (postId: string, status: CommunityPostStatus) => moderate('post', postId, status)
+  const handleUpdateCommentStatus = (postId: string, commentId: string, status: CommunityPostStatus) => moderate('comment', commentId, status, postId)
+  const handleResolveReport = (reportId: string, status: 'resolved' | 'dismissed') => moderate('report', reportId, status)
+  const handleModerateReportTarget = (report: CommunityReport, status: 'hidden' | 'removed') => moderate('report_target', report.reportId, status)
 
   // Filtros em memória em tempo real
   const filteredPosts = useMemo(() => {
@@ -278,16 +199,13 @@ export function ComunidadeView({ getIdToken, adminUser }: ComunidadeViewProps) {
             Comunidade
           </h2>
           <p className="text-xs sm:text-sm text-slate-400">
-            Consulta, modera e gere publicações, comentários e denúncias da comunidade em tempo real.
+            Consulta e modera publicações, comentários e denúncias. Atualização automática a cada 30 segundos.
           </p>
         </div>
 
         <button
           type="button"
-          onClick={() => {
-            setRefreshing(true)
-            setTimeout(() => setRefreshing(false), 600)
-          }}
+          onClick={() => void loadTab(true)}
           disabled={refreshing}
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer disabled:opacity-50 shrink-0 self-start sm:self-auto"
         >
@@ -430,13 +348,15 @@ export function ComunidadeView({ getIdToken, adminUser }: ComunidadeViewProps) {
         </div>
       </div>
 
+      {scope && <p className="text-xs text-slate-400">{scope}</p>}
+      {loadError && <p role="alert" className="text-red-300 bg-red-950/40 rounded-xl p-3 text-sm">{loadError}</p>}
       {/* Conteúdo da Tabela / Lista de Itens */}
       {loading ? (
         <div className="flex flex-col items-center justify-center py-16 gap-3 text-slate-400">
           <Loader2 className="w-8 h-8 animate-spin text-emerald-400" />
           <span className="text-xs uppercase font-bold tracking-wider">A carregar registos...</span>
         </div>
-      ) : activeTab === 'posts' ? (
+      ) : loadError ? null : activeTab === 'posts' ? (
         /* SEPARADOR 1: PUBLICAÇÕES */
         filteredPosts.length === 0 ? (
           <div className="rounded-3xl border border-white/10 bg-slate-900/40 p-12 text-center text-slate-400 space-y-2">
