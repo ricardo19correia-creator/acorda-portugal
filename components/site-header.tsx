@@ -25,6 +25,7 @@ import {
 import { BrandLogo } from '@/components/brand-logo'
 import { UserAvatar } from '@/components/user-avatar'
 import { useAuth } from '@/components/auth-provider'
+import { auth } from '@/lib/firebase'
 import { hasVaultSession } from '@/components/vault/VaultSessionOnly'
 import { performLogout } from '@/lib/auth-helpers'
 import { calculateLevelProgress } from '@/lib/progression'
@@ -44,9 +45,32 @@ export function SiteHeader() {
   const canSeeVault = hasVaultSession({ user, authResolved })
   // A shortcut is not authorization. The private page and every API validate the session server-side.
   const ownerEmail = 'ricardo19correia@gmail.com'
-  const isOwnerCandidate = !!user && !user.isAnonymous && (user.email?.trim().toLowerCase() === ownerEmail || user.providerData.some(p => p.providerId === 'google.com' && p.email?.trim().toLowerCase() === ownerEmail))
+  const isOwnerCandidate = !!user && !user.isAnonymous && (user.email?.trim().toLowerCase() === ownerEmail || (user.providerData || []).some(p => p.providerId === 'google.com' && p.email?.trim().toLowerCase() === ownerEmail))
   const { formattedCoins, isBalancePulsing, isLoaded: isEconomyLoaded } = useEconomy()
   const [open, setOpen] = useState(false)
+  const [verifiedOwnerUid, setVerifiedOwnerUid] = useState<string | null>(null)
+  const canShowOwner = !!user && !user.isAnonymous && (isOwnerCandidate || verifiedOwnerUid === user.uid)
+
+  // Resolve the private shortcut against the same authoritative API that protects the console.
+  // The result is bound to the current Firebase UID, never to the public player name.
+  useEffect(() => {
+    if (!open || !authResolved || !user || user.isAnonymous) return
+    const controller = new AbortController()
+    const uid = user.uid
+    const verify = async () => {
+      try {
+        const current = auth.currentUser
+        if (!current || current.uid !== uid || current.isAnonymous) return
+        const token = await current.getIdToken()
+        const response = await fetch('/api/admin/auth', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal: controller.signal })
+        const data = await response.json().catch(() => null)
+        if (controller.signal.aborted || auth.currentUser?.uid !== uid) return
+        setVerifiedOwnerUid(response.ok && data?.authorized === true && data?.uid === uid ? uid : null)
+      } catch { if (!controller.signal.aborted) setVerifiedOwnerUid(null) }
+    }
+    void verify()
+    return () => controller.abort()
+  }, [open, authResolved, user])
   const [loggingOut, setLoggingOut] = useState(false)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const menuId = useId()
@@ -64,6 +88,7 @@ export function SiteHeader() {
     if (!dialog || dialog.open) return
     dialog.showModal()
     setOpen(true)
+    window.dispatchEvent(new Event('ap_menu_open'))
   }
 
   const handleLogout = async () => {
@@ -265,8 +290,8 @@ export function SiteHeader() {
             )}
 
             <nav aria-label="Acessos rápidos do jogador" className={styles.menuSections}>
-              {authResolved && isOwnerCandidate && <section aria-label="Proprietário" className={styles.menuSection}>
-                <h3>Proprietário</h3><div className={styles.menuList}><Link href="/admin/controlo" onClick={closeMenu} className={styles.menuLink} data-accent="gold"><span className={styles.menuIcon}><Lock aria-hidden="true"/></span><span className={styles.menuLinkCopy}><strong>Centro de Comando</strong><small>Proprietário · Acesso privado</small></span><ChevronRight className={styles.menuChevron} aria-hidden="true"/></Link></div>
+              {authResolved && canShowOwner && <section aria-label="Proprietário" className={styles.menuSection}>
+                <h3>Proprietário</h3><div className={styles.menuList}><a href="/admin/controlo?entry=menu" onClick={closeMenu} className={styles.menuLink} data-accent="gold"><span className={styles.menuIcon}><Lock aria-hidden="true"/></span><span className={styles.menuLinkCopy}><strong>Centro de Comando</strong><small>Proprietário · Acesso privado</small></span><ChevronRight className={styles.menuChevron} aria-hidden="true"/></a></div>
               </section>}
               {canSeeVault && <section aria-label="As tuas recompensas" className={styles.menuSection}>
                 <h3>O meu progresso</h3>
