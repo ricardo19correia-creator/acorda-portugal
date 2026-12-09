@@ -53,7 +53,7 @@ export async function verifyAdminRequest(req: Request): Promise<{
     if (!identity || identity.anonymous) return {authorized:false,status:401,error:'Sessão inválida ou expirada.'}
     if (!isVerifiedOwner(identity)) {
       const sameEmail = identity.email?.trim().toLowerCase() === OWNER_EMAIL
-      return {authorized:false,status:403,error:sameEmail ? 'O email da conta proprietária ainda não está verificado. Entra através do Google com esse mesmo email e valida novamente.' : 'A conta ligada não é a conta proprietária. Troca para a conta Google autorizada.'}
+      return {authorized:false,status:403,error:sameEmail ? 'O email da conta proprietária ainda não está verificado. Confirma o email antes de entrar.' : 'A conta ligada não é a conta proprietária. Entra com o email autorizado.'}
     }
     const { getAdminFirestore } = await import('@/lib/firebase-admin')
     const db = getAdminFirestore()
