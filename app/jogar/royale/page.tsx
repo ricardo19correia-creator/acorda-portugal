@@ -16,12 +16,15 @@ const dateText=(n:number)=>new Intl.DateTimeFormat('pt-PT',{timeZone:'Europe/Lis
 export default function RoyalePage(){
   const {user,authResolved}=useAuth(),uid=user?.uid
   const [room,setRoom]=useState<Room|null>(null),[schedule,setSchedule]=useState<Schedule|null>(null),[offset,setOffset]=useState(0),[now,setNow]=useState(Date.now()),[busy,setBusy]=useState(false),[error,setError]=useState('')
-  const lock=useRef(false),generation=useRef(0)
+  const lock=useRef<Promise<void>|null>(null),generation=useRef(0)
   const request=useCallback(async(body:Record<string,unknown>,quiet=false)=>{
-    if(!uid||lock.current)return
+    if(!uid||(quiet&&lock.current))return
     const g=generation.current
-    lock.current=true
     if(!quiet){setBusy(true);setError('')}
+    while(lock.current)await lock.current
+    if(generation.current!==g)return
+    let release!:()=>void
+    lock.current=new Promise<void>(resolve=>{release=resolve})
     try{
       const current=auth.currentUser
       if(!current||current.uid!==uid)return
@@ -33,7 +36,7 @@ export default function RoyalePage(){
       if(!res.ok)throw new Error(data.error||'Erro na sincronização.')
       setRoom(data.room);setSchedule(data.schedule);setOffset(data.serverNow-Date.now());setError('')
     }catch(e){if(generation.current===g&&auth.currentUser?.uid===uid)setError(e instanceof Error?e.message:'Erro na sincronização.')}
-    finally{lock.current=false;if(generation.current===g)setBusy(false)}
+    finally{lock.current=null;release();if(!quiet&&generation.current===g)setBusy(false)}
   },[uid])
   useEffect(()=>{
     generation.current++;setRoom(null);setSchedule(null);setError('');setBusy(false)
