@@ -44,38 +44,53 @@ export function SiteHeader() {
   const isMain = isMainDestination(pathname)
   const { user, profile, authResolved } = useAuth()
   const canSeeVault = hasVaultSession({ user, authResolved })
-  // Observe Firebase directly: profile/session hydration must not hide the owner entry.
-  // This is navigation only. Every privileged request still checks identity on the server.
+  // Navigation is not authorization: the private page and APIs always validate server-side.
   const ownerEmail = 'ricardo19correia@gmail.com'
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null)
-  useEffect(() => onIdTokenChanged(auth, setFirebaseUser), [])
-  const ownerSession = firebaseUser && auth.currentUser?.uid === firebaseUser.uid ? firebaseUser : null
-  const isOwnerCandidate = !!ownerSession && !ownerSession.isAnonymous && (
-    ownerSession.email?.trim().toLowerCase() === ownerEmail ||
-    ownerSession.providerData.some(p => p.providerId === 'google.com' && p.email?.trim().toLowerCase() === ownerEmail)
-  )
+  useEffect(() => onIdTokenChanged(auth, current => setFirebaseUser(current)), [])
   const { formattedCoins, isBalancePulsing, isLoaded: isEconomyLoaded } = useEconomy()
   const [open, setOpen] = useState(false)
   const [verifiedOwnerUid, setVerifiedOwnerUid] = useState<string | null>(null)
-  const canShowOwner = !!ownerSession && !ownerSession.isAnonymous && (isOwnerCandidate || verifiedOwnerUid === ownerSession.uid)
+  // The player context and Firebase listener may hydrate in different renders.
+  // Read the live session on menu open as well as on both identity notifications.
+  const current = typeof window !== 'undefined' ? auth.currentUser : null
+  const ownerSession = current && !current.isAnonymous ? current : null
+  const ownerUid = ownerSession?.uid || null
+  const sessionEmail = ownerSession?.email?.trim().toLowerCase() ||
+    ownerSession?.providerData.find(p => p.providerId === 'google.com')?.email?.trim().toLowerCase() || ''
+  const isOwnerCandidate = !!ownerSession && (
+    sessionEmail === ownerEmail ||
+    ownerSession.providerData.some(p => p.providerId === 'google.com' && p.email?.trim().toLowerCase() === ownerEmail)
+  )
+  const canShowOwner = !!ownerUid && (isOwnerCandidate || verifiedOwnerUid === ownerUid)
   useEffect(() => {
-    if (!ownerSession || ownerSession.isAnonymous) return
+    const currentUser = auth.currentUser
+    if (!currentUser || currentUser.isAnonymous || currentUser.uid !== ownerUid) {
+      setVerifiedOwnerUid(null)
+      return
+    }
     const controller = new AbortController()
-    const uid = ownerSession.uid
+    const uid = currentUser.uid
+    const stillCurrent = () => !controller.signal.aborted && auth.currentUser?.uid === uid
     const verify = async () => {
       try {
-        const token = await ownerSession.getIdToken()
-        if (auth.currentUser?.uid !== uid) return
-        const response = await fetch('/api/admin/auth', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal: controller.signal })
-        const data = await response.json().catch(() => null)
-        if (!controller.signal.aborted && auth.currentUser?.uid === uid) {
-          setVerifiedOwnerUid(response.ok && data?.authorized === true && data?.uid === uid ? uid : null)
+        const request = async (refresh: boolean) => {
+          const token = await currentUser.getIdToken(refresh)
+          if (!stillCurrent()) return null
+          return fetch('/api/admin/auth', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal: controller.signal })
         }
-      } catch { if (!controller.signal.aborted) setVerifiedOwnerUid(null) }
+        let response = await request(false)
+        if (response?.status === 401) response = await request(true)
+        if (!response || !stillCurrent()) return
+        const data = await response.json().catch(() => null)
+        if (stillCurrent()) setVerifiedOwnerUid(response.ok && data?.authorized === true && data?.uid === uid && data?.role === 'owner' ? uid : null)
+      } catch {
+        if (stillCurrent()) setVerifiedOwnerUid(null)
+      }
     }
     void verify()
     return () => controller.abort()
-  }, [open, ownerSession])
+  }, [open, ownerUid, firebaseUser, user])
   const [loggingOut, setLoggingOut] = useState(false)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const menuId = useId()
@@ -279,7 +294,7 @@ export function SiteHeader() {
 
           {open && <div className={styles.menuBody}>
             {canShowOwner && <section aria-label="Proprietário" className={styles.menuSection}>
-              <h3>Proprietário</h3><div className={styles.menuList}><a href="/admin/controlo?entry=menu" onClick={closeMenu} className={styles.menuLink} style={{borderColor:"#d9ba78",background:"#d7ad4f1b"}} data-accent="gold"><span className={styles.menuIcon}><Lock aria-hidden="true"/></span><span className={styles.menuLinkCopy}><strong>Centro de Comando</strong><small>Proprietário · Acesso privado</small></span><ChevronRight className={styles.menuChevron} aria-hidden="true"/></a></div>
+              <h3>Proprietário</h3><div className={styles.menuList}><a href="/admin/controlo?entry=menu" onClick={closeMenu} className={styles.menuLink} style={{borderColor:"#d9ba78",background:"#d7ad4f1b"}} data-accent="gold"><span className={styles.menuIcon}><Lock aria-hidden="true"/></span><span className={styles.menuLinkCopy}><strong>Centro de Controlo</strong><small>Proprietário · Acesso privado</small></span><ChevronRight className={styles.menuChevron} aria-hidden="true"/></a></div>
             </section>}
             {!authResolved ? (
               <div className={styles.menuGuest} role="status">A verificar a tua sessão…</div>
@@ -290,7 +305,7 @@ export function SiteHeader() {
                 <Link href="/perfil" onClick={closeMenu} className={styles.menuProfileLink}>
                   <span className={styles.menuProfileName}>{profile?.displayName || user.displayName || 'Jogador'}</span>
                   <span className={styles.menuProfileMeta}>{profile ? userTier : 'A sincronizar perfil…'}</span>
-                  {user.email && <span className={styles.menuProfileMeta} style={{overflowWrap:'anywhere'}}>{user.email}</span>}
+                  <span className={styles.menuProfileMeta} style={{overflowWrap:'anywhere'}}>{sessionEmail || 'Conta sem email associado'}</span>
                   <span className={styles.menuProfileAction}>Ver perfil <ChevronRight aria-hidden="true" /></span>
                 </Link>
                 {profile && <span className={styles.menuLevel} aria-label={`Nível ${userLevel}`}>NV <strong>{userLevel}</strong></span>}
