@@ -45,28 +45,25 @@ export function SiteHeader() {
   const { user, profile, authResolved } = useAuth()
   const canSeeVault = hasVaultSession({ user, authResolved })
   // Navigation is not authorization: the private page and APIs always validate server-side.
-  const ownerEmail = 'ricardo19correia@gmail.com'
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null)
   useEffect(() => onIdTokenChanged(auth, current => setFirebaseUser(current)), [])
   const { formattedCoins, isBalancePulsing, isLoaded: isEconomyLoaded } = useEconomy()
   const [open, setOpen] = useState(false)
   const [verifiedOwnerUid, setVerifiedOwnerUid] = useState<string | null>(null)
-  // The player context and Firebase listener may hydrate in different renders.
-  // Read the live session on menu open as well as on both identity notifications.
+  // Resolve the identity from Firebase, not the cached player profile.
   const current = typeof window !== 'undefined' ? auth.currentUser : null
   const ownerSession = current && !current.isAnonymous ? current : null
   const ownerUid = ownerSession?.uid || null
+  const [verifiedSession, setVerifiedSession] = useState<{ uid: string; email: string } | null>(null)
   const sessionEmail = ownerSession?.email?.trim().toLowerCase() ||
-    ownerSession?.providerData.find(p => p.providerId === 'google.com')?.email?.trim().toLowerCase() || ''
-  const isOwnerCandidate = !!ownerSession && (
-    sessionEmail === ownerEmail ||
-    ownerSession.providerData.some(p => p.providerId === 'google.com' && p.email?.trim().toLowerCase() === ownerEmail)
-  )
-  const canShowOwner = !!ownerUid && (isOwnerCandidate || verifiedOwnerUid === ownerUid)
+    ownerSession?.providerData.find(p => p.providerId === 'google.com')?.email?.trim().toLowerCase() ||
+    (verifiedSession?.uid === ownerUid ? verifiedSession?.email : '') || ''
+  const canShowOwner = !!ownerUid && verifiedOwnerUid === ownerUid
   useEffect(() => {
     const currentUser = auth.currentUser
     if (!currentUser || currentUser.isAnonymous || currentUser.uid !== ownerUid) {
       setVerifiedOwnerUid(null)
+      setVerifiedSession(null)
       return
     }
     const controller = new AbortController()
@@ -74,16 +71,23 @@ export function SiteHeader() {
     const stillCurrent = () => !controller.signal.aborted && auth.currentUser?.uid === uid
     const verify = async () => {
       try {
+        if (!currentUser.email && !currentUser.providerData.some(p => p.email)) {
+          try { await currentUser.reload() } catch { /* server validation still runs */ }
+        }
         const request = async (refresh: boolean) => {
           const token = await currentUser.getIdToken(refresh)
           if (!stillCurrent()) return null
           return fetch('/api/admin/auth', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal: controller.signal })
         }
-        let response = await request(false)
+        let response = await request(!currentUser.email)
         if (response?.status === 401) response = await request(true)
         if (!response || !stillCurrent()) return
         const data = await response.json().catch(() => null)
-        if (stillCurrent()) setVerifiedOwnerUid(response.ok && data?.authorized === true && data?.uid === uid && data?.role === 'owner' ? uid : null)
+        if (!stillCurrent()) return
+        const authorized = response.ok && data?.authorized === true && data?.uid === uid && data?.role === 'owner'
+        setVerifiedOwnerUid(authorized ? uid : null)
+        const email = currentUser.email || currentUser.providerData.find(p => p.providerId === 'google.com')?.email || (authorized && typeof data.email === 'string' ? data.email : '')
+        setVerifiedSession({ uid, email: email.trim().toLowerCase() })
       } catch {
         if (stillCurrent()) setVerifiedOwnerUid(null)
       }
@@ -328,6 +332,15 @@ export function SiteHeader() {
               </div>
             )}
 
+            {authResolved && canSeeVault && user && !sessionEmail && (
+              <section className={styles.menuSection} aria-label="Verificação da conta">
+                <a href="/admin/controlo?entry=account-recovery" onClick={closeMenu} className={styles.menuLink} data-accent="neutral">
+                  <span className={styles.menuIcon}><LogIn aria-hidden="true"/></span>
+                  <span className={styles.menuLinkCopy}><strong>Verificar conta</strong><small>Recupera a sessão com a tua conta Google</small></span>
+                  <ChevronRight className={styles.menuChevron} aria-hidden="true"/>
+                </a>
+              </section>
+            )}
             <nav aria-label="Acessos rápidos do jogador" className={styles.menuSections}>
               {canSeeVault && <section aria-label="As tuas recompensas" className={styles.menuSection}>
                 <h3>O meu progresso</h3>
