@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node build-support/prepare-recovery-email.cjs && node build-support/prepare-arena-art.cjs && node build-support/prepare-match-audio.cjs && node build-support/prepare-presenter-voice.cjs && node build-support/prepare-presenter-neural.cjs && node build-support/prepare-luna-voice.cjs && next build && node build-support/launch-account-reset.cjs",
+    "build": "node scripts/test-royale.mjs && node build-support/prepare-recovery-email.cjs && node build-support/prepare-arena-art.cjs && node build-support/prepare-match-audio.cjs && node build-support/prepare-presenter-voice.cjs && node build-support/prepare-presenter-neural.cjs && node build-support/prepare-luna-voice.cjs && next build && node build-support/launch-account-reset.cjs",
     "recovery:sync-template": "node build-support/sync-recovery-email.cjs",
     "start": "next start",
     "lint": "eslint .",
@@ -15,7 +15,8 @@
     "audit:release": "npx tsx scripts/master_release_audit.ts",
     "audit:questions": "node scripts/audit_question_inventory.js && node scripts/test_question_integrity.js",
     "test:questions": "node scripts/test_question_integrity.js",
-    "test:feedback": "npx tsx scripts/test_feedback_suite.ts"
+    "test:feedback": "npx tsx scripts/test_feedback_suite.ts",
+    "test:royale": "node scripts/test-royale.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",
