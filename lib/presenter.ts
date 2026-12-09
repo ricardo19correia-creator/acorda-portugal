@@ -65,6 +65,23 @@ const CAST:Record<string,PresenterCast>={
 export type PresenterTerritory = {city?:string|null;district?:string|null}
 const cleanTerritory=(value?:string|null)=>typeof value==='string'?value.replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,60):''
 const normalizeCast=(value:string)=>value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+/** Prefer the player's registered municipality in their own district.
+ * Never infer a municipality from a district name or GPS location. Explicit
+ * city challenges take precedence; other districts have no known municipality. */
+export function resolvePresenterTerritory(categorySlug:string,selected:PresenterTerritory,registered:PresenterTerritory):PresenterTerritory{
+  const c=normalizeCast(categorySlug)
+  const city=cleanTerritory(selected.city)
+  const district=cleanTerritory(selected.district)
+  const homeCity=cleanTerritory(registered.city)
+  const homeDistrict=cleanTerritory(registered.district)
+  const local=/territorio|distrito|cidade|guerra-semanal|desafio-local/.test(c)
+  if(!local)return {}
+  if(city)return {city,district:district||undefined}
+  if(!district||(homeDistrict&&normalizeCast(homeDistrict)===normalizeCast(district))){
+    return {city:homeCity||undefined,district:district||homeDistrict||undefined}
+  }
+  return {district}
+}
 export function presenterCast(categorySlug?:string,territory?:PresenterTerritory):PresenterCast{
   const c=normalizeCast(categorySlug||'')
   const local=/territorio|distrito|cidade|guerra-semanal|desafio-local/.test(c)

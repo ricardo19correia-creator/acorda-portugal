@@ -33,3 +33,12 @@ assert.equal(presenterCast('conquista-do-distrito',{district:'Bragança'}).portr
 assert.equal(presenterCast('guerra-semanal',{district:'Porto'}).name,'Vasco')
 assert.equal(presenterCast('geografia',{city:'Lisboa'}).portrait,'catarina-furtado')
 console.log('Regional casting: category assets, territorial fallback and explicit original host verified.')
+
+const {resolvePresenterTerritory}=m.exports
+assert.deepEqual(resolvePresenterTerritory('conquista-do-distrito',{district:'Vila Real'},{city:'Chaves',district:'Vila Real'}),{city:'Chaves',district:'Vila Real'})
+assert.deepEqual(resolvePresenterTerritory('conquista-do-distrito',{district:'Açores'},{city:'Ponta Delgada',district:'Açores'}),{city:'Ponta Delgada',district:'Açores'})
+assert.deepEqual(resolvePresenterTerritory('conquista-do-distrito',{district:'Madeira'},{city:'Machico',district:'Madeira'}),{city:'Machico',district:'Madeira'})
+assert.deepEqual(resolvePresenterTerritory('conquista-do-distrito',{district:'Porto'},{city:'Chaves',district:'Vila Real'}),{district:'Porto'})
+assert.deepEqual(resolvePresenterTerritory('desafio-cidade',{city:'Lagos',district:'Faro'},{city:'Chaves',district:'Vila Real'}),{city:'Lagos',district:'Faro'})
+assert.deepEqual(resolvePresenterTerritory('futebol-portugues',{}, {city:'Chaves',district:'Vila Real'}),{})
+console.log('Municipal context: own district, islands, explicit city and cross-district fallback verified.')
