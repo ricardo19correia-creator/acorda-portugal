@@ -118,6 +118,9 @@ export function SiteHeader() {
     { label: 'Conquistas', description: 'Consulta o teu progresso', href: '/conquistas', icon: Award, accent: 'gold' },
   ]
   const commonLinks = [
+    { label: 'Competição Nacional', description: 'Liga, distritos, amigos e troféus', href: '/competicao', icon: Trophy, accent: 'gold' },
+    { label: 'Battle Royale', description: 'Arena de eliminação e desafio semanal', href: '/jogar/royale', icon: Gamepad2, accent: 'green' },
+    { label: 'Aprender a jogar', description: 'Treino interativo sem perder pontos', href: '/jogar/treino', icon: CircleHelp, accent: 'neutral' },
     { label: 'Teste fechado Android', description: 'Inscreve-te como testador Google Play', href: '/teste-fechado', icon: Users, accent: 'green' },
     { label: 'Comunidade', description: 'Participa e descobre', href: '/comunidade', icon: Users, accent: 'green' },
     { label: 'Definições', description: 'Som, efeitos e preferências', href: '/definicoes', icon: Settings, accent: 'neutral' },
