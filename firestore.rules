@@ -11,11 +11,13 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
     function isAdmin() {
-      return isAuthenticated() && (
-        request.auth.token.get('admin', false) == true ||
-        (exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid)) &&
-         get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.get('active', false) == true)
-      );
+      return isAuthenticated()
+        && request.auth.token.get('email', '') == 'ricardo19correia@gmail.com'
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && !exists(/databases/$(database)/documents/deleted_accounts/$(request.auth.uid))
+        && (!exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid))
+          || get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.get('active', false) == true);
     }
 
     // XP, level and the XP ledger are written by the authenticated server
