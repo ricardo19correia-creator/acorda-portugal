@@ -101,7 +101,12 @@ export default function CentroDeControloPage() {
       return
     }
     try {
-      const token = await getIdToken()
+      const missingIdentity = !user.email || !user.emailVerified
+      if (missingIdentity) {
+        try { await user.reload() } catch { /* authoritative server verification still runs */ }
+        if (!isCurrent()) return
+      }
+      const token = await getIdToken(missingIdentity)
       if (!isCurrent()) return
       if (!token) throw new Error('Não foi possível obter uma sessão válida.')
       const request = async (idToken: string) => {
@@ -113,7 +118,7 @@ export default function CentroDeControloPage() {
       }
       let result = await request(token)
       if (!isCurrent()) return
-      if (result.res.status === 401) {
+      if (result.res.status === 401 || (result.res.status === 403 && !missingIdentity)) {
         const renewed = await getIdToken(true)
         if (!isCurrent()) return
         if (renewed) result = await request(renewed)
@@ -123,7 +128,7 @@ export default function CentroDeControloPage() {
       if (result.res.ok && result.data.authorized === true && result.data.uid === uid && result.data.adminUser?.uid === uid && result.data.adminUser?.role === 'owner') {
         setAdminUser(result.data.adminUser)
       } else {
-        setAuthError(result.data.error || 'Não foi possível validar esta conta como proprietária.')
+        setAuthError(result.res.status === 403 && !user.email ? 'Esta sessão não tem um email Google associado. Autentica-te diretamente com a conta proprietária abaixo.' : result.data.error || 'Não foi possível validar esta conta como proprietária.')
       }
     } catch (e: any) {
       if (!isCurrent()) return
@@ -200,7 +205,7 @@ export default function CentroDeControloPage() {
               Centro de Controlo
             </h2>
             <p className="text-xs text-slate-400 leading-relaxed">{authError}</p>
-            {user && <div className="rounded-xl bg-slate-800/80 p-3 text-left text-xs break-all"><p className="text-slate-400">Conta atualmente ligada</p><p className="font-bold text-white">{user.email || 'Sem email associado'}</p><p className="mt-1 text-slate-400">{user.emailVerified ? 'Email verificado' : 'Email ainda não verificado'}</p></div>}
+            {user && <div className="rounded-xl bg-slate-800/80 p-3 text-left text-xs break-all"><p className="text-slate-400">Conta atualmente ligada</p><p className="font-bold text-white">{user.email || user.providerData.find(p => p.providerId === 'google.com')?.email || 'Sem email associado'}</p><p className="mt-1 text-slate-400">{user.emailVerified ? 'Email verificado' : 'Email ainda não verificado'}</p></div>}
           </div>
 
           <div className="flex flex-col gap-2.5 pt-2">
@@ -208,6 +213,7 @@ export default function CentroDeControloPage() {
               <GoogleAuthButton text="Iniciar sessão com a conta proprietária" redirectTarget="/admin/controlo" onError={setAuthError} />
             ) : (
               <>
+                <GoogleAuthButton text="Entrar com a conta Google proprietária" redirectTarget="/admin/controlo" onError={setAuthError} />
                 <button
                   type="button"
                   onClick={() => verifyServerAuth()}
@@ -227,7 +233,7 @@ export default function CentroDeControloPage() {
                   }}
                   className="w-full py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer"
                 >
-                  {switchingAccount ? 'A terminar sessão…' : 'Trocar / Iniciar com Outra Conta Google'}
+                  {switchingAccount ? 'A terminar sessão…' : 'Terminar sessão e voltar ao login'}
                 </button>
               </>
             )}
