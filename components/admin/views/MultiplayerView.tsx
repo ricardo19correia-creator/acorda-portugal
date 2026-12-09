@@ -56,7 +56,7 @@ export function MultiplayerView({ getIdToken }: MultiplayerViewProps) {
     return () => { clearInterval(interval); clearInterval(clock) }
   }, [getIdToken])
 
-  const handleForceCancel = async (duelId: string) => {
+  const handleForceCancel = async (duelId: string, royale = false) => {
     if (!confirm(`Tem a certeza que deseja terminar forçadamente o duelo ${duelId}?`)) return
 
     try {
@@ -70,7 +70,7 @@ export function MultiplayerView({ getIdToken }: MultiplayerViewProps) {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          action: 'terminate_duel',
+          action: royale ? 'terminate_royale' : 'terminate_duel',
           duelId,
           reason: 'Terminado pelo Administrador no Centro de Controlo.',
         }),
@@ -80,12 +80,13 @@ export function MultiplayerView({ getIdToken }: MultiplayerViewProps) {
       if (json.success) {
         showToast(json.message || 'Duelo cancelado com sucesso.')
         loadDuels()
-      }
+      } else setError(json.error || 'Não foi possível cancelar a partida.')
     } catch (e) {
-      console.error(e)
+      setError(e instanceof Error ? e.message : 'Não foi possível cancelar a partida.')
     }
   }
 
+  const royaleRooms = data?.royaleRooms || []
   const activeDuels = data?.activeDuels || []
   const queueTickets = data?.queueTickets || []
   const watched = activeDuels.find((d: any) => d.id === selectedDuel)
@@ -141,6 +142,7 @@ export function MultiplayerView({ getIdToken }: MultiplayerViewProps) {
         </>}
         <p className="text-xs text-slate-500">Observação de dados do jogo, sem acesso ao ecrã, microfone ou dispositivo do jogador. Não altera a partida.</p>
       </section>}
+      <section className="space-y-3"><h3 className="font-black text-amber-300 uppercase text-sm">Battle Royale e Grande Desafio Nacional ({royaleRooms.length})</h3>{royaleRooms.length===0?<p className="text-sm text-slate-400">{error?'Consulta indisponível.':'Sem arenas de eliminação ativas.'}</p>:royaleRooms.map((r:any)=><details key={r.id} className="rounded-2xl border border-white/10 bg-slate-900 p-4"><summary className="cursor-pointer font-bold">{r.mode==='weekly'?'Grande Desafio Nacional':'Battle Royale '+r.mode} · {r.state} · {r.players?.length||0}/{r.capacity} · Ronda {r.round+1}</summary><div className="mt-4 space-y-3"><p className="text-xs text-slate-400">Sala {r.id} · {r.state==='waiting'?'À espera de início':Math.max(0,Math.ceil((r.deadline-now)/1000))+' s restantes'}</p>{r.question&&<div className="rounded-xl bg-slate-950 p-3"><p className="font-bold">{r.question.question}</p><div className="grid gap-1 sm:grid-cols-2">{r.question.options?.map((q:string,i:number)=><p key={i} className="text-xs">{'ABCD'[i]} · {q}</p>)}</div></div>}<div className="grid gap-2 sm:grid-cols-2">{r.players?.map((p:any)=><div key={p.uid} className="rounded-xl border border-white/10 p-2 text-sm"><b>{p.name}</b> <span className="text-slate-400">{p.district} · {p.status}</span><p className="text-xs">{p.score} certas · {p.answered?'Já respondeu':'Sem resposta nesta ronda'}</p></div>)}</div><button type="button" className="rounded-xl border border-red-500/40 text-red-300 p-3 text-xs font-bold" onClick={()=>void handleForceCancel(r.id,true)}>Cancelar arena</button></div></details>)}</section>
       {/* Grade de Duelos Ativos */}
       <div className="space-y-4">
         <h3 className="font-display text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">

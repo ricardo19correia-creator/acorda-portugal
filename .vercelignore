@@ -4,6 +4,7 @@ node_modules/
 .next/
 pnpm-lock.yaml
 android/
-scripts/
+scripts/*
+!scripts/test-royale.mjs
 *.log
 public/downloads/*.apk

@@ -78,6 +78,18 @@ export async function GET(req: Request) {
       if (Date.now() - Number(d.heartbeat || 0) <= 15_000) queueTickets.push({id:'competition_'+ticket.id,uid:ticket.id,userId:ticket.id,rating:d.rating,status:'search',joinedAt:d.joined,source:'Liga Portuguesa'})
     }
 
+    const royaleSnap = await db.collection('competitionDays').doc('royale-v1').collection('rooms').where('state','in',['waiting','playing','reveal']).limit(50).get()
+    const royaleRooms = royaleSnap.docs.flatMap(doc => {
+      const room=doc.data()
+      if(room.state==='waiting'&&Date.now()>Number(room.expiresAt||0)+60_000)return []
+      if(room.state!=='waiting'&&Date.now()>Number(room.deadline||0)+5*60_000)return []
+      const round=Number.isInteger(room.round)?room.round:0
+      const q=room.questions?.[round]
+      return [{id:doc.id,mode:room.mode,capacity:room.capacity,state:room.state,round,deadline:room.deadline,startAt:room.startAt,
+        question:q&&room.state!=='waiting'?{question:q.question,options:q.options,category:q.category}:null,
+        players:(room.players||[]).map((p:any)=>({uid:p.uid,name:p.name,district:p.district,status:p.status,score:(p.answers||[]).filter((a:any)=>a.correct).length,answered:(p.answers||[]).some((a:any)=>a.round===round)}))}]
+    })
+
     // 3. Histórico recente de jogos terminados
     const finishedSnap = await db.collection('games').orderBy('createdAt', 'desc').limit(20).get().catch(() => ({ docs: [] }))
     const recentFinishedGames = finishedSnap.docs.map((d: any) => ({ id: d.id, ...d.data() }))
@@ -86,6 +98,7 @@ export async function GET(req: Request) {
       success: true,
       activeDuels,
       queueTickets,
+      royaleRooms,
       recentFinishedGames,
       summary: {
         activeCount: activeDuels.length,
@@ -110,6 +123,21 @@ export async function POST(req: Request) {
     const { action, duelId, reason } = body
 
     const db: Firestore = getAdminFirestore()
+
+    if(action==='terminate_royale'&&typeof duelId==='string'&&/^(?:royale_[a-f0-9]{24}|weekly_\d{4}-\d{2}-\d{2})$/.test(duelId)){
+      const ref=db.collection('competitionDays').doc('royale-v1').collection('rooms').doc(duelId)
+      const safeReason=typeof reason==='string'&&reason.trim()?reason.trim().slice(0,300):'Competição cancelada pela administração.'
+      const result=await db.runTransaction(async tx=>{
+        const snap=await tx.get(ref)
+        if(!snap.exists)return 404
+        if(!['waiting','playing','reveal'].includes(snap.data()?.state))return 409
+        const audit=db.collection('adminAuditLogs').doc()
+        tx.update(ref,{state:'cancelled',reason:safeReason,winner:null,terminatedByAdmin:true})
+        tx.create(audit,{id:audit.id,timestamp:new Date().toISOString(),adminUid:authResult.adminUser!.uid,adminEmail:authResult.adminUser!.email,action:'ROYALE_FORCE_TERMINATE',entity:'ROYALE',entityId:duelId,details:safeReason,status:'SUCCESS'})
+        return 200
+      })
+      return result===200?json({success:true,message:'Arena cancelada.'}):json({error:result===404?'Arena não encontrada.':'A arena já terminou.'},result)
+    }
 
     if (action === 'terminate_duel' && typeof duelId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(duelId)) {
       const competitive = duelId.startsWith('competition_')
