@@ -1,4 +1,6 @@
 'use client'
+import {useEffect,useState} from 'react'
+import {municipalPresenter,type MunicipalPresenter} from '@/lib/municipal-presenters'
 import {useGamePreference} from '@/components/settings/GamePreferenceSync'
 import {usePresenterVoice} from '@/hooks/use-presenter-voice'
 import {VascoFaceRig} from './vasco-face-rig'
@@ -10,17 +12,31 @@ export function MatchPresenter({categorySlug,territory,className,roundKey,round,
   const reduced=useGamePreference('reducedMotion'),voices=useGamePreference('voices')
   const cast=categorySlug ? presenterCast(categorySlug,territory) : undefined
   const tribute=Boolean(cast?.portrait), local=Boolean(cast?.territory)
+  const city=local?territory?.city:undefined,district=local?territory?.district:undefined
+  const backup=municipalPresenter(city,district)
+  const lookupKey=backup?backup.district+':'+backup.city:''
+  const [lookup,setLookup]=useState<{key:string;presenter:MunicipalPresenter}|null>(null)
+  const [failedPhoto,setFailedPhoto]=useState('')
+  const mayor=lookup?.key===lookupKey?lookup.presenter:backup
+  useEffect(()=>{
+    if(!lookupKey||!city)return
+    const controller=new AbortController()
+    void fetch('/api/presenter/municipality?'+new URLSearchParams({city,district:district||''}),{signal:controller.signal}).then(r=>r.ok?r.json():null).then(data=>{if(data?.presenter&&!controller.signal.aborted)setLookup({key:lookupKey,presenter:data.presenter})}).catch(()=>{})
+    return()=>controller.abort()
+  },[lookupKey,city,district])
+  const mayorName=mayor?.name||'Presidência municipal'
+  const portraitUrl=mayor?.photo&&mayor.photo!==failedPhoto?mayor.photo:''
   const line=presenterLine(moment,prompt,round+(cast?.offset||0))
   const {status,mouth,replay}=usePresenterVoice({line,speechKey:roundKey+':'+moment,questionId:moment==='question'?questionId:undefined,enabled:!blocked,intro:moment==='question'?presenterIntro(round):undefined})
   const pose=mouth<.14?0:mouth<.52?1:2
   const speaking=status==='speaking'&&!blocked,canPlay=voices&&!blocked&&status!=='loading'&&!speaking
   const label=!voices?'Locução desativada':blocked?'Em pausa':speaking?(moment==='question'?'A ler a pergunta':'Locução IA'):status==='loading'?'A preparar locução':status==='ready'?'Toca para ouvir':status==='unavailable'?'Toca para tentar de novo':moment==='question'?'É a tua vez':'Resultado'
-  return <section className={[className,s.stage,compact?s.compact:''].filter(Boolean).join(' ')} data-presenter-build={PRESENTER_BUILD} data-moment={moment} data-speaking={speaking} data-reduced={reduced} data-voice-status={status} aria-label={tribute?`Retrato virtual de ${cast!.name}, voz IA genérica, sem participação real`:local?`Vasco, apresentador virtual não oficial de ${cast!.territory}`:"Vasco, apresentador virtual"} data-cast={tribute?"tribute":local?"local":"original"}>
+  return <section className={[className,s.stage,compact?s.compact:''].filter(Boolean).join(' ')} data-presenter-build={PRESENTER_BUILD} data-moment={moment} data-speaking={speaking} data-reduced={reduced} data-voice-status={status} aria-label={tribute?`Retrato virtual de ${cast!.name}, voz IA genérica, sem participação real`:local?`${mayorName}, referência municipal; narração IA sem participação real`:"Vasco, apresentador virtual"} data-cast={tribute?"tribute":local?"local":"original"}>
     <div className={s.broadcast}>
       <div className={s.character} aria-hidden="true">
         <div className={s.light}/>
         <div className={s.figure} data-mouth={reduced||!speaking?0:pose}>
-          {tribute ? <img className={s.castPortrait} src={'/images/call-contacts/v2/' +cast!.portrait+'.webp'} alt="" draggable={false}/> : <>
+          {local ? <div className={s.municipalPortrait}>{portraitUrl?<img src={portraitUrl} referrerPolicy="no-referrer" alt="" draggable={false} onError={()=>setFailedPhoto(portraitUrl)}/>:<span className={s.municipalInitials}>{mayor?mayor.name.split(/\s+/).filter(Boolean).filter((_,i,a)=>i===0||i===a.length-1).map(w=>w[0]).join(""):"PT"}</span>}<i aria-hidden="true"/></div> : tribute ? <img className={s.castPortrait} src={'/images/call-contacts/v2/' +cast!.portrait+'.webp'} alt="" draggable={false}/> : <>
           {/* Both aligned renders are loaded at once: no frame/network flicker. */}
           <img className={s.portrait} src={PRESENTER_PORTRAIT} alt="" draggable={false}/>
           <img className={s.speechPose} src={PRESENTER_SPEECH_POSE} alt="" draggable={false}/>
@@ -30,11 +46,11 @@ export function MatchPresenter({categorySlug,territory,className,roundKey,round,
       </div>
       <div className={s.info}>
         <div className={s.kicker}><i aria-hidden="true"/> {cast?.studio||'ESTÚDIO NACIONAL'}</div>
-        <div className={s.name}>{cast?.name||"Vasco"}<span>.</span></div>
-        <div className={tribute||local?s.castDisclosure:s.signature}>{tribute?"RETRATO VIRTUAL · VOZ IA GENÉRICA":local?"APRESENTADOR IA · NÃO OFICIAL":"O TEU APRESENTADOR"}</div>
+        <div className={s.name}>{local?mayorName:cast?.name||"Vasco"}<span>.</span></div>
+        <div className={tribute||local?s.castDisclosure:s.signature}>{tribute?"RETRATO VIRTUAL · VOZ IA GENÉRICA":local?(mayor?.verified?"PRESIDÊNCIA MUNICIPAL · NARRAÇÃO IA":mayor?"ELEITO EM 2025 · POR CONFIRMAR · NARRAÇÃO IA":"MUNICÍPIO POR IDENTIFICAR · NARRAÇÃO IA"):"O TEU APRESENTADOR"}</div>
         <div className={s.signal}>
           <div className={s.wave} aria-hidden="true" data-mouth={pose}>{[.38,.68,1,.56,.86,.46,.74].map((h,i)=><i key={i} style={{height:`${h*100}%`}}/>)}</div>
-          <span>{label}</span>
+          <span>{local?"Narração IA · sem participação real":label}</span>
         </div>
       </div>
       <button className={s.listen} type="button" aria-label={status==='ready'?'Ouvir pergunta':status==='unavailable'?'Tentar locução novamente':'Repetir locução'} title={voices?'Ouvir novamente':'Locução desativada nas definições'} disabled={!canPlay} onClick={e=>{e.stopPropagation();replay()}}>

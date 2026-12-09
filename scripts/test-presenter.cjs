@@ -30,7 +30,7 @@ assert.notEqual(presenterCast('futebol-portugues').name,presenterCast('desporto'
 assert.notEqual(presenterCast('modo-maluco').name,presenterCast('humor').name)
 assert.equal(presenterCast('desafio-cidade',{city:'Vila Real',district:'Vila Real'}).territory,'Vila Real')
 assert.equal(presenterCast('conquista-do-distrito',{district:'Bragança'}).portrait,'')
-assert.equal(presenterCast('guerra-semanal',{district:'Porto'}).name,'Vasco')
+assert.equal(presenterCast('guerra-semanal',{district:'Porto'}).name,'Presidência municipal')
 assert.equal(presenterCast('geografia',{city:'Lisboa'}).portrait,'catarina-furtado')
 console.log('Regional casting: category assets, territorial fallback and explicit original host verified.')
 

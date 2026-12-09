@@ -1,0 +1,1559 @@
+[
+  {
+    "city": "Águeda",
+    "district": "Aveiro",
+    "name": "Jorge Almeida"
+  },
+  {
+    "city": "Albergaria-a-Velha",
+    "district": "Aveiro",
+    "name": "José Carlos Estrela Coelho"
+  },
+  {
+    "city": "Anadia",
+    "district": "Aveiro",
+    "name": "Jorge Sampaio"
+  },
+  {
+    "city": "Arouca",
+    "district": "Aveiro",
+    "name": "Margarida Belém"
+  },
+  {
+    "city": "Aveiro",
+    "district": "Aveiro",
+    "name": "Luís Souto de Miranda"
+  },
+  {
+    "city": "Castelo de Paiva",
+    "district": "Aveiro",
+    "name": "Ricardo Cardoso"
+  },
+  {
+    "city": "Espinho",
+    "district": "Aveiro",
+    "name": "Jorge Ratola"
+  },
+  {
+    "city": "Estarreja",
+    "district": "Aveiro",
+    "name": "Isabel Simões Pinto"
+  },
+  {
+    "city": "Ílhavo",
+    "district": "Aveiro",
+    "name": "Rui Dias"
+  },
+  {
+    "city": "Mealhada",
+    "district": "Aveiro",
+    "name": "António Jorge Franco"
+  },
+  {
+    "city": "Murtosa",
+    "district": "Aveiro",
+    "name": "Januário Cunha"
+  },
+  {
+    "city": "Oliveira de Azeméis",
+    "district": "Aveiro",
+    "name": "Joaquim Jorge Ferreira"
+  },
+  {
+    "city": "Oliveira do Bairro",
+    "district": "Aveiro",
+    "name": "Duarte Novo"
+  },
+  {
+    "city": "Ovar",
+    "district": "Aveiro",
+    "name": "Domingos Silva"
+  },
+  {
+    "city": "Santa Maria da Feira",
+    "district": "Aveiro",
+    "name": "Amadeu Albergaria",
+    "photo": "https://anmp.pt/wp-content/uploads/2024/11/3-Amadeu-Albergaria.jpg"
+  },
+  {
+    "city": "São João da Madeira",
+    "district": "Aveiro",
+    "name": "João Gomes Oliveira"
+  },
+  {
+    "city": "Sever do Vouga",
+    "district": "Aveiro",
+    "name": "Pedro Lobo"
+  },
+  {
+    "city": "Vagos",
+    "district": "Aveiro",
+    "name": "Rui Cruz"
+  },
+  {
+    "city": "Vale de Cambra",
+    "district": "Aveiro",
+    "name": "André Silva"
+  },
+  {
+    "city": "Aljustrel",
+    "district": "Beja",
+    "name": "Fernando Ruas"
+  },
+  {
+    "city": "Almodôvar",
+    "district": "Beja",
+    "name": "José Tadeu de Freitas"
+  },
+  {
+    "city": "Alvito",
+    "district": "Beja",
+    "name": "José Efigénio"
+  },
+  {
+    "city": "Barrancos",
+    "district": "Beja",
+    "name": "Emílio Domingos"
+  },
+  {
+    "city": "Beja",
+    "district": "Beja",
+    "name": "Nuno Palma Ferro"
+  },
+  {
+    "city": "Castro Verde",
+    "district": "Beja",
+    "name": "António José Brito"
+  },
+  {
+    "city": "Cuba",
+    "district": "Beja",
+    "name": "João Duarte Palma"
+  },
+  {
+    "city": "Ferreira do Alentejo",
+    "district": "Beja",
+    "name": "Luís Pita Ameixa"
+  },
+  {
+    "city": "Mértola",
+    "district": "Beja",
+    "name": "Mário Tomé"
+  },
+  {
+    "city": "Moura",
+    "district": "Beja",
+    "name": "Álvaro Azedo"
+  },
+  {
+    "city": "Odemira",
+    "district": "Beja",
+    "name": "Hélder Guerreiro"
+  },
+  {
+    "city": "Ourique",
+    "district": "Beja",
+    "name": "Marcelo Guerreiro"
+  },
+  {
+    "city": "Serpa",
+    "district": "Beja",
+    "name": "Francisco Picareta"
+  },
+  {
+    "city": "Vidigueira",
+    "district": "Beja",
+    "name": "Ricardo Bonito"
+  },
+  {
+    "city": "Amares",
+    "district": "Braga",
+    "name": "Emanuel Magalhães"
+  },
+  {
+    "city": "Barcelos",
+    "district": "Braga",
+    "name": "Mário Constantino Lopes"
+  },
+  {
+    "city": "Braga",
+    "district": "Braga",
+    "name": "João Rodrigues Barros"
+  },
+  {
+    "city": "Cabeceiras de Basto",
+    "district": "Braga",
+    "name": "Manuel Teixeira"
+  },
+  {
+    "city": "Celorico de Basto",
+    "district": "Braga",
+    "name": "José Peixoto Lima"
+  },
+  {
+    "city": "Esposende",
+    "district": "Braga",
+    "name": "Carlos Martins da Silva"
+  },
+  {
+    "city": "Fafe",
+    "district": "Braga",
+    "name": "Antero Barbosa"
+  },
+  {
+    "city": "Guimarães",
+    "district": "Braga",
+    "name": "Ricardo Araújo",
+    "photo": "https://anmp.pt/wp-content/uploads/2025/12/10-Ricardo-Araujo-.-Guimaraes_350-220x230.jpg"
+  },
+  {
+    "city": "Póvoa de Lanhoso",
+    "district": "Braga",
+    "name": "Frederico Castro"
+  },
+  {
+    "city": "Terras de Bouro",
+    "district": "Braga",
+    "name": "Manuel Tibo"
+  },
+  {
+    "city": "Vieira do Minho",
+    "district": "Braga",
+    "name": "Filipe Oliveira"
+  },
+  {
+    "city": "Vila Nova de Famalicão",
+    "district": "Braga",
+    "name": "Mário Passos"
+  },
+  {
+    "city": "Vila Verde",
+    "district": "Braga",
+    "name": "Júlia Fernandes"
+  },
+  {
+    "city": "Vizela",
+    "district": "Braga",
+    "name": "Vítor Hugo Abreu"
+  },
+  {
+    "city": "Alfândega da Fé",
+    "district": "Bragança",
+    "name": "Eduardo Tavares"
+  },
+  {
+    "city": "Bragança",
+    "district": "Bragança",
+    "name": "Isabel Ferreira",
+    "photo": "https://anmp.pt/wp-content/uploads/2025/12/7-Isabel-Ferreira-Braganca_600-220x230.jpg"
+  },
+  {
+    "city": "Carrazeda de Ansiães",
+    "district": "Bragança",
+    "name": "João Gonçalves"
+  },
+  {
+    "city": "Freixo de Espada à Cinta",
+    "district": "Bragança",
+    "name": "Nuno Ferreira"
+  },
+  {
+    "city": "Macedo de Cavaleiros",
+    "district": "Bragança",
+    "name": "Sérgio Borges"
+  },
+  {
+    "city": "Miranda do Douro",
+    "district": "Bragança",
+    "name": "Helena Barril"
+  },
+  {
+    "city": "Mirandela",
+    "district": "Bragança",
+    "name": "Vitor Correia"
+  },
+  {
+    "city": "Mogadouro",
+    "district": "Bragança",
+    "name": "António Pimentel"
+  },
+  {
+    "city": "Torre de Moncorvo",
+    "district": "Bragança",
+    "name": "José Carlos Menezes"
+  },
+  {
+    "city": "Vila Flor",
+    "district": "Bragança",
+    "name": "Pedro Melo"
+  },
+  {
+    "city": "Vimioso",
+    "district": "Bragança",
+    "name": "António Vaz"
+  },
+  {
+    "city": "Vinhais",
+    "district": "Bragança",
+    "name": "Luís Fernandes"
+  },
+  {
+    "city": "Belmonte",
+    "district": "Castelo Branco",
+    "name": "António Beites"
+  },
+  {
+    "city": "Castelo Branco",
+    "district": "Castelo Branco",
+    "name": "Leopoldo Rodrigues"
+  },
+  {
+    "city": "Covilhã",
+    "district": "Castelo Branco",
+    "name": "Hélio Fazendeiro"
+  },
+  {
+    "city": "Fundão",
+    "district": "Castelo Branco",
+    "name": "Miguel Gavinhos"
+  },
+  {
+    "city": "Idanha-a-Nova",
+    "district": "Castelo Branco",
+    "name": "Elza Gonçalves"
+  },
+  {
+    "city": "Oleiros",
+    "district": "Castelo Branco",
+    "name": "Miguel Marques"
+  },
+  {
+    "city": "Penamacor",
+    "district": "Castelo Branco",
+    "name": "José Miguel Oliveira"
+  },
+  {
+    "city": "Proença-a-Nova",
+    "district": "Castelo Branco",
+    "name": "João Lobo"
+  },
+  {
+    "city": "Sertã",
+    "district": "Castelo Branco",
+    "name": "Carlos Miranda"
+  },
+  {
+    "city": "Vila de Rei",
+    "district": "Castelo Branco",
+    "name": "Paulo Luís"
+  },
+  {
+    "city": "Vila Velha de Ródão",
+    "district": "Castelo Branco",
+    "name": "António Carmona Mendes"
+  },
+  {
+    "city": "Arganil",
+    "district": "Coimbra",
+    "name": "Luís Paulo Costa"
+  },
+  {
+    "city": "Cantanhede",
+    "district": "Coimbra",
+    "name": "Helena Teodósio",
+    "photo": "https://anmp.pt/wp-content/uploads/2026/01/HelenaTeodosio_26-220x230.jpeg"
+  },
+  {
+    "city": "Coimbra",
+    "district": "Coimbra",
+    "name": "Ana Abrunhosa",
+    "photo": "https://anmp.pt/wp-content/uploads/2025/12/2-Ana-Abrunhosa-220x230.png"
+  },
+  {
+    "city": "Condeixa-a-Nova",
+    "district": "Coimbra",
+    "name": "Liliana Pimentel"
+  },
+  {
+    "city": "Figueira da Foz",
+    "district": "Coimbra",
+    "name": "Pedro Santana Lopes"
+  },
+  {
+    "city": "Góis",
+    "district": "Coimbra",
+    "name": "Rui Sampaio"
+  },
+  {
+    "city": "Lousã",
+    "district": "Coimbra",
+    "name": "Victor Carvalho"
+  },
+  {
+    "city": "Mira",
+    "district": "Coimbra",
+    "name": "Artur Fresco"
+  },
+  {
+    "city": "Miranda do Corvo",
+    "district": "Coimbra",
+    "name": "José Miguel Ferreira"
+  },
+  {
+    "city": "Montemor-o-Velho",
+    "district": "Coimbra",
+    "name": "José Veríssimo"
+  },
+  {
+    "city": "Oliveira do Hospital",
+    "district": "Coimbra",
+    "name": "José Carlos Rolo"
+  },
+  {
+    "city": "Pampilhosa da Serra",
+    "district": "Coimbra",
+    "name": "Jorge Custódio"
+  },
+  {
+    "city": "Penacova",
+    "district": "Coimbra",
+    "name": "Álvaro Coimbra"
+  },
+  {
+    "city": "Penela",
+    "district": "Coimbra",
+    "name": "Eduardo Santos"
+  },
+  {
+    "city": "Soure",
+    "district": "Coimbra",
+    "name": "Rui Fernandes"
+  },
+  {
+    "city": "Tábua",
+    "district": "Coimbra",
+    "name": "Ricardo Cruz"
+  },
+  {
+    "city": "Vila Nova de Poiares",
+    "district": "Coimbra",
+    "name": "Nuno Neves"
+  },
+  {
+    "city": "Alandroal",
+    "district": "Évora",
+    "name": "João Grilo",
+    "photo": "https://anmp.pt/wp-content/uploads/2026/03/Joao_Grilo_Alandroal-220x230.jpg"
+  },
+  {
+    "city": "Arraiolos",
+    "district": "Évora",
+    "name": "Jorge Macau"
+  },
+  {
+    "city": "Borba",
+    "district": "Évora",
+    "name": "Pedro Esteves"
+  },
+  {
+    "city": "Estremoz",
+    "district": "Évora",
+    "name": "José Daniel Sádio"
+  },
+  {
+    "city": "Évora",
+    "district": "Évora",
+    "name": "Carlos Zorrinho"
+  },
+  {
+    "city": "Montemor-o-Novo",
+    "district": "Évora",
+    "name": "Carlos Pinto de Sá"
+  },
+  {
+    "city": "Mora",
+    "district": "Évora",
+    "name": "Luís Matos"
+  },
+  {
+    "city": "Mourão",
+    "district": "Évora",
+    "name": "João Fortes",
+    "photo": "https://anmp.pt/wp-content/uploads/2021/12/JoaoFortes-Mourao.jpg"
+  },
+  {
+    "city": "Portel",
+    "district": "Évora",
+    "name": "Maria Luísa Farinha"
+  },
+  {
+    "city": "Redondo",
+    "district": "Évora",
+    "name": "David Galego"
+  },
+  {
+    "city": "Reguengos de Monsaraz",
+    "district": "Évora",
+    "name": "Marta Prates"
+  },
+  {
+    "city": "Vendas Novas",
+    "district": "Évora",
+    "name": "Ricardo Videira"
+  },
+  {
+    "city": "Viana do Alentejo",
+    "district": "Évora",
+    "name": "Luís Metrogos"
+  },
+  {
+    "city": "Vila Viçosa",
+    "district": "Évora",
+    "name": "Inácio Esperança"
+  },
+  {
+    "city": "Albufeira",
+    "district": "Faro",
+    "name": "Rui Cristina"
+  },
+  {
+    "city": "Alcoutim",
+    "district": "Faro",
+    "name": "Paulo Paulino"
+  },
+  {
+    "city": "Aljezur",
+    "district": "Faro",
+    "name": "Manuel Marreiros"
+  },
+  {
+    "city": "Castro Marim",
+    "district": "Faro",
+    "name": "Filomena Sintra"
+  },
+  {
+    "city": "Faro",
+    "district": "Faro",
+    "name": "Miguel Pina"
+  },
+  {
+    "city": "Lagoa",
+    "district": "Faro",
+    "name": "Luís Encarnação"
+  },
+  {
+    "city": "Lagos",
+    "district": "Faro",
+    "name": "Hugo Pereira"
+  },
+  {
+    "city": "Loulé",
+    "district": "Faro",
+    "name": "Telmo Pinto"
+  },
+  {
+    "city": "Monchique",
+    "district": "Faro",
+    "name": "Paulo Alves"
+  },
+  {
+    "city": "Olhão",
+    "district": "Faro",
+    "name": "Ricardo Calé"
+  },
+  {
+    "city": "Portimão",
+    "district": "Faro",
+    "name": "Álvaro Bila"
+  },
+  {
+    "city": "São Brás de Alportel",
+    "district": "Faro",
+    "name": "Marlene Guerreiro"
+  },
+  {
+    "city": "Silves",
+    "district": "Faro",
+    "name": "Luísa Luís"
+  },
+  {
+    "city": "Tavira",
+    "district": "Faro",
+    "name": "Ana Paula Martins"
+  },
+  {
+    "city": "Vila do Bispo",
+    "district": "Faro",
+    "name": "Paula Freitas"
+  },
+  {
+    "city": "Vila Real de Santo António",
+    "district": "Faro",
+    "name": "Álvaro Araújo",
+    "photo": "https://anmp.pt/wp-content/uploads/2021/12/AlvaroAraujo-VRSA.jpg"
+  },
+  {
+    "city": "Aguiar da Beira",
+    "district": "Guarda",
+    "name": "Virgílio da Cunha"
+  },
+  {
+    "city": "Almeida",
+    "district": "Guarda",
+    "name": "António Machado"
+  },
+  {
+    "city": "Celorico da Beira",
+    "district": "Guarda",
+    "name": "Carlos Ascensão"
+  },
+  {
+    "city": "Figueira de Castelo Rodrigo",
+    "district": "Guarda",
+    "name": "Carlos Condesso"
+  },
+  {
+    "city": "Fornos de Algodres",
+    "district": "Guarda",
+    "name": "Alexandre Lote"
+  },
+  {
+    "city": "Gouveia",
+    "district": "Guarda",
+    "name": "Jorge Ferreira"
+  },
+  {
+    "city": "Guarda",
+    "district": "Guarda",
+    "name": "Sérgio Costa"
+  },
+  {
+    "city": "Manteigas",
+    "district": "Guarda",
+    "name": "Flávio Massano",
+    "photo": "https://anmp.pt/wp-content/uploads/2021/12/6-Flavio_Massano-Manteigas_350-220x230.jpg"
+  },
+  {
+    "city": "Mêda",
+    "district": "Guarda",
+    "name": "António César Figueiredo"
+  },
+  {
+    "city": "Pinhel",
+    "district": "Guarda",
+    "name": "Daniela Capelo"
+  },
+  {
+    "city": "Sabugal",
+    "district": "Guarda",
+    "name": "Vítor Proença"
+  },
+  {
+    "city": "Seia",
+    "district": "Guarda",
+    "name": "Luciano Ribeiro"
+  },
+  {
+    "city": "Trancoso",
+    "district": "Guarda",
+    "name": "Daniel Joana"
+  },
+  {
+    "city": "Vila Nova de Foz Côa",
+    "district": "Guarda",
+    "name": "Pedro Duarte"
+  },
+  {
+    "city": "Alcobaça",
+    "district": "Leiria",
+    "name": "Hermínio Rodrigues"
+  },
+  {
+    "city": "Alvaiázere",
+    "district": "Leiria",
+    "name": "João Paulo Guerreiro"
+  },
+  {
+    "city": "Ansião",
+    "district": "Leiria",
+    "name": "Jorge Cancelinha"
+  },
+  {
+    "city": "Batalha",
+    "district": "Leiria",
+    "name": "André Sousa"
+  },
+  {
+    "city": "Bombarral",
+    "district": "Leiria",
+    "name": "Ricardo Fernandes"
+  },
+  {
+    "city": "Caldas da Rainha",
+    "district": "Leiria",
+    "name": "Vítor Marques"
+  },
+  {
+    "city": "Castanheira de Pera",
+    "district": "Leiria",
+    "name": "António Antunes"
+  },
+  {
+    "city": "Figueiró dos Vinhos",
+    "district": "Leiria",
+    "name": "Carlos Lopes"
+  },
+  {
+    "city": "Leiria",
+    "district": "Leiria",
+    "name": "Gonçalo Lopes"
+  },
+  {
+    "city": "Marinha Grande",
+    "district": "Leiria",
+    "name": "Paulo Vicente"
+  },
+  {
+    "city": "Nazaré",
+    "district": "Leiria",
+    "name": "Serafim Silva"
+  },
+  {
+    "city": "Óbidos",
+    "district": "Leiria",
+    "name": "Filipe Daniel"
+  },
+  {
+    "city": "Pedrógão Grande",
+    "district": "Leiria",
+    "name": "João Marques"
+  },
+  {
+    "city": "Peniche",
+    "district": "Leiria",
+    "name": "Filipe Sales"
+  },
+  {
+    "city": "Pombal",
+    "district": "Leiria",
+    "name": "Pedro Pimpão",
+    "photo": "https://anmp.pt/wp-content/uploads/2022/12/Pedro-Pimpao-220x230.jpg"
+  },
+  {
+    "city": "Porto de Mós",
+    "district": "Leiria",
+    "name": "Jorge Vala"
+  },
+  {
+    "city": "Alenquer",
+    "district": "Lisboa",
+    "name": "João Nicolau"
+  },
+  {
+    "city": "Amadora",
+    "district": "Lisboa",
+    "name": "Vítor Ferreira"
+  },
+  {
+    "city": "Arruda dos Vinhos",
+    "district": "Lisboa",
+    "name": "Carlos Alves"
+  },
+  {
+    "city": "Azambuja",
+    "district": "Lisboa",
+    "name": "Silvino Lúcio"
+  },
+  {
+    "city": "Cadaval",
+    "district": "Lisboa",
+    "name": "Ricardo Pinteus"
+  },
+  {
+    "city": "Cascais",
+    "district": "Lisboa",
+    "name": "Nuno Piteira Lopes",
+    "photo": "https://anmp.pt/wp-content/uploads/2025/12/5-Cascais-Nuno-Piteira-Lopes_600-220x230.jpg"
+  },
+  {
+    "city": "Lisboa",
+    "district": "Lisboa",
+    "name": "Carlos Moedas"
+  },
+  {
+    "city": "Loures",
+    "district": "Lisboa",
+    "name": "Ricardo Leão",
+    "photo": "https://anmp.pt/wp-content/uploads/2021/12/RicardoLeao-Loures.jpg"
+  },
+  {
+    "city": "Lourinhã",
+    "district": "Lisboa",
+    "name": "Orlando Carvalho"
+  },
+  {
+    "city": "Mafra",
+    "district": "Lisboa",
+    "name": "Hugo Moreira Luís"
+  },
+  {
+    "city": "Odivelas",
+    "district": "Lisboa",
+    "name": "Hugo Martins"
+  },
+  {
+    "city": "Oeiras",
+    "district": "Lisboa",
+    "name": "Isaltino Morais"
+  },
+  {
+    "city": "Sintra",
+    "district": "Lisboa",
+    "name": "Marco Almeida"
+  },
+  {
+    "city": "Sobral de Monte Agraço",
+    "district": "Lisboa",
+    "name": "Raquel Lourenço"
+  },
+  {
+    "city": "Torres Vedras",
+    "district": "Lisboa",
+    "name": "Sérgio Galvão"
+  },
+  {
+    "city": "Vila Franca de Xira",
+    "district": "Lisboa",
+    "name": "Fernando Paulo Ferreira"
+  },
+  {
+    "city": "Alter do Chão",
+    "district": "Portalegre",
+    "name": "Francisco Miranda"
+  },
+  {
+    "city": "Arronches",
+    "district": "Portalegre",
+    "name": "João Crespo"
+  },
+  {
+    "city": "Avis",
+    "district": "Portalegre",
+    "name": "Manuel Libério Coelho"
+  },
+  {
+    "city": "Campo Maior",
+    "district": "Portalegre",
+    "name": "Luís Rosinha"
+  },
+  {
+    "city": "Castelo de Vide",
+    "district": "Portalegre",
+    "name": "Nuno Calixto"
+  },
+  {
+    "city": "Crato",
+    "district": "Portalegre",
+    "name": "Joaquim Diogo"
+  },
+  {
+    "city": "Elvas",
+    "district": "Portalegre",
+    "name": "Rondão Almeida"
+  },
+  {
+    "city": "Fronteira",
+    "district": "Portalegre",
+    "name": "António Velez Gomes"
+  },
+  {
+    "city": "Gavião",
+    "district": "Portalegre",
+    "name": "António Severino"
+  },
+  {
+    "city": "Marvão",
+    "district": "Portalegre",
+    "name": "Luís Vitorino"
+  },
+  {
+    "city": "Monforte",
+    "district": "Portalegre",
+    "name": "Miguel Rasquinho"
+  },
+  {
+    "city": "Nisa",
+    "district": "Portalegre",
+    "name": "José Dinis Serra"
+  },
+  {
+    "city": "Ponte de Sor",
+    "district": "Portalegre",
+    "name": "Rogério Alves"
+  },
+  {
+    "city": "Portalegre",
+    "district": "Portalegre",
+    "name": "Fermelinda Carvalho"
+  },
+  {
+    "city": "Sousel",
+    "district": "Portalegre",
+    "name": "Manuel Valério"
+  },
+  {
+    "city": "Amarante",
+    "district": "Porto",
+    "name": "Jorge Ricardo"
+  },
+  {
+    "city": "Baião",
+    "district": "Porto",
+    "name": "Ana Raquel Azevedo"
+  },
+  {
+    "city": "Felgueiras",
+    "district": "Porto",
+    "name": "Nuno Fonseca"
+  },
+  {
+    "city": "Gondomar",
+    "district": "Porto",
+    "name": "Luís Filipe Araújo",
+    "photo": "https://anmp.pt/wp-content/uploads/2025/12/13-Luis-Filipe-Araujo-Gondomar_500-220x230.jpg"
+  },
+  {
+    "city": "Lousada",
+    "district": "Porto",
+    "name": "Nelson Oliveira"
+  },
+  {
+    "city": "Maia",
+    "district": "Porto",
+    "name": "António Silva Tiago"
+  },
+  {
+    "city": "Marco de Canaveses",
+    "district": "Porto",
+    "name": "Cristina Vieira"
+  },
+  {
+    "city": "Matosinhos",
+    "district": "Porto",
+    "name": "Luísa Salgueiro"
+  },
+  {
+    "city": "Paços de Ferreira",
+    "district": "Porto",
+    "name": "Paulo Ferreira"
+  },
+  {
+    "city": "Paredes",
+    "district": "Porto",
+    "name": "Alexandre Almeida"
+  },
+  {
+    "city": "Penafiel",
+    "district": "Porto",
+    "name": "Pedro Cepeda"
+  },
+  {
+    "city": "Porto",
+    "district": "Porto",
+    "name": "Pedro Duarte"
+  },
+  {
+    "city": "Póvoa de Varzim",
+    "district": "Porto",
+    "name": "Andrea Silva"
+  },
+  {
+    "city": "Santo Tirso",
+    "district": "Porto",
+    "name": "Alberto Costa"
+  },
+  {
+    "city": "Trofa",
+    "district": "Porto",
+    "name": "Sérgio Araújo"
+  },
+  {
+    "city": "Valongo",
+    "district": "Porto",
+    "name": "Paulo Esteves Ferreira"
+  },
+  {
+    "city": "Vila do Conde",
+    "district": "Porto",
+    "name": "Vitor Costa"
+  },
+  {
+    "city": "Vila Nova de Gaia",
+    "district": "Porto",
+    "name": "Luís Filipe Menezes"
+  },
+  {
+    "city": "Abrantes",
+    "district": "Santarém",
+    "name": "Manuel Jorge Valamatos Reis"
+  },
+  {
+    "city": "Alcanena",
+    "district": "Santarém",
+    "name": "Rui Henriques"
+  },
+  {
+    "city": "Almeirim",
+    "district": "Santarém",
+    "name": "Joaquim Catalão"
+  },
+  {
+    "city": "Alpiarça",
+    "district": "Santarém",
+    "name": "Sónia Sanfona"
+  },
+  {
+    "city": "Benavente",
+    "district": "Santarém",
+    "name": "Sónia Quintino"
+  },
+  {
+    "city": "Cartaxo",
+    "district": "Santarém",
+    "name": "João Heitor"
+  },
+  {
+    "city": "Chamusca",
+    "district": "Santarém",
+    "name": "Nuno Mira"
+  },
+  {
+    "city": "Constância",
+    "district": "Santarém",
+    "name": "Sérgio Oliveira"
+  },
+  {
+    "city": "Coruche",
+    "district": "Santarém",
+    "name": "Nuno Azevedo"
+  },
+  {
+    "city": "Entroncamento",
+    "district": "Santarém",
+    "name": "Nelson Cunha"
+  },
+  {
+    "city": "Ferreira do Zêzere",
+    "district": "Santarém",
+    "name": "Bruno Gomes"
+  },
+  {
+    "city": "Golegã",
+    "district": "Santarém",
+    "name": "António Camilo"
+  },
+  {
+    "city": "Mação",
+    "district": "Santarém",
+    "name": "José Fernando Martins"
+  },
+  {
+    "city": "Ourém",
+    "district": "Santarém",
+    "name": "Luís Albuquerque"
+  },
+  {
+    "city": "Rio Maior",
+    "district": "Santarém",
+    "name": "Filipe Dias"
+  },
+  {
+    "city": "Salvaterra de Magos",
+    "district": "Santarém",
+    "name": "Helena Neves"
+  },
+  {
+    "city": "Santarém",
+    "district": "Santarém",
+    "name": "João Leite"
+  },
+  {
+    "city": "Sardoal",
+    "district": "Santarém",
+    "name": "Pedro Rosa"
+  },
+  {
+    "city": "Tomar",
+    "district": "Santarém",
+    "name": "Tiago Carrão"
+  },
+  {
+    "city": "Torres Novas",
+    "district": "Santarém",
+    "name": "José Marques"
+  },
+  {
+    "city": "Vila Nova da Barquinha",
+    "district": "Santarém",
+    "name": "Manuel Mourato"
+  },
+  {
+    "city": "Alcácer do Sal",
+    "district": "Setúbal",
+    "name": "Clarisse Campos"
+  },
+  {
+    "city": "Alcochete",
+    "district": "Setúbal",
+    "name": "Fernando Pinto"
+  },
+  {
+    "city": "Almada",
+    "district": "Setúbal",
+    "name": "Inês de Medeiros"
+  },
+  {
+    "city": "Barreiro",
+    "district": "Setúbal",
+    "name": "Frederico Rosa"
+  },
+  {
+    "city": "Grândola",
+    "district": "Setúbal",
+    "name": "Luís Alexandre"
+  },
+  {
+    "city": "Moita",
+    "district": "Setúbal",
+    "name": "Carlos Albino"
+  },
+  {
+    "city": "Montijo",
+    "district": "Setúbal",
+    "name": "Fernando Caria"
+  },
+  {
+    "city": "Palmela",
+    "district": "Setúbal",
+    "name": "Ana Teresa Vicente"
+  },
+  {
+    "city": "Santiago do Cacém",
+    "district": "Setúbal",
+    "name": "Bruno Pereira"
+  },
+  {
+    "city": "Seixal",
+    "district": "Setúbal",
+    "name": "Paulo Silva"
+  },
+  {
+    "city": "Sesimbra",
+    "district": "Setúbal",
+    "name": "Francisco Jesus"
+  },
+  {
+    "city": "Setúbal",
+    "district": "Setúbal",
+    "name": "Maria das Dores Meira"
+  },
+  {
+    "city": "Sines",
+    "district": "Setúbal",
+    "name": "Álvaro Bejinha"
+  },
+  {
+    "city": "Arcos de Valdevez",
+    "district": "Viana do Castelo",
+    "name": "Olegário Gonçalves"
+  },
+  {
+    "city": "Caminha",
+    "district": "Viana do Castelo",
+    "name": "Liliana Silva"
+  },
+  {
+    "city": "Melgaço",
+    "district": "Viana do Castelo",
+    "name": "José Domingues"
+  },
+  {
+    "city": "Monção",
+    "district": "Viana do Castelo",
+    "name": "António Barbosa"
+  },
+  {
+    "city": "Paredes de Coura",
+    "district": "Viana do Castelo",
+    "name": "Tiago Cunha"
+  },
+  {
+    "city": "Ponte da Barca",
+    "district": "Viana do Castelo",
+    "name": "Augusto Marinho"
+  },
+  {
+    "city": "Ponte de Lima",
+    "district": "Viana do Castelo",
+    "name": "Vasco Magalhães"
+  },
+  {
+    "city": "Valença",
+    "district": "Viana do Castelo",
+    "name": "José Manuel Carpinteira"
+  },
+  {
+    "city": "Viana do Castelo",
+    "district": "Viana do Castelo",
+    "name": "Luís Nobre"
+  },
+  {
+    "city": "Vila Nova de Cerveira",
+    "district": "Viana do Castelo",
+    "name": "Rui Teixeira"
+  },
+  {
+    "city": "Alijó",
+    "district": "Vila Real",
+    "name": "José Paredes"
+  },
+  {
+    "city": "Boticas",
+    "district": "Vila Real",
+    "name": "Guilherme Pires"
+  },
+  {
+    "city": "Chaves",
+    "district": "Vila Real",
+    "name": "Nuno Vaz"
+  },
+  {
+    "city": "Mesão Frio",
+    "district": "Vila Real",
+    "name": "Paulo Silva"
+  },
+  {
+    "city": "Mondim de Basto",
+    "district": "Vila Real",
+    "name": "Bruno Ferreira"
+  },
+  {
+    "city": "Montalegre",
+    "district": "Vila Real",
+    "name": "Fátima Fernandes Alves"
+  },
+  {
+    "city": "Murça",
+    "district": "Vila Real",
+    "name": "Mário Lopes"
+  },
+  {
+    "city": "Peso da Régua",
+    "district": "Vila Real",
+    "name": "José Manuel Gonçalves"
+  },
+  {
+    "city": "Ribeira de Pena",
+    "district": "Vila Real",
+    "name": "João Noronha"
+  },
+  {
+    "city": "Sabrosa",
+    "district": "Vila Real",
+    "name": "Helena Lapa"
+  },
+  {
+    "city": "Santa Marta de Penaguião",
+    "district": "Vila Real",
+    "name": "Sílvia Silva"
+  },
+  {
+    "city": "Valpaços",
+    "district": "Vila Real",
+    "name": "Jorge Pires"
+  },
+  {
+    "city": "Vila Pouca de Aguiar",
+    "district": "Vila Real",
+    "name": "Ana Rita Dias"
+  },
+  {
+    "city": "Vila Real",
+    "district": "Vila Real",
+    "name": "Alexandre Favaios",
+    "photo": "https://anmp.pt/wp-content/uploads/2025/12/AlexandreFavaios_VReal_600-220x230.jpg"
+  },
+  {
+    "city": "Armamar",
+    "district": "Viseu",
+    "name": "Márcio Morais"
+  },
+  {
+    "city": "Carregal do Sal",
+    "district": "Viseu",
+    "name": "Paulo Ferraz"
+  },
+  {
+    "city": "Castro Daire",
+    "district": "Viseu",
+    "name": "Paulo Almeida"
+  },
+  {
+    "city": "Cinfães",
+    "district": "Viseu",
+    "name": "Carlos Cardoso"
+  },
+  {
+    "city": "Lamego",
+    "district": "Viseu",
+    "name": "Francisco Lopes",
+    "photo": "https://anmp.pt/wp-content/uploads/2025/07/PC-Lamego-220x230.png"
+  },
+  {
+    "city": "Mangualde",
+    "district": "Viseu",
+    "name": "Marco Almeida"
+  },
+  {
+    "city": "Moimenta da Beira",
+    "district": "Viseu",
+    "name": "Paulo Figueiredo"
+  },
+  {
+    "city": "Mortágua",
+    "district": "Viseu",
+    "name": "Ricardo Marques"
+  },
+  {
+    "city": "Nelas",
+    "district": "Viseu",
+    "name": "Joaquim Amaral"
+  },
+  {
+    "city": "Oliveira de Frades",
+    "district": "Viseu",
+    "name": "João Valério"
+  },
+  {
+    "city": "Penalva do Castelo",
+    "district": "Viseu",
+    "name": "José Laires"
+  },
+  {
+    "city": "Penedono",
+    "district": "Viseu",
+    "name": "Sónia Lopes"
+  },
+  {
+    "city": "Resende",
+    "district": "Viseu",
+    "name": "Fernando Sousa"
+  },
+  {
+    "city": "Santa Comba Dão",
+    "district": "Viseu",
+    "name": "Inês Matos"
+  },
+  {
+    "city": "São João da Pesqueira",
+    "district": "Viseu",
+    "name": "Manuel Cordeiro",
+    "photo": "https://anmp.pt/wp-content/uploads/2021/12/manuelCordeiraSJPesqueira.jpg"
+  },
+  {
+    "city": "São Pedro do Sul",
+    "district": "Viseu",
+    "name": "Pedro Lourenço"
+  },
+  {
+    "city": "Sátão",
+    "district": "Viseu",
+    "name": "Alexandre Vaz"
+  },
+  {
+    "city": "Sernancelhe",
+    "district": "Viseu",
+    "name": "Carlos Santos"
+  },
+  {
+    "city": "Tabuaço",
+    "district": "Viseu",
+    "name": "João Patrício"
+  },
+  {
+    "city": "Tarouca",
+    "district": "Viseu",
+    "name": "José Damião Melo"
+  },
+  {
+    "city": "Tondela",
+    "district": "Viseu",
+    "name": "Fátima Borges"
+  },
+  {
+    "city": "Vila Nova de Paiva",
+    "district": "Viseu",
+    "name": "Paulo Marques"
+  },
+  {
+    "city": "Viseu",
+    "district": "Viseu",
+    "name": "João Azevedo",
+    "photo": "https://anmp.pt/wp-content/uploads/2025/12/15-Joao-Azevedo-Viseu-220x230.jpg"
+  },
+  {
+    "city": "Vouzela",
+    "district": "Viseu",
+    "name": "Carlos Oliveira"
+  },
+  {
+    "city": "Calheta",
+    "district": "Madeira",
+    "name": "Doroteia Leça"
+  },
+  {
+    "city": "Câmara de Lobos",
+    "district": "Madeira",
+    "name": "Celso Bettencourt"
+  },
+  {
+    "city": "Funchal",
+    "district": "Madeira",
+    "name": "Jorge Carvalho"
+  },
+  {
+    "city": "Machico",
+    "district": "Madeira",
+    "name": "Hugo Marques"
+  },
+  {
+    "city": "Ponta do Sol",
+    "district": "Madeira",
+    "name": "Rui Luís"
+  },
+  {
+    "city": "Porto Moniz",
+    "district": "Madeira",
+    "name": "Olavo Câmara"
+  },
+  {
+    "city": "Ribeira Brava",
+    "district": "Madeira",
+    "name": "Jorge Santos"
+  },
+  {
+    "city": "Santa Cruz",
+    "district": "Madeira",
+    "name": "Élia Ascensão"
+  },
+  {
+    "city": "Santana",
+    "district": "Madeira",
+    "name": "Márcio Fernandes"
+  },
+  {
+    "city": "São Vicente",
+    "district": "Madeira",
+    "name": "José Carlos Gonçalves"
+  },
+  {
+    "city": "Porto Santo",
+    "district": "Madeira",
+    "name": "Nuno Batista"
+  },
+  {
+    "city": "Vila do Porto",
+    "district": "Açores",
+    "name": "Bárbara Medeiros"
+  },
+  {
+    "city": "Lagoa",
+    "district": "Açores",
+    "name": "Frederico Sousa"
+  },
+  {
+    "city": "Nordeste",
+    "district": "Açores",
+    "name": "António Miguel Soares"
+  },
+  {
+    "city": "Ponta Delgada",
+    "district": "Açores",
+    "name": "Pedro Cabral"
+  },
+  {
+    "city": "Povoação",
+    "district": "Açores",
+    "name": "Pedro Melo"
+  },
+  {
+    "city": "Ribeira Grande",
+    "district": "Açores",
+    "name": "Jaime Vieira"
+  },
+  {
+    "city": "Vila Franca do Campo",
+    "district": "Açores",
+    "name": "Graça Melo"
+  },
+  {
+    "city": "Angra do Heroísmo",
+    "district": "Açores",
+    "name": "Fátima Amorim"
+  },
+  {
+    "city": "Praia da Vitória",
+    "district": "Açores",
+    "name": "Vânia Ferreira"
+  },
+  {
+    "city": "Santa Cruz da Graciosa",
+    "district": "Açores",
+    "name": "António Reis"
+  },
+  {
+    "city": "Calheta",
+    "district": "Açores",
+    "name": "António João Sousa"
+  },
+  {
+    "city": "Velas",
+    "district": "Açores",
+    "name": "Catarina Cabeceiras"
+  },
+  {
+    "city": "Lajes do Pico",
+    "district": "Açores",
+    "name": "Ana Catarina Brum"
+  },
+  {
+    "city": "Madalena",
+    "district": "Açores",
+    "name": "Catarina Manito"
+  },
+  {
+    "city": "São Roque do Pico",
+    "district": "Açores",
+    "name": "Luís Silva"
+  },
+  {
+    "city": "Horta",
+    "district": "Açores",
+    "name": "Carlos Ferreira"
+  },
+  {
+    "city": "Lajes das Flores",
+    "district": "Açores",
+    "name": "Beto Vasconcelos"
+  },
+  {
+    "city": "Santa Cruz das Flores",
+    "district": "Açores",
+    "name": "Elisabete Nóia"
+  },
+  {
+    "city": "Corvo",
+    "district": "Açores",
+    "name": "Marco Silva"
+  }
+]

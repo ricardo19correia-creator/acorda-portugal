@@ -89,7 +89,7 @@ export function presenterCast(categorySlug?:string,territory?:PresenterTerritory
   if(local){
     const region=place&&normalizeCast(place)!=='portugal'?place:''
     const offset=Array.from(normalizeCast(region)).reduce((n,ch)=>(n+ch.charCodeAt(0))%8,0)
-    return {name:'Vasco',portrait:'',studio:region?'ESTÚDIO · '+region.toLocaleUpperCase('pt-PT'):'ESTÚDIO TERRITORIAL',offset,territory:region||'Portugal'}
+    return {name:'Presidência municipal',portrait:'',studio:region?'ESTÚDIO · '+region.toLocaleUpperCase('pt-PT'):'ESTÚDIO TERRITORIAL',offset,territory:region||'Portugal'}
   }
   if(/visual/.test(c))return CAST.visual
   if(/maluco|idiota|caos/.test(c))return CAST.chaos
