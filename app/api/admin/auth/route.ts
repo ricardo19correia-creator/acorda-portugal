@@ -11,7 +11,7 @@ export async function GET(req: Request) {
       error: authResult.error,
       email: authResult.verifiedEmail || null,
       uid: authResult.verifiedUid || null,
-    }, { status: authResult.status })
+    }, { status: authResult.status, headers: { 'Cache-Control': 'private, no-store' } })
   }
 
   return NextResponse.json({
@@ -20,5 +20,5 @@ export async function GET(req: Request) {
     adminUser: authResult.adminUser,
     email: authResult.verifiedEmail || authResult.adminUser?.email || null,
     uid: authResult.verifiedUid || authResult.adminUser?.uid || null,
-  })
+  }, { headers: { 'Cache-Control': 'private, no-store' } })
 }

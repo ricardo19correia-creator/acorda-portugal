@@ -42,6 +42,9 @@ export function SiteHeader() {
   const isMain = isMainDestination(pathname)
   const { user, profile, authResolved } = useAuth()
   const canSeeVault = hasVaultSession({ user, authResolved })
+  // A shortcut is not authorization. The private page and every API validate the session server-side.
+  const ownerEmail = 'ricardo19correia@gmail.com'
+  const isOwnerCandidate = !!user && !user.isAnonymous && (user.email?.trim().toLowerCase() === ownerEmail || user.providerData.some(p => p.providerId === 'google.com' && p.email?.trim().toLowerCase() === ownerEmail))
   const { formattedCoins, isBalancePulsing, isLoaded: isEconomyLoaded } = useEconomy()
   const [open, setOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
@@ -245,6 +248,7 @@ export function SiteHeader() {
                 <Link href="/perfil" onClick={closeMenu} className={styles.menuProfileLink}>
                   <span className={styles.menuProfileName}>{profile?.displayName || user.displayName || 'Jogador'}</span>
                   <span className={styles.menuProfileMeta}>{profile ? userTier : 'A sincronizar perfil…'}</span>
+                  {user.email && <span className={styles.menuProfileMeta} style={{overflowWrap:'anywhere'}}>{user.email}</span>}
                   <span className={styles.menuProfileAction}>Ver perfil <ChevronRight aria-hidden="true" /></span>
                 </Link>
                 {profile && <span className={styles.menuLevel} aria-label={`Nível ${userLevel}`}>NV <strong>{userLevel}</strong></span>}
@@ -261,8 +265,8 @@ export function SiteHeader() {
             )}
 
             <nav aria-label="Acessos rápidos do jogador" className={styles.menuSections}>
-              {user?.emailVerified===true&&user.email?.trim().toLowerCase()==='ricardo19correia@gmail.com'&&<section aria-label="Proprietário" className={styles.menuSection}>
-                <h3>Proprietário</h3><div className={styles.menuList}><Link href="/admin/controlo" onClick={closeMenu} className={styles.menuLink} data-accent="gold"><span className={styles.menuIcon}><Lock aria-hidden="true"/></span><span className={styles.menuLinkCopy}><strong>Sala de administração</strong><small>Controlo privado do jogo</small></span><ChevronRight className={styles.menuChevron} aria-hidden="true"/></Link></div>
+              {authResolved && isOwnerCandidate && <section aria-label="Proprietário" className={styles.menuSection}>
+                <h3>Proprietário</h3><div className={styles.menuList}><Link href="/admin/controlo" onClick={closeMenu} className={styles.menuLink} data-accent="gold"><span className={styles.menuIcon}><Lock aria-hidden="true"/></span><span className={styles.menuLinkCopy}><strong>Centro de Comando</strong><small>Proprietário · Acesso privado</small></span><ChevronRight className={styles.menuChevron} aria-hidden="true"/></Link></div>
               </section>}
               {canSeeVault && <section aria-label="As tuas recompensas" className={styles.menuSection}>
                 <h3>O meu progresso</h3>

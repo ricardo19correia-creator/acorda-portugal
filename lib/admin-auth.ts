@@ -51,7 +51,10 @@ export async function verifyAdminRequest(req: Request): Promise<{
   try {
     const identity = await verifyStrictPlayerIdentity(token)
     if (!identity || identity.anonymous) return {authorized:false,status:401,error:'Sessão inválida ou expirada.'}
-    if (!isVerifiedOwner(identity)) return {authorized:false,status:403,error:'Sala privada. Entra com a conta Google verificada do proprietário.'}
+    if (!isVerifiedOwner(identity)) {
+      const sameEmail = identity.email?.trim().toLowerCase() === OWNER_EMAIL
+      return {authorized:false,status:403,error:sameEmail ? 'O email da conta proprietária ainda não está verificado. Entra através do Google com esse mesmo email e valida novamente.' : 'A conta ligada não é a conta proprietária. Troca para a conta Google autorizada.'}
+    }
     const { getAdminFirestore } = await import('@/lib/firebase-admin')
     const db = getAdminFirestore()
     const [record,deleted] = await Promise.all([db.collection('adminUsers').doc(identity.uid).get(),db.collection('deleted_accounts').doc(identity.uid).get()])

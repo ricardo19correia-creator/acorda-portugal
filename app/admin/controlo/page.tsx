@@ -4,7 +4,8 @@ import React, { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { auth } from '@/lib/firebase'
 import { useAuth } from '@/components/auth-provider'
-import { handleGoogleLogin, performLogout } from '@/lib/auth-helpers'
+import { performLogout } from '@/lib/auth-helpers'
+import GoogleAuthButton from '@/components/google-auth-button'
 import { AdminSidebar, type AdminModuleId, ADMIN_NAV_ITEMS } from '@/components/admin/AdminSidebar'
 import { AdminHeader } from '@/components/admin/AdminHeader'
 import type { AdminUserRecord } from '@/lib/admin-auth'
@@ -46,6 +47,8 @@ export default function CentroDeControloPage() {
   const [adminUser, setAdminUser] = useState<AdminUserRecord | null>(null)
   const [isCheckingAuth, setIsCheckingAuth] = useState(true)
   const [authError, setAuthError] = useState<string | null>(null)
+  const [authStatusCode, setAuthStatusCode] = useState(401)
+  const [switchingAccount, setSwitchingAccount] = useState(false)
 
   // Dados Globais do Dashboard
   const [dashboardData, setDashboardData] = useState<any>(null)
@@ -66,11 +69,11 @@ export default function CentroDeControloPage() {
   }, [])
 
   // Obter Token de Autenticação Atual
-  const getIdToken = useCallback(async (): Promise<string | null> => {
+  const getIdToken = useCallback(async (forceRefresh = false): Promise<string | null> => {
     const currentUser = auth.currentUser || user
     if (!currentUser) return null
     try {
-      return await currentUser.getIdToken(false)
+      return await currentUser.getIdToken(forceRefresh)
     } catch {
       return null
     }
@@ -85,7 +88,8 @@ export default function CentroDeControloPage() {
       return
     }
 
-    const token = await getIdToken()
+    setAuthStatusCode(401)
+    const token = await getIdToken(true)
     if (!token) {
       setIsCheckingAuth(false)
       setAdminUser(null)
@@ -104,6 +108,7 @@ export default function CentroDeControloPage() {
       })
 
       const data = await res.json().catch(() => ({}))
+      setAuthStatusCode(res.status)
       if (res.ok && data.authorized) {
         setAdminUser(data.adminUser)
         setAuthError(null)
@@ -113,6 +118,7 @@ export default function CentroDeControloPage() {
       }
     } catch (e: any) {
       setAdminUser(null)
+      setAuthStatusCode(503)
       setAuthError(`Erro ao validar autorização administrativa: ${e?.message || 'Falha de comunicação'}`)
     } finally {
       setIsCheckingAuth(false)
@@ -178,23 +184,18 @@ export default function CentroDeControloPage() {
 
           <div className="space-y-1.5">
             <span className="text-[11px] font-black uppercase tracking-widest text-red-400 bg-red-500/10 px-3 py-1 rounded-full border border-red-500/20">
-              403 • Acesso Restrito
+              {authStatusCode === 503 ? '503 • Verificação indisponível' : authStatusCode === 401 ? '401 • Sessão necessária' : '403 • Acesso Restrito'}
             </span>
             <h2 className="font-display text-2xl font-black uppercase tracking-tight text-white mt-2">
               Centro de Controlo
             </h2>
             <p className="text-xs text-slate-400 leading-relaxed">{authError}</p>
+            {user && <div className="rounded-xl bg-slate-800/80 p-3 text-left text-xs break-all"><p className="text-slate-400">Conta atualmente ligada</p><p className="font-bold text-white">{user.email || 'Sem email associado'}</p><p className="mt-1 text-slate-400">{user.emailVerified ? 'Email verificado' : 'Email ainda não verificado'}</p></div>}
           </div>
 
           <div className="flex flex-col gap-2.5 pt-2">
             {!user ? (
-              <button
-                type="button"
-                onClick={() => handleGoogleLogin('/admin/controlo')}
-                className="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider transition-all shadow-lg shadow-emerald-500/20 cursor-pointer active:scale-95"
-              >
-                Iniciar Sessão com Conta Administradora
-              </button>
+              <GoogleAuthButton text="Iniciar sessão com a conta proprietária" redirectTarget="/admin/controlo" onError={setAuthError} />
             ) : (
               <>
                 <button
@@ -208,13 +209,15 @@ export default function CentroDeControloPage() {
 
                 <button
                   type="button"
+                  disabled={switchingAccount}
                   onClick={async () => {
-                    await performLogout()
-                    handleGoogleLogin('/admin/controlo')
+                    setSwitchingAccount(true)
+                    try { await performLogout('/entrar?redirect=%2Fadmin%2Fcontrolo') }
+                    catch { setSwitchingAccount(false); setAuthError('Não foi possível terminar a sessão. Tenta novamente.') }
                   }}
                   className="w-full py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer"
                 >
-                  Trocar / Iniciar com Outra Conta Google
+                  {switchingAccount ? 'A terminar sessão…' : 'Trocar / Iniciar com Outra Conta Google'}
                 </button>
               </>
             )}
