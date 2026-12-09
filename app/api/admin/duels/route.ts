@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { verifyAdminRequest } from '@/lib/admin-auth'
 import { getAdminFirestore } from '@/lib/firebase-admin'
-import { FieldValue, type Transaction } from 'firebase-admin/firestore'
+import { FieldValue, type Transaction, type Firestore } from 'firebase-admin/firestore'
 
 export const dynamic = 'force-dynamic'
 const json = (body: any, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'private, no-store, max-age=0', 'Vary': 'Authorization' } })
@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   }
 
   try {
-    const db = getAdminFirestore()
+    const db: Firestore = getAdminFirestore()
 
     // 1. Duelos ativos (playing, waiting, matched)
     const duelsSnap = await db
@@ -75,7 +75,7 @@ export async function POST(req: Request) {
     const body = await req.json().catch(() => ({}))
     const { action, duelId, reason } = body
 
-    const db = getAdminFirestore()
+    const db: Firestore = getAdminFirestore()
 
     if (action === 'terminate_duel' && typeof duelId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(duelId)) {
       const duelRef = db.collection('duels').doc(duelId)
