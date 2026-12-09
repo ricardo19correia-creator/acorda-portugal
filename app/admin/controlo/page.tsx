@@ -3,9 +3,9 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { auth } from '@/lib/firebase'
-import { onIdTokenChanged, type User as FirebaseUser } from 'firebase/auth'
-import { performLogout } from '@/lib/auth-helpers'
-import GoogleAuthButton from '@/components/google-auth-button'
+import { onIdTokenChanged, signInWithEmailAndPassword, sendEmailVerification, type User as FirebaseUser } from 'firebase/auth'
+import { withExclusiveLogin } from '@/lib/session-manager'
+import { requestPasswordRecovery, PASSWORD_RECOVERY_MESSAGE } from '@/lib/password-recovery'
 import { AdminSidebar, type AdminModuleId, ADMIN_NAV_ITEMS } from '@/components/admin/AdminSidebar'
 import { AdminHeader } from '@/components/admin/AdminHeader'
 import type { AdminUserRecord } from '@/lib/admin-auth'
@@ -32,7 +32,7 @@ import { AuditoriaView } from '@/components/admin/views/AuditoriaView'
 import { ConfiguracaoView } from '@/components/admin/views/ConfiguracaoView'
 import { EmergenciaView } from '@/components/admin/views/EmergenciaView'
 
-import { ShieldAlert, Lock, ArrowLeft, RefreshCw } from 'lucide-react'
+import { Lock, RefreshCw, Mail, KeyRound } from 'lucide-react'
 import { GlobalBackButton } from '@/components/navigation/GlobalBackButton'
 
 export default function CentroDeControloPage() {
@@ -54,7 +54,58 @@ export default function CentroDeControloPage() {
   const [isCheckingAuth, setIsCheckingAuth] = useState(true)
   const [authError, setAuthError] = useState<string | null>(null)
   const [authStatusCode, setAuthStatusCode] = useState(401)
-  const [switchingAccount, setSwitchingAccount] = useState(false)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [loginBusy, setLoginBusy] = useState(false)
+  const [loginError, setLoginError] = useState<string | null>(null)
+  const [loginNotice, setLoginNotice] = useState<string | null>(null)
+  const [authAttempt, setAuthAttempt] = useState(0)
+
+  async function loginOwner(e: React.FormEvent) {
+    e.preventDefault()
+    if (loginBusy) return
+    setLoginBusy(true)
+    setLoginError(null)
+    setLoginNotice(null)
+    try {
+      await withExclusiveLogin(() => signInWithEmailAndPassword(auth, email.trim(), password))
+      setPassword('')
+      setAuthAttempt(n => n + 1)
+    } catch (error) {
+      const code = (error as { code?: string })?.code
+      setLoginError(code === 'auth/too-many-requests' ? 'Demasiadas tentativas. Tenta mais tarde.' :
+        code === 'auth/network-request-failed' ? 'Sem ligação. Verifica a internet.' :
+        'Não foi possível iniciar sessão. Confirma os dados ou recupera a palavra-passe.')
+    } finally { setLoginBusy(false) }
+  }
+
+  async function recoverOwnerPassword() {
+    if (loginBusy) return
+    setLoginError(null)
+    setLoginNotice(null)
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) {
+      setLoginError('Introduz o email para recuperar a palavra-passe.')
+      return
+    }
+    setLoginBusy(true)
+    try {
+      await requestPasswordRecovery(auth, email)
+      setLoginNotice(PASSWORD_RECOVERY_MESSAGE)
+    } catch { setLoginError('Não foi possível enviar a ligação. Tenta novamente mais tarde.') }
+    finally { setLoginBusy(false) }
+  }
+
+  async function confirmOwnerEmail() {
+    if (loginBusy || !auth.currentUser?.email) return
+    setLoginBusy(true)
+    setLoginError(null)
+    setLoginNotice(null)
+    try {
+      await sendEmailVerification(auth.currentUser)
+      setLoginNotice('Enviámos uma ligação para confirmares o teu email. Depois de a abrires, volta e confirma a validação.')
+    } catch { setLoginError('Não foi possível enviar a confirmação. Tenta mais tarde.') }
+    finally { setLoginBusy(false) }
+  }
 
   // Dados Globais do Dashboard
   const [dashboardData, setDashboardData] = useState<any>(null)
@@ -97,7 +148,7 @@ export default function CentroDeControloPage() {
     setAuthStatusCode(401)
     if (!user || user.isAnonymous) {
       setIsCheckingAuth(false)
-      setAuthError('Sala privada do proprietário. Inicia sessão com a conta Google autorizada.')
+      setAuthError('Sala privada do proprietário. Inicia sessão com email e palavra-passe.')
       return
     }
     try {
@@ -128,7 +179,7 @@ export default function CentroDeControloPage() {
       if (result.res.ok && result.data.authorized === true && result.data.uid === uid && result.data.adminUser?.uid === uid && result.data.adminUser?.role === 'owner') {
         setAdminUser(result.data.adminUser)
       } else {
-        setAuthError(result.res.status === 403 && !user.email ? 'Esta sessão não tem um email Google associado. Autentica-te diretamente com a conta proprietária abaixo.' : result.data.error || 'Não foi possível validar esta conta como proprietária.')
+        setAuthError(result.res.status === 403 && !user.email ? 'Inicia sessão com o email e a palavra-passe da conta proprietária.' : result.data.error || 'Não foi possível validar esta conta como proprietária.')
       }
     } catch (e: any) {
       if (!isCurrent()) return
@@ -165,7 +216,7 @@ export default function CentroDeControloPage() {
       void verifyServerAuth()
     }
     return () => { authGeneration.current++ }
-  }, [authResolved, verifyServerAuth])
+  }, [authResolved, verifyServerAuth, authAttempt])
 
   useEffect(() => {
     if (adminUser) {
@@ -188,64 +239,42 @@ export default function CentroDeControloPage() {
     )
   }
 
-  // Ecrã de Acesso Recusado / Não Autorizado (403)
+  // Dedicated owner login. All dashboard APIs still require server-verified ownership.
   if (!adminUser || adminUser.uid !== user?.uid || authError) {
+    const canVerifyEmail = !!user?.email && !user.emailVerified && !user.isAnonymous
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-950 p-4 text-white">
-        <div className="w-full max-w-md rounded-3xl border border-red-500/30 bg-slate-900/90 p-8 shadow-2xl backdrop-blur-xl text-center space-y-5">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-red-500/15 text-red-400 border border-red-500/30 shadow-lg shadow-red-500/10">
+        <section className="w-full max-w-md rounded-3xl border border-emerald-500/25 bg-slate-900 p-6 sm:p-8 shadow-2xl space-y-5">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
             <Lock className="h-8 w-8" />
           </div>
-
-          <div className="space-y-1.5">
-            <span className="text-[11px] font-black uppercase tracking-widest text-red-400 bg-red-500/10 px-3 py-1 rounded-full border border-red-500/20">
-              {authStatusCode === 503 ? '503 • Verificação indisponível' : authStatusCode === 401 ? '401 • Sessão necessária' : '403 • Acesso Restrito'}
-            </span>
-            <h2 className="font-display text-2xl font-black uppercase tracking-tight text-white mt-2">
-              Centro de Controlo
-            </h2>
-            <p className="text-xs text-slate-400 leading-relaxed">{authError}</p>
-            {user && <div className="rounded-xl bg-slate-800/80 p-3 text-left text-xs break-all"><p className="text-slate-400">Conta atualmente ligada</p><p className="font-bold text-white">{user.email || user.providerData.find(p => p.providerId === 'google.com')?.email || 'Sem email associado'}</p><p className="mt-1 text-slate-400">{user.emailVerified ? 'Email verificado' : 'Email ainda não verificado'}</p></div>}
+          <div className="text-center space-y-2">
+            <p className="text-[11px] font-black uppercase tracking-widest text-emerald-400">Acesso privado · Proprietário</p>
+            <h1 className="font-display text-2xl font-black uppercase">Centro de Comando</h1>
+            <p className="text-sm text-slate-400">Inicia sessão com o teu email e palavra-passe.</p>
           </div>
-
-          <div className="flex flex-col gap-2.5 pt-2">
-            {!user ? (
-              <GoogleAuthButton text="Iniciar sessão com a conta proprietária" redirectTarget="/admin/controlo" onError={setAuthError} />
-            ) : (
-              <>
-                <GoogleAuthButton text="Entrar com a conta Google proprietária" redirectTarget="/admin/controlo" onError={setAuthError} />
-                <button
-                  type="button"
-                  onClick={() => verifyServerAuth()}
-                  className="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider transition-all shadow-lg shadow-emerald-500/20 cursor-pointer active:scale-95 flex items-center justify-center gap-2"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" />
-                  <span>Validar Autorização Novamente</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={switchingAccount}
-                  onClick={async () => {
-                    setSwitchingAccount(true)
-                    try { await performLogout('/entrar?redirect=%2Fadmin%2Fcontrolo') }
-                    catch { setSwitchingAccount(false); setAuthError('Não foi possível terminar a sessão. Tenta novamente.') }
-                  }}
-                  className="w-full py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer"
-                >
-                  {switchingAccount ? 'A terminar sessão…' : 'Terminar sessão e voltar ao login'}
-                </button>
-              </>
-            )}
-
-            <GlobalBackButton
-              showAlways={true}
-              fallbackUrl="/"
-              variant="standalone"
-              className="w-full py-3 justify-center"
-            />
-          </div>
-        </div>
+          {(loginError || (authStatusCode !== 401 && authError)) && <p role="alert" className="rounded-xl bg-red-500/10 p-3 text-sm text-red-300">{loginError || authError}</p>}
+          {loginNotice && <p role="status" className="rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-300">{loginNotice}</p>}
+          <form onSubmit={loginOwner} className="space-y-4">
+            <div className="space-y-1.5">
+              <label htmlFor="owner-email" className="flex items-center gap-2 text-sm font-bold text-slate-300"><Mail size={16}/> Email</label>
+              <input id="owner-email" type="email" autoComplete="username" inputMode="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="O teu email" className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-base outline-none focus:border-emerald-400" />
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="owner-password" className="flex items-center gap-2 text-sm font-bold text-slate-300"><KeyRound size={16}/> Palavra-passe</label>
+              <input id="owner-password" type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="A tua palavra-passe" className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-base outline-none focus:border-emerald-400" />
+            </div>
+            <button type="submit" disabled={loginBusy} className="w-full rounded-xl bg-emerald-400 py-3.5 font-black text-slate-950 disabled:opacity-60">{loginBusy ? 'A processar…' : 'Entrar no Centro de Comando'}</button>
+            <button type="button" disabled={loginBusy} onClick={recoverOwnerPassword} className="w-full text-center text-sm font-semibold text-emerald-300 disabled:opacity-60">Recuperar palavra-passe</button>
+          </form>
+          {canVerifyEmail && <div className="space-y-2 rounded-xl border border-slate-700 p-3">
+            <p className="text-sm text-slate-300">Se esta é a tua conta proprietária, confirma o email antes de entrar.</p>
+            <button type="button" disabled={loginBusy} onClick={confirmOwnerEmail} className="w-full rounded-lg bg-slate-800 p-2 text-sm font-semibold">Enviar confirmação de email</button>
+            <button type="button" disabled={loginBusy} onClick={async () => { setLoginError(null); await verifyServerAuth() }} className="w-full rounded-lg bg-slate-800 p-2 text-sm font-semibold">Já confirmei o email</button>
+          </div>}
+          {authStatusCode === 503 && <button type="button" onClick={() => verifyServerAuth()} className="w-full text-sm text-slate-300">Repetir verificação do servidor</button>}
+          <GlobalBackButton showAlways fallbackUrl="/" variant="standalone" className="w-full py-3 justify-center" />
+        </section>
       </div>
     )
   }
