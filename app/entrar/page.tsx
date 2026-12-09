@@ -268,6 +268,7 @@ export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'lo
             <FormSubmit loading={loading} loadingText="A enviar…">Enviar email de recuperação</FormSubmit>
             <button type="button" disabled={loading} className={styles.backLink} onClick={()=>changeMode('login')}>Voltar a iniciar sessão</button>
           </form>}
+          {mode==='login'&&<Link href="/admin/controlo" className={styles.backLink}>Acesso privado · Centro de Comando</Link>}
           <p className={styles.terms}>Ao continuares, aceitas os <Link href="/termos">Termos e Privacidade</Link> do Acorda Portugal.</p>
         </section>
       </div>
