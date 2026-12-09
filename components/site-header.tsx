@@ -93,6 +93,7 @@ export function SiteHeader() {
   }, [open, ownerUid, firebaseUser, user])
   const [loggingOut, setLoggingOut] = useState(false)
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const menuBodyRef = useRef<HTMLDivElement>(null)
   const menuId = useId()
   const menuTitleId = `${menuId}-title`
 
@@ -129,7 +130,6 @@ export function SiteHeader() {
 
   // Only useful secondary destinations. Private shortcuts require a real account.
   const playerLinks = [
-    { label: 'Cofre diário', description: 'Recolhe a tua recompensa', href: '/cofre', icon: Lock, accent: 'gold' },
     { label: 'Conquistas', description: 'Consulta o teu progresso', href: '/conquistas', icon: Award, accent: 'gold' },
   ]
   const commonLinks = [
@@ -159,6 +159,7 @@ export function SiteHeader() {
 
   useEffect(() => {
     if (!open) return
+    if (menuBodyRef.current) menuBodyRef.current.scrollTop = 0
     const previous = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => { document.body.style.overflow = previous }
@@ -252,7 +253,7 @@ export function SiteHeader() {
             </Link>
           )}
           {canShowOwner && (
-            <a href="/admin/controlo?entry=hud" aria-label="Abrir Centro de Comando" title="Centro de Comando"
+            <a href="/admin/controlo?entry=hud" aria-label="Abrir Centro de Controlo" title="Centro de Controlo"
               className={styles.control} style={{minWidth:36,color:'#ffe0a0',flexShrink:0}}>
               <Lock size={19} aria-hidden="true" /><span className="hidden sm:inline">CONTROLO</span>
             </a>
@@ -292,10 +293,16 @@ export function SiteHeader() {
             </button>
           </div>
 
-          {open && <div className={styles.menuBody}>
-            {canShowOwner && <section aria-label="Proprietário" className={styles.menuSection}>
-              <h3>Proprietário</h3><div className={styles.menuList}><a href="/admin/controlo?entry=menu" onClick={closeMenu} className={styles.menuLink} style={{borderColor:"#d9ba78",background:"#d7ad4f1b"}} data-accent="gold"><span className={styles.menuIcon}><Lock aria-hidden="true"/></span><span className={styles.menuLinkCopy}><strong>Centro de Controlo</strong><small>Proprietário · Acesso privado</small></span><ChevronRight className={styles.menuChevron} aria-hidden="true"/></a></div>
-            </section>}
+          {open && canShowOwner && (
+            <section aria-label="Proprietário" className={styles.menuSection} style={{flex:'0 0 auto',padding:'10px 16px',borderBottom:'1px solid #d5b87b2a'}}>
+              <a href="/admin/controlo?entry=menu" onClick={closeMenu} className={styles.menuLink} style={{borderColor:'#d9ba78',background:'#d7ad4f1b'}} data-accent="gold">
+                <span className={styles.menuIcon}><Lock aria-hidden="true"/></span>
+                <span className={styles.menuLinkCopy}><strong>Centro de Controlo</strong><small>Proprietário · Acesso privado</small></span>
+                <ChevronRight className={styles.menuChevron} aria-hidden="true"/>
+              </a>
+            </section>
+          )}
+          {open && <div ref={menuBodyRef} className={styles.menuBody}>
             {!authResolved ? (
               <div className={styles.menuGuest} role="status">A verificar a tua sessão…</div>
             ) : canSeeVault && user ? (
@@ -326,9 +333,17 @@ export function SiteHeader() {
                 <h3>O meu progresso</h3>
                 <div className={styles.menuList}>{playerLinks.map(renderMenuLink)}</div>
               </section>}
-              <section aria-label="Jogo e suporte" className={styles.menuSection}>
-                <h3>Jogo e suporte</h3>
-                <div className={styles.menuList}>{commonLinks.map(renderMenuLink)}</div>
+              <section aria-label="Competição e jogo" className={styles.menuSection}>
+                <h3>Competição e jogo</h3>
+                <div className={styles.menuList}>{commonLinks.slice(0, 3).map(renderMenuLink)}</div>
+              </section>
+              <section aria-label="Comunidade" className={styles.menuSection}>
+                <h3>Comunidade</h3>
+                <div className={styles.menuList}>{commonLinks.slice(3, 5).map(renderMenuLink)}</div>
+              </section>
+              <section aria-label="Definições e suporte" className={styles.menuSection}>
+                <h3>Definições e suporte</h3>
+                <div className={styles.menuList}>{commonLinks.slice(5).map(renderMenuLink)}</div>
               </section>
             </nav>
 
