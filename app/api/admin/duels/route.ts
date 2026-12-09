@@ -1,14 +1,15 @@
 import { NextResponse } from 'next/server'
-import { verifyAdminRequest, recordAdminAuditLog } from '@/lib/admin-auth'
+import { verifyAdminRequest } from '@/lib/admin-auth'
 import { getAdminFirestore } from '@/lib/firebase-admin'
 import { FieldValue } from 'firebase-admin/firestore'
 
 export const dynamic = 'force-dynamic'
+const json = (body: any, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'private, no-store, max-age=0', 'Vary': 'Authorization' } })
 
 export async function GET(req: Request) {
   const authResult = await verifyAdminRequest(req)
   if (!authResult.authorized) {
-    return NextResponse.json({ error: authResult.error }, { status: authResult.status })
+    return json({ error: authResult.error }, authResult.status)
   }
 
   try {
@@ -21,10 +22,23 @@ export async function GET(req: Request) {
       .limit(50)
       .get()
 
-    const activeDuels = duelsSnap.docs.map((d: any) => ({
-      id: d.id,
-      ...d.data(),
-    }))
+    const activeDuels = duelsSnap.docs.map((d: any) => {
+      const room = d.data()
+      const player = (p: any) => p ? {
+        uid: p.uid, displayName: p.displayName, district: p.district, score: p.score,
+        currentQuestionIndex: p.currentQuestionIndex, questionDeadline: p.questionDeadline,
+        finished: p.finished, answers: Array.isArray(p.answers) ? p.answers.map((a: any) => ({
+          questionIndex: a.questionIndex, selectedOption: a.selectedOption, status: a.status,
+        })) : [],
+      } : null
+      return { id: d.id, code: room.code, status: room.status, arenaName: room.arenaName,
+        roundIndex: room.roundIndex, playerA: player(room.playerA || room.player1),
+        playerB: player(room.playerB || room.player2),
+        questions: Array.isArray(room.questions) ? room.questions.map((q: any) => ({
+          question: q.question, category: q.category, options: q.options,
+        })) : [],
+      }
+    })
 
     // 2. Fila de Matchmaking ativa
     const queueSnap = await db.collection('duelQueue').limit(30).get().catch(() => ({ docs: [] }))
@@ -34,7 +48,7 @@ export async function GET(req: Request) {
     const finishedSnap = await db.collection('games').orderBy('createdAt', 'desc').limit(20).get().catch(() => ({ docs: [] }))
     const recentFinishedGames = finishedSnap.docs.map((d: any) => ({ id: d.id, ...d.data() }))
 
-    return NextResponse.json({
+    return json({
       success: true,
       activeDuels,
       queueTickets,
@@ -47,14 +61,14 @@ export async function GET(req: Request) {
     })
   } catch (error: any) {
     console.error('[API ADMIN DUELS GET ERROR]', error)
-    return NextResponse.json({ error: 'Erro ao consultar multiplayer.' }, { status: 500 })
+    return json({ error: 'Erro ao consultar multiplayer.' }, 500)
   }
 }
 
 export async function POST(req: Request) {
   const authResult = await verifyAdminRequest(req)
   if (!authResult.authorized || !authResult.adminUser) {
-    return NextResponse.json({ error: authResult.error }, { status: authResult.status })
+    return json({ error: authResult.error }, authResult.status)
   }
 
   try {
@@ -63,37 +77,26 @@ export async function POST(req: Request) {
 
     const db = getAdminFirestore()
 
-    if (action === 'terminate_duel' && duelId) {
+    if (action === 'terminate_duel' && typeof duelId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(duelId)) {
       const duelRef = db.collection('duels').doc(duelId)
-      const snap = await duelRef.get()
-
-      if (!snap.exists) {
-        return NextResponse.json({ error: 'Duelo não encontrado.' }, { status: 404 })
-      }
-
-      await duelRef.update({
-        status: 'cancelled',
-        terminatedByAdmin: true,
-        terminationReason: reason || 'Terminado pelo Administrador no Centro de Controlo.',
-        updatedAt: FieldValue.serverTimestamp(),
+      const safeReason = typeof reason === 'string' && reason.trim() ? reason.trim().slice(0, 300) : 'Terminado pelo Administrador no Centro de Controlo.'
+      const result = await db.runTransaction(async tx => {
+        const snap = await tx.get(duelRef)
+        if (!snap.exists) return 404
+        if (!['waiting', 'matched', 'playing'].includes(snap.data()?.status)) return 409
+        const audit = db.collection('adminAuditLogs').doc()
+        tx.update(duelRef, { status: 'cancelled', terminatedByAdmin: true, terminationReason: safeReason, updatedAt: FieldValue.serverTimestamp() })
+        tx.create(audit, { id: audit.id, timestamp: new Date().toISOString(), adminUid: authResult.adminUser!.uid, adminEmail: authResult.adminUser!.email, action: 'DUEL_FORCE_TERMINATE', entity: 'DUEL', entityId: duelId, details: safeReason, status: 'SUCCESS' })
+        return 200
       })
+      if (result !== 200) return json({ error: result === 404 ? 'Duelo não encontrado.' : 'A partida já terminou.' }, result)
 
-      await recordAdminAuditLog({
-        adminUid: authResult.adminUser.uid,
-        adminEmail: authResult.adminUser.email,
-        action: 'DUEL_FORCE_TERMINATE',
-        entity: 'DUEL',
-        entityId: duelId,
-        details: `Terminou forçadamente o duelo ${duelId}. Motivo: ${reason || 'Sem motivo especificado'}`,
-        status: 'SUCCESS',
-      })
-
-      return NextResponse.json({ success: true, message: `Duelo ${duelId} cancelado com sucesso.` })
+      return json({ success: true, message: `Duelo ${duelId} cancelado com sucesso.` })
     }
 
-    return NextResponse.json({ error: `Ação inválida: "${action}"` }, { status: 400 })
+    return json({ error: 'Ação ou identificador inválido.' }, 400)
   } catch (error: any) {
     console.error('[API ADMIN DUELS POST ERROR]', error)
-    return NextResponse.json({ error: error.message || 'Erro ao processar ação de duelo.' }, { status: 500 })
+    return json({ error: 'Erro ao processar ação de duelo.' }, 500)
   }
 }
