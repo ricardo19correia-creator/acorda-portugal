@@ -20,3 +20,16 @@ for(let r=0;r<20;r++){const intro=presenterIntro(r);if(intro)assert(manifest[int
 const rig=JSON.parse(fs.readFileSync(path.join(root,'public',PRESENTER_RIG),'utf8'));assert(rig.vertexCount>=1000&&rig.indices.length>=5000&&rig.vertices.length===rig.vertexCount*rig.stride);assert(rig.indices.every(i=>i>=0&&i<rig.vertexCount))
 for(const file of ['components/quiz/quiz-screen.tsx','components/duel-arena.tsx','app/jogar/competitivo/page.tsx','app/jogar/treino/page.tsx','app/competicao/page.tsx'])assert(fs.readFileSync(path.join(root,file),'utf8').includes('<MatchPresenter'),file)
 console.log('Presenter: exact prompt, rotated reactions, pt-PT voices, 50 neural studio clips, five game integrations and 3D face surface verified.')
+
+const {presenterCast}=m.exports
+for(const category of ['portugal','historia','geografia','futebol-portugues','desporto','cultura','gastronomia','humor','modo-maluco','musica','cinema-tv','atualidade','portugal-politico','ciencia-tecnologia','empresas-portuguesas','personalidades','mundo','desafio-visual']){
+  const cast=presenterCast(category);assert(cast.name&&cast.portrait&&cast.studio,category)
+  assert(fs.existsSync(path.join(root,'public/images/call-contacts/v2',cast.portrait+'.webp')),category)
+}
+assert.notEqual(presenterCast('futebol-portugues').name,presenterCast('desporto').name)
+assert.notEqual(presenterCast('modo-maluco').name,presenterCast('humor').name)
+assert.equal(presenterCast('desafio-cidade',{city:'Vila Real',district:'Vila Real'}).territory,'Vila Real')
+assert.equal(presenterCast('conquista-do-distrito',{district:'Bragança'}).portrait,'')
+assert.equal(presenterCast('guerra-semanal',{district:'Porto'}).name,'Vasco')
+assert.equal(presenterCast('geografia',{city:'Lisboa'}).portrait,'catarina-furtado')
+console.log('Regional casting: category assets, territorial fallback and explicit original host verified.')

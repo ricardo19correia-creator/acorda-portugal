@@ -38,33 +38,58 @@ export function portugueseVoice<T extends {lang:string;name:string;localService?
   return valid.find(v=>/duarte|joão|joao|cristiano|antonio|antónio|male/i.test(v.name)) || valid.find(v=>v.localService) || valid[0]
 }
 
-/** Editorial casting for clearly labelled virtual tributes, using existing
- * in-game portraits. This does not imply participation or authentic voices. */
-export type PresenterCast = { name:string; portrait:string; studio:string; offset:number }
+/** Existing editorial portraits are explicitly virtual, not endorsements.
+ * A local studio uses the original digital host until an authorised guest
+ * has agreed to provide voice, likeness and performance assets. */
+export type PresenterCast = { name:string; portrait:string; studio:string; offset:number; territory?:string }
 const CAST:Record<string,PresenterCast>={
   national:{name:'Fernando Mendes',portrait:'fernando-mendes',studio:'ESTÚDIO NACIONAL',offset:0},
-  comedy:{name:'Ricardo Araújo Pereira',portrait:'ricardo-araujo-pereira',studio:'ESTÚDIO DE HUMOR',offset:3},
-  sport:{name:'João Baião',portrait:'joao-baiao',studio:'ESTÚDIO DESPORTIVO',offset:2},
+  comedy:{name:'Joana Marques',portrait:'joana-marques',studio:'ESTÚDIO DE HUMOR',offset:3},
+  chaos:{name:'António Raminhos',portrait:'antonio-raminhos',studio:'ESTÚDIO DO CAOS',offset:5},
+  football:{name:'Fernando Santos',portrait:'fernando-santos',studio:'ARENA DE FUTEBOL',offset:2},
+  sport:{name:'Rosa Mota',portrait:'rosa-mota',studio:'ARENA DESPORTIVA',offset:4},
   history:{name:'Manuel Luís Goucha',portrait:'manuel-luis-goucha',studio:'ESTÚDIO DE HISTÓRIA',offset:1},
   geography:{name:'Catarina Furtado',portrait:'catarina-furtado',studio:'PORTUGAL EM REVISTA',offset:2},
   culture:{name:'Herman José',portrait:'herman-jose',studio:'ESTÚDIO CULTURAL',offset:4},
-  food:{name:'Fernando Mendes',portrait:'fernando-mendes',studio:'SABORES DE PORTUGAL',offset:1},
+  food:{name:'Miguel Rocha Vieira',portrait:'miguel-rocha-vieira',studio:'SABORES DE PORTUGAL',offset:1},
   visual:{name:'Luís de Matos',portrait:'luis-de-matos',studio:'ESTÚDIO VISUAL',offset:2},
   news:{name:'Ricardo Araújo Pereira',portrait:'ricardo-araujo-pereira',studio:'PORTUGAL EM DEBATE',offset:2},
+  politics:{name:'Ricardo Araújo Pereira',portrait:'ricardo-araujo-pereira',studio:'PORTUGAL POLÍTICO',offset:4},
   science:{name:'Nuno Markl',portrait:'nuno-markl',studio:'ESTÚDIO DESCOBERTA',offset:1},
-  entertainment:{name:'Cristina Ferreira',portrait:'cristina-ferreira',studio:'ESTÚDIO DE ENTRETENIMENTO',offset:2},
+  cinema:{name:'Daniela Ruah',portrait:'daniela-ruah',studio:'CINEMA E TELEVISÃO',offset:2},
+  entertainment:{name:'Cristina Ferreira',portrait:'cristina-ferreira',studio:'ESTÚDIO DE PERSONALIDADES',offset:3},
+  music:{name:'Mariza',portrait:'mariza',studio:'PALCO DA MÚSICA',offset:5},
+  world:{name:'João Baião',portrait:'joao-baiao',studio:'PORTUGAL E O MUNDO',offset:6},
+  business:{name:'Cristina Ferreira',portrait:'cristina-ferreira',studio:'EMPRESAS PORTUGUESAS',offset:1},
 }
-export function presenterCast(categorySlug?:string):PresenterCast{
-  const c=(categorySlug||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+export type PresenterTerritory = {city?:string|null;district?:string|null}
+const cleanTerritory=(value?:string|null)=>typeof value==='string'?value.replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,60):''
+const normalizeCast=(value:string)=>value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+export function presenterCast(categorySlug?:string,territory?:PresenterTerritory):PresenterCast{
+  const c=normalizeCast(categorySlug||'')
+  const local=/territorio|distrito|cidade|guerra-semanal|desafio-local/.test(c)
+  const place=cleanTerritory(territory?.city)||cleanTerritory(territory?.district)
+  if(local){
+    const region=place&&normalizeCast(place)!=='portugal'?place:''
+    const offset=Array.from(normalizeCast(region)).reduce((n,ch)=>(n+ch.charCodeAt(0))%8,0)
+    return {name:'Vasco',portrait:'',studio:region?'ESTÚDIO · '+region.toLocaleUpperCase('pt-PT'):'ESTÚDIO TERRITORIAL',offset,territory:region||'Portugal'}
+  }
   if(/visual/.test(c))return CAST.visual
-  if(/maluco|idiota|humor|caos/.test(c))return CAST.comedy
-  if(/desporto|futebol|modalidade/.test(c))return CAST.sport
+  if(/maluco|idiota|caos/.test(c))return CAST.chaos
+  if(/humor/.test(c))return CAST.comedy
+  if(/futebol/.test(c))return CAST.football
+  if(/desporto|modalidade/.test(c))return CAST.sport
   if(/historia/.test(c))return CAST.history
-  if(/geografia|territorio|distrito|cidade|mundo/.test(c))return CAST.geography
-  if(/gastronomia|simbolo|comida/.test(c))return CAST.food
-  if(/politic|atualidade|empresa/.test(c))return CAST.news
+  if(/geografia/.test(c))return CAST.geography
+  if(/mundo/.test(c))return CAST.world
+  if(/gastronomia|comida/.test(c))return CAST.food
+  if(/politic/.test(c))return CAST.politics
+  if(/empresa/.test(c))return CAST.business
+  if(/atualidade/.test(c))return CAST.news
   if(/ciencia|tecnologia/.test(c))return CAST.science
-  if(/cinema|televisao|personalidade|entretenimento/.test(c))return CAST.entertainment
-  if(/cultura|tradicao|musica|fado/.test(c))return CAST.culture
+  if(/cinema|televisao|cinema-tv/.test(c))return CAST.cinema
+  if(/personalidade|entretenimento/.test(c))return CAST.entertainment
+  if(/musica|fado/.test(c))return CAST.music
+  if(/cultura|tradicao|simbolo/.test(c))return CAST.culture
   return CAST.national
 }

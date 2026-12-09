@@ -2,24 +2,25 @@
 import {useGamePreference} from '@/components/settings/GamePreferenceSync'
 import {usePresenterVoice} from '@/hooks/use-presenter-voice'
 import {VascoFaceRig} from './vasco-face-rig'
-import {presenterCast,presenterLine,PRESENTER_PORTRAIT,PRESENTER_SPEECH_POSE,presenterIntro,PRESENTER_BUILD,type PresenterMoment} from '@/lib/presenter'
+import {presenterCast,presenterLine,PRESENTER_PORTRAIT,PRESENTER_SPEECH_POSE,presenterIntro,PRESENTER_BUILD,type PresenterMoment,type PresenterTerritory} from '@/lib/presenter'
 import s from './match-presenter.module.css'
 
-type Props={categorySlug?:string;className?:string;roundKey:string;round:number;prompt:string;moment:PresenterMoment;questionId?:string;blocked?:boolean;compact?:boolean}
-export function MatchPresenter({categorySlug,className,roundKey,round,prompt,moment,questionId,blocked=false,compact=false}:Props){
+type Props={categorySlug?:string;territory?:PresenterTerritory;className?:string;roundKey:string;round:number;prompt:string;moment:PresenterMoment;questionId?:string;blocked?:boolean;compact?:boolean}
+export function MatchPresenter({categorySlug,territory,className,roundKey,round,prompt,moment,questionId,blocked=false,compact=false}:Props){
   const reduced=useGamePreference('reducedMotion'),voices=useGamePreference('voices')
-  const cast=categorySlug ? presenterCast(categorySlug) : undefined
+  const cast=categorySlug ? presenterCast(categorySlug,territory) : undefined
+  const tribute=Boolean(cast?.portrait), local=Boolean(cast?.territory)
   const line=presenterLine(moment,prompt,round+(cast?.offset||0))
   const {status,mouth,replay}=usePresenterVoice({line,speechKey:roundKey+':'+moment,questionId:moment==='question'?questionId:undefined,enabled:!blocked,intro:moment==='question'?presenterIntro(round):undefined})
   const pose=mouth<.14?0:mouth<.52?1:2
   const speaking=status==='speaking'&&!blocked,canPlay=voices&&!blocked&&status!=='loading'&&!speaking
-  const label=!voices?'Locução desativada':blocked?'Em pausa':speaking?(moment==='question'?'A ler a pergunta':'Em direto'):status==='loading'?'A preparar locução':status==='ready'?'Toca para ouvir':status==='unavailable'?'Toca para tentar de novo':moment==='question'?'É a tua vez':'Resultado'
-  return <section className={[className,s.stage,compact?s.compact:''].filter(Boolean).join(' ')} data-presenter-build={PRESENTER_BUILD} data-moment={moment} data-speaking={speaking} data-reduced={reduced} data-voice-status={status} aria-label={cast?`Homenagem virtual a ${cast.name}, locução IA genérica, sem participação real`:"Vasco, apresentador virtual"} data-cast={cast?"tribute":"original"}>
+  const label=!voices?'Locução desativada':blocked?'Em pausa':speaking?(moment==='question'?'A ler a pergunta':'Locução IA'):status==='loading'?'A preparar locução':status==='ready'?'Toca para ouvir':status==='unavailable'?'Toca para tentar de novo':moment==='question'?'É a tua vez':'Resultado'
+  return <section className={[className,s.stage,compact?s.compact:''].filter(Boolean).join(' ')} data-presenter-build={PRESENTER_BUILD} data-moment={moment} data-speaking={speaking} data-reduced={reduced} data-voice-status={status} aria-label={tribute?`Retrato virtual de ${cast!.name}, voz IA genérica, sem participação real`:local?`Vasco, apresentador virtual não oficial de ${cast!.territory}`:"Vasco, apresentador virtual"} data-cast={tribute?"tribute":local?"local":"original"}>
     <div className={s.broadcast}>
       <div className={s.character} aria-hidden="true">
         <div className={s.light}/>
         <div className={s.figure} data-mouth={reduced||!speaking?0:pose}>
-          {cast ? <img className={s.castPortrait} src={'/images/call-contacts/v2/'+cast.portrait+'.webp'} alt="" draggable={false}/> : <>
+          {tribute ? <img className={s.castPortrait} src={'/images/call-contacts/v2/' +cast!.portrait+'.webp'} alt="" draggable={false}/> : <>
           {/* Both aligned renders are loaded at once: no frame/network flicker. */}
           <img className={s.portrait} src={PRESENTER_PORTRAIT} alt="" draggable={false}/>
           <img className={s.speechPose} src={PRESENTER_SPEECH_POSE} alt="" draggable={false}/>
@@ -30,7 +31,7 @@ export function MatchPresenter({categorySlug,className,roundKey,round,prompt,mom
       <div className={s.info}>
         <div className={s.kicker}><i aria-hidden="true"/> {cast?.studio||'ESTÚDIO NACIONAL'}</div>
         <div className={s.name}>{cast?.name||"Vasco"}<span>.</span></div>
-        <div className={cast?s.castDisclosure:s.signature}>{cast?"HOMENAGEM VIRTUAL · VOZ IA GENÉRICA":"O TEU APRESENTADOR"}</div>
+        <div className={tribute||local?s.castDisclosure:s.signature}>{tribute?"RETRATO VIRTUAL · VOZ IA GENÉRICA":local?"APRESENTADOR IA · NÃO OFICIAL":"O TEU APRESENTADOR"}</div>
         <div className={s.signal}>
           <div className={s.wave} aria-hidden="true" data-mouth={pose}>{[.38,.68,1,.56,.86,.46,.74].map((h,i)=><i key={i} style={{height:`${h*100}%`}}/>)}</div>
           <span>{label}</span>

@@ -1513,7 +1513,7 @@ export function QuizScreen({
                   </div>
                 </div>
                 </div>
-                <MatchPresenter categorySlug={categorySlug} className={isVisualMode ? undefined : matchStyles.stageSpace} compact={isVisualMode} roundKey={gameId+':'+step+':'+q.id} round={step} questionId={String(q.id)} prompt={qPrompt} moment={answerFeedback==='idle'?'question':answerFeedback} blocked={!visualReady || showCinematicIntro || luna.blocked || luna.pending || isExitModalOpen || Boolean(selectedPreviewAid)}/>
+                <MatchPresenter categorySlug={categorySlug} territory={{city:cityParam||(/cidade|local/.test(categorySlug)?profile?.city:undefined),district:districtParam||(/distrito|territorio/.test(categorySlug)?profile?.district:undefined)}} className={isVisualMode ? undefined : matchStyles.stageSpace} compact={isVisualMode} roundKey={gameId+':'+step+':'+q.id} round={step} questionId={String(q.id)} prompt={qPrompt} moment={answerFeedback==='idle'?'question':answerFeedback} blocked={!visualReady || showCinematicIntro || luna.blocked || luna.pending || isExitModalOpen || Boolean(selectedPreviewAid)}/>
               </div>
               {isVisualMode ? (
             <section className={cn(visualStyles.stage, matchStyles.visualQuestion)} aria-label="Desafio Visual">

@@ -1291,7 +1291,7 @@ export function DuelArena({
             {/* ========================================================= */}
             {/* 2. CENTRO: PAINEL DA PERGUNTA (O CENTRO DO DUELO)         */}
             {/* ========================================================= */}
-            <MatchPresenter className={matchStyles.stageSpace} roundKey={duel.id+':'+currentQIndex} round={currentQIndex} questionId={currentQuestion ? String(currentQuestion.id) : undefined} prompt={cleanQuestionPrompt(currentQuestion?.question || '')} moment={roundState==='idle'?'question':roundState} blocked={luna.blocked || luna.pending || isSurrenderModalOpen || Boolean(selectedPreviewAid)}/>
+            <MatchPresenter categorySlug={currentQuestion?.category||'portugal'} className={matchStyles.stageSpace} roundKey={duel.id+':'+currentQIndex} round={currentQIndex} questionId={currentQuestion ? String(currentQuestion.id) : undefined} prompt={cleanQuestionPrompt(currentQuestion?.question || '')} moment={roundState==='idle'?'question':roundState} blocked={luna.blocked || luna.pending || isSurrenderModalOpen || Boolean(selectedPreviewAid)}/>
             <div className={cn(matchStyles.duelPrompt,"w-full flex flex-col items-center justify-center relative")}>
               <div data-feedback={roundState} className={cn(matchStyles.duelQuestion, "w-full min-h-[110px] sm:min-h-[140px] md:min-h-[160px] p-4 sm:p-7 flex flex-col justify-center items-center text-center")}>
                 <StudioFrame/>

@@ -109,3 +109,12 @@
 .castDisclosure{font-size:clamp(6px,1.65vw,9px);font-weight:750;color:#e5ca93;line-height:1.12;letter-spacing:.025em}
 .compact[data-cast=tribute] .name{font-size:clamp(14px,4vw,25px)}
 @media(max-height:700px){.stage[data-cast=tribute] .name{font-size:clamp(14px,3.8vw,22px)}.castDisclosure{font-size:7px}.stage[data-cast=tribute] .info{gap:1px}.stage[data-cast=tribute] .kicker{font-size:7px}}
+
+/* Regional broadcast and readable identity on compact screens. */
+.stage[data-cast=local] .broadcast{border-color:#65ffc480;background:linear-gradient(112deg,#123b38,#0d2134 52%,#090f1d)}
+.stage[data-cast=local] .kicker{color:#8fffd3;white-space:normal;overflow-wrap:anywhere;letter-spacing:.045em}
+.stage[data-cast=local] .castDisclosure{color:#b0d7d1}
+.stage[data-cast=tribute] .broadcast{background:linear-gradient(112deg,#1d3746,#101e32 48%,#080f1c);border-color:#80bcca75}
+.stage[data-cast=tribute] .kicker{color:#9df0dc}
+.stage[data-cast=tribute] .castDisclosure{color:#d2e0eb}
+.stage[data-cast=tribute] .figure{animation:none}
