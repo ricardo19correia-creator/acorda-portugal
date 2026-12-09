@@ -1,9 +1,9 @@
 'use client'
 
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { auth } from '@/lib/firebase'
-import { useAuth } from '@/components/auth-provider'
+import { onIdTokenChanged, type User as FirebaseUser } from 'firebase/auth'
 import { performLogout } from '@/lib/auth-helpers'
 import GoogleAuthButton from '@/components/google-auth-button'
 import { AdminSidebar, type AdminModuleId, ADMIN_NAV_ITEMS } from '@/components/admin/AdminSidebar'
@@ -37,7 +37,13 @@ import { GlobalBackButton } from '@/components/navigation/GlobalBackButton'
 
 export default function CentroDeControloPage() {
   const router = useRouter()
-  const { user, authResolved } = useAuth()
+  const [user, setUser] = useState<FirebaseUser | null>(null)
+  const [authResolved, setAuthResolved] = useState(false)
+  const authGeneration = useRef(0)
+  useEffect(() => onIdTokenChanged(auth, current => {
+    setUser(current)
+    setAuthResolved(true)
+  }), [])
 
   const [isMounted, setIsMounted] = useState(false)
   const [activeModule, setActiveModule] = useState<AdminModuleId>('dashboard')
@@ -70,8 +76,8 @@ export default function CentroDeControloPage() {
 
   // Obter Token de Autenticação Atual
   const getIdToken = useCallback(async (forceRefresh = false): Promise<string | null> => {
-    const currentUser = auth.currentUser || user
-    if (!currentUser) return null
+    const currentUser = auth.currentUser
+    if (!currentUser || currentUser.uid !== user?.uid || currentUser.isAnonymous) return null
     try {
       return await currentUser.getIdToken(forceRefresh)
     } catch {
@@ -79,51 +85,54 @@ export default function CentroDeControloPage() {
     }
   }, [user])
 
-  // Validar Autorização no Servidor
+  // Bind every result to the current Firebase account. Ignore stale responses after account switching.
   const verifyServerAuth = useCallback(async () => {
-    if (!user && authResolved) {
-      setIsCheckingAuth(false)
-      setAdminUser(null)
-      setAuthError('Sala privada do proprietário. Inicia sessão com a conta Google verificada ricardo19correia@gmail.com.')
-      return
-    }
-
-    setAuthStatusCode(401)
-    const token = await getIdToken(true)
-    if (!token) {
-      setIsCheckingAuth(false)
-      setAdminUser(null)
-      setAuthError('Sessão não iniciada. Por favor, inicia sessão com a conta autorizada.')
-      return
-    }
-
-    setIsCheckingAuth(true)
+    const generation = ++authGeneration.current
+    const uid = user?.uid
+    const isCurrent = () => generation === authGeneration.current && (auth.currentUser?.uid || undefined) === uid
     setAdminUser(null)
     setDashboardData(null)
+    setIsCheckingAuth(true)
     setAuthError(null)
-
+    setAuthStatusCode(401)
+    if (!user || user.isAnonymous) {
+      setIsCheckingAuth(false)
+      setAuthError('Sala privada do proprietário. Inicia sessão com a conta Google autorizada.')
+      return
+    }
     try {
-      const res = await fetch('/api/admin/auth', {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-
-      const data = await res.json().catch(() => ({}))
-      setAuthStatusCode(res.status)
-      if (res.ok && data.authorized) {
-        setAdminUser(data.adminUser)
-        setAuthError(null)
+      const token = await getIdToken()
+      if (!isCurrent()) return
+      if (!token) throw new Error('Não foi possível obter uma sessão válida.')
+      const request = async (idToken: string) => {
+        const res = await fetch('/api/admin/auth', {
+          headers: { Authorization: `Bearer ${idToken}` }, cache: 'no-store',
+          signal: AbortSignal.timeout(15000),
+        })
+        return { res, data: await res.json().catch(() => ({})) }
+      }
+      let result = await request(token)
+      if (!isCurrent()) return
+      if (result.res.status === 401) {
+        const renewed = await getIdToken(true)
+        if (!isCurrent()) return
+        if (renewed) result = await request(renewed)
+      }
+      if (!isCurrent()) return
+      setAuthStatusCode(result.res.status)
+      if (result.res.ok && result.data.authorized === true && result.data.uid === uid && result.data.adminUser?.uid === uid && result.data.adminUser?.role === 'owner') {
+        setAdminUser(result.data.adminUser)
       } else {
-        setAdminUser(null)
-        setAuthError(data.error || 'Acesso Recusado (403). A tua conta não possui privilégios de administrador.')
+        setAuthError(result.data.error || 'Não foi possível validar esta conta como proprietária.')
       }
     } catch (e: any) {
-      setAdminUser(null)
+      if (!isCurrent()) return
       setAuthStatusCode(503)
-      setAuthError(`Erro ao validar autorização administrativa: ${e?.message || 'Falha de comunicação'}`)
+      setAuthError(e?.name === 'TimeoutError' ? 'A verificação excedeu o tempo limite. Tenta novamente.' : 'Não foi possível validar a sessão. Tenta novamente.')
     } finally {
-      setIsCheckingAuth(false)
+      if (isCurrent()) setIsCheckingAuth(false)
     }
-  }, [getIdToken, user, authResolved])
+  }, [getIdToken, user])
 
   // Carregar Dados do Dashboard
   const refreshDashboardData = useCallback(async () => {
@@ -148,8 +157,9 @@ export default function CentroDeControloPage() {
 
   useEffect(() => {
     if (authResolved) {
-      verifyServerAuth()
+      void verifyServerAuth()
     }
+    return () => { authGeneration.current++ }
   }, [authResolved, verifyServerAuth])
 
   useEffect(() => {
@@ -174,7 +184,7 @@ export default function CentroDeControloPage() {
   }
 
   // Ecrã de Acesso Recusado / Não Autorizado (403)
-  if (!adminUser || authError) {
+  if (!adminUser || adminUser.uid !== user?.uid || authError) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-950 p-4 text-white">
         <div className="w-full max-w-md rounded-3xl border border-red-500/30 bg-slate-900/90 p-8 shadow-2xl backdrop-blur-xl text-center space-y-5">
