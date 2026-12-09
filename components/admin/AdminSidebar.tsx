@@ -28,6 +28,7 @@ import { cn } from '@/lib/utils'
 export type AdminModuleId =
   | 'dashboard'
   | 'jogadores'
+  | 'identidades'
   | 'teste-fechado'
   | 'comunidade'
   | 'feedback'
@@ -59,6 +60,7 @@ interface NavItem {
 export const ADMIN_NAV_ITEMS: NavItem[] = [
   { id: 'dashboard', label: 'Sala de comando', icon: LayoutDashboard },
   { id: 'jogadores', label: 'Jogadores', icon: Users },
+  { id: 'identidades', label: 'Identidades & Registos', icon: ShieldCheck },
   { id: 'teste-fechado', label: 'Testadores Google Play', icon: Users, badge: 'Android' },
   { id: 'feedback', label: 'Feedbacks & Suporte', icon: MessageSquarePlus, badge: 'Tickets', badgeColor: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' },
   { id: 'comunidade', label: 'Comunidade', icon: MessageSquarePlus, badge: 'Live', badgeColor: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' },
@@ -96,12 +98,12 @@ export function AdminSidebar({
   return (
     <aside
       className={cn(
-        'relative flex flex-col bg-slate-950 border-r border-white/10 transition-all duration-300 z-30 h-screen sticky top-0',
+        'relative flex flex-col bg-[#080f16] border-r border-amber-400/20 transition-all duration-300 z-30 h-screen sticky top-0',
         isCollapsed ? 'w-14 sm:w-20 shrink-0' : 'w-64 sm:w-72 fixed sm:sticky inset-y-0 left-0 shadow-2xl sm:shadow-none shrink-0'
       )}
     >
       {/* Topo do Menu com Logótipo Oficial */}
-      <div className="flex items-center gap-3 p-4 border-b border-white/10 h-18 shrink-0">
+      <div className="flex items-center gap-3 p-2 sm:p-4 border-b border-amber-400/20 h-18 shrink-0">
         <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 via-teal-600 to-amber-500 p-0.5 shadow-lg shadow-emerald-500/20">
           <div className="flex h-full w-full items-center justify-center rounded-[10px] bg-slate-950 font-display font-black text-sm text-emerald-400">
             🇵🇹

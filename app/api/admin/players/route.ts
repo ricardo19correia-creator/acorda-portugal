@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { verifyAdminRequest } from '@/lib/admin-auth'
-import { getAdminFirestore, getAdminApp } from '@/lib/firebase-admin'
-import { getAuth } from 'firebase-admin/auth'
+import { getAdminFirestore } from '@/lib/firebase-admin'
+import { lookupRegistrations } from '@/lib/account-registration'
 import { FieldPath } from 'firebase-admin/firestore'
 import { adminPlayer,adminGame,adminTransaction,adminDate,validAdminUid,mutateAdminPlayer,AdminControlError } from '@/lib/admin-player-control'
 import { VERIFIED_PRESENCE_COLLECTION,filterActiveRealPlayers } from '@/lib/presence-core'
@@ -25,11 +25,7 @@ export async function GET(req:Request){
         db.collection('events').doc(COROA_EVENT_ID).collection('participants').doc(uid).get(),
       ])
       if(!profile.exists)return json({error:'Jogador não encontrado.'},404)
-      let authAccount:{email:string|null;verified:boolean;status:string}={email:null,verified:false,status:'indisponível'}
-      try {
-        const record=await getAuth(getAdminApp()).getUser(uid)
-        authAccount={email:record.email||null,verified:record.emailVerified,status:record.disabled?'desativada':'registada'}
-      } catch(e:any) { if(e?.code==='auth/user-not-found')authAccount.status='sem conta Firebase' }
+      const authAccount=await lookupRegistrations([uid]).then(m=>m.get(uid)).catch(()=>null)
       const active=filterActiveRealPlayers([presence.data()]).players[0]
       const e=event.data(), m=mission.data()
       return json({success:true,player:adminPlayer(uid,profile.data()),authAccount,presence:active?{activity:active.activity,lastSeen:active.lastSeen,gameId:active.currentGameId}:null,

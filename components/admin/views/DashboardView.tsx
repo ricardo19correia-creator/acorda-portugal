@@ -4,10 +4,10 @@ import { Activity, Radio, Users, Gamepad2, Swords, Trophy, Coins, ShieldCheck, A
 
 const fmt=(n:any)=>typeof n==='number'?n.toLocaleString('pt-PT'):'—'
 const when=(d:any)=>d?new Date(d).toLocaleString('pt-PT',{timeZone:'Europe/Lisbon',dateStyle:'short',timeStyle:'short'}):'—'
-const card='rounded-2xl border border-white/10 bg-slate-900/80 p-4'
+const card='rounded-2xl border border-emerald-300/15 bg-[#101e29]/90 p-4 shadow-lg shadow-black/20'
 const activityLabel:Record<string,string>={browsing:'A navegar',playing:'A jogar',duel:'Em duelo'}
 const tiles=[
-  ['online','Online agora','jogadores',Radio],['totalUsers','Perfis registados','jogadores',Users],['playing','A jogar quiz','multiplayer',Gamepad2],
+  ['online','Online agora','jogadores',Radio],['totalUsers','Perfis na base de dados','identidades',Users],['playing','A jogar quiz','multiplayer',Gamepad2],
   ['duelling','Em duelo','multiplayer',Swords],['activeMatchesCount','Salas de duelo','multiplayer',Swords],['queue','Fila de espera','multiplayer',Clock],
   ['completedMatchesCount','Quizzes processados','estatisticas',Trophy],['eventParticipants','Coroa · participantes','eventos',Trophy],['totalQuestions','Perguntas oficiais','perguntas',Brain],['chaosQuestions','Modo Maluco · novas','perguntas',Brain],
   ['feedback','Tickets de suporte','feedback',MessageSquare],['reports','Denúncias registadas','comunidade',AlertTriangle],['missionUsers','Perfis com missões','missoes',Target],['purchases','Compras Google Play','monetizacao',CreditCard],
@@ -32,6 +32,7 @@ export function DashboardView({data,onNavigateToModule,error,isRefreshing,onRefr
     </section>
     {error&&<div role="alert" className="rounded-xl border border-red-500/40 bg-red-950/50 p-4 text-sm text-red-200">{error} {data?'Os valores abaixo pertencem à última leitura válida.':''}</div>}
     {!data&&!error&&<p className="text-sm text-slate-400">A ligar ao servidor…</p>}
+    {mode==='dashboard'&&<button onClick={()=>onNavigateToModule("identidades")} className="w-full text-left rounded-2xl border border-amber-400/40 bg-gradient-to-r from-[#233a30] to-[#101e29] p-4 flex items-center gap-3"><ShieldCheck size={26} className="text-amber-300 shrink-0"/><div className="flex-1"><b className="text-white">Central de identidades</b><p className="text-xs text-slate-300">Verifica registos Google, email e perfis sem conta Firebase.</p></div><ArrowRight size={20} className="text-amber-300"/></button>}
     {mode==='dashboard'&&<div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{tiles.map(([key,label,tab,Icon])=><button key={key} onClick={()=>onNavigateToModule(tab)} className={card+' text-left hover:border-emerald-400/50 transition-colors'}>
       <div className="text-xs text-slate-400 flex gap-2 items-center"><Icon className="text-emerald-300 shrink-0" size={16}/>{label}</div><div className="mt-2 text-2xl font-black text-white tabular-nums">{fmt(k?.[key])}</div>
     </button>)}</div>}

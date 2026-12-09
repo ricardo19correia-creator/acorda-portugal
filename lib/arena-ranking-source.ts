@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { lookupRegistrations, isRegistered } from '@/lib/account-registration'
 import { districtFor,normalName } from '@/lib/competition-core'
 import type { Firestore, Query, QuerySnapshot } from 'firebase-admin/firestore'
 import { mapDocToRankingPlayer, type RankingPlayer } from '@/lib/rankings'
@@ -7,7 +8,7 @@ import { calculateLevelProgress } from '@/lib/progression'
 
 type ArenaDoc = { id: string; data: () => Record<string, any> }
 export const isArenaHuman = (uid: string, data: Record<string, any>) =>
-  !/^(bot_|npc_|guest_)/i.test(uid) && !data.isNpc && !data.isBot && (!data.playerType || data.playerType === 'human')
+  !/^(bot_|npc_|guest_)/i.test(uid) && !data.mergedIntoUid && !data.isNpc && !data.isBot && (!data.playerType || data.playerType === 'human')
 
 // Exactly the same eligible players and canonical XP feed the visible ranking and the award checks.
 // Private user records take precedence for XP; deleted/automated accounts never appear.
@@ -41,8 +42,10 @@ export async function readArenaRanking(db: Firestore, get: (query: Query) => Pro
     get(db.collection('users').limit(300)).catch(() => null),
     get(db.collection('deleted_accounts').limit(500)),
   ])
+  const candidates=mergeArenaRanking(publicProfiles.docs, users?.docs || [], deleted.docs.map(doc => doc.id))
+  const registrations=await lookupRegistrations(candidates.map(p=>p.uid))
   return {
-    players: mergeArenaRanking(publicProfiles.docs, users?.docs || [], deleted.docs.map(doc => doc.id)),
+    players: candidates.filter(p=>isRegistered(registrations.get(p.uid))),
     partial: publicProfiles.size >= 300 || !users || users.size >= 300 || deleted.size >= 500,
   }
 }

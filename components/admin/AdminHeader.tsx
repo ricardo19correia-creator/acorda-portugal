@@ -31,7 +31,7 @@ export function AdminHeader({
   activeModuleName = 'Dashboard',
 }: AdminHeaderProps) {
   return (
-    <header className="sticky top-0 z-20 flex h-18 items-center justify-between border-b border-white/10 bg-slate-950/90 px-4 sm:px-6 backdrop-blur-xl shrink-0">
+    <header className="sticky top-0 z-20 flex min-h-[64px] items-center justify-between gap-2 border-b border-amber-400/20 bg-[#08121b]/95 px-2 sm:px-6 backdrop-blur-xl shrink-0">
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -64,11 +64,11 @@ export function AdminHeader({
       <div className="flex items-center gap-3">
         {/* Indicador de Conexão com Servidor em Tempo Real */}
         <div className="hidden sm:flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-950/40 px-3 py-1 text-[11px] font-bold text-emerald-300">
-          <span className="relative flex h-2 w-2">
+          <span className="relative flex h-2 w-2" aria-hidden="true">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500 shadow-[0_0_8px_#10b981]" />
           </span>
-          <span>Cockpit Conectado</span>
+          <span>Sessão proprietária</span>
         </div>
 
         {/* Botão de Atualização Rápida */}

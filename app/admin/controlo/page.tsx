@@ -12,6 +12,7 @@ import type { AdminUserRecord } from '@/lib/admin-auth'
 
 // 18 Views dos Módulos
 import { DashboardView } from '@/components/admin/views/DashboardView'
+import { IdentityAuditView } from '@/components/admin/views/IdentityAuditView'
 import { JogadoresView } from '@/components/admin/views/JogadoresView'
 import { ComunidadeView } from '@/components/admin/views/ComunidadeView'
 import { ClosedTestView } from '@/components/admin/views/ClosedTestView'
@@ -302,7 +303,7 @@ export default function CentroDeControloPage() {
   const currentNav = ADMIN_NAV_ITEMS.find((n) => n.id === activeModule)
 
   return (
-    <div className="flex min-h-screen bg-slate-950 text-zinc-100 antialiased font-sans">
+    <div className="flex min-h-screen bg-[#070e14] text-zinc-100 antialiased font-sans" style={{backgroundImage:"radial-gradient(ellipse at 70% 0%, #163b32 0%, transparent 42%), linear-gradient(135deg,#070e14,#0b1720)"}}>
       {/* Barra Lateral com os 17 Módulos */}
       <AdminSidebar
         activeModule={activeModule}
@@ -325,7 +326,7 @@ export default function CentroDeControloPage() {
         />
 
         {/* Ecrã Ativo */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-3 sm:p-6 lg:p-8 overflow-y-auto max-w-7xl w-full mx-auto">
           {activeModule==='dashboard'&&founderBalanceStatus?.uid===adminUser.uid&&<div role="status" className="mb-4 rounded-xl border border-amber-400/30 bg-amber-950/30 p-3 text-sm text-amber-100">
             <strong>Saldo do perfil de jogador: </strong>{founderBalanceStatus.message}
             {founderBalanceStatus.error&&<button type="button" className="ml-2 underline" onClick={()=>setFounderBalanceRetry(n=>n+1)}>Repetir reposição</button>}
@@ -339,6 +340,7 @@ export default function CentroDeControloPage() {
           )}
 
           {activeModule === 'jogadores' && <JogadoresView getIdToken={getIdToken} />}
+          {activeModule === 'identidades' && <IdentityAuditView getIdToken={getIdToken} />}
 
           {activeModule === 'teste-fechado' && <ClosedTestView getIdToken={getIdToken} />}
 
