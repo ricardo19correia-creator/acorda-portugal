@@ -85,7 +85,7 @@ export default function CentroDeControloPage() {
     if (loginBusy) return
     setLoginError(null)
     setLoginNotice(null)
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setLoginError('Introduz o email para recuperar a palavra-passe.')
       return
     }

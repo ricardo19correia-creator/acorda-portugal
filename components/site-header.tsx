@@ -51,12 +51,12 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false)
   const [verifiedOwnerUid, setVerifiedOwnerUid] = useState<string | null>(null)
   // Resolve the identity from Firebase, not the cached player profile.
-  const current = typeof window !== 'undefined' ? auth.currentUser : null
+  const current = firebaseUser
   const ownerSession = current && !current.isAnonymous ? current : null
   const ownerUid = ownerSession?.uid || null
   const [verifiedSession, setVerifiedSession] = useState<{ uid: string; email: string } | null>(null)
   const sessionEmail = ownerSession?.email?.trim().toLowerCase() ||
-    ownerSession?.providerData.find(p => p.providerId === 'google.com')?.email?.trim().toLowerCase() ||
+    ownerSession?.providerData.find(p => !!p.email)?.email?.trim().toLowerCase() ||
     (verifiedSession?.uid === ownerUid ? verifiedSession?.email : '') || ''
   const canShowOwner = !!ownerUid && verifiedOwnerUid === ownerUid
   useEffect(() => {
@@ -86,7 +86,15 @@ export function SiteHeader() {
         if (!stillCurrent()) return
         const authorized = response.ok && data?.authorized === true && data?.uid === uid && data?.role === 'owner'
         setVerifiedOwnerUid(authorized ? uid : null)
-        const email = currentUser.email || currentUser.providerData.find(p => p.providerId === 'google.com')?.email || (authorized && typeof data.email === 'string' ? data.email : '')
+        let email = currentUser.email || currentUser.providerData.find(p => !!p.email)?.email || (authorized && typeof data.email === 'string' ? data.email : '')
+        if (!email) {
+          const token = await currentUser.getIdToken()
+          if (!stillCurrent()) return
+          const identityResponse = await fetch('/api/account/identity', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal: controller.signal })
+          const identity = await identityResponse.json().catch(() => null)
+          if (!stillCurrent()) return
+          if (identityResponse.ok && identity?.uid === uid && typeof identity.email === 'string') email = identity.email
+        }
         setVerifiedSession({ uid, email: email.trim().toLowerCase() })
       } catch {
         if (stillCurrent()) setVerifiedOwnerUid(null)
@@ -134,7 +142,6 @@ export function SiteHeader() {
 
   // Only useful secondary destinations. Private shortcuts require a real account.
   const playerLinks = [
-    { label: 'Cofre diário', description: 'Abre a tua recompensa diária', href: '/cofre', icon: Lock, accent: 'gold' },
     { label: 'Conquistas', description: 'Consulta o teu progresso', href: '/conquistas', icon: Award, accent: 'gold' },
   ]
   const commonLinks = [
@@ -296,7 +303,7 @@ export function SiteHeader() {
             <section aria-label="Proprietário" className={styles.menuSection} style={{flex:'0 0 auto',padding:'10px 16px',borderBottom:'1px solid #d5b87b2a'}}>
               <a href="/admin/controlo?entry=menu" onClick={closeMenu} className={styles.menuLink} style={{borderColor:'#d9ba78',background:'#d7ad4f1b'}} data-accent="gold">
                 <span className={styles.menuIcon}><Lock aria-hidden="true"/></span>
-                <span className={styles.menuLinkCopy}><strong>Entrar no Modo Proprietário</strong><small>Centro de Controlo · Mesma conta · Acesso privado</small></span>
+                <span className={styles.menuLinkCopy}><strong>Centro de Comando</strong><small>Modo Proprietário · Acesso verificado</small></span>
                 <ChevronRight className={styles.menuChevron} aria-hidden="true"/>
               </a>
             </section>
@@ -312,7 +319,7 @@ export function SiteHeader() {
                   <span className={styles.menuProfileName}>{profile?.displayName || user.displayName || 'Jogador'}</span>
                   <span className={styles.menuProfileMeta}>{profile ? userTier : 'A sincronizar perfil…'}</span>
                   {canShowOwner && <span className={styles.menuProfileMeta} style={{color:'#e4c078'}}>Fundador verificado · Perfil de jogador</span>}
-                  <span className={styles.menuProfileMeta} style={{overflowWrap:'anywhere'}}>{sessionEmail || 'Conta sem email associado'}</span>
+                  <span className={styles.menuProfileMeta} style={{overflowWrap:'anywhere'}}>{sessionEmail || 'Sessão por confirmar'}</span>
                   <span className={styles.menuProfileAction}>Ver perfil <ChevronRight aria-hidden="true" /></span>
                 </Link>
                 {profile && <span className={styles.menuLevel} aria-label={`Nível ${userLevel}`}>NV <strong>{userLevel}</strong></span>}
@@ -328,11 +335,11 @@ export function SiteHeader() {
               </div>
             )}
 
-            {authResolved && canSeeVault && user && !sessionEmail && (
+            {authResolved && canSeeVault && user && !sessionEmail && !canShowOwner && (
               <section className={styles.menuSection} aria-label="Verificação da conta">
                 <a href="/admin/controlo?entry=account-recovery" onClick={closeMenu} className={styles.menuLink} data-accent="neutral">
                   <span className={styles.menuIcon}><LogIn aria-hidden="true"/></span>
-                  <span className={styles.menuLinkCopy}><strong>Verificar conta</strong><small>Recupera a sessão com a tua conta Google</small></span>
+                  <span className={styles.menuLinkCopy}><strong>Acesso privado do proprietário</strong><small>Entrar com email e palavra-passe</small></span>
                   <ChevronRight className={styles.menuChevron} aria-hidden="true"/>
                 </a>
               </section>
