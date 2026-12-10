@@ -3,7 +3,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { auth, db } from '@/lib/firebase'
 import { collection, onSnapshot } from 'firebase/firestore'
 import { Capacitor } from '@capacitor/core'
-import { LUNA_AID_ID, CALL_CONTACTS, getCallContact, normalizeLunaQuestion, previewLunaQuestion, type CallStocks, type LunaSession } from '@/lib/luna'
+import { LUNA_AID_ID, CALL_CONTACTS, getCallContact, isCallAvailable, normalizeLunaQuestion, previewLunaQuestion, type CallStocks, type LunaSession } from '@/lib/luna'
 import { prepareLunaAudio, activateLunaAudio, prepareLiveAudio } from '@/lib/luna-audio'
 
 export async function lunaRequest(body?: object, signal?:AbortSignal) {
@@ -66,7 +66,7 @@ export function useLunaCall(uid:string|undefined,mode:'solo'|'duel',matchId:stri
   const open=useCallback(()=>{if(uid&&matchId&&canSelect&&!used&&!busy.current&&!active.current)setChooser(true)},[uid,matchId,canSelect,used])
   const dismiss=useCallback(()=>{if(busy.current){if(!dialAbort.current)return;dialAbort.current.abort()}setChooser(false);setError('')},[])
   const start=useCallback(async(contactId:string,live=true,withMicrophone=true)=>{
-    if(!uid || !matchId || !question || !stocks[contactId] || !getCallContact(contactId) || !canSelect || used || busy.current || active.current) return
+    if(!uid || !matchId || !question || !stocks[contactId] || !getCallContact(contactId) || !isCallAvailable(contactId) || !canSelect || used || busy.current || active.current) return
     busy.current=true;setPending(true);setOpeningId(contactId);setError('');setDialCancelable(true)
     const dial=new AbortController();dialAbort.current=dial
     let timedOut=false
