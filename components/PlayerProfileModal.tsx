@@ -1,5 +1,8 @@
 'use client'
 
+import { LivingTitle } from '@/components/ui/LivingTitle'
+
+
 import { formatPosition } from '@/lib/format-position'
 import React from 'react'
 import Link from 'next/link'
@@ -132,9 +135,7 @@ export default function PlayerProfileModal({
             )}
           </div>
 
-          <p className="text-xs text-cyan-400 font-semibold mb-1.5">
-            {player.title || '«Cidadão Conquistador»'}
-          </p>
+          <div className="mb-1.5"><LivingTitle title={player.title || 'Noviço da Nação'} /></div>
 
           <div className="flex items-center gap-2 text-xs text-slate-400">
             <span className="flex items-center gap-1">

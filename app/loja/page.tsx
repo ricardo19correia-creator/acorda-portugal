@@ -1,5 +1,8 @@
 'use client'
 
+import { LivingTitle } from '@/components/ui/LivingTitle'
+
+
 import React, { useState, useEffect, useRef, Suspense } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -1878,16 +1881,7 @@ function LojaContent() {
                           <button type="button" className={storeStyles.frameInspect} onClick={()=>setInspectingFrameItem(item)} aria-label={`Inspecionar ${item.name}`}><Eye size={12}/> Ver</button>
                         </div>
                       ) : item.category === 'titulos' ? (
-                        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-gradient-to-br from-slate-950 via-slate-900 to-black border border-slate-800 mb-3 flex flex-col items-center justify-center p-3 text-center shadow-inner group-hover:border-yellow-500/50 transition-colors">
-                          <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1.5 flex items-center gap-1">
-                            <Trophy className="w-3 h-3 text-yellow-400" /> TÍTULO OFICIAL
-                          </span>
-                          <span className={`inline-block px-3 py-1 rounded-xl text-xs font-black uppercase tracking-wide border shadow-md ${
-                            item.badgeColor || 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                          }`}>
-                            « {item.name} »
-                          </span>
-                        </div>
+                        <div className="w-full mb-3"><LivingTitle title={item.id} name={item.name} preview /></div>
                       ) : item.category === 'arenas' ? (
                         <button
                           type="button" aria-label={`Testar arena ${item.name}`}

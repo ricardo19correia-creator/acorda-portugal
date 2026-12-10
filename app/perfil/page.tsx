@@ -1,4 +1,7 @@
 'use client'
+
+import { LivingTitle } from '@/components/ui/LivingTitle'
+
 import { resolveAccountIdentity, type AccountIdentity } from '@/lib/account-identity'
 import { JourneyPocket } from '@/components/journey/JourneyPocket'
 
@@ -1353,7 +1356,7 @@ function PerfilContent() {
             <p className={styles.kicker}>{profile?.isFounder ? 'MEMBRO FUNDADOR' : 'JOGADOR NACIONAL'}</p>
             <h1>{displayName}</h1>
             <p className={styles.territory}><MapPin size={14} /> {district || 'Portugal'}{city && city !== district ? ` · ${city}` : ''}</p>
-            {title && <div className={styles.titlePlate}><Crown size={13} aria-hidden="true" /> {sanitizeTitleName(title)}</div>}
+            {title && <LivingTitle title={equippedTitleId || title} name={sanitizeTitleName(title)} /> }
           </div>
         </div>
         <div className={styles.xpBlock}>
@@ -1975,16 +1978,7 @@ function PerfilContent() {
                                 )}
                               </div>
                             ) : item.category === 'titulos' ? (
-                              <div className="flex flex-col items-center justify-center p-4 text-center w-full h-36 bg-slate-950">
-                                <span className="text-[9px] font-black uppercase tracking-widest text-slate-500 mb-1.5 flex items-center gap-1">
-                                  <Trophy className="w-3 h-3 text-amber-400" /> TÍTULO OFICIAL
-                                </span>
-                                <span className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wide border shadow-md ${
-                                  item.badgeColor || 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                                }`}>
-                                  « {item.name} »
-                                </span>
-                              </div>
+                              <LivingTitle title={item.id} name={item.name} preview />
                             ) : (
                               <div className="h-36 flex items-center justify-center text-slate-400">
                                 {item.name}

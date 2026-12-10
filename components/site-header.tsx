@@ -1,5 +1,8 @@
 'use client'
 
+import { LivingTitle } from '@/components/ui/LivingTitle'
+
+
 import { useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -317,7 +320,7 @@ export function SiteHeader() {
                   isCurrentUser size="md" showBadge={false} />
                 <Link href="/perfil" onClick={closeMenu} className={styles.menuProfileLink}>
                   <span className={styles.menuProfileName}>{profile?.displayName || user.displayName || 'Jogador'}</span>
-                  <span className={styles.menuProfileMeta}>{profile ? userTier : 'A sincronizar perfil…'}</span>
+                  <span className={styles.menuProfileMeta}>{profile ? <LivingTitle title={profile.equipped?.title || userTier} name={userTier} /> : 'A sincronizar perfil…'}</span>
                   {canShowOwner && <span className={styles.menuProfileMeta} style={{color:'#e4c078'}}>Fundador verificado · Perfil de jogador</span>}
                   <span className={styles.menuProfileMeta} style={{overflowWrap:'anywhere'}}>{sessionEmail || 'Sessão por confirmar'}</span>
                   <span className={styles.menuProfileAction}>Ver perfil <ChevronRight aria-hidden="true" /></span>

@@ -1,5 +1,8 @@
 'use client'
 
+import { LivingTitle } from '@/components/ui/LivingTitle'
+
+
 import { formatPosition } from '@/lib/format-position'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
@@ -53,7 +56,7 @@ function Podium({players,mode,uid,onSelect}:{players:RankingPlayer[];mode:ArenaM
           </div>
           <div className={s.podiumIdentity}>
             {p ? <button className={s.playerName} title={p.displayName} onClick={()=>onSelect(p)}>{p.displayName}</button> : <span className={s.vacant}>Lugar livre</span>}
-            <span className={s.podiumDistrict}>{p?.district||'—'}</span>{current&&<b className={s.podiumYou}>TU</b>}
+            <span className={s.podiumDistrict}>{p?.district||'—'}</span>{p?.title&&<LivingTitle title={p.title}/>}{current&&<b className={s.podiumYou}>TU</b>}
           </div>
           <div className={s.pedestal}>
             <div className={s.pedestalTop}/><div className={s.pedestalFace}><div className={s.medalNumber}>{rank}<small>º</small></div><div className={s.podiumScoreGroup}><strong className={s.podiumScore}>{p?amount(score(p,mode)):'—'}</strong><span className={s.podiumUnit}>{unit(mode)}</span></div><span className={s.medalLabel}>{['OURO','PRATA','BRONZE'][i]}</span></div>
@@ -72,7 +75,7 @@ function Rows({players,mode,uid,onSelect}:{players:RankingPlayer[];mode:ArenaMod
       <UserAvatar playerId={p.uid} name={p.displayName} src={p.photoURL} equippedFrame={p.equippedFrame} size="sm" isCurrentUser={p.uid===uid} showBadge={false} className={s.rowAvatar}/>
       <button className={s.rowIdentity} onClick={()=>onSelect(p)} aria-label={`Ver perfil de ${p.displayName}`}>
         <span className={s.rowName}>{p.displayName}{p.uid===uid&&<b className={s.you}>TU</b>}</span>
-        <span className={s.rowMeta}>{p.district||'Distrito não indicado'} <i/> NV. {p.level}{mode==='duelos'&&<><i/>{p.division}</>}</span>
+        <span className={s.rowMeta}>{p.district||'Distrito não indicado'} <i/> NV. {p.level}{mode==='duelos'&&<><i/>{p.division}</>}</span>{p.title&&<LivingTitle title={p.title}/>}
       </button>
       <div className={s.rowScore}><strong>{amount(score(p,mode))}</strong><span>{mode==='duelos'? `${amount(p.rating)} RATING` : 'XP'} <Movement player={p}/></span></div>
       <button className={s.rowOpen} onClick={()=>onSelect(p)} aria-label={`Abrir perfil de ${p.displayName}`}><ChevronRight size={17}/></button>
@@ -220,7 +223,7 @@ function PersonalCard({own,ownRegional,ownDuel,personal,rival,distance,mode,sign
     {!authResolved?<div className={s.join}><p>A sincronizar a tua conta…</p></div>:!signedIn?<div className={s.join}><div><strong>Faz história.</strong><p>Entra para ver a tua classificação.</p></div><Link className={s.goldButton} href="/entrar?redirect=/rankings">Entrar <ArrowRight size={15}/></Link></div>:
       !own?<div className={s.join}><div><strong>Ainda sem posição disponível</strong><p>Joga uma partida e volta à liga.</p></div><Link className={s.goldButton} href="/jogar">Jogar <ArrowRight size={15}/></Link></div>:
       <>
-        <div className={s.personalIdentity}><UserAvatar playerId={own.uid} src={own.photoURL} name={own.displayName} size="sm" equippedFrame={own.equippedFrame} isCurrentUser showBadge={false}/><div><strong>{own.displayName}</strong><small>{own.district||'Portugal'} · NV. {own.level}</small></div><span className={s.yourScore}>{amount(own.xp)} <small>XP</small></span></div>
+        <div className={s.personalIdentity}><UserAvatar playerId={own.uid} src={own.photoURL} name={own.displayName} size="sm" equippedFrame={own.equippedFrame} isCurrentUser showBadge={false}/><div><strong>{own.displayName}</strong><small>{own.district||'Portugal'} · NV. {own.level}</small>{own.title&&<LivingTitle title={own.title}/>}</div><span className={s.yourScore}>{amount(own.xp)} <small>XP</small></span></div>
         <div className={s.personalStats}><div><Trophy size={16}/><span>NACIONAL</span><strong>{formatPosition(own.pos)}</strong></div><div><Flag size={16}/><span>DISTRITO</span><strong>{formatPosition(ownRegional?.pos)}</strong></div><div><Swords size={16}/><span>DUELOS</span><strong>{formatPosition(ownDuel?.pos)}</strong></div></div>
         {personal&&<div className={s.rival}><div>{personal.pos===1?<strong><Crown size={15}/> Lideras esta classificação{partial?' parcial':''}!</strong>:rival&&distance!==null?<><strong>Próximo alvo: {rival.displayName}</strong><small>{amount(distance)} {unit(mode)} para ultrapassar a sua marca atual</small></>:null}</div><button onClick={onNearby} className={s.targetButton} title="Ver jogadores à minha volta" aria-label="Ver jogadores à minha volta"><Target size={18}/></button></div>}
       </>}
