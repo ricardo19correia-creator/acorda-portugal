@@ -1,11 +1,11 @@
 'use client'
 import {useCallback,useEffect,useRef,useState} from 'react'
 import {useGamePreference} from '@/components/settings/GamePreferenceSync'
-import {portugueseVoice,presenterDelivery,PRESENTER_MAX_SPEECH_MS} from '@/lib/presenter'
+import {portugueseVoice,presenterDelivery,PRESENTER_NAME,PRESENTER_MAX_SPEECH_MS} from '@/lib/presenter'
 import {presenterAudioContext,unlockPresenterAudio,preparePresenterAudio} from '@/lib/presenter-audio'
 
 type SpeechStatus='idle'|'loading'|'speaking'|'ready'|'unavailable'
-export function usePresenterVoice({line,speechKey,questionId,enabled,intro,identity='Vasco'}:{identity?:string;line:string;speechKey:string;questionId?:string;enabled:boolean;intro?:string}){
+export function usePresenterVoice({line,speechKey,questionId,enabled,intro,identity=PRESENTER_NAME}:{identity?:string;line:string;speechKey:string;questionId?:string;enabled:boolean;intro?:string}){
   const voicesEnabled=useGamePreference('voices')
   const [status,setStatus]=useState<SpeechStatus>('idle'),[mouth,setMouth]=useState(0)
   const [visible,setVisible]=useState(true),[attempt,setAttempt]=useState(0)

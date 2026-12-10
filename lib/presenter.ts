@@ -1,5 +1,4 @@
 import contacts from './call-contacts.json'
-import presenterRegistry from './presenter-cast.json'
 import licensedAssets from './presenter-assets.json'
 /** Original game host. No private information or answer keys are sent to speech. */
 export type PresenterMoment = 'question' | 'locked' | 'correct' | 'wrong' | 'timeout' | 'win' | 'loss' | 'draw' | 'finished'
@@ -21,7 +20,8 @@ export function presenterLine(moment:PresenterMoment, prompt:string, round:numbe
 export const PRESENTER_PORTRAIT = '/assets/presenter/vasco-studio-v2.webp'
 export const PRESENTER_SPEECH_POSE = '/assets/presenter/vasco-speech-v2.webp'
 export const PRESENTER_RIG = '/assets/presenter/vasco-face-rig-v3.json'
-export const PRESENTER_BUILD = 'animated-studio-v6'
+export const PRESENTER_NAME = 'LUSITANO'
+export const PRESENTER_BUILD = 'lusitano-unified-v1'
 export const PRESENTER_WELCOME = 'Ora viva! Preparado? Vamos jogar!'
 const TRANSITIONS=['Vamos a esta!','Ora bem, atenção!','Bora lá!','Seguimos!','Vamos ver o que sabes.']
 export function presenterIntro(round:number):string|undefined {
@@ -52,8 +52,7 @@ const callPortraits=new Set(contacts.map(c=>identityKey(c.portrait.split('/').po
 export function isCallPresenterIdentity(name:string,portrait=''){
   return callNames.has(identityKey(name))||Boolean(portrait&&callPortraits.has(identityKey(portrait)))
 }
-const ORIGINAL:PresenterCast={name:'Vasco',portrait:'',studio:'ESTÚDIO NACIONAL',offset:0}
-const CAST:Record<string,PresenterCast>=Object.fromEntries(Object.entries(presenterRegistry).map(([key,person])=>[key,isCallPresenterIdentity(person.name,person.portrait)?{...ORIGINAL,studio:person.studio}:person]))
+const ORIGINAL:PresenterCast={name:PRESENTER_NAME,portrait:'',studio:'ESTÚDIO NACIONAL',offset:0}
 export type PresenterTerritory = {city?:string|null;district?:string|null}
 const cleanTerritory=(value?:string|null)=>typeof value==='string'?value.replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,60):''
 const normalizeCast=(value:string)=>value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
@@ -74,33 +73,13 @@ export function resolvePresenterTerritory(categorySlug:string,selected:Presenter
   }
   return {district}
 }
+/** Every match uses the same original host; the territory only changes the studio label. */
 export function presenterCast(categorySlug?:string,territory?:PresenterTerritory):PresenterCast{
   const c=normalizeCast(categorySlug||'')
   const local=/territorio|distrito|cidade|guerra-semanal|desafio-local/.test(c)
   const place=cleanTerritory(territory?.city)||cleanTerritory(territory?.district)
-  if(local){
-    const region=place&&normalizeCast(place)!=='portugal'?place:''
-    const offset=Array.from(normalizeCast(region)).reduce((n,ch)=>(n+ch.charCodeAt(0))%8,0)
-    return {name:'Presidência municipal',portrait:'',studio:region?'ESTÚDIO · '+region.toLocaleUpperCase('pt-PT'):'ESTÚDIO TERRITORIAL',offset,territory:region||'Portugal'}
-  }
-  if(/visual/.test(c))return CAST.visual
-  if(/maluco|idiota|caos/.test(c))return CAST.chaos
-  if(/humor/.test(c))return CAST.comedy
-  if(/futebol/.test(c))return CAST.football
-  if(/desporto|modalidade/.test(c))return CAST.sport
-  if(/historia/.test(c))return CAST.history
-  if(/geografia/.test(c))return CAST.geography
-  if(/mundo/.test(c))return CAST.world
-  if(/gastronomia|comida/.test(c))return CAST.food
-  if(/politic/.test(c))return CAST.politics
-  if(/empresa/.test(c))return CAST.business
-  if(/atualidade/.test(c))return CAST.news
-  if(/ciencia|tecnologia/.test(c))return CAST.science
-  if(/cinema|televisao|cinema-tv/.test(c))return CAST.cinema
-  if(/personalidade|entretenimento/.test(c))return CAST.entertainment
-  if(/musica|fado/.test(c))return CAST.music
-  if(/cultura|tradicao|simbolo/.test(c))return CAST.culture
-  return CAST.national
+  if(local&&place&&normalizeCast(place)!=='portugal')return {...ORIGINAL,studio:'ESTÚDIO · '+place.toLocaleUpperCase('pt-PT')}
+  return {...ORIGINAL}
 }
 
 /** Only checked-in, individually authorised performance assets may replace a reference portrait. */
@@ -112,8 +91,6 @@ export function presenterAssets(identity:string):PresenterAssets|undefined{
   return entry
 }
 /** Distinct synthetic delivery settings, not impersonations or cloned voices. */
-export function presenterDelivery(identity:string){
-  if(!identity||identity==='Vasco')return {rate:1,pitch:.94}
-  let hash=0;for(const c of identityKey(identity))hash=(Math.imul(hash,31)+c.charCodeAt(0))>>>0
-  return {rate:.92+(hash%17)*.01,pitch:.88+((hash>>>8)%19)*.015}
+export function presenterDelivery(_identity:string){
+  return {rate:1,pitch:.94}
 }

@@ -21,20 +21,10 @@ const rig=JSON.parse(fs.readFileSync(path.join(root,'public',PRESENTER_RIG),'utf
 for(const file of ['components/quiz/quiz-screen.tsx','components/duel-arena.tsx','app/jogar/competitivo/page.tsx','app/jogar/treino/page.tsx','app/competicao/page.tsx'])assert(fs.readFileSync(path.join(root,file),'utf8').includes('<MatchPresenter'),file)
 console.log('Presenter: exact prompt, rotated reactions, pt-PT voices, 50 neural studio clips, five game integrations and 3D face surface verified.')
 
-const {presenterCast}=m.exports
-for(const category of ['portugal','historia','geografia','futebol-portugues','desporto','cultura','gastronomia','humor','modo-maluco','musica','cinema-tv','atualidade','portugal-politico','ciencia-tecnologia','empresas-portuguesas','personalidades','mundo','desafio-visual']){
-  const cast=presenterCast(category);assert(cast.name&&cast.portrait&&cast.studio,category)
-  assert(cast.photoUrl.startsWith('https://upload.wikimedia.org/wikipedia/commons/'),category)
-  assert(cast.photoSource.startsWith('https://commons.wikimedia.org/wiki/File:'),category)
-  assert(!m.exports.isCallPresenterIdentity(cast.name,cast.portrait),category)
-}
-assert.notEqual(presenterCast('futebol-portugues').name,presenterCast('desporto').name)
-assert.notEqual(presenterCast('modo-maluco').name,presenterCast('humor').name)
-assert.equal(presenterCast('desafio-cidade',{city:'Vila Real',district:'Vila Real'}).territory,'Vila Real')
-assert.equal(presenterCast('conquista-do-distrito',{district:'Bragança'}).portrait,'')
-assert.equal(presenterCast('guerra-semanal',{district:'Porto'}).name,'Presidência municipal')
-assert.equal(presenterCast('geografia',{city:'Lisboa'}).portrait,'tania-ribas-de-oliveira')
-console.log('Regional casting: category assets, territorial fallback and explicit original host verified.')
+const {presenterCast,PRESENTER_NAME}=m.exports
+assert.equal(presenterCast('futebol-portugues').name,PRESENTER_NAME)
+assert.equal(presenterCast('guerra-semanal',{district:'Porto'}).name,PRESENTER_NAME)
+assert.equal(presenterCast('desafio-cidade',{city:'Vila Real'}).studio,'ESTÚDIO · VILA REAL')
 
 const {resolvePresenterTerritory}=m.exports
 assert.deepEqual(resolvePresenterTerritory('conquista-do-distrito',{district:'Vila Real'},{city:'Chaves',district:'Vila Real'}),{city:'Chaves',district:'Vila Real'})
@@ -46,8 +36,8 @@ assert.deepEqual(resolvePresenterTerritory('futebol-portugues',{}, {city:'Chaves
 console.log('Municipal context: own district, islands, explicit city and cross-district fallback verified.')
 
 const categoryKeys=['portugal','historia','geografia','futebol-portugues','desporto','cultura','gastronomia','humor','modo-maluco','musica','cinema-tv','atualidade','portugal-politico','ciencia-tecnologia','empresas-portuguesas','personalidades','mundo','desafio-visual']
-assert.equal(new Set(categoryKeys.map(c=>presenterCast(c).name)).size,categoryKeys.length)
+assert.deepEqual([...new Set(categoryKeys.map(c=>presenterCast(c).name))],[PRESENTER_NAME])
 assert(m.exports.isCallPresenterIdentity('Mariza'))
 assert(m.exports.isCallPresenterIdentity('Cristiano Ronaldo'))
 assert(!m.exports.isCallPresenterIdentity('António Zambujo'))
-console.log('18 category hosts are unique and disjoint from the telephone directory.')
+console.log('One original host across every category, separate from the telephone directory.')

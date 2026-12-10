@@ -159,3 +159,17 @@
 @keyframes host-halo{50%{opacity:.42;transform:scale(1.11)}}
 @keyframes host-spark{0%{transform:translateY(0);opacity:0}15%{opacity:.65}85%{opacity:.25}100%{transform:translateY(-115px);opacity:0}}
 @media(max-height:700px){.stage[data-performance=virtual] .name,.stage[data-performance=authorised] .name{font-size:clamp(18px,5.5vw,29px)}.reference{font-size:8px}}
+
+/* LUSITANO — one recognisable broadcast identity, green, red and gold. */
+.stage[data-cast=original] .broadcast{border-color:#d6b36b;background:radial-gradient(ellipse at 18% 30%,#194c3f 0%,transparent 55%),radial-gradient(ellipse at 94% 82%,#4a1425 0%,transparent 55%),linear-gradient(115deg,#102b28,#101a2b 59%,#0a0c17);box-shadow:inset 0 0 25px #e6bf5820,0 5px 22px #0009}
+.stage[data-cast=original] .name{font-size:clamp(18px,5.6vw,36px);letter-spacing:.045em;font-weight:900;color:#f8e6ab;text-shadow:0 1px 0 #785528,0 3px 9px #000b;white-space:nowrap}
+.stage[data-cast=original] .kicker{max-width:100%;overflow:hidden;text-overflow:ellipsis;display:block;font-size:clamp(7px,1.8vw,10px)}
+.stage[data-cast=original] .kicker i{display:inline-block;margin-right:4px}
+.stage[data-cast=original] .castDisclosure{color:#d9c995;font-size:clamp(6px,1.5vw,9px);letter-spacing:.02em}
+.stage[data-cast=original] .character{flex-basis:40%}
+.stage[data-cast=original] .lowerLine{background:linear-gradient(90deg,#209b63,#f2d077 48%,#bd3449 88%);opacity:.9}
+.stage[data-cast=original][data-moment=correct] .broadcast,.stage[data-cast=original][data-moment=win] .broadcast{border-color:#6dffc0;box-shadow:0 0 15px #35ef974d}
+.stage[data-cast=original][data-moment=wrong] .broadcast,.stage[data-cast=original][data-moment=loss] .broadcast,.stage[data-cast=original][data-moment=timeout] .broadcast{border-color:#e8a4a4;box-shadow:0 0 13px #d445533b}
+.compact[data-cast=original] .character{flex-basis:34%}
+.compact[data-cast=original] .name{font-size:clamp(17px,5vw,28px)}
+@media(max-width:360px){.stage[data-cast=original] .name{font-size:17px}.stage[data-cast=original] .castDisclosure{font-size:6px}.stage[data-cast=original] .listen{margin-inline:4px 5px}}
