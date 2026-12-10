@@ -8,6 +8,7 @@ import { isVisualCategory, isPlayableVisualQuestion, visualQuestionPool } from '
 import { doc, getDoc, updateDoc, arrayUnion, serverTimestamp } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import type { Question, QuizDifficulty } from '@/src/types/quiz'
+import { selectFreshQuestions, questionIdentity } from '@/lib/question-system/fresh-selection'
 import { QuestionRegistry } from '@/lib/question-system/registry'
 import { PORTO_LISBOA_QUESTIONS } from '@/lib/data/porto-lisboa-questions'
 import {
@@ -353,23 +354,7 @@ export function loadQuestionsPool(
 
   filtered = filtered.filter(q => !isVisualCategory(q.category))
 
-  // Fallback seguro se não houver perguntas suficientes na categoria
-  if (filtered.length === 0) {
-    if (isMaluco) {
-      filtered = registry.getTemaCompleto('modo-maluco', targetDiff)
-    } else if (isDistrict) {
-      const all = registry.getAllQuestions()
-      filtered = all.filter((q) => {
-        if (q.category.toLowerCase().includes('maluco') || q.id.startsWith('mm_')) return false
-        if (q.district) return false
-        const prompt = (q.question || '').toLowerCase()
-        return !prompt.includes('distrito')
-      })
-    } else {
-      filtered = registry.getTemaCompleto('portugal', targetDiff)
-    }
-  }
-
+  // Empty categories stay empty: do not substitute unrelated questions.
   return filtered.filter(q => !isVisualCategory(q.category))
 }
 
@@ -504,141 +489,11 @@ export function selectBalancedMatchQuestions(
   isNational: boolean = true,
   recentOrder: string[] = []
 ): Question[] {
-  if (!pool || pool.length === 0) return []
+  const blocked=new Set(recentIds)
+  const registry=QuestionRegistry.getInstance()
+  for(const id of recentIds){const q=registry.getById(id);if(q)blocked.add(questionIdentity(q))}
+  return selectFreshQuestions(pool,count,blocked,isNational)
 
-  // 1. Deduplicação estrita do próprio pool de entrada (garante unicidade absoluta de cada q.id)
-  const cleanPool: Question[] = []
-  const seenPoolIds = new Set<string>()
-  for (const q of pool) {
-    if (q && q.id && !seenPoolIds.has(q.id)) {
-      seenPoolIds.add(q.id)
-      cleanPool.push(q)
-    }
-  }
-
-  if (cleanPool.length === 0) return []
-  const targetCount = Math.min(count, cleanPool.length)
-
-  // 2. Partição estrita: Perguntas NUNCA vistas vs Perguntas já vistas
-  const unseenPool = cleanPool.filter((q) => !recentIds.has(q.id))
-  const seenPool = cleanPool.filter((q) => recentIds.has(q.id))
-
-  const selected: Question[] = []
-  const selectedIds = new Set<string>()
-
-  // Helper para adicionar pergunta com garantia absoluta de unicidade na partida
-  const addQuestion = (q: Question): boolean => {
-    if (!q || !q.id || selectedIds.has(q.id)) return false
-    selected.push(q)
-    selectedIds.add(q.id)
-    return true
-  }
-
-  // =========================================================================
-  // CENÁRIO A: Existem perguntas não vistas suficientes (unseenPool.length >= targetCount)
-  // PRIORIDADE ABSOLUTA: 100% das perguntas são retiradas das NÃO VISTAS!
-  // =========================================================================
-  if (unseenPool.length >= targetCount) {
-    const visualMode = cleanPool.every(isPlayableVisualQuestion)
-    const chaosMode = cleanPool.every(q => q.category === 'modo-maluco')
-    if (isNational || visualMode || chaosMode) {
-      // Balanceamento por categorias distintas de Portugal
-      const byCategory = new Map<string, Question[]>()
-      for (const q of unseenPool) {
-        const catKey = ((visualMode || chaosMode) ? q.subcategory || q.category : q.category || 'portugal').toLowerCase()
-        if (!byCategory.has(catKey)) {
-          byCategory.set(catKey, [])
-        }
-        byCategory.get(catKey)!.push(q)
-      }
-
-      const categories = shuffleQuestions(Array.from(byCategory.keys()))
-
-      // Ronda 1: Uma pergunta não vista de cada categoria distinta
-      for (const cat of categories) {
-        if (selected.length >= targetCount) break
-        const catQuestions = shuffleQuestions(byCategory.get(cat) || [])
-        const candidate = catQuestions.find((q) => !selectedIds.has(q.id))
-        if (candidate) {
-          addQuestion(candidate)
-        }
-      }
-
-      // Ronda 2: Se ainda faltarem para o total, completa com as restantes não vistas
-      if (selected.length < targetCount) {
-        const remainingUnseen = shuffleQuestions(unseenPool.filter((q) => !selectedIds.has(q.id)))
-        for (const q of remainingUnseen) {
-          if (selected.length >= targetCount) break
-          addQuestion(q)
-        }
-      }
-
-      return shuffleQuestions(selected)
-    } else {
-      // Modo de tema específico: aleatoriedade Fisher-Yates dentro das não vistas
-      const shuffledUnseen = shuffleQuestions(unseenPool)
-      for (const q of shuffledUnseen) {
-        if (selected.length >= targetCount) break
-        addQuestion(q)
-      }
-      return shuffleQuestions(selected)
-    }
-  }
-
-  // =========================================================================
-  // CENÁRIO B: O jogador já viu a maior parte da pool (unseenPool.length < targetCount)
-  // REUTILIZAÇÃO INTELIGENTE:
-  // 1. Aproveita TODAS as perguntas não vistas restantes.
-  // 2. Completa com as perguntas vistas HÁ MAIS TEMPO (mais antigas).
-  // 3. Exclui estritamente as perguntas das partidas imediatamente anteriores.
-  // 4. Garante ZERO duplicações dentro da mesma partida.
-  // =========================================================================
-
-  // Passo 1: Inclui todas as não vistas disponíveis
-  const shuffledUnseen = shuffleQuestions(unseenPool)
-  for (const q of shuffledUnseen) {
-    addQuestion(q)
-  }
-
-  // Passo 2: Calcular a antiguidade de visualização das perguntas vistas
-  // recentOrder tem o índice 0 = mais recente, índice N = mais antigo.
-  // Quanto maior o índice, há mais tempo foi vista. Se não estiver em recentOrder, rank = 999999 (mais antiga).
-  const recencyRank = new Map<string, number>()
-  for (let idx = 0; idx < recentOrder.length; idx++) {
-    recencyRank.set(recentOrder[idx], idx)
-  }
-
-  // Conjunto de perguntas em "cooldown imediato" (as vistas nas partidas mais recentes, até 50)
-  const neededFromSeen = targetCount - selected.length
-  const maxCooldownSize = Math.max(0, seenPool.length - neededFromSeen)
-  const cooldownLimit = Math.min(50, maxCooldownSize)
-  const immediateCooldownIds = new Set<string>(recentOrder.slice(0, cooldownLimit))
-
-  // Ordenar as perguntas vistas das mais antigas (maior rank) para as mais recentes (menor rank)
-  const sortedSeenCandidates = [...seenPool]
-    .filter((q) => !selectedIds.has(q.id))
-    .sort((a, b) => {
-      const rankA = recencyRank.has(a.id) ? recencyRank.get(a.id)! : 999999
-      const rankB = recencyRank.has(b.id) ? recencyRank.get(b.id)! : 999999
-      return rankB - rankA // Maiores índices primeiro (mais antigas)
-    })
-
-  // Fase 2.1: Selecionar das mais antigas que NÃO estão em cooldown imediato
-  const nonCooldownCandidates = sortedSeenCandidates.filter((q) => !immediateCooldownIds.has(q.id))
-  for (const q of nonCooldownCandidates) {
-    if (selected.length >= targetCount) break
-    addQuestion(q)
-  }
-
-  // Fase 2.2: Se mesmo assim faltarem (pool extremamente pequena), aceita das restantes sem duplicar
-  if (selected.length < targetCount) {
-    for (const q of sortedSeenCandidates) {
-      if (selected.length >= targetCount) break
-      addQuestion(q)
-    }
-  }
-
-  return shuffleQuestions(selected)
 }
 
 /**
@@ -674,7 +529,9 @@ export async function getUniqueMatchQuestions(
   const allCategoryQuestions = loadQuestionsPool(category, difficultyLevel, subcategory, district, city)
 
   // 2. Obter histórico individual do utilizador
-  const { seenSet, recentOrder } = getUserAnsweredHistory(userId, cloudAnsweredIds)
+  const synced = await fetchUserQuestionHistory(userId, { cloudAnsweredIds })
+  const { seenSet, recentOrder } = synced
+  for(const id of synced.activeReservedIds)seenSet.add(id)
 
   // 3. Selecionar perguntas com prioridade absoluta a não vistas e zero duplicados
   const selected = selectBalancedMatchQuestions(allCategoryQuestions, count, seenSet, isNational, recentOrder)

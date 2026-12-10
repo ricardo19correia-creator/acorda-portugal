@@ -87,8 +87,8 @@ export const DIFFICULTY_LEVELS: Record<GameDifficulty, DifficultyConfig> = {
   },
   5: {
     level: 5,
-    name: 'Mestre',
-    label: 'Nível 5 — Mestre',
+    name: 'Lendária',
+    label: 'Nível 5 — Lendária',
     xpMultiplier: 3.0,
     coinMultiplier: 3.0,
     color: '#a855f7',

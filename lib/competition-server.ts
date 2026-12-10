@@ -1,5 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto'
 import { FieldValue, type Firestore, type Transaction, type DocumentSnapshot } from 'firebase-admin/firestore'
+import { selectFreshQuestions } from '@/lib/question-system/fresh-selection'
 import { QuestionRegistry } from '@/lib/question-system/registry'
 import { extractUserCoins, extractUserXp, getCanonicalBalancePayload } from '@/lib/economy-helpers'
 import { calculateLevelProgress } from '@/lib/progression'
@@ -18,14 +19,11 @@ function nameFrom(d:any,uid:string){const name=String(d?.username||d?.displayNam
 function playerFrom(uid:string,d:any,c:any,now:number):CompetitionPlayer{
   return {uid,name:nameFrom(d,uid),district:districtFor(d?.district||d?.representedDistrict||d?.region),rating:num(c?.rating,1000),arena:typeof d?.equippedArena==='string'?d.equippedArena:'arena_terreiro_dourado',answers:[],heartbeat:now}
 }
-function selectQuestions(n:number):CompetitionQuestion[]{
+function selectQuestions(n:number,seen:ReadonlySet<string>=new Set()):CompetitionQuestion[]{
   const pool=QuestionRegistry.getInstance().getJogarTudo().filter(q=>Array.isArray(q.options)&&q.options.length===4&&q.options.every(o=>typeof o==='string'&&o.trim())&&new Set(q.options).size===4&&Number.isInteger(q.correctAnswer)&&q.correctAnswer>=0&&q.correctAnswer<=3&&q.category!=='desafio-visual'&&!q.image)
   if(pool.length<n)throw new Error('Banco de perguntas temporariamente indisponível.')
   const chosen:CompetitionQuestion[]=[], ids=new Set<string>(), categories=new Set<string>()
-  for(let tries=0;chosen.length<n&&tries<pool.length*2;tries++){
-    const q=pool[randomInt(pool.length)]
-    if(ids.has(String(q.id))||(tries<100&&categories.has(q.category)))continue
-    ids.add(String(q.id));categories.add(q.category)
+  for(const q of selectFreshQuestions(pool,n,seen,true)){
     const options=q.options.map((text,i)=>({text,i}))
     for(let i=options.length-1;i>0;i--){const j=randomInt(i+1);[options[i],options[j]]=[options[j],options[i]]}
     chosen.push({id:String(q.id),question:q.question,options:options.map(o=>o.text),correct:options.findIndex(o=>o.i===q.correctAnswer),explanation:String(q.explanation||'Resposta correta: '+q.options[q.correctAnswer]),category:q.category})
@@ -90,7 +88,7 @@ export async function matchmaking(db:Firestore,uid:string,action:string,body:any
     }
     if(action==='cancel'||action==='resume'){tx.delete(mine);return {state:'idle'}}
     if(action==='create'){
-      const id=code(),m:CompetitionMatch={id,kind:'friendly',state:'waiting',players:[player],participantIds:[uid],questions:selectQuestions(10),round:0,deadline:0,createdAt:now,winner:null,reason:null,settled:false}
+      const id=code(),m:CompetitionMatch={id,kind:'friendly',state:'waiting',players:[player],participantIds:[uid],questions:selectQuestions(10,new Set<string>(user.data()?.answeredQuestionIds||[])),round:0,deadline:0,createdAt:now,winner:null,reason:null,settled:false}
       tx.create(roomRef(db,id),m);tx.set(mine,{room:id,state:'room',heartbeat:now})
       return {state:'room',match:matchView(m,uid,now)}
     }
@@ -99,6 +97,10 @@ export async function matchmaking(db:Firestore,uid:string,action:string,body:any
       if(!validCode(id))throw new Error('Código de sala inválido.')
       const room=await tx.get(roomRef(db,id)),m=room.data() as CompetitionMatch|undefined
       if(!m||m.kind!=='friendly'||m.state!=='waiting'||m.participantIds.includes(uid)||now-m.createdAt>15*60_000)throw new Error('Sala indisponível ou expirada.')
+      const host=await tx.get(userRef(db,m.players[0].uid))
+      const seen=new Set<string>([...(host.data()?.answeredQuestionIds||[]),...(user.data()?.answeredQuestionIds||[])])
+      m.questions=selectQuestions(10,seen)
+      for(const playerId of [m.players[0].uid,uid])tx.update(userRef(db,playerId),{answeredQuestionIds:FieldValue.arrayUnion(...m.questions.map(q=>q.id))})
       m.players[0].heartbeat=now;m.players.push(player);m.participantIds.push(uid);m.state='playing';m.deadline=now+ROUND_MS+3000
       tx.set(room.ref,m);tx.set(mine,{room:id,state:'room',heartbeat:now});return {state:'room',match:matchView(m,uid,now)}
     }
@@ -111,7 +113,8 @@ export async function matchmaking(db:Firestore,uid:string,action:string,body:any
       const [other,otherCp]=await Promise.all([tx.get(userRef(db,candidate.id)),tx.get(profileRef(db,candidate.id))])
       if(other.exists){
         const opponent=playerFrom(candidate.id,other.data(),otherCp.data(),now),id=code()
-        const m:CompetitionMatch={id,kind:'ranked',state:'playing',players:[opponent,player],participantIds:[opponent.uid,uid],questions:selectQuestions(10),round:0,deadline:now+ROUND_MS+3000,createdAt:now,winner:null,reason:null,settled:false}
+        const m:CompetitionMatch={id,kind:'ranked',state:'playing',players:[opponent,player],participantIds:[opponent.uid,uid],questions:selectQuestions(10,new Set<string>([...(user.data()?.answeredQuestionIds||[]),...(other.data()?.answeredQuestionIds||[])])),round:0,deadline:now+ROUND_MS+3000,createdAt:now,winner:null,reason:null,settled:false}
+        for(const playerId of m.participantIds)tx.update(userRef(db,playerId),{answeredQuestionIds:FieldValue.arrayUnion(...m.questions.map(q=>q.id))})
         tx.create(roomRef(db,id),m);tx.set(mine,{room:id,state:'room',heartbeat:now});tx.set(candidate.ref,{room:id,state:'room',heartbeat:now})
         return {state:'room',match:matchView(m,uid,now)}
       }

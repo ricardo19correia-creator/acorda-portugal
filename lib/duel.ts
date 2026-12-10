@@ -229,10 +229,11 @@ function shuffleArray<T>(array: T[]): T[] {
 }
 
 // Select 10 distinct, varied questions with deterministic option orders
-export function generateDuelQuestions(count = 10): DuelQuestion[] {
+export function generateDuelQuestions(count = 10, seen: Set<string> = new Set()): DuelQuestion[] {
   const pool = QuestionRegistry.getInstance().getJogarTudo()
-  const selected = selectBalancedMatchQuestions(pool, count, new Set(), true)
+  const selected = selectBalancedMatchQuestions(pool, count, seen, true)
 
+  if(selected.length<count)throw new Error("Não existem perguntas inéditas suficientes para este duelo.")
   return selected.map((q) => {
     const rawOptions = q.options || []
     const correctText = rawOptions[q.correctAnswer] || rawOptions[0] || ''

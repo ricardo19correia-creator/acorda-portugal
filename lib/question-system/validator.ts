@@ -207,7 +207,7 @@ export function validateQuestion(input: Partial<OfficialQuestion> | Record<strin
     if (idx >= 0) correctIndex = idx
   }
 
-  if (correctIndex < 0 || correctIndex > 3) {
+  if (!Number.isInteger(correctIndex) || correctIndex < 0 || correctIndex > 3) {
     errors.push({
       field: 'respostaCorreta',
       code: 'INVALID_CORRECT_INDEX',
@@ -246,7 +246,10 @@ export function validateQuestion(input: Partial<OfficialQuestion> | Record<strin
   let diffText: QuestionDifficulty = 'media'
   let diffNivel: 1 | 2 | 3 | 4 | 5 = 2
 
-  if (raw.dificuldade && VALID_DIFFICULTIES.includes(raw.dificuldade)) {
+  if (Number.isInteger(raw.dificuldadeNivel) && raw.dificuldadeNivel >= 1 && raw.dificuldadeNivel <= 5) {
+    diffNivel = raw.dificuldadeNivel
+    diffText = diffNivel === 1 ? 'facil' : diffNivel <= 3 ? 'media' : diffNivel === 4 ? 'dificil' : 'especialista'
+  } else if (raw.dificuldade && VALID_DIFFICULTIES.includes(raw.dificuldade)) {
     diffText = raw.dificuldade
     diffNivel = diffText === 'facil' ? 1 : diffText === 'media' ? 2 : diffText === 'dificil' ? 4 : 5
   } else if (raw.difficulty) {
@@ -258,10 +261,13 @@ export function validateQuestion(input: Partial<OfficialQuestion> | Record<strin
       if (s.includes('facil') || s.includes('fácil')) {
         diffText = 'facil'
         diffNivel = 1
-      } else if (s.includes('dificil') || s.includes('difícil')) {
+      } else if (s.includes('muito difícil') || s.includes('muito dificil') || s.includes('especialista')) {
         diffText = 'dificil'
         diffNivel = 4
-      } else if (s.includes('especialista') || s.includes('mestre') || s.includes('insano')) {
+      } else if (s.includes('dificil') || s.includes('difícil')) {
+        diffText = 'dificil'
+        diffNivel = 3
+      } else if (s.includes('especialista') || s.includes('mestre') || s.includes('insano') || s.includes('lendár') || s.includes('lendar')) {
         diffText = 'especialista'
         diffNivel = 5
       } else {
@@ -304,11 +310,12 @@ export function validateQuestion(input: Partial<OfficialQuestion> | Record<strin
       dificuldade: diffText,
       dificuldadeNivel: diffNivel,
       tipo,
-      fonte: rawFonte || 'Arquivo Acorda Portugal',
+      fonte: rawFonte,
       fonteUrl: raw.fonteUrl || undefined,
-      dataVerificacao: raw.dataVerificacao || raw.verifiedAt || new Date().toISOString().slice(0, 10),
+      dataVerificacao: raw.dataVerificacao || raw.verifiedAt || '',
       atualidade: Boolean(raw.atualidade || raw.isCurrent || matchedCategory?.isTimeSensitive),
-      validadeData: raw.validadeData || undefined,
+      validadeData: raw.validadeData || raw.validUntil || undefined,
+      factClusterId: raw.factClusterId || undefined,
       ativa: raw.ativa !== false && raw.active !== false,
       versao: typeof raw.versao === 'number' ? raw.versao : 1,
       status: (raw.status as QuestionStatus) || 'approved',

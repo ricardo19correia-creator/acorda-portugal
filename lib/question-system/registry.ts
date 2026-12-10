@@ -7,7 +7,8 @@
 import { MAIN_CATEGORIES, getCategoryBySlug, normalizeCategorySlug } from '@/lib/categories-data'
 import type { Question, QuizDifficulty, OfficialQuestion } from '@/src/types/quiz'
 import { validateQuestion } from '@/lib/question-system/validator'
-import { deduplicateQuestions } from '@/lib/question-system/deduplicator'
+import { normalizeText } from '@/lib/question-system/deduplicator'
+import { eligibleQuestion, questionIdentity } from '@/lib/question-system/fresh-selection'
 import { VISUAL_QUESTIONS, isPlayableVisualQuestion, isVisualCategory } from '@/lib/visual-questions'
 import { PORTO_LISBOA_QUESTIONS } from '@/lib/data/porto-lisboa-questions'
 
@@ -153,6 +154,7 @@ export class QuestionRegistry {
     // Validação e normalização de cada pergunta com deduplicação rigorosa
     const seenIds = new Set<string>()
     const seenPrompts = new Set<string>()
+    const seenFacts = new Set<string>()
     const normalizedList: Question[] = []
 
     for (let i = 0; i < rawList.length; i++) {
@@ -161,25 +163,9 @@ export class QuestionRegistry {
       const norm = validation.normalizedQuestion
 
       if (norm) {
-        const promptKey = norm.temaSlug === 'desafio-visual' && norm.visual?.imageUrl
-          ? 'visual:' + norm.visual.imageUrl
-          : String(norm.pergunta || '')
-          .toLowerCase()
-          .replace(/[^\p{L}\p{N}]/gu, '')
-          .trim()
-
-        // Deduplicação estrita: ignora se o texto exato já existir
-        if (promptKey.length > 5 && seenPrompts.has(promptKey)) {
-          continue
-        }
-        if (promptKey.length > 5) {
-          seenPrompts.add(promptKey)
-        }
-
-        let finalId = norm.id
-        if (seenIds.has(finalId)) {
-          finalId = `${finalId}_${i}`
-        }
+        const promptKey = norm.visual?.imageUrl ? 'visual:'+norm.visual.imageUrl : normalizeText(norm.pergunta)
+        const finalId = norm.id
+        if(seenIds.has(finalId)) continue
         seenIds.add(finalId)
 
         const gameQ: Question = {
@@ -196,6 +182,9 @@ export class QuestionRegistry {
           image: norm.visual?.imageUrl,
           type: norm.tipo,
           source: norm.fonte,
+          sourceUrl: norm.fonteUrl,
+          validUntil: norm.validadeData,
+          factClusterId: norm.factClusterId,
           verifiedAt: norm.dataVerificacao,
           isCurrent: norm.atualidade,
           active: norm.ativa,
@@ -203,6 +192,10 @@ export class QuestionRegistry {
           status: norm.status,
         }
 
+        if(!eligibleQuestion(gameQ)) continue
+        const factKey=questionIdentity(gameQ)
+        if(seenPrompts.has(promptKey)||seenFacts.has(factKey)) continue
+        seenPrompts.add(promptKey);seenFacts.add(factKey)
         normalizedList.push(gameQ)
       }
     }
@@ -419,12 +412,16 @@ export class QuestionRegistry {
           image: norm.visual?.imageUrl,
           type: norm.tipo,
           source: norm.fonte,
+          sourceUrl: norm.fonteUrl,
+          validUntil: norm.validadeData,
+          factClusterId: norm.factClusterId,
           verifiedAt: norm.dataVerificacao,
           isCurrent: norm.atualidade,
           active: norm.ativa,
           version: norm.versao,
           status: norm.status,
         }
+        if(!eligibleQuestion(gameQ)||this.questions.some(existing=>questionIdentity(existing)===questionIdentity(gameQ)||(!existing.image&&!gameQ.image&&normalizeText(existing.question)===normalizeText(gameQ.question))))continue
         this.questions.push(gameQ)
         this.byId.set(gameQ.id, gameQ)
         addedCount++

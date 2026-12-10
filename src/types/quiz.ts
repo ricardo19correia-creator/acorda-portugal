@@ -104,6 +104,9 @@ export interface Question {
   image?: string
   type?: QuestionType
   source?: string
+  sourceUrl?: string
+  factClusterId?: string
+  validUntil?: string
   verifiedAt?: string
   isCurrent?: boolean
   active?: boolean

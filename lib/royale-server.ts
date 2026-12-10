@@ -1,5 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto'
 import { FieldValue, type Firestore, type Transaction } from 'firebase-admin/firestore'
+import { selectFreshQuestions } from '@/lib/question-system/fresh-selection'
 import { QuestionRegistry } from '@/lib/question-system/registry'
 import { districtFor, type CompetitionQuestion } from '@/lib/competition-core'
 import { activePlayers, advanceRoyale, answerRoyale, correctCount, isTerminal, readyToAdvance, royaleView, weeklySchedule, MIN_PLAYERS, type RoyaleMode, type RoyaleRoom } from '@/lib/royale-core'
@@ -14,10 +15,7 @@ const validMode=(v:unknown):v is RoyaleMode=>v==='20'||v==='50'||v==='weekly'
 function questions():CompetitionQuestion[]{
   const pool=QuestionRegistry.getInstance().getJogarTudo().filter(q=>Array.isArray(q.options)&&q.options.length===4&&q.options.every(o=>typeof o==='string'&&o.trim())&&new Set(q.options).size===4&&Number.isInteger(q.correctAnswer)&&q.correctAnswer>=0&&q.correctAnswer<=3&&q.category!=='desafio-visual'&&!q.image)
   const result:CompetitionQuestion[]=[], ids=new Set<string>()
-  for(let tries=0;result.length<8&&tries<pool.length*2;tries++){
-    const q=pool[randomInt(pool.length)]
-    if(ids.has(String(q.id)))continue
-    ids.add(String(q.id))
+  for(const q of selectFreshQuestions(pool,8,new Set(),true)){
     const opts=q.options.map((text,i)=>({text,i}))
     for(let i=opts.length-1;i>0;i--){const j=randomInt(i+1);[opts[i],opts[j]]=[opts[j],opts[i]]}
     result.push({id:String(q.id),question:q.question,category:q.category,options:opts.map(o=>o.text),correct:opts.findIndex(o=>o.i===q.correctAnswer),explanation:String(q.explanation||'Resposta correta: '+q.options[q.correctAnswer])})
