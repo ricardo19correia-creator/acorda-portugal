@@ -113,16 +113,16 @@ console.log('='.repeat(80))
 // 4. Tentativa de manipulação de preço pelo cliente
 // -------------------------------------------------------------------------------------------------
 {
-  // Cliente tenta enviar price: 1 para a arena Épica Teatro Nacional (11.000 moedas)
+  // Cliente tenta enviar price: 1 para a arena Épica Teatro Nacional (4.000 moedas)
   const clientPayload = { itemId: 'arena_teatro_nacional', clientSentPrice: 1 }
   const catalogItem = getShopCatalogItem(clientPayload.itemId)
   const authoritativePrice = catalogItem ? catalogItem.priceCoins : null
 
   assert(
-    authoritativePrice === 11000 && clientPayload.clientSentPrice !== authoritativePrice,
+    authoritativePrice === 4000 && clientPayload.clientSentPrice !== authoritativePrice,
     4,
     'Anti-tampering: Manipulação de preço pelo cliente ignorada',
-    `Servidor usa exclusivamente o preço SSOT (11.000 Moedas) ignorando os 1 Moeda enviados pelo cliente`
+    `Servidor usa exclusivamente o preço SSOT (4.000 Moedas) ignorando os 1 Moeda enviados pelo cliente`
   )
 }
 

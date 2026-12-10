@@ -93,7 +93,7 @@ export const TITLE_SHOP_CATALOG: TitleItem[] = [
   { id: 'tit_fut_5', name: 'Capitão', categoryKey: 'futebol', categoryTitle: 'Futebol', group: 'tematico', price: 1500, rarity: 'Épico', badgeColor: getTitleRarityBadge('Épico') },
   { id: 'tit_fut_6', name: 'Treinador', categoryKey: 'futebol', categoryTitle: 'Futebol', group: 'tematico', price: 2500, rarity: 'Épico', badgeColor: getTitleRarityBadge('Épico') },
   { id: 'tit_fut_7', name: 'Campeão', categoryKey: 'futebol', categoryTitle: 'Futebol', group: 'tematico', price: 4000, rarity: 'Lendário', badgeColor: getTitleRarityBadge('Lendário') },
-  { id: 'tit_fut_8', name: 'Lenda do Futebol', categoryKey: 'futebol', categoryTitle: 'Futebol', group: 'tematico', price: 85000, rarity: 'Mítico', badgeColor: getTitleRarityBadge('Mítico') },
+  { id: 'tit_fut_8', name: 'Lenda do Futebol', categoryKey: 'futebol', categoryTitle: 'Futebol', group: 'tematico', price: 6000, rarity: 'Mítico', badgeColor: getTitleRarityBadge('Mítico') },
 
   // ============================================================================
   // 6. DESAFIO VISUAL (6 TÍTULOS)
@@ -125,7 +125,7 @@ export const TITLE_SHOP_CATALOG: TitleItem[] = [
   { id: 'tit_his_5', name: 'Navegador', categoryKey: 'historia', categoryTitle: 'História', group: 'tematico', price: 1500, rarity: 'Épico', badgeColor: getTitleRarityBadge('Épico') },
   { id: 'tit_his_6', name: 'Conquistador', categoryKey: 'historia', categoryTitle: 'História', group: 'tematico', price: 2500, rarity: 'Épico', badgeColor: getTitleRarityBadge('Épico') },
   { id: 'tit_his_7', name: 'Mestre da História', categoryKey: 'historia', categoryTitle: 'História', group: 'tematico', price: 4000, rarity: 'Lendário', badgeColor: getTitleRarityBadge('Lendário') },
-  { id: 'tit_his_8', name: 'Lenda Histórica', categoryKey: 'historia', categoryTitle: 'História', group: 'tematico', price: 85000, rarity: 'Mítico', badgeColor: getTitleRarityBadge('Mítico') },
+  { id: 'tit_his_8', name: 'Lenda Histórica', categoryKey: 'historia', categoryTitle: 'História', group: 'tematico', price: 6000, rarity: 'Mítico', badgeColor: getTitleRarityBadge('Mítico') },
 
   // ============================================================================
   // 9. GEOGRAFIA (7 TÍTULOS)
@@ -246,8 +246,8 @@ export const TITLE_SHOP_CATALOG: TitleItem[] = [
   { id: 'tit_prog_5', name: 'Veterano', categoryKey: 'progressao', categoryTitle: 'Progressão', group: 'progressao', price: 1500, rarity: 'Épico', badgeColor: getTitleRarityBadge('Épico') },
   { id: 'tit_prog_6', name: 'Especialista', categoryKey: 'progressao', categoryTitle: 'Progressão', group: 'progressao', price: 2500, rarity: 'Épico', badgeColor: getTitleRarityBadge('Épico') },
   { id: 'tit_prog_7', name: 'Mestre', categoryKey: 'progressao', categoryTitle: 'Progressão', group: 'progressao', price: 4000, rarity: 'Lendário', badgeColor: getTitleRarityBadge('Lendário') },
-  { id: 'tit_prog_8', name: 'Grão-Mestre', categoryKey: 'progressao', categoryTitle: 'Progressão', group: 'progressao', price: 55000, rarity: 'Lendário', badgeColor: getTitleRarityBadge('Lendário') },
-  { id: 'tit_prog_9', name: 'Lenda', categoryKey: 'progressao', categoryTitle: 'Progressão', group: 'progressao', price: 90000, rarity: 'Mítico', badgeColor: getTitleRarityBadge('Mítico') },
+  { id: 'tit_prog_8', name: 'Grão-Mestre', categoryKey: 'progressao', categoryTitle: 'Progressão', group: 'progressao', price: 3500, rarity: 'Lendário', badgeColor: getTitleRarityBadge('Lendário') },
+  { id: 'tit_prog_9', name: 'Lenda', categoryKey: 'progressao', categoryTitle: 'Progressão', group: 'progressao', price: 7500, rarity: 'Mítico', badgeColor: getTitleRarityBadge('Mítico') },
 
   // ============================================================================
   // COMPETIÇÃO 1V1 (7 TÍTULOS)

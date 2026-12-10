@@ -280,7 +280,7 @@ export const OFFICIAL_SHOP_AVATARS: ShopAvatar[] = [
     image: '/images/avatars/avatar_18.png',
     category: 'Desporto',
     rarity: 'LENDARIO',
-    price: 3500,
+    price: 3000,
   },
   {
     id: 'avatar_21',
@@ -289,7 +289,7 @@ export const OFFICIAL_SHOP_AVATARS: ShopAvatar[] = [
     image: '/images/avatars/avatar_21.png',
     category: 'Cidadania',
     rarity: 'LENDARIO',
-    price: 4000,
+    price: 3500,
   },
   {
     id: 'avatar_28',
@@ -298,7 +298,7 @@ export const OFFICIAL_SHOP_AVATARS: ShopAvatar[] = [
     image: '/images/avatars/avatar_28.png',
     category: 'Cultura',
     rarity: 'LENDARIO',
-    price: 4500,
+    price: 4000,
   },
   {
     id: 'avatar_29',
@@ -307,7 +307,7 @@ export const OFFICIAL_SHOP_AVATARS: ShopAvatar[] = [
     image: '/images/avatars/avatar_29.png',
     category: 'História',
     rarity: 'LENDARIO',
-    price: 5000,
+    price: 4250,
   },
   {
     id: 'avatar_31',
@@ -316,7 +316,7 @@ export const OFFICIAL_SHOP_AVATARS: ShopAvatar[] = [
     image: '/images/avatars/avatar_31.png',
     category: 'História',
     rarity: 'LENDARIO',
-    price: 5500,
+    price: 4750,
   },
   {
     id: 'avatar_33',
@@ -325,7 +325,7 @@ export const OFFICIAL_SHOP_AVATARS: ShopAvatar[] = [
     image: '/images/avatars/avatar_33.png',
     category: 'Desporto',
     rarity: 'LENDARIO',
-    price: 6000,
+    price: 5000,
   },
   // 34: Mítico (9.500 moedas)
   {
@@ -335,7 +335,7 @@ export const OFFICIAL_SHOP_AVATARS: ShopAvatar[] = [
     image: '/images/avatars/avatar_34.png',
     category: 'História',
     rarity: 'MITICO',
-    price: 9500,
+    price: 7500,
   },
   // 30, 35, 36: Exclusivos por Mérito (NÃO Comprar com Moedas)
   {
