@@ -106,11 +106,11 @@ export function VascoFaceRig({mouth,round=0,speaking,reduced,moment='question',a
           const size=Math.max(2,Math.min(740,Math.round(node.getBoundingClientRect().width*Math.min(2,window.devicePixelRatio||1))))
           if(node.width!==size||node.height!==size){node.width=size;node.height=size;gl.viewport(0,0,size,size)}
           gl.uniform1f(uniforms.jaw,smoothed);gl.uniform1f(uniforms.blink,blink)
-          gl.uniform1f(uniforms.yaw,active?Math.sin(t*.72)*.027+Math.sin(t*.31)*.009:0)
+          gl.uniform1f(uniforms.yaw,active?Math.sin(t*.72)*.045+Math.sin(t*.31)*.014:0)
           const positive=m.moment==='correct'||m.moment==='win',negative=m.moment==='wrong'||m.moment==='loss'||m.moment==='timeout'
           emotion=active?emotion*.86+(positive?1:negative?-.5:0)*.14:0
           gl.uniform1f(uniforms.emotion,emotion)
-          gl.uniform1f(uniforms.pitch,active?Math.sin(t*1.02)*.015+(positive?Math.sin(t*3)*.016:negative?.012:0):0)
+          gl.uniform1f(uniforms.pitch,active?Math.sin(t*1.02)*.024+(positive?Math.sin(t*3)*.024:negative ? .018 : 0):0)
           gl.uniform1f(uniforms.breath,active?Math.sin(t*1.7):0)
           gl.uniform1f(uniforms.round,active?Math.sin(t*2.2)*smoothed:0)
           gl.clear(gl.COLOR_BUFFER_BIT);gl.drawElements(gl.TRIANGLES,rig.indices.length,gl.UNSIGNED_SHORT,0)

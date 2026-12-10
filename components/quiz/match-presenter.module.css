@@ -142,3 +142,20 @@
 
 /* An individually licensed facial mesh uses square framing rather than portrait crop. */
 .stage[data-performance=authorised] .figure{height:142%;width:auto;aspect-ratio:1;top:0;mask-image:linear-gradient(#000 88%,#0000 100%);filter:drop-shadow(0 4px 11px #020906aa)}
+
+/* Animated digital-host fallback: never substitute an unrelated photo for an avatar. */
+.stage[data-performance=virtual] .figure,.stage[data-performance=authorised] .figure{height:142%;width:auto;aspect-ratio:1;top:0;mask-image:linear-gradient(#000 88%,#0000 100%);filter:drop-shadow(0 4px 11px #020906aa);isolation:isolate}
+.stage[data-performance=virtual] .character,.stage[data-performance=authorised] .character{flex-basis:45%}
+.stage[data-performance=virtual] .name,.stage[data-performance=authorised] .name{font-size:clamp(23px,6.8vw,42px);letter-spacing:-.04em}
+.stage[data-performance=virtual] .broadcast,.stage[data-performance=authorised] .broadcast{background:radial-gradient(ellipse at 22% 28%,#224a50,#102332 48%,#080e1a 85%);box-shadow:inset 0 0 30px #51c2a116,0 6px 21px #0008;transition:border-color .35s,box-shadow .35s}
+.reference{font-size:clamp(8px,2.1vw,11px);color:#bacbd3;line-height:1.15;overflow-wrap:anywhere}
+.halo{position:absolute;z-index:-1;inset:10% 12% 20%;border-radius:50%;background:radial-gradient(ellipse,var(--signal),transparent 68%);opacity:.2;animation:host-halo 5s ease-in-out infinite;pointer-events:none}
+.stageParticles{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+.stageParticles i{position:absolute;left:var(--x);bottom:6%;width:3px;height:3px;border-radius:50%;background:var(--signal);box-shadow:0 0 9px var(--signal);opacity:0;animation:host-spark 5s linear infinite;animation-delay:var(--delay)}
+.stageParticles i:nth-child(1){--x:13%;--delay:-1s}.stageParticles i:nth-child(2){--x:23%;--delay:-3s}.stageParticles i:nth-child(3){--x:85%;--delay:-2s}.stageParticles i:nth-child(4){--x:90%;--delay:-4s}.stageParticles i:nth-child(5){--x:9%;--delay:-2.5s}.stageParticles i:nth-child(6){--x:78%;--delay:-.5s}.stageParticles i:nth-child(7){--x:30%;--delay:-4.5s}
+.stage[data-moment=correct] .broadcast,.stage[data-moment=win] .broadcast{border-color:#65ffc4;box-shadow:inset 0 0 24px #65ffc42a,0 0 13px #65ffc43b}
+.stage[data-moment=wrong] .broadcast,.stage[data-moment=timeout] .broadcast,.stage[data-moment=loss] .broadcast{border-color:#e8a4a4;box-shadow:inset 0 0 24px #e8a4a42a,0 0 13px #e8a4a430}
+.stage[data-moment=locked] .broadcast{border-color:#f4cf85}
+@keyframes host-halo{50%{opacity:.42;transform:scale(1.11)}}
+@keyframes host-spark{0%{transform:translateY(0);opacity:0}15%{opacity:.65}85%{opacity:.25}100%{transform:translateY(-115px);opacity:0}}
+@media(max-height:700px){.stage[data-performance=virtual] .name,.stage[data-performance=authorised] .name{font-size:clamp(18px,5.5vw,29px)}.reference{font-size:8px}}

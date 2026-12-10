@@ -21,7 +21,7 @@ export function presenterLine(moment:PresenterMoment, prompt:string, round:numbe
 export const PRESENTER_PORTRAIT = '/assets/presenter/vasco-studio-v2.webp'
 export const PRESENTER_SPEECH_POSE = '/assets/presenter/vasco-speech-v2.webp'
 export const PRESENTER_RIG = '/assets/presenter/vasco-face-rig-v3.json'
-export const PRESENTER_BUILD = 'individual-performance-v5'
+export const PRESENTER_BUILD = 'animated-studio-v6'
 export const PRESENTER_WELCOME = 'Ora viva! Preparado? Vamos jogar!'
 const TRANSITIONS=['Vamos a esta!','Ora bem, atenção!','Bora lá!','Seguimos!','Vamos ver o que sabes.']
 export function presenterIntro(round:number):string|undefined {
