@@ -321,6 +321,13 @@ export const ANIMATED_FRAMES: AnimatedFrame[] = [
     "accentColor": "#ff9900",
     "secondaryColor": "#fff8ce"
   }
+  ,{
+    id:'frame_maestria_esmeralda',slug:'maestria_esmeralda',name:'Maestria Esmeralda',description:'Cristais facetados e folhas de energia esmeralda',
+    price:20000,priceCoins:20000,rarity:'Raro',type:'nature',categoryKey:'elemental',categoryTitle:'Elemental',accentColor:'#1fbd78',secondaryColor:'#c9ffea'
+  },{
+    id:'frame_tempestade_real',slug:'tempestade_real',name:'Tempestade Real',description:'Cristais de safira, metal real e descargas elétricas',
+    price:20000,priceCoins:20000,rarity:'Épico',type:'lightning',categoryKey:'real',categoryTitle:'Real',accentColor:'#427bff',secondaryColor:'#d0edff'
+  }
 ];
 
 /**

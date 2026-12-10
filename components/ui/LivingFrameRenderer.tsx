@@ -4,9 +4,39 @@ import {getFrameById} from '@/data/frames';
 import {cn} from '@/lib/utils';
 export interface LivingFrameRendererProps {frameId?:string|null;children:React.ReactNode;className?:string;size?:'xs'|'sm'|'md'|'lg'|'xl';showOrnaments?:boolean}
 const TAU=Math.PI*2;
-const modes=['inferno_solar','ondas_atlantico','furia_trovao','zero_absoluto','fornalha_magma','nebulosa_estelar','floresta_viva','vazio_abissal','ouro_navegadores','granito_titan','cristal_quantico','cyber_lisboa','plasma_rubro','tempestade_acores','veneno_neon','coroa_imperial','azulejo_ancestral','dragao_lusitano','eclipse_total','sol_eterno'];
+const modes=['inferno_solar','ondas_atlantico','furia_trovao','zero_absoluto','fornalha_magma','nebulosa_estelar','floresta_viva','vazio_abissal','ouro_navegadores','granito_titan','cristal_quantico','cyber_lisboa','plasma_rubro','tempestade_acores','veneno_neon','coroa_imperial','azulejo_ancestral','dragao_lusitano','eclipse_total','sol_eterno','maestria_esmeralda','tempestade_real'];
+
+/** Sculpted, layered metallic and crystalline ornaments. The portrait stays unmodified. */
+function royal(g:CanvasRenderingContext2D,t:number,m:number,a:string,b:string,small:boolean){
+  const arc=(r:number,w:number,c:string|CanvasGradient,s=0,e=TAU)=>{g.beginPath();g.arc(0,0,r,s,e);g.lineWidth=w;g.strokeStyle=c;g.stroke()};
+  const shape=(p:number[][],c:string|CanvasGradient,edge?:string)=>{g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=c;g.fill();if(edge){g.lineWidth=.85;g.strokeStyle=edge;g.stroke()}};
+  const gradient=(x:number,y:number,xx:number,yy:number,stops:string[])=>{const k=g.createLinearGradient(x,y,xx,yy);stops.forEach((c,i)=>k.addColorStop(i/(stops.length-1),c));return k};
+  const metal=gradient(-105,-105,105,100,m===16?['#ffffff','#7f9abb','#f4f8ff','#243e68','#ffffff']:m===18?['#f5c2ff','#372047','#b268e3','#171027','#f5c2ff']:['#fff2bd','#9c571c','#fff0a4','#66330b','#e8b65b']);
+  const gem=(w:number,h:number,c:string,light:string)=>{shape([[0,-h],[-w,-h*.35],[-w*.65,3],[0,9],[w*.65,3],[w,-h*.35]],c,light);shape([[0,-h],[-w,-h*.35],[0,-h*.08]],light);shape([[0,-h],[w,-h*.35],[0,-h*.08]],c);shape([[0,-h*.08],[w,-h*.35],[w*.65,3],[0,9]],gradient(0,-h,0,9,[c,'#102038',c]));shape([[0,-h*.08],[-w,-h*.35],[-w*.65,3],[0,9]],gradient(-w,-h,w,9,[light,c,'#102038']));};
+  const halo=g.createRadialGradient(0,0,82,0,0,156);halo.addColorStop(0,'transparent');halo.addColorStop(.24,a+'55');halo.addColorStop(.58,a+'22');halo.addColorStop(1,'transparent');g.fillStyle=halo;g.fillRect(-158,-158,316,316);
+  arc(94,23,'#070a12');arc(94,18,metal);arc(103,2,b);arc(85,2,b);arc(95,4,a);arc(90,1,'#ffffffaa');
+  const count=small?12:24;
+  if(m===16){
+    for(let i=0;i<12;i++){g.save();g.rotate(i*TAU/12);g.translate(0,-104);g.fillStyle=metal;g.beginPath();g.moveTo(-14,4);g.bezierCurveTo(-31,-10,-14,-22,0,-12);g.bezierCurveTo(14,-22,31,-10,14,4);g.quadraticCurveTo(0,-9,-14,4);g.fill();g.strokeStyle='#e3f2ff';g.lineWidth=1.5;g.stroke();if(i%3===0){g.translate(0,-7);gem(12,21,'#1457bc','#e4f8ff')}else{g.strokeStyle='#28569d';g.lineWidth=2;g.beginPath();g.arc(0,-4,5,0,TAU);g.stroke()}g.restore()}
+    for(let i=0;i<4;i++){g.save();g.rotate(i*TAU/4+.4);g.translate(0,-132-Math.sin(t*1.6+i)*5);g.rotate(.75+Math.sin(t+i)*.15);shape([[-8,-8],[8,-8],[8,8],[-8,8]],'#f6f1dc','#7ebdff');g.strokeStyle='#174eac';g.lineWidth=1.5;g.strokeRect(-5,-5,10,10);g.beginPath();g.arc(0,0,3,0,TAU);g.stroke();g.restore()}
+  }else if(m===17){
+    g.save();g.rotate(Math.sin(t*.8)*.055);g.lineCap='round';arc(109,16,metal,.05,TAU-.35);for(let i=0;i<30;i++){g.save();g.rotate(i*TAU/30);g.translate(0,-110);shape([[-9,7],[-13,-3],[0,-18],[11,-4],[7,7]],metal,'#f8cb74');shape([[0,-16],[11,-4],[0,-1]],'#7d1c13','#ff8a4c');if(i%3===0){g.translate(0,-5);gem(6,13,'#c51128','#ff9b72')}g.restore()}
+    g.save();g.translate(11,-110);g.rotate(-.16);shape([[-29,3],[-37,-9],[-21,-12],[-9,-23],[8,-17],[26,-26],[20,-9],[36,-14],[23,1],[9,9],[-18,9]],metal,'#fff0ae');shape([[-24,-2],[-8,-8],[18,-4],[5,4]],'#691815','#ffc978');g.fillStyle='#ff3e23';g.shadowColor='#ff4324';g.shadowBlur=10;g.beginPath();g.ellipse(-10,-8,4,2,-.25,0,TAU);g.fill();g.shadowBlur=0;g.restore();g.restore();
+  }else if(m===18){
+    g.save();g.rotate(-t*.24);for(let i=0;i<8;i++){g.save();g.rotate(i*TAU/8);g.translate(0,-101);const d=9+Math.sin(t*2+i)*5;shape([[-18,7],[-24,-d],[0,-25-d],[13,-13],[21,7],[0,-4]],gradient(-18,10,20,-28,['#100d26','#6d289e','#dcb2ff','#140e26']),'#af6cfb');g.restore()}g.restore();g.save();g.rotate(t*.32);g.shadowColor='#d66aff';g.shadowBlur=9;arc(108,3,'#da9cff',.2,2.2);arc(114,2,'#a749ff',3.3,5.7);g.restore();
+  }else if(m===19){
+    for(let i=0;i<16;i++){g.save();g.rotate(i*TAU/16);g.translate(0,-101);const h=(i%2===0?37:22)+Math.sin(t*3+i)*5;g.shadowColor='#ff9f19';g.shadowBlur=7;g.fillStyle=gradient(0,6,0,-h,['#7d2c05','#f9a51f','#fff7ad','#fffbe1']);g.beginPath();g.moveTo(-11,5);g.bezierCurveTo(-18,-h*.25,-2,-h*.65,Math.sin(t*2+i)*6,-h);g.bezierCurveTo(8,-h*.62,18,-h*.2,11,5);g.fill();g.restore()}arc(104,3,'#fff1a1');
+  }else{
+    for(let i=0;i<12;i++){g.save();g.rotate(i*TAU/12);g.translate(0,-102);const h=(i%3===0?27:18)+Math.sin(t*1.5+i)*2;gem(i%3===0?13:9,h,m===20?'#139c64':'#1644ba',m===20?'#b8ffdc':'#c6ebff');if(m===20){g.rotate(.5);g.translate(15,-13);g.fillStyle=gradient(-7,0,7,-22,['#0f6742','#82ffbd','#d5fff0']);g.beginPath();g.moveTo(0,8);g.quadraticCurveTo(-15,-4,0,-23);g.quadraticCurveTo(12,-5,0,8);g.fill()}g.restore()}
+    if(m===21){for(let i=0;i<6;i++){g.save();g.rotate(i*TAU/6+t*.15);g.strokeStyle='#c2eaff';g.shadowColor='#4d88ff';g.shadowBlur=9;g.globalAlpha=.35+.55*Math.pow(Math.sin(t*3+i),2);g.lineWidth=1.7;g.beginPath();g.moveTo(0,-109);g.lineTo(9,-123);g.lineTo(-4,-132);g.lineTo(15,-151);g.stroke();g.restore()}}
+  }
+  for(let i=0;i<count;i++){const q=i*TAU/count+(i%2?1:-1)*t*.16;const phase=(t*.3+i*.618)%1;const r=115+phase*39;g.globalAlpha=(1-phase)*.82;g.fillStyle=i%3?b:a;g.beginPath();g.arc(Math.cos(q)*r,Math.sin(q)*r,small?1:1.9,0,TAU);g.fill()}
+  g.globalAlpha=1;
+}
+
 function paint(g:CanvasRenderingContext2D,t:number,m:number,a:string,b:string,tier:number,small:boolean){
 g.clearRect(0,0,320,320);g.save();g.translate(160,160);
+if(m>=16 && m<=21){royal(g,t,m,a,b,small);g.restore();return;}
 const n=small?12:24+tier*8;
 const ring=(r:number,w:number,color:string|CanvasGradient|CanvasPattern)=>{g.beginPath();g.arc(0,0,r,0,TAU);g.lineWidth=w;g.strokeStyle=color;g.stroke();};
 const metal=g.createLinearGradient(-90,-100,100,100);metal.addColorStop(0,b);metal.addColorStop(.24,'#10151e');metal.addColorStop(.48,a);metal.addColorStop(.72,'#151820');metal.addColorStop(1,b);

@@ -1442,7 +1442,7 @@ function LojaContent() {
   }
 
   return (
-    <div className={storeStyles.shopPage} data-store-design="mercado-v2">
+    <div className={storeStyles.shopPage} data-store-design="lusitano-royal-v3">
       <div className={storeStyles.shell}>
         {/* Feedback for shop actions, separate from the shared HUD. */}
         {feedbackMessage && <div role="status" aria-live="polite" className={storeStyles.feedback} data-type={feedbackMessage.type}>
@@ -1858,7 +1858,7 @@ function LojaContent() {
 
                 const typeLabel = isCallContact(item.id) ? 'Contacto' : item.category==='ajudas' ? 'Ajuda' : item.category==='avatars' ? 'Avatar' : item.category==='molduras' ? 'Moldura' : item.category==='titulos' ? 'Título' : item.category==='arenas' ? 'Arena' : 'Reação'
                 return (
-                  <article key={item.id} className={cn("group",storeStyles.catalogCard)} data-rarity={item.rarity} data-owned={isUnlocked} data-merit-card={merit?.slug}>
+                  <article key={item.id} className={cn("group",storeStyles.catalogCard)} data-rarity={item.rarity} data-owned={isUnlocked} data-equipped={isEquipped} data-item={item.id} data-merit-card={merit?.slug}>
                     <div>
                       <div className={storeStyles.cardTop}><div className={storeStyles.cardBadges}>
                         <span className={storeStyles.cardType}>{typeLabel}</span>
@@ -1869,35 +1869,11 @@ function LojaContent() {
 
                       {/* Image / Preview de Molduras Vivas AAA */}
                       {item.category === 'molduras' ? (
-                        <div 
-                          onClick={() => setInspectingFrameItem(item)}
-                          className="relative aspect-square w-full rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 border border-purple-500/30 p-5 sm:p-6 flex flex-col items-center justify-center overflow-visible mb-3 shadow-inner group/frame cursor-pointer transition-all hover:border-purple-400/60"
-                        >
-                          {/* Palco do Avatar com Moldura Viva Viva e Efeitos Transbordantes */}
-                          <div className="relative z-10 w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center transition-transform duration-300 group-hover/frame:scale-105 overflow-visible">
-                            <UserAvatar
-                              avatarUrl={
-                                previewAvatarId === 'equipped'
-                                  ? equippedAvatar
-                                  : REAL_AVATARS.find((a) => a.id === previewAvatarId)?.image || equippedAvatar
-                              }
-                              activeFrame={item.id}
-                              size="lg"
-                              showBadge={false}
-                            />
+                        <div className={storeStyles.frameStage}>
+                          <div className={storeStyles.framePortrait}>
+                            <UserAvatar avatarUrl={previewAvatarId === 'equipped' ? equippedAvatar : REAL_AVATARS.find(a=>a.id===previewAvatarId)?.image || equippedAvatar} activeFrame={item.id} size="xl" showBadge={false}/>
                           </div>
-
-                          {/* Botão Inspecionar */}
-                          <div className="absolute top-2 right-2 z-20">
-                            <span className="px-2 py-0.5 rounded-lg bg-slate-900/90 hover:bg-purple-600 border border-white/10 text-white font-black text-[10px] flex items-center gap-1 shadow-md backdrop-blur-sm group-hover/frame:opacity-100 transition">
-                              <Eye className="w-3 h-3 text-purple-300" /> Inspecionar
-                            </span>
-                          </div>
-
-                          <span className="mt-3 text-[10px] font-black uppercase tracking-wider text-purple-300 z-10 flex items-center gap-1">
-                            <span>{item.icon || '🖼️'}</span>
-                            <span>{item.categoryTitle || 'Moldura'}</span>
-                          </span>
+                          <button type="button" className={storeStyles.frameInspect} onClick={()=>setInspectingFrameItem(item)} aria-label={`Inspecionar ${item.name}`}><Eye size={12}/> Ver</button>
                         </div>
                       ) : item.category === 'titulos' ? (
                         <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-gradient-to-br from-slate-950 via-slate-900 to-black border border-slate-800 mb-3 flex flex-col items-center justify-center p-3 text-center shadow-inner group-hover:border-yellow-500/50 transition-colors">
