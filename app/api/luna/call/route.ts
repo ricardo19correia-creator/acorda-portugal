@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createHash, randomUUID } from 'node:crypto'
 import { getAdminFirestore } from '@/lib/firebase-admin'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
-import { playerCallName, callGreeting, callGoodbye, callAdvice, resolveCallAdvice, recordedCallReply, LUNA_AID_ID, LUNA_CALL_SECONDS, LUNA_INVENTORY, LUNA_MAX_TURNS, normalizeLunaQuestion, previewLunaQuestion, getCallContact, readCallStocks, readCallStock, callStockUpdate } from '@/lib/luna'
+import { playerCallName, callGreeting, callGoodbye, callAdvice, resolveCallAdvice, recordedCallReply, LUNA_AID_ID, LUNA_CALL_SECONDS, LUNA_INVENTORY, LUNA_MAX_TURNS, normalizeLunaQuestion, previewLunaQuestion, getCallContact, isCallAvailable, readCallStocks, readCallStock, callStockUpdate } from '@/lib/luna'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -46,6 +46,7 @@ export async function POST(req:Request) {
       const {mode,matchId,index,contactId}=body
       const contact=getCallContact(contactId)
       if(!contact||!['solo','duel'].includes(mode)||typeof matchId!=='string'||!/^[\w.:-]{1,150}$/.test(matchId)||!Number.isInteger(index)||index<0||index>100||!normalizeLunaQuestion(body.question))return fail('Partida inválida.')
+      if(!isCallAvailable(contactId))return fail('Contacto em construção. Nenhuma chamada foi gasta.',409)
       if(!token)return fail('A voz IA está temporariamente indisponível. Nenhuma chamada foi gasta.',503)
       const callId=keyOf(uid,mode,matchId), nonce=randomUUID()
       const playerName=await db.runTransaction(async(tx:any)=>{
@@ -77,6 +78,7 @@ export async function POST(req:Request) {
       const contact=getCallContact(body.contactId ?? LUNA_AID_ID)
       if(!contact)return fail('Contacto desconhecido.')
       const contactId=contact.id
+      if(!isCallAvailable(contactId))return fail('Contacto em construção. Nenhuma chamada foi gasta.',409)
       const live=body.live===true, duration=live?LIVE_CALL_SECONDS:LUNA_CALL_SECONDS, maxTurns=live?LIVE_MAX_TURNS:LUNA_MAX_TURNS
       if (!['solo','duel'].includes(mode) || typeof matchId !== 'string' || !/^[\w.:-]{1,150}$/.test(matchId) || !Number.isInteger(index) || index<0 || index>100) return fail('Partida inválida.')
       const callId=keyOf(uid,mode,matchId)
