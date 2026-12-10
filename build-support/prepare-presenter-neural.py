@@ -72,9 +72,9 @@ for text,rel in manifest.items():
 if pairs:
     with tempfile.TemporaryDirectory(prefix='ap-clips-') as tmp:
         batch=Path(tmp)/'batch.json';batch.write_text(json.dumps(pairs,ensure_ascii=False))
-        subprocess.run(['node',str(dest/'runner.mjs'),'--batch',str(batch)],check=True,timeout=240)
+        subprocess.run(['node',str(dest/'runner.mjs'),'--batch',str(batch)],check=True,timeout=420)
 for _,rel in manifest.items():
     p=root/'public'/rel.lstrip('/')
     if p.read_bytes()[:4]!=b'RIFF' or p.stat().st_size<10000:raise RuntimeError('Invalid neural recording '+rel)
 marker.write_text(version)
-print('Vasco neural M02: '+str(len(manifest))+' verified pt-PT studio clips')
+print('Dom Afonso neural M02: '+str(len(manifest))+' verified pt-PT studio clips')

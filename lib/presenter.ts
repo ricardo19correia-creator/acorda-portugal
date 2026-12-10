@@ -3,11 +3,11 @@ import licensedAssets from './presenter-assets.json'
 /** Original game host. No private information or answer keys are sent to speech. */
 export type PresenterMoment = 'question' | 'locked' | 'correct' | 'wrong' | 'timeout' | 'win' | 'loss' | 'draw' | 'finished'
 const REACTIONS: Record<Exclude<PresenterMoment,'question'>,string[]> = {
-  locked: ['Vamos descobrir…','Resposta registada.','Será?','Vamos lá ver!'],
-  correct: ['Ora aí está! Muito bem!','É isso mesmo!','Excelente, estás em forma!','Bela resposta!','Acertaste em cheio!','Uau, estiveste atento!','Isso é que é jogar!','Grande resposta!'],
-  wrong: ['Ui, essa escapou-nos.','Força, vamos à próxima.','Não faz mal, ainda há jogo!','Quase! Cabeça erguida.','Eh pá, essa era difícil. Vamos a outra!'],
-  timeout: ['Ui, o tempo voou!','O tempo acabou. Bora à próxima.'],
-  win: ['Que grande partida! Parabéns, conquistaste este desafio!','Grande vitória! Portugal está de olhos em ti.'],
+  locked: ['A decisão está tomada. Vamos descobrir!','Vamos descobrir…','Resposta registada.','Será?','Vamos lá ver!'],
+  correct: ['Essa foi digna de um rei!','Muito bem! O reino está em boas mãos.','Ora aí está! Muito bem!','É isso mesmo!','Excelente, estás em forma!','Bela resposta!','Acertaste em cheio!','Uau, estiveste atento!','Isso é que é jogar!','Grande resposta!'],
+  wrong: ['Ora essa! Ainda podes dar a volta.','Ui, essa escapou-nos.','Força, vamos à próxima.','Não faz mal, ainda há jogo!','Quase! Cabeça erguida.','Eh pá, essa era difícil. Vamos a outra!'],
+  timeout: ['O tempo passou a voar. Vamos à próxima!','Ui, o tempo voou!','O tempo acabou. Bora à próxima.'],
+  win: ['Que conquista! Hoje fizeste história.','Que grande partida! Parabéns, conquistaste este desafio!','Grande vitória! Portugal está de olhos em ti.'],
   loss: ['Boa partida. Volta mais forte!','Não desistas. Até ao próximo desafio!'],
   draw: ['Temos um empate!','Um duelo renhido, até ao fim.'],
   finished: ['E já está! Muito obrigado por jogares, até à próxima!','Foi um prazer receber-te neste palco!'],
@@ -20,10 +20,10 @@ export function presenterLine(moment:PresenterMoment, prompt:string, round:numbe
 export const PRESENTER_PORTRAIT = '/assets/presenter/vasco-studio-v2.webp'
 export const PRESENTER_SPEECH_POSE = '/assets/presenter/vasco-speech-v2.webp'
 export const PRESENTER_RIG = '/assets/presenter/vasco-face-rig-v3.json'
-export const PRESENTER_NAME = 'LUSITANO'
-export const PRESENTER_BUILD = 'lusitano-unified-v1'
-export const PRESENTER_WELCOME = 'Ora viva! Preparado? Vamos jogar!'
-const TRANSITIONS=['Vamos a esta!','Ora bem, atenção!','Bora lá!','Seguimos!','Vamos ver o que sabes.']
+export const PRESENTER_NAME = 'Dom Afonso Sábio'
+export const PRESENTER_BUILD = 'afonso-royal-3d-v1'
+export const PRESENTER_WELCOME = 'Ora viva! O reino espera por ti.'
+const TRANSITIONS=['Agora é contigo. Pensa bem.','Ora bem, atenção!','Bora lá!','Seguimos!','Vamos ver o que sabes.']
 export function presenterIntro(round:number):string|undefined {
   if(round===0)return PRESENTER_WELCOME
   if(round>0&&round%2===1)return TRANSITIONS[Math.floor(round/2)%TRANSITIONS.length]

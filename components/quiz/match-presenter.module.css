@@ -173,3 +173,19 @@
 .compact[data-cast=original] .character{flex-basis:34%}
 .compact[data-cast=original] .name{font-size:clamp(17px,5vw,28px)}
 @media(max-width:360px){.stage[data-cast=original] .name{font-size:17px}.stage[data-cast=original] .castDisclosure{font-size:6px}.stage[data-cast=original] .listen{margin-inline:4px 5px}}
+
+/* Dom Afonso: real-time depth-tested geometry, not a cropped former presenter. */
+.stage[data-performance=royal-3d] .broadcast{background:radial-gradient(ellipse at 18% 45%,#25543a 0%,transparent 55%),radial-gradient(ellipse at 95% 78%,#57202d 0%,transparent 57%),linear-gradient(115deg,#102a24,#121824 65%,#0b0b13);border:1px solid #e6bf65;box-shadow:inset 0 0 24px #dca64229,0 6px 21px #0009}
+.stage[data-performance=royal-3d] .character{flex:0 0 43%;min-width:0}
+.stage[data-performance=royal-3d] .figure{height:112%;width:auto;aspect-ratio:1;top:-2%;mask-image:none;filter:none;animation:none}
+.stage[data-performance=royal-3d] .name{white-space:normal;font-size:clamp(16px,5.2vw,33px);letter-spacing:-.03em;line-height:1.04;color:#ffdfa0;font-weight:900;text-shadow:0 2px 6px #000}
+.stage[data-performance=royal-3d] .castDisclosure{font-size:clamp(6px,1.55vw,9px);color:#e2c786;line-height:1.1}
+.stage[data-performance=royal-3d] .stageParticles{z-index:4}
+.stage[data-performance=royal-3d] .halo{opacity:.34}
+.stage[data-performance=royal-3d] .lowerLine{background:linear-gradient(90deg,#1dd493,#f9db80 48%,#e94d65)}
+.stage[data-performance=royal-3d] .info{padding-block:5px}
+.stage[data-performance=royal-3d][data-moment=correct] .broadcast,.stage[data-performance=royal-3d][data-moment=win] .broadcast{border-color:#6dffc0;box-shadow:0 0 15px #35ef974d}
+.stage[data-performance=royal-3d][data-moment=wrong] .broadcast,.stage[data-performance=royal-3d][data-moment=loss] .broadcast,.stage[data-performance=royal-3d][data-moment=timeout] .broadcast{border-color:#e8a4a4;box-shadow:0 0 13px #d445533b}
+.compact[data-performance=royal-3d] .character{flex-basis:36%}
+.compact[data-performance=royal-3d] .name{font-size:clamp(14px,4.2vw,25px)}
+@media(max-height:700px){.stage[data-performance=royal-3d] .name{font-size:clamp(15px,4.7vw,25px)}}

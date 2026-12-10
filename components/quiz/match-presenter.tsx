@@ -1,8 +1,8 @@
 'use client'
 import {useGamePreference} from '@/components/settings/GamePreferenceSync'
 import {usePresenterVoice} from '@/hooks/use-presenter-voice'
-import {VascoFaceRig} from './vasco-face-rig'
-import {presenterCast,presenterLine,PRESENTER_PORTRAIT,PRESENTER_SPEECH_POSE,presenterIntro,PRESENTER_BUILD,type PresenterMoment,type PresenterTerritory} from '@/lib/presenter'
+import {AfonsoRoyal3D} from './afonso-royal-3d'
+import {presenterCast,presenterLine,presenterIntro,PRESENTER_BUILD,type PresenterMoment,type PresenterTerritory} from '@/lib/presenter'
 import s from './match-presenter.module.css'
 
 type Props={categorySlug?:string;territory?:PresenterTerritory;className?:string;roundKey:string;round:number;prompt:string;moment:PresenterMoment;questionId?:string;blocked?:boolean;compact?:boolean}
@@ -14,15 +14,13 @@ export function MatchPresenter({categorySlug,territory,className,roundKey,round,
   const {status,mouth,replay}=usePresenterVoice({line,identity:displayName,speechKey:roundKey+':'+moment,questionId:moment==='question'?questionId:undefined,enabled:!blocked,intro:moment==='question'?presenterIntro(round):undefined})
   const pose=mouth<.14?0:mouth<.52?1:2
   const speaking=status==='speaking'&&!blocked,canPlay=voices&&!blocked&&status!=='loading'&&!speaking
-  const label=!voices?'Locução desativada':blocked?'Em pausa':speaking?(moment==='question'?'A ler a pergunta':'Locução IA'):status==='loading'?'A preparar locução':status==='ready'?'Toca para ouvir':status==='unavailable'?'Toca para tentar de novo':moment==='question'?'É a tua vez':'Resultado'
-  return <section className={[className,s.stage,compact?s.compact:''].filter(Boolean).join(' ')} data-presenter-build={PRESENTER_BUILD} data-moment={moment} data-speaking={speaking} data-reduced={reduced} data-voice-status={status} aria-label={`${displayName}, apresentador virtual; narração IA`} data-performance="virtual" data-cast="original">
+  const label=!voices?'Locução desativada':blocked?'Em pausa':speaking?(moment==='question'?'A ler a pergunta':'A falar contigo'):status==='loading'?'A preparar locução':status==='ready'?'Toca para ouvir':status==='unavailable'?'Toca para tentar de novo':moment==='question'?'É a tua vez':'Resultado'
+  return <section className={[className,s.stage,compact?s.compact:''].filter(Boolean).join(' ')} data-presenter-build={PRESENTER_BUILD} data-moment={moment} data-speaking={speaking} data-reduced={reduced} data-voice-status={status} aria-label={`${displayName}, apresentador virtual; narração IA`} data-performance="royal-3d" data-cast="original">
     <div className={s.broadcast}>
       <div className={s.character} aria-hidden="true">
         <div className={s.light}/>
         <div className={s.figure} data-mouth={reduced||!speaking?0:pose}>
-          <img className={s.portrait} src={PRESENTER_PORTRAIT} alt="" draggable={false}/>
-          <img className={s.speechPose} src={PRESENTER_SPEECH_POSE} alt="" draggable={false}/>
-          <VascoFaceRig key={displayName} moment={moment} mouth={speaking?mouth:0} speaking={speaking} round={round} reduced={reduced}/>
+          <AfonsoRoyal3D moment={moment} mouth={speaking?mouth:0} speaking={speaking} reduced={reduced}/>
           <div className={s.halo} />
           <div className={s.stageParticles}>{Array.from({length:7},(_,i)=><i key={i}/>)}</div>
         </div>
@@ -30,7 +28,7 @@ export function MatchPresenter({categorySlug,territory,className,roundKey,round,
       <div className={s.info}>
         <div className={s.kicker}><i aria-hidden="true"/> {cast.studio}</div>
         <div className={s.name}>{displayName}<span>.</span></div>
-        <div className={s.castDisclosure}>A VOZ DO DESAFIO NACIONAL · IA</div>
+        <div className={s.castDisclosure}>O MESTRE DO DESAFIO NACIONAL · IA</div>
         <div className={s.signal}>
           <div className={s.wave} aria-hidden="true" data-mouth={pose}>{[.38,.68,1,.56,.86,.46,.74].map((h,i)=><i key={i} style={{height:`${h*100}%`}}/>)}</div>
           <span>{label}</span>

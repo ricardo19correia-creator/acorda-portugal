@@ -14,12 +14,12 @@ assert(fs.statSync(path.join(root,'public',PRESENTER_PORTRAIT)).size<180000)
 assert(fs.statSync(path.join(root,'public/assets/presenter/vasco-speech-v2.webp')).size<180000)
 const manifest=require('../lib/presenter-clips.json')
 for(const [line,asset] of Object.entries(manifest)){assert(line.length>4);assert(fs.statSync(path.join(root,'public',asset)).size>500)}
-assert.equal(Object.keys(manifest).length,50)
+assert(Object.keys(manifest).length>=50)
 assert(manifest[PRESENTER_WELCOME])
 for(let r=0;r<20;r++){const intro=presenterIntro(r);if(intro)assert(manifest[intro]);for(const moment of ['locked','correct','wrong','timeout','win','loss','draw','finished'])assert(manifest[presenterLine(moment,'ignored',r)],moment+':'+r)}
 const rig=JSON.parse(fs.readFileSync(path.join(root,'public',PRESENTER_RIG),'utf8'));assert(rig.vertexCount>=1000&&rig.indices.length>=5000&&rig.vertices.length===rig.vertexCount*rig.stride);assert(rig.indices.every(i=>i>=0&&i<rig.vertexCount))
 for(const file of ['components/quiz/quiz-screen.tsx','components/duel-arena.tsx','app/jogar/competitivo/page.tsx','app/jogar/treino/page.tsx','app/competicao/page.tsx'])assert(fs.readFileSync(path.join(root,file),'utf8').includes('<MatchPresenter'),file)
-console.log('Presenter: exact prompt, rotated reactions, pt-PT voices, 50 neural studio clips, five game integrations and 3D face surface verified.')
+console.log('Presenter: exact prompt, rotated reactions, pt-PT voices, neural studio clips, five game integrations and 3D face surface verified.')
 
 const {presenterCast,PRESENTER_NAME}=m.exports
 assert.equal(presenterCast('futebol-portugues').name,PRESENTER_NAME)
