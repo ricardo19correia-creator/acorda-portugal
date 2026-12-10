@@ -13,6 +13,9 @@ export type CallContact = typeof contacts[number]
 export const CALL_CONTACTS: readonly CallContact[] = contacts
 export const getCallContact = (id:unknown) => CALL_CONTACTS.find(contact => contact.id === id)
 export const isCallContact = (id:unknown) => Boolean(getCallContact(id))
+// Only the existing fictional Ventura contact is enabled during the staged rollout.
+export const isCallAvailable = (id:unknown) => id === 'AID_019'
+export const CALL_COMING_SOON = 'Em construção · Brevemente'
 export const callPortrait = (contact:CallContact) => contact.portrait
 export const isFounderContact = (contact:CallContact) => contact.id === FOUNDER_AID_ID
 export const callIdentity = (contact:CallContact) => isFounderContact(contact) ? 'Avatar oficial do fundador · voz IA' : 'Caricatura IA · não oficial'
