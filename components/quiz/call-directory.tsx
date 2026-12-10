@@ -28,6 +28,23 @@ function FilterBar({ownedOnly,setOwnedOnly,ownedCount,query,setQuery,disabled=fa
   </div>
 }
 
+function VenturaArchive() {
+  const [track,setTrack]=useState<'original'|'montagem'|null>(null)
+  const [failed,setFailed]=useState(false)
+  const choose=(value:'original'|'montagem')=>{setFailed(false);setTrack(value)}
+  return <section aria-label="Gravações de arquivo do André Ventura" style={{border:'1px solid #6d5940',borderRadius:12,padding:12,margin:'8px 0',background:'#161b20',color:'#f5e8ce'}}>
+    <b>Voz original · Arquivo</b>
+    <p style={{fontSize:12,margin:'6px 0'}}>Gravações de uma intervenção pública, separadas da conversa IA. Não são respostas às perguntas do jogo. Ouvir é gratuito.</p>
+    <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+      <button type="button" disabled={track==='original'&&!failed} onClick={()=>choose('original')} style={{padding:8,borderRadius:8,border:'1px solid #8b744d',background:'#2b241a',color:'#f5e8ce'}}>Gravação completa</button>
+      <button type="button" disabled={track==='montagem'&&!failed} onClick={()=>choose('montagem')} style={{padding:8,borderRadius:8,border:'1px solid #8b744d',background:'#2b241a',color:'#f5e8ce'}}>Montagem · 12 excertos</button>
+    </div>
+    {track&&!failed&&<audio key={track} controls preload="metadata" style={{width:'100%',marginTop:8}} src={'/audio/ventura-archive/'+track+'.mp3'} onError={()=>setFailed(true)}/>}
+    {failed&&<p role="status" style={{fontSize:12}}>O ficheiro de áudio ainda não está disponível nesta versão.</p>}
+    <a href="https://youtube.com/shorts/2zJD8mW9oGk" target="_blank" rel="noopener noreferrer" style={{display:'inline-block',marginTop:8,color:'#f5d399',textDecoration:'underline',fontSize:12}}>Abrir vídeo de referência no YouTube</a>
+  </section>
+}
+
 export function ContactStore({stocks,balance,buying,onBuy,goalId,onGoal,focusQuery}:{stocks:CallStocks;balance:number;buying:string|null;onBuy:(id:string)=>void;goalId?:string;onGoal?:(id:string)=>void;focusQuery?:string}) {
   const [ownedOnly,setOwnedOnly]=useState(false)
   const [query,setQuery]=useState(focusQuery || '')
@@ -103,6 +120,7 @@ export function CallChooser({stocks,pending,dialCancelable,openingId,error,onClo
           <div className={styles.selectedArt}><ContactPortrait contact={chosen} eager/><span className={styles.selectedSpark}>{isFounderContact(chosen)?<Crown size={15}/>:<Sparkles size={15}/>}</span></div>
           <div className={styles.selectedInfo}><span className={styles.selectedLabel}><i/> {!available?'EM CONSTRUÇÃO':isFounderContact(chosen)?'FUNDADOR':'CONTACTO IA'}</span><h3>{chosen.name}</h3><p>{chosen.specialty}</p><small>Voz IA · {chosen.voiceLabel}</small><div className={styles.selectedStatus} data-owned={count>0}>{!available?<><Lock size={15}/>{CALL_COMING_SOON}</>:count>0?<><PhoneCall size={15}/>{stockText(count)} {count===1?'disponível':'disponíveis'}</>:<><Lock size={15}/>Na loja · {pretty(chosen.price)} Açordas</>}</div></div>
         </div>
+        {chosen.id==='AID_019'&&!pending&&<VenturaArchive/>}
         <FilterBar ownedOnly={ownedOnly} setOwnedOnly={filter} ownedCount={owned.length} query={query} setQuery={setQuery} disabled={pending}/>
         <div className={styles.listHeading}><span>{ownedOnly?'Contactos com chamadas':'Todos os contactos'}</span><small>{list.length} resultado{list.length===1?'':'s'}</small></div>
         <div className={styles.contactList}>
