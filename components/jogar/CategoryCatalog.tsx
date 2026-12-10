@@ -18,12 +18,13 @@ const GROUPS: { id: CategoryGroup | 'todos'; label: string }[] = [
 // Artwork is deliberately separate from the question data: every cover has the
 // exact slug used by the official quiz registry and its own optimized WebP.
 const CATEGORY_ART: Record<string, { subtitle: string; accent: string; shortName?: string }> = {
+  'academia-acorda': { subtitle: 'Escola e código da estrada', accent: '#a5e0b5' },
   portugal: { subtitle: 'Identidade e tradições', accent: '#a5e0b5' },
   'futebol-portugues': { subtitle: 'Clubes e seleção', accent: '#f0a29b' },
   historia: { subtitle: 'Reis e grandes épocas', accent: '#ead098' },
   gastronomia: { subtitle: 'Sabores de Portugal', accent: '#e9c483' },
   geografia: { subtitle: 'Territórios e paisagens', accent: '#a6d9cd' },
-  atualidade: { shortName: 'Atualidade', subtitle: 'Portugal agora', accent: '#a4dded' },
+  atualidade: { shortName: 'Atualidade', subtitle: 'Portugal e mundo', accent: '#a4dded' },
   cultura: { subtitle: 'Artes e património', accent: '#d8b8ea' },
   'portugal-politico': { subtitle: 'Democracia e instituições', accent: '#e4cf9c' },
   'empresas-portuguesas': { subtitle: 'Marcas e inovação', accent: '#acd9be' },
@@ -122,7 +123,7 @@ export function CategoryCatalog({ loadingAction, onSelect }: {
           onClick={() => onSelect(cat.slug)} disabled={!!loadingAction} aria-label={`Jogar ${cat.name}`} title={cat.description}>
           {/* Local art is decorative; the card's canonical title supplies its accessible name. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={styles.categoryArt} src={`/images/categories/${cat.slug}.webp`} alt="" loading="lazy" decoding="async" width={768} height={432}/>
+          <img className={styles.categoryArt} src={cat.slug === 'academia-acorda' ? '/images/categories/academia-acorda.svg' : `/images/categories/${cat.slug}.webp`} alt="" loading="lazy" decoding="async" width={768} height={432}/>
           <span className={styles.categoryShade} aria-hidden="true"/>
           <span className={styles.categoryTop}>
             <span className={styles.categoryIcon}>{selected ? <Loader2 className={styles.spin} size={19} aria-hidden="true"/> : <Icon className={styles.categoryIconGlyph}/>}</span>

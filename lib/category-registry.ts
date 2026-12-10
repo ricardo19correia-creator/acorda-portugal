@@ -16,6 +16,7 @@ export type CanonicalCategoryKey =
   | 'simbolos'
   | 'maluco'
   | 'atualidade'
+  | 'academia-acorda'
   | 'portugal-politico'
   | 'ciencia-tecnologia'
   | 'cinema-tv'
@@ -249,7 +250,7 @@ export function getCanonicalCategory(
 
   // The explicitly recorded independent catalog categories take precedence over
   // cross-theme subcategories (for example: a historical personality or a visual map).
-  const independent: CanonicalCategoryKey[] = ['atualidade','portugal-politico','ciencia-tecnologia','empresas-portuguesas','personalidades','mundo','desafio-visual']
+  const independent: CanonicalCategoryKey[] = ['academia-acorda','atualidade','portugal-politico','ciencia-tecnologia','empresas-portuguesas','personalidades','mundo','desafio-visual']
   if (independent.includes(catSlug as CanonicalCategoryKey)) return catSlug as CanonicalCategoryKey
 
   // 0. Correspondência exata com aliases canónicos de perfil (seja em categoria ou subcategoria)

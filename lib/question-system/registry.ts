@@ -19,6 +19,8 @@ import vilaRealDataRaw from '@/data/perguntas_vila_real_500.json'
 
 // Importações dos ficheiros das 18 categorias oficiais em lib/data/categories/
 import catAtualidadeRaw from '@/lib/data/categories/atualidade.json'
+import currentVerifiedRaw from '@/lib/data/categories/atualidade-verified-202612.json'
+import academyRaw from '@/lib/data/categories/academia-acorda.json'
 import catCienciaRaw from '@/lib/data/categories/ciencia-tecnologia.json'
 import catCinemaRaw from '@/lib/data/categories/cinema-tv.json'
 import catCulturaRaw from '@/lib/data/categories/cultura.json'
@@ -94,7 +96,9 @@ export class QuestionRegistry {
     const categoryDatasets = [
       { slug: 'portugal', data: catPortugalRaw },
       { slug: 'futebol-portugues', data: catFutebolRaw },
+      { slug: 'atualidade', data: currentVerifiedRaw },
       { slug: 'atualidade', data: catAtualidadeRaw },
+      { slug: 'academia-acorda', data: academyRaw },
       { slug: 'portugal-politico', data: catPortugalPoliticoRaw },
       { slug: 'empresas-portuguesas', data: catEmpresasRaw },
       { slug: 'historia', data: catHistoriaRaw },

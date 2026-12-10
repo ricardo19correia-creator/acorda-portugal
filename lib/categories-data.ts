@@ -89,6 +89,19 @@ export interface MainCategory {
 // ============================================================================
 
 export const MAIN_CATEGORIES: MainCategory[] = [
+  {
+    id: 'academia-acorda', slug: 'academia-acorda', name: 'Academia Acorda', emoji: '🎓',
+    group: 'conhecimento', tone: 'emerald', icon: BookOpen,
+    description: 'Aprende a jogar: matérias escolares e preparação para o Código da Estrada (categoria B).',
+    difficultyDefault: 'Variado', tags: ['escola', 'estudo', 'aprendizagem', 'carta', 'conducao'],
+    subcategories: [
+      { id: 'matematica', name: 'Matemática', tags: ['calculo', 'algebra'] },
+      { id: 'portugues', name: 'Português', tags: ['gramatica', 'lingua'] },
+      { id: 'ingles', name: 'Inglês', tags: ['idiomas'] },
+      { id: 'ciencias', name: 'Ciências', tags: ['biologia', 'fisica', 'quimica'] },
+      { id: 'codigo-estrada', name: 'Código da Estrada', tags: ['conducao', 'seguranca'] },
+    ],
+  },
   // --------------------------------------------------------------------------
   // 1. 🇵🇹 PORTUGAL
   // --------------------------------------------------------------------------
@@ -131,7 +144,7 @@ export const MAIN_CATEGORIES: MainCategory[] = [
     group: 'atualidade_politica',
     tone: 'blue',
     icon: TrendingUp,
-    description: 'Factos recentes, economia, sociedade e acontecimentos nacionais verificáveis.',
+    description: 'Factos recentes e verificados de Portugal e do mundo: sociedade, economia, ciência e política.',
     difficultyDefault: 'Médio',
     isTimeSensitive: true,
     tags: ['atualidade', 'noticias', 'sociedade', 'portugal-agora', 'economia'],
@@ -154,6 +167,8 @@ export const MAIN_CATEGORIES: MainCategory[] = [
       { id: 'desporto-atual', name: 'Desporto', tags: ['resultados', 'campeonatos'] },
       { id: 'acontecimentos-nacionais', name: 'Acontecimentos Nacionais', tags: ['sociedade', 'acontecimentos'] },
       { id: 'noticias-verificaveis', name: 'Notícias e Factos Verificáveis', tags: ['factos', 'noticias'] },
+      { id: 'atualidade-internacional', name: 'Atualidade Internacional', tags: ['mundo', 'noticias'] },
+      { id: 'ciencia-atual', name: 'Ciência e Tecnologia', tags: ['ciencia', 'espaco'] },
     ],
   },
 
@@ -1085,6 +1100,7 @@ export function normalizeCategorySlug(rawNameOrSlug: string): string {
     'personalidades portuguesas': 'personalidades',
     'atualidade': 'atualidade',
     'atualidade — portugal agora': 'atualidade',
+    'academia acorda': 'academia-acorda',
     'portugal político': 'portugal-politico',
     'portugal-politico': 'portugal-politico',
     'empresas portuguesas': 'empresas-portuguesas',
