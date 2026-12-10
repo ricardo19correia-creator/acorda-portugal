@@ -1,5 +1,6 @@
 import contacts from './call-contacts.json'
 import presenterRegistry from './presenter-cast.json'
+import licensedAssets from './presenter-assets.json'
 /** Original game host. No private information or answer keys are sent to speech. */
 export type PresenterMoment = 'question' | 'locked' | 'correct' | 'wrong' | 'timeout' | 'win' | 'loss' | 'draw' | 'finished'
 const REACTIONS: Record<Exclude<PresenterMoment,'question'>,string[]> = {
@@ -20,7 +21,7 @@ export function presenterLine(moment:PresenterMoment, prompt:string, round:numbe
 export const PRESENTER_PORTRAIT = '/assets/presenter/vasco-studio-v2.webp'
 export const PRESENTER_SPEECH_POSE = '/assets/presenter/vasco-speech-v2.webp'
 export const PRESENTER_RIG = '/assets/presenter/vasco-face-rig-v3.json'
-export const PRESENTER_BUILD = 'exclusive-cast-v4'
+export const PRESENTER_BUILD = 'individual-performance-v5'
 export const PRESENTER_WELCOME = 'Ora viva! Preparado? Vamos jogar!'
 const TRANSITIONS=['Vamos a esta!','Ora bem, atenção!','Bora lá!','Seguimos!','Vamos ver o que sabes.']
 export function presenterIntro(round:number):string|undefined {
@@ -100,4 +101,19 @@ export function presenterCast(categorySlug?:string,territory?:PresenterTerritory
   if(/musica|fado/.test(c))return CAST.music
   if(/cultura|tradicao|simbolo/.test(c))return CAST.culture
   return CAST.national
+}
+
+/** Only checked-in, individually authorised performance assets may replace a reference portrait. */
+export type PresenterAssets={rest:string;open:string;rig:string;permissionReference:string}
+export function presenterAssets(identity:string):PresenterAssets|undefined{
+  const entry=(licensedAssets as Record<string,PresenterAssets>)[identityKey(identity)]
+  if(!entry?.permissionReference?.trim())return
+  if(![entry.rest,entry.open,entry.rig].every(p=>typeof p==='string'&&/^\/assets\/presenter\/[a-zA-Z0-9_/-]+\.(webp|png|json)$/.test(p)&&!p.includes('..')))return
+  return entry
+}
+/** Distinct synthetic delivery settings, not impersonations or cloned voices. */
+export function presenterDelivery(identity:string){
+  if(!identity||identity==='Vasco')return {rate:1,pitch:.94}
+  let hash=0;for(const c of identityKey(identity))hash=(Math.imul(hash,31)+c.charCodeAt(0))>>>0
+  return {rate:.92+(hash%17)*.01,pitch:.88+((hash>>>8)%19)*.015}
 }

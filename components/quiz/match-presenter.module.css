@@ -139,3 +139,6 @@
 .photoCredit{pointer-events:auto;font-size:clamp(7px,1.8vw,10px);color:#c6dce5;line-height:1.1;text-decoration:underline;text-underline-offset:2px}
 @keyframes exclusiveCamera{0%,100%{transform:scale(1.015)}50%{transform:scale(1.045) translateY(-1px)}}
 @media(prefers-reduced-motion:reduce){.exclusivePortrait .castPortrait{animation:none}}
+
+/* An individually licensed facial mesh uses square framing rather than portrait crop. */
+.stage[data-performance=authorised] .figure{height:142%;width:auto;aspect-ratio:1;top:0;mask-image:linear-gradient(#000 88%,#0000 100%);filter:drop-shadow(0 4px 11px #020906aa)}

@@ -1,11 +1,11 @@
 'use client'
 import {useCallback,useEffect,useRef,useState} from 'react'
 import {useGamePreference} from '@/components/settings/GamePreferenceSync'
-import {portugueseVoice,PRESENTER_MAX_SPEECH_MS} from '@/lib/presenter'
+import {portugueseVoice,presenterDelivery,PRESENTER_MAX_SPEECH_MS} from '@/lib/presenter'
 import {presenterAudioContext,unlockPresenterAudio,preparePresenterAudio} from '@/lib/presenter-audio'
 
 type SpeechStatus='idle'|'loading'|'speaking'|'ready'|'unavailable'
-export function usePresenterVoice({line,speechKey,questionId,enabled,intro}:{line:string;speechKey:string;questionId?:string;enabled:boolean;intro?:string}){
+export function usePresenterVoice({line,speechKey,questionId,enabled,intro,identity='Vasco'}:{identity?:string;line:string;speechKey:string;questionId?:string;enabled:boolean;intro?:string}){
   const voicesEnabled=useGamePreference('voices')
   const [status,setStatus]=useState<SpeechStatus>('idle'),[mouth,setMouth]=useState(0)
   const [visible,setVisible]=useState(true),[attempt,setAttempt]=useState(0)
@@ -21,6 +21,7 @@ export function usePresenterVoice({line,speechKey,questionId,enabled,intro}:{lin
     const playKey=speechKey+':'+attempt
     if(!enabled||!voicesEnabled||!visible||!line||heard.current===playKey)return
     const ctx=presenterAudioContext(),synth=window.speechSynthesis
+    const delivery=presenterDelivery(identity)
     const introLine=intro&&introHeard.current!==speechKey?intro:undefined
     const sequence=[...(introLine?[introLine]:[]),line]
     // Preload real question at the same time that the short recorded welcome
@@ -70,7 +71,7 @@ export function usePresenterVoice({line,speechKey,questionId,enabled,intro}:{lin
       if(ctx.state!=='running'){queue(()=>{unlockPresenterAudio();if(ctx.state==='running')playBuffer(buffer)});return}
       pending.current=null
       try{
-        source=ctx.createBufferSource();source.buffer=buffer
+        source=ctx.createBufferSource();source.buffer=buffer;source.playbackRate.value=delivery.rate
         analyser=ctx.createAnalyser();analyser.fftSize=512
         gain=ctx.createGain();gain.gain.value=.93
         source.connect(analyser);analyser.connect(gain);gain.connect(ctx.destination)
@@ -89,7 +90,7 @@ export function usePresenterVoice({line,speechKey,questionId,enabled,intro}:{lin
       const voice=portugueseVoice(synth?.getVoices()||[])
       if(!voice||typeof SpeechSynthesisUtterance==='undefined'){if(index<sequence.length-1)advance();else finish('unavailable');return}
       try{
-        utterance=new SpeechSynthesisUtterance(text);utterance.voice=voice;utterance.lang='pt-PT';utterance.rate=1;utterance.pitch=.94;utterance.volume=.9
+        utterance=new SpeechSynthesisUtterance(text);utterance.voice=voice;utterance.lang='pt-PT';utterance.rate=delivery.rate;utterance.pitch=delivery.pitch;utterance.volume=.9
         utterance.onstart=()=>{clearTimeout(nativeTimer);started()};utterance.onend=advance
         utterance.onerror=()=>{if(index<sequence.length-1)advance();else finish('unavailable')}
         synth.cancel();synth.speak(utterance)
@@ -104,11 +105,11 @@ export function usePresenterVoice({line,speechKey,questionId,enabled,intro}:{lin
       if(!audio){useNative(sequence[current]);return}
       if(audio.buffer&&ctx){playBuffer(audio.buffer);return}
       mediaUrl=URL.createObjectURL(new Blob([audio.bytes],{type:audio.type}))
-      media=new Audio(mediaUrl);media.preload='auto';media.volume=.93
+      media=new Audio(mediaUrl);media.preload='auto';media.volume=.93;media.playbackRate=delivery.rate
       media.onplaying=started;media.onended=advance;media.onerror=()=>useNative(sequence[current]);playMedia()
     }
     void playNext()
     return()=>{disposed=true;pending.current=null;ctx?.removeEventListener('statechange',stateChanged);document.removeEventListener('pointerdown',gesture,true);document.removeEventListener('touchend',gesture,true);document.removeEventListener('keydown',gesture,true);release()}
-  },[line,speechKey,questionId,enabled,visible,voicesEnabled,intro,attempt])
+  },[line,speechKey,questionId,enabled,visible,voicesEnabled,intro,attempt,identity])
   return {status,mouth,replay}
 }

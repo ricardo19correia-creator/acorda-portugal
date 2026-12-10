@@ -1,17 +1,20 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
-import {PRESENTER_PORTRAIT,PRESENTER_SPEECH_POSE,PRESENTER_RIG} from '@/lib/presenter'
+import {PRESENTER_PORTRAIT,PRESENTER_SPEECH_POSE,PRESENTER_RIG,type PresenterMoment,type PresenterAssets} from '@/lib/presenter'
 
 type Rig={version:number;vertexCount:number;faceVertexCount:number;stride:number;vertices:number[];indices:number[]}
 const VERTEX=`
 precision highp float;
 attribute vec3 a_rest; attribute vec3 a_open; attribute vec3 a_weights;
-uniform float u_jaw,u_blink,u_yaw,u_pitch,u_breath,u_round;
+uniform float u_jaw,u_blink,u_yaw,u_pitch,u_breath,u_round,u_emotion;
 varying vec2 v_rest,v_open; varying float v_mix;
 void main(){
   float jaw=clamp(u_jaw,0.0,1.0)*a_weights.x;
   vec3 p=mix(a_rest,a_open,jaw);
   p.y=mix(p.y,a_weights.z,clamp(u_blink*a_weights.y*.94,0.0,1.0));
+  // Subtle expression deformation, confined to cheeks and lip corners.
+  float corner=exp(-pow((abs(p.x-.5)-.065)/.035,2.0)-pow((p.y-.46)/.045,2.0));
+  p.y-=u_emotion*corner*.009;
   // Three-dimensional surface, reconstructed from facial landmarks. Project
   // a gently animated head around its anatomical centre, with neck falloff.
   vec3 d=vec3((p.x-.5)*2.0,(.365-p.y)*2.0,-p.z*2.0);
@@ -35,13 +38,14 @@ void main(){
   if(c.a<.004)discard;
   gl_FragColor=c;
 }`
-let rigPromise:Promise<Rig>|undefined
-function loadRig(){
-  if(!rigPromise)rigPromise=fetch(PRESENTER_RIG,{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('rig');return r.json()}).then((r:Rig)=>{
+const rigCache=new Map<string,Promise<Rig>>()
+function loadRig(url:string){
+  const cached=rigCache.get(url);if(cached)return cached
+  const job=fetch(url,{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('rig');return r.json()}).then((r:Rig)=>{
     if(r.version!==3||r.stride!==9||r.vertexCount<900||r.vertices.length!==r.vertexCount*9||r.indices.some(i=>i<0||i>=r.vertexCount))throw Error('invalid rig')
     return r
-  }).catch(e=>{rigPromise=undefined;throw e})
-  return rigPromise
+  }).catch(e=>{rigCache.delete(url);throw e})
+  rigCache.set(url,job);return job
 }
 function image(src:string){
   return new Promise<HTMLImageElement>((resolve,reject)=>{const i=new Image();i.decoding='async';i.onload=()=>resolve(i);i.onerror=reject;i.src=src})
@@ -51,12 +55,14 @@ function shader(gl:WebGLRenderingContext,type:number,src:string){
   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){gl.deleteShader(s);throw Error('shader compile')}
   return s
 }
-export function VascoFaceRig({mouth,round=0,speaking,reduced}:{mouth:number;round?:number;speaking:boolean;reduced:boolean}){
-  const canvas=useRef<HTMLCanvasElement>(null),motion=useRef({mouth,round,speaking,reduced})
+export function VascoFaceRig({mouth,round=0,speaking,reduced,moment='question',assets}:{mouth:number;round?:number;speaking:boolean;reduced:boolean;moment?:PresenterMoment;assets?:PresenterAssets}){
+  const canvas=useRef<HTMLCanvasElement>(null),motion=useRef({mouth,round,speaking,reduced,moment})
+  const restUrl=assets?.rest||PRESENTER_PORTRAIT,openUrl=assets?.open||PRESENTER_SPEECH_POSE,rigUrl=assets?.rig||PRESENTER_RIG
   const [ready,setReady]=useState(false)
-  motion.current={mouth,round,speaking,reduced}
+  motion.current={mouth,round,speaking,reduced,moment}
   useEffect(()=>{
     const node=canvas.current;if(!node)return
+    setReady(false)
     let disposed=false,frame=0,cleanup:()=>void=()=>{},visible=true
     const onLost=(event:Event)=>{event.preventDefault();cancelAnimationFrame(frame);setReady(false)}
     node.addEventListener('webglcontextlost',onLost)
@@ -65,7 +71,7 @@ export function VascoFaceRig({mouth,round=0,speaking,reduced}:{mouth:number;roun
     const start=performance.now()
     const resources=async()=>{
       try{
-        const [rig,rest,open]=await Promise.all([loadRig(),image(PRESENTER_PORTRAIT),image(PRESENTER_SPEECH_POSE)])
+        const [rig,rest,open]=await Promise.all([loadRig(rigUrl),image(restUrl),image(openUrl)])
         if(disposed||gl.isContextLost())return
         const vs=shader(gl,gl.VERTEX_SHADER,VERTEX),fs=shader(gl,gl.FRAGMENT_SHADER,FRAGMENT),program=gl.createProgram()
         if(!program)throw Error('program')
@@ -85,9 +91,9 @@ export function VascoFaceRig({mouth,round=0,speaking,reduced}:{mouth:number;roun
           gl.uniform1i(gl.getUniformLocation(program,i===0?'u_rest':'u_open'),i)
           return tex
         })
-        const uniforms=Object.fromEntries(['jaw','blink','yaw','pitch','breath','round'].map(n=>[n,gl.getUniformLocation(program,'u_'+n)]))
+        const uniforms=Object.fromEntries(['jaw','blink','yaw','pitch','breath','round','emotion'].map(n=>[n,gl.getUniformLocation(program,'u_'+n)]))
         gl.clearColor(0,0,0,0);gl.disable(gl.CULL_FACE);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND)
-        let smoothed=0,last=0,blinkAt=3.1,blinkStart=-10,blinkN=0
+        let smoothed=0,emotion=0,last=0,blinkAt=3.1,blinkStart=-10,blinkN=0
         const draw=(now:number)=>{
           frame=0
           if(disposed||gl.isContextLost()||!visible||document.hidden)return
@@ -101,7 +107,10 @@ export function VascoFaceRig({mouth,round=0,speaking,reduced}:{mouth:number;roun
           if(node.width!==size||node.height!==size){node.width=size;node.height=size;gl.viewport(0,0,size,size)}
           gl.uniform1f(uniforms.jaw,smoothed);gl.uniform1f(uniforms.blink,blink)
           gl.uniform1f(uniforms.yaw,active?Math.sin(t*.72)*.027+Math.sin(t*.31)*.009:0)
-          gl.uniform1f(uniforms.pitch,active?Math.sin(t*1.02)*.015:0)
+          const positive=m.moment==='correct'||m.moment==='win',negative=m.moment==='wrong'||m.moment==='loss'||m.moment==='timeout'
+          emotion=active?emotion*.86+(positive?1:negative?-.5:0)*.14:0
+          gl.uniform1f(uniforms.emotion,emotion)
+          gl.uniform1f(uniforms.pitch,active?Math.sin(t*1.02)*.015+(positive?Math.sin(t*3)*.016:negative?.012:0):0)
           gl.uniform1f(uniforms.breath,active?Math.sin(t*1.7):0)
           gl.uniform1f(uniforms.round,active?Math.sin(t*2.2)*smoothed:0)
           gl.clear(gl.COLOR_BUFFER_BIT);gl.drawElements(gl.TRIANGLES,rig.indices.length,gl.UNSIGNED_SHORT,0)
@@ -117,6 +126,6 @@ export function VascoFaceRig({mouth,round=0,speaking,reduced}:{mouth:number;roun
     }
     void resources()
     return()=>{disposed=true;cancelAnimationFrame(frame);node.removeEventListener('webglcontextlost',onLost);cleanup()}
-  },[])
+  },[restUrl,openUrl,rigUrl])
   return <canvas ref={canvas} aria-hidden="true" data-renderer={ready?'webgl':'fallback'} style={{position:'absolute',inset:0,width:'100%',height:'100%',opacity:ready?1:0,zIndex:2}}/>
 }
