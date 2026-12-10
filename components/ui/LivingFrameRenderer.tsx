@@ -37,35 +37,87 @@ function royal(g:CanvasRenderingContext2D,t:number,m:number,a:string,b:string,sm
 
 const REFERENCE_FRAMES=['frame_azulejo_ancestral','frame_dragao_lusitano','frame_eclipse_total','frame_sol_eterno','frame_maestria_esmeralda','frame_tempestade_real'];
 const TYPE_MODES:Record<string,number>={fire:0,water:1,lightning:2,ice:3,magma:4,cosmic:5,nature:6,void:7,armillary:8,rock:9,crystal:10,cyber:11,plasma:12,storm:13,toxic:14,royal:15,azulejo:16,dragon:17,solar:19};
-function referenceMotion(g:CanvasRenderingContext2D,t:number,m:number,a:string,b:string,small:boolean){
-  const n=small?8:20;
-  // The actual sculpted ring is the separate reference-art texture; only effects are rendered here.
-  for(let i=0;i<n;i++){
-    const seed=i*.6180339887,life=(t*(m===3?.46:.23)+seed)%1;
-    const theta=i*TAU/n+t*(m===2?-.23:m===4?.12:.08);
-    const r=111+life*(m===3?38:29),x=Math.cos(theta)*r,y=Math.sin(theta)*r;
-    g.save();g.translate(x,y);g.rotate(theta+Math.PI/2);
-    g.globalAlpha=(1-life)*(.38+.5*Math.sin(Math.PI*life));
-    g.shadowColor=a;g.shadowBlur=small?2:6;g.fillStyle=i%3?b:a;g.strokeStyle=b;
-    if(m===0&&i%4===0){
-      g.rotate(t*.4+i);g.fillStyle='#174aa2';g.fillRect(-3,-3,6,6);g.strokeRect(-3,-3,6,6);g.fillStyle='#f8f3df';g.fillRect(-1,-1,2,2);
-    }else if(m===4&&i%3===0){
-      g.rotate(Math.sin(t+i)*.6);g.fillStyle='#82ffba';g.beginPath();g.moveTo(0,-6);g.quadraticCurveTo(-5,0,0,6);g.quadraticCurveTo(5,0,0,-6);g.fill();
-    }else if(m===1||m===3){
-      g.fillStyle=m===1?'#ff9651':'#fff4b1';g.beginPath();g.ellipse(0,0,small?1:1.7,2+life*3,0,0,TAU);g.fill();
-    }else{
-      g.beginPath();g.arc(0,0,small?.8:1.5+Math.sin(t*2+i)*.5,0,TAU);g.fill();
-    }
-    g.restore();
+
+/** Perspective-projected solid geometry. The face remains fixed; each relic has its own moving mesh. */
+function sculptedRelic(g:CanvasRenderingContext2D,t:number,kind:number,a:string,b:string,small:boolean,seed:number){
+  const n=small?8:16;
+  const light=(hex:string,f:number)=>{
+    const v=/^#[0-9a-f]{6}$/i.test(hex)?parseInt(hex.slice(1),16):0xffffff;
+    return 'rgb('+[v>>16&255,v>>8&255,v&255].map(c=>Math.round(Math.max(0,Math.min(255,c*f)))).join(',')+')';
+  };
+  const arc=(r:number,w:number,c:string|CanvasGradient,s=0,e=TAU)=>{g.beginPath();g.arc(0,0,r,s,e);g.lineWidth=w;g.strokeStyle=c;g.stroke()};
+  const halo=g.createRadialGradient(0,0,85,0,0,154);halo.addColorStop(0,'transparent');halo.addColorStop(.28,light(a,.7));halo.addColorStop(.58,a+'35');halo.addColorStop(1,'transparent');
+  g.save();g.globalAlpha=.5+.12*Math.sin(t*1.8);g.fillStyle=halo;g.fillRect(-155,-155,310,310);g.restore();
+  const metal=g.createLinearGradient(-105,-105,105,105);
+  metal.addColorStop(0,b);metal.addColorStop(.22,light(a,.35));metal.addColorStop(.43,b);metal.addColorStop(.68,light(a,.48));metal.addColorStop(1,b);
+  arc(94,22,'#060910');arc(94,17,metal);arc(85,1.8,b);arc(103,2.1,a);
+  // Faces are projected, lit and depth-sorted independently, never baked into a bitmap.
+  type V=[number,number,number];
+  type Face={p:V[];z:number;color:string;edge:string};
+  const faces:Face[]=[];
+  const project=(v:V):V=>{const s=340/(340-v[2]);return [v[0]*s,v[1]*s,v[2]]};
+  function gem(theta:number,r:number,w:number,h:number,d:number,spin:number,base:string,edge:string,tilt:number){
+    const verts:V[]=[[0,-h,0],[-w,0,0],[0,h*.36,0],[w,0,0],[0,-h*.19,d],[0,-h*.19,-d]];
+    const world=verts.map(([x,y,z]):V=>{
+      const xx=x*Math.cos(spin)+z*Math.sin(spin),zz=-x*Math.sin(spin)+z*Math.cos(spin);
+      const yy=y*Math.cos(tilt)-zz*Math.sin(tilt),depth=y*Math.sin(tilt)+zz*Math.cos(tilt);
+      return [Math.cos(theta)*r-Math.sin(theta)*xx+Math.cos(theta)*(-yy),Math.sin(theta)*r+Math.cos(theta)*xx+Math.sin(theta)*(-yy),depth];
+    });
+    const triangles=[[0,1,4],[1,2,4],[2,3,4],[3,0,4],[1,0,5],[2,1,5],[3,2,5],[0,3,5]];
+    triangles.forEach((ids,i)=>{
+      const p=ids.map(j=>world[j]);const u=p[1].map((x,j)=>x-p[0][j]),v=p[2].map((x,j)=>x-p[0][j]);
+      const nx=u[1]*v[2]-u[2]*v[1],ny=u[2]*v[0]-u[0]*v[2],nz=u[0]*v[1]-u[1]*v[0];
+      const l=Math.hypot(nx,ny,nz)||1;
+      const shade=.38+.82*Math.abs((nx*-.43+ny*-.55+nz*.71)/l);
+      faces.push({p:p.map(project),z:p.reduce((s,q)=>s+q[2],0)/3,color:light(i%3===0?edge:base,shade),edge:light(edge,.65)});
+    });
   }
-  if(m===2){g.save();g.rotate(-t*.4);g.strokeStyle='#dca0ff';g.shadowColor='#912dff';g.shadowBlur=8;g.globalAlpha=.5+.3*Math.sin(t*2);g.lineWidth=1.3;g.beginPath();g.ellipse(0,0,121,112,.2,0,Math.PI*.72);g.stroke();g.restore()}
-  if(m===5){for(let i=0;i<5;i++){g.save();g.rotate(i*TAU/5+t*.07);g.globalAlpha=.2+.8*Math.pow(Math.sin(t*3.1+i*3),8);g.strokeStyle='#d2edff';g.shadowColor='#4a7bff';g.shadowBlur=10;g.lineWidth=1.5;g.beginPath();g.moveTo(0,-109);g.lineTo(7,-119);g.lineTo(-5,-130);g.lineTo(9,-143);g.stroke();g.restore()}}
-  if(m===3){g.save();g.rotate(t*.25);g.globalAlpha=.7;g.strokeStyle='#ffe2a0';g.shadowColor='#ff9d22';g.shadowBlur=8;g.lineWidth=1.5;g.beginPath();g.arc(0,0,116,.15,1.12);g.stroke();g.restore()}
+  const drift=t*.45+seed*.013;
+  // Distinct silhouettes: orbital mechanism, galaxy, amethyst crown, dragon, solar flare,
+  // ceramic petals, emerald leaves, thunder shards and category-specific relics.
+  const orbit=(r:number,flatten:number,angle:number,color:string,w:number)=>{
+    g.save();g.rotate(angle);g.strokeStyle=color;g.lineWidth=w;g.beginPath();g.ellipse(0,0,r,Math.max(14,r*flatten),0,0,TAU);g.stroke();g.restore();
+  };
+  if(kind===0||kind===1||kind===8||kind===9){
+    for(let j=0;j<3;j++){g.save();g.beginPath();g.arc(0,0,84,0,TAU);g.rect(164,-164,-328,328);g.clip('evenodd');
+      orbit(113+j*9,.42+.45*Math.abs(Math.sin(t*.73+j)),drift*(j%2?-1:1)+j*1.05,j%2?a:b,j===0?3.5:1.6);g.restore();}
+  }
+  if(kind===3||kind===6){
+    // A continuous articulated serpent instead of a repeated circle of spikes.
+    for(let i=0;i<30;i++){
+      const q=drift+i*TAU/32;const r=112+7*Math.sin(q*2+t*1.5);
+      gem(q,r,8,i===0?24:12,7,Math.sin(t*2+i*.32)*1.1,i%4===0?b:a,b,.22);
+    }
+    const q=drift,head=120+7*Math.sin(q*2+t*1.5);
+    gem(q,head,17,24,12,t*.65,b,'#fff0bd',.25);
+    g.save();g.rotate(q);g.translate(head,0);g.fillStyle='#ff3b32';g.shadowColor='#ff2400';g.shadowBlur=8;g.beginPath();g.arc(3,-5,2.8,0,TAU);g.fill();g.restore();
+  }else if(kind===4||kind===7){
+    for(let i=0;i<n;i++){
+      const q=i*TAU/n+Math.sin(t*.7)*.09;const wave=Math.sin(t*3+i*.72);
+      const h=(i%2?17:31)+wave*8;
+      g.save();g.rotate(q);g.translate(105,0);const fire=g.createLinearGradient(0,0,h+8,0);fire.addColorStop(0,a);fire.addColorStop(.52,b);fire.addColorStop(1,a+'00');
+      g.fillStyle=fire;g.beginPath();g.moveTo(-2,-8);g.bezierCurveTo(h*.58,-18+wave*5,h*.65,8,h+7,wave*13);g.bezierCurveTo(h*.55,16,h*.2,13,-2,8);g.closePath();g.fill();g.restore();
+      if(i%2===0)gem(q,108,8,14+wave*3,7,t*.7+i,a,b,.3);
+    }
+  }else{
+    const count=kind===2?10:kind===5?12:kind===10?9:kind===11?7:n;
+    for(let i=0;i<count;i++){
+      const q=i*TAU/count+(kind===1||kind===8?-drift*.75:kind===2?drift*.17:Math.sin(t*.9)*.08);
+      const wave=Math.sin(t*2.35+i*1.35+seed*.01);
+      const r=kind===1?116+wave*7:108+wave*(kind===2?9:4);
+      const h=(kind===2?28:kind===5?15:kind===10?25:kind===11?34:20)+(i%2?0:8)+wave*4;
+      gem(q,r,kind===5?14:kind===10?12:8,h,kind===2?14:9,t*(i%2?-.9:.9)+i*.64,kind===5?(i%2?'#f7f1df':'#2154aa'):a,b,.18+wave*.22);
+      if(kind===10){g.save();g.rotate(q);g.translate(112,0);g.rotate(wave*.4);g.fillStyle=light(a,1.3);g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(16,-23,27,-14);g.quadraticCurveTo(18,2,0,0);g.fill();g.restore();}
+    }
+  }
+  faces.sort((u,v)=>u.z-v.z).forEach(f=>{g.beginPath();f.p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=f.color;g.fill();g.strokeStyle=f.edge;g.lineWidth=.55;g.stroke()});
+  if(kind===11||kind===12){for(let i=0;i<5;i++){const q=i*TAU/5+t*.27;g.save();g.rotate(q);g.globalAlpha=.25+.75*Math.pow(Math.sin(t*4+i),6);g.strokeStyle=b;g.shadowColor=a;g.shadowBlur=8;g.lineWidth=1.8;g.beginPath();g.moveTo(104,0);g.lineTo(119,7);g.lineTo(126,-5);g.lineTo(145,9);g.stroke();g.restore()}}
+  for(let i=0;i<(small?6:15);i++){const life=(t*.42+i*.618)%1,q=i*TAU/15+drift*.35,r=114+life*36;g.save();g.globalAlpha=(1-life)*.8;g.fillStyle=i%2?a:b;g.beginPath();g.arc(Math.cos(q)*r,Math.sin(q)*r,small?1:1.7,0,TAU);g.fill();g.restore()}
 }
 
-function paint(g:CanvasRenderingContext2D,t:number,m:number,a:string,b:string,tier:number,small:boolean,artIndex=-1,identitySeed=0){
+function paint(g:CanvasRenderingContext2D,t:number,m:number,a:string,b:string,tier:number,small:boolean,identitySeed=0,relic=-1){
 g.clearRect(0,0,320,320);g.save();g.translate(160,160);
-if(artIndex>=0){referenceMotion(g,t,artIndex,a,b,small);g.restore();return;}
+if(relic>=0){sculptedRelic(g,t,relic,a,b,small,identitySeed);g.restore();return;}
 t+=identitySeed*.037;
 if(m>=16 && m<=21){royal(g,t,m,a,b,small);g.restore();return;}
 const n=small?12:24+tier*8;
@@ -108,7 +160,7 @@ g.restore();
 }
 export function LivingFrameRenderer({frameId,children,className='',size='md',showOrnaments=true}:LivingFrameRendererProps){
 const frame=getFrameById(frameId);const artIndex=frame?REFERENCE_FRAMES.indexOf(frame.id):-1;const ref=useRef<HTMLCanvasElement>(null);const small=size==='xs'||size==='sm';
-useEffect(()=>{const canvas=ref.current;if(!canvas||!frame||!showOrnaments)return;const g=canvas.getContext('2d');if(!g)return;const ctx=g;const index=modes.indexOf(frame.id.replace(/^frame_/,''));const mode=index>=0?index:(TYPE_MODES[frame.type]??10);const identitySeed=[...frame.id].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,0)%997;const tier=Math.max(1,['Raro','Épico','Lendário','Mítico'].indexOf(frame.rarity)+1);let raf=0,last=-100,visible=true;const start=performance.now();const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');const draw=(now:number)=>{raf=0;if(!visible||document.hidden)return;if(now-last>=33){last=now;paint(ctx,reduced.matches?0:(now-start)/1000,mode,frame.accentColor,frame.secondaryColor||'#ffffff',tier,small,artIndex,identitySeed);}if(!reduced.matches)raf=requestAnimationFrame(draw);};const wake=()=>{if(!raf&&visible&&!document.hidden)raf=requestAnimationFrame(draw);};const obs=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible)wake();else{cancelAnimationFrame(raf);raf=0;}}):null;obs?.observe(canvas);document.addEventListener('visibilitychange',wake);reduced.addEventListener?.('change',wake);wake();return()=>{cancelAnimationFrame(raf);obs?.disconnect();document.removeEventListener('visibilitychange',wake);reduced.removeEventListener?.('change',wake);};},[frame,small,showOrnaments,artIndex]);
+useEffect(()=>{const canvas=ref.current;if(!canvas||!frame||!showOrnaments)return;const g=canvas.getContext('2d');if(!g)return;const ctx=g;const index=modes.indexOf(frame.id.replace(/^frame_/,''));const mode=index>=0?index:(TYPE_MODES[frame.type]??10);const journey=/^frame_journey_(100|300|500|700|900)$/.exec(frame.id);const relic=journey?[100,300,500,700,900].indexOf(Number(journey[1])):artIndex>=0?[5,6,8,7,10,11][artIndex]:frame.id.startsWith('frame_mastery_')?([0,5,11,10,7,1,10,8,0,2,2,12,12,11,10,2,5,6,8,7,10,11][mode]??2):-1;const identitySeed=[...frame.id].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,0)%997;const tier=Math.max(1,['Raro','Épico','Lendário','Mítico'].indexOf(frame.rarity)+1);let raf=0,last=-100,visible=true;const start=performance.now();const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');const draw=(now:number)=>{raf=0;if(!visible||document.hidden)return;if(now-last>=33){last=now;paint(ctx,reduced.matches?0:(now-start)/1000,mode,frame.accentColor,frame.secondaryColor||'#ffffff',tier,small,identitySeed,relic);}if(!reduced.matches)raf=requestAnimationFrame(draw);};const wake=()=>{if(!raf&&visible&&!document.hidden)raf=requestAnimationFrame(draw);};const obs=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible)wake();else{cancelAnimationFrame(raf);raf=0;}}):null;obs?.observe(canvas);document.addEventListener('visibilitychange',wake);reduced.addEventListener?.('change',wake);wake();return()=>{cancelAnimationFrame(raf);obs?.disconnect();document.removeEventListener('visibilitychange',wake);reduced.removeEventListener?.('change',wake);};},[frame,small,showOrnaments,artIndex]);
 if (!frame) {
   return <div className={cn('relative w-full h-full overflow-hidden', className, 'rounded-full')}>{children}</div>;
 }
@@ -128,7 +180,6 @@ return (
     >
       {children}
     </div>
-    {artIndex>=0 && showOrnaments && <div aria-hidden="true" data-reference-frame={artIndex} className="absolute pointer-events-none z-20" style={{width:'136%',height:'136%',left:'-18%',top:'-18%',backgroundImage:"url('/images/frames/royal-reference.avif')",backgroundSize:'200% 300%',backgroundPosition:`${(artIndex%2)*100}% ${Math.floor(artIndex/2)*50}%`,backgroundRepeat:'no-repeat',maskImage:'radial-gradient(circle closest-side,transparent 0 60%,#000 64% 90%,transparent 100%)',WebkitMaskImage:'radial-gradient(circle closest-side,transparent 0 60%,#000 64% 90%,transparent 100%)'}}/>}
     <canvas
       ref={ref}
       width={320}
