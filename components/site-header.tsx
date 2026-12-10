@@ -149,10 +149,7 @@ export function SiteHeader() {
   ]
   const commonLinks = [
     { label: 'Competição Nacional', description: 'Liga, distritos, amigos e troféus', href: '/competicao', icon: Trophy, accent: 'gold' },
-    { label: 'Battle Royale', description: 'Arena de eliminação e desafio semanal', href: '/jogar/royale', icon: Gamepad2, accent: 'green' },
-    { label: 'Aprender a jogar', description: 'Treino interativo sem perder pontos', href: '/jogar/treino', icon: CircleHelp, accent: 'neutral' },
     { label: 'Teste fechado Android', description: 'Inscreve-te como testador Google Play', href: '/teste-fechado', icon: Users, accent: 'green' },
-    { label: 'Comunidade', description: 'Participa e descobre', href: '/comunidade', icon: Users, accent: 'green' },
     { label: 'Definições', description: 'Som, efeitos e preferências', href: '/definicoes', icon: Settings, accent: 'neutral' },
     { label: 'Ajuda e suporte', description: 'Esclarece as tuas dúvidas', href: '/ajuda', icon: CircleHelp, accent: 'neutral' },
   ]
@@ -354,15 +351,15 @@ export function SiteHeader() {
               </section>}
               <section aria-label="Competição e jogo" className={styles.menuSection}>
                 <h3>Competição e jogo</h3>
-                <div className={styles.menuList}>{commonLinks.slice(0, 3).map(renderMenuLink)}</div>
+                <div className={styles.menuList}>{commonLinks.slice(0, 1).map(renderMenuLink)}</div>
               </section>
-              <section aria-label="Comunidade" className={styles.menuSection}>
-                <h3>Comunidade</h3>
-                <div className={styles.menuList}>{commonLinks.slice(3, 5).map(renderMenuLink)}</div>
+              <section aria-label="Teste Android" className={styles.menuSection}>
+                <h3>Teste Android</h3>
+                <div className={styles.menuList}>{commonLinks.slice(1, 2).map(renderMenuLink)}</div>
               </section>
               <section aria-label="Definições e suporte" className={styles.menuSection}>
                 <h3>Definições e suporte</h3>
-                <div className={styles.menuList}>{commonLinks.slice(5).map(renderMenuLink)}</div>
+                <div className={styles.menuList}>{commonLinks.slice(2).map(renderMenuLink)}</div>
               </section>
             </nav>
 

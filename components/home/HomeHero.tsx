@@ -34,11 +34,11 @@ export function HomeHero({ onStartGame, isAuthenticated, children }: HomeHeroPro
         {children}
       </div>
       <div className={styles.primaryWrap}>
-        <p className={styles.tagline}>{isAuthenticated ? 'Partida clássica · 10 perguntas' : 'Experimenta grátis · sem conta'}</p>
+        <p className={styles.tagline}>{isAuthenticated ? 'Partida clássica · 10 perguntas' : 'Cria a tua conta gratuita'}</p>
         <button type="button" className={styles.primary} onClick={() => onStartGame(`/jogar?cat=desafio-nacional&gameType=normal&game=${safeRandomUUID()}`)}>
           <span className={styles.primaryFill} aria-hidden="true" />
           <Play className={styles.playIcon} aria-hidden="true" fill="currentColor" />
-          <span>{isAuthenticated?'JOGAR AGORA':'EXPERIMENTAR AGORA'}</span>
+          <span>{isAuthenticated?'JOGAR AGORA':'COMEÇAR A JOGAR'}</span>
           <ArrowRight className={styles.arrowIcon} aria-hidden="true" />
         </button>
       </div>

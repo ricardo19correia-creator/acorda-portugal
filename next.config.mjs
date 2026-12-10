@@ -69,6 +69,9 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      { source: '/jogar/royale/:path*', destination: '/jogar', permanent: false },
+      { source: '/jogar/treino/:path*', destination: '/jogar', permanent: false },
+      { source: '/comunidade/:path*', destination: '/', permanent: false },
       {
         source: '/privacidade',
         destination: '/termos#privacidade',
@@ -81,17 +84,17 @@ const nextConfig = {
       },
       {
         source: '/historia',
-        destination: '/feedback',
+        destination: '/ajuda',
         permanent: true,
       },
       {
         source: '/historia/:path*',
-        destination: '/feedback',
+        destination: '/ajuda',
         permanent: true,
       },
       {
         source: '/onde-tudo-comecou',
-        destination: '/feedback',
+        destination: '/ajuda',
         permanent: true,
       },
       {
