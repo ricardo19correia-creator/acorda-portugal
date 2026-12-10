@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { LUNA_INVENTORY, isCallContact, readCallStock, callStockUpdate } from '@/lib/luna'
+import { LUNA_INVENTORY, isCallContact, isCallAvailable, readCallStock, callStockUpdate } from '@/lib/luna'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminFirestore, getAdminAuth, hasAdminCredentials } from '@/lib/firebase-admin'
@@ -381,6 +381,7 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    if (isCallContact(item.id) && !isCallAvailable(item.id)) return NextResponse.json({ok:false,success:false,error:{code:'CONTACT_COMING_SOON',message:'Contacto em construção. Nenhuma Açorda foi descontada.'},requestId},{status:409})
     auditLog.catalogProductFound = true
     auditLog.currency = item.currency
     safeLogPurchaseStep('PRODUCT_FOUND', {
