@@ -203,3 +203,16 @@
 .catalogCard[data-reference-art] .frameInspect{background:#0b1325b8;border-color:#e2bf7a77;right:3px;bottom:3px;color:#ffdf9a}
 @media(min-width:640px){.storeHeader{min-height:165px}.navigation button{min-height:46px}.navigation button span{font-size:11px}.catalogCard[data-reference-art]{padding:12px}.catalogCard[data-reference-art] p{font-size:12px}}
 @media(max-width:350px){.catalogCard[data-reference-art]{padding:6px}.catalogCard[data-reference-art] .frameStage{min-height:80px}.catalogCard[data-reference-art] h3{font-size:13px}.catalogCard[data-reference-art] .cardRarity{font-size:9px;padding:3px 5px}}
+
+
+/* Live-frame cards: give the moving silhouette room and never split words in merit actions. */
+.catalogGrid[data-view=molduras] .frameStage{aspect-ratio:1.04;min-height:0;overflow:hidden}
+.catalogGrid[data-view=molduras] .framePortrait{width:63%;max-width:175px}
+.catalogGrid[data-view=molduras] .framePortrait>div{width:100%;height:auto;aspect-ratio:1}
+.catalogGrid[data-view=molduras] .cardFooter>div>div:last-child{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:6px;min-width:0}
+.catalogGrid[data-view=molduras] .cardFooter>div>div:last-child>span{display:block;text-align:center;white-space:normal;overflow-wrap:normal;word-break:normal;font-size:11px;letter-spacing:0}
+.catalogGrid[data-view=molduras] .cardFooter>div>div:last-child>div{width:100%;justify-content:center;text-align:center;padding:7px 4px;line-height:1.25;font-size:10px;box-sizing:border-box}
+.catalogGrid[data-view=molduras] .cardFooter>div>div:last-child>div span{white-space:normal;overflow-wrap:normal;word-break:normal}
+.catalogGrid[data-view=molduras] .cardFooter button{white-space:normal;word-break:normal;overflow-wrap:normal}
+@media(min-width:640px){.catalogGrid[data-view=molduras] .frameStage{aspect-ratio:1.14}}
+@media(max-width:350px){.catalogGrid[data-view=molduras] .cardFooter>div>div:last-child>div{font-size:9px}}
