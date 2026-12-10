@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { createPortal } from 'react-dom'
 import {
   AlertCircle, ArrowRight, ChevronDown, ChevronRight, Crown, Flag,
-  Medal, RefreshCw, Search, Share2, Shield, Swords, Target, TrendingDown,
+  RefreshCw, Search, Share2, Shield, Swords, Target, TrendingDown,
   TrendingUp, Trophy, Users, X, Zap
 } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
@@ -29,7 +29,6 @@ const tabs = [
   { id: 'distrito', label: 'Distritos', icon: Flag },
   { id: 'duelos', label: 'Duelos históricos', icon: Swords },
 ] as const
-const metals = ['gold','silver','bronze'] as const
 const unit = (mode:ArenaMode) => mode === 'duelos' ? 'Vitórias' : 'XP'
 
 function ChampionshipTrophy() {
@@ -43,29 +42,117 @@ function Movement({player}:{player:RankingPlayer}) {
   return <span className={up?s.up:s.down} title={up?'Subiu posições':'Desceu posições'}><Icon size={12}/>{up?'+':''}{player.weeklyMovement}</span>
 }
 function Podium({players,mode,uid,onSelect}:{players:RankingPlayer[];mode:ArenaMode;uid?:string;onSelect:(p:RankingPlayer)=>void}) {
-  return <section className={s.podiumStage} aria-label="Pódio da classificação">
-    <div className={s.stageHeading}><span><span className={s.stageIcon}><Crown size={19}/></span><span><strong>Pódio de Elite</strong><small>Os melhores em palco</small></span></span><span className={s.stageUnit}>TOP 3 <i/> {unit(mode)}</span></div>
-    <div className={s.spotlights} aria-hidden="true"/>
-    <div className={s.podium}>
-      {[1,0,2].map(i=>{
-        const p=players[i], rank=i+1, current=Boolean(uid&&p?.uid===uid)
-        return <article key={rank} className={`${s.podiumPlace} ${s[metals[i]]} ${rank===1?s.champion:''}`} data-rank={rank}>
-          <div className={s.crownMark}>{rank===1?<Crown/>:<Medal/>}</div>
-          <div className={s.halo}>
-            {p?<UserAvatar playerId={p.uid} src={p.photoURL} name={p.displayName} equippedFrame={p.equippedFrame} rank={rank} size="md" className={s.podiumAvatar} isCurrentUser={current} showBadge={false}/>:<div className={s.emptyAvatar}><Shield/></div>}
+  return <section className="ap-finals" aria-label="Pódio da classificação">
+    <div className="ap-finals-head"><div><span className="ap-kicker"><i/> HALL DA GLÓRIA / TOP 03</span><h3>Os imortais</h3></div><span className="ap-finals-unit"><Trophy size={14}/>{unit(mode)}</span></div>
+    <div className="ap-finals-grid">
+      {[0,1,2].map(i=>{
+        const p=players[i],rank=i+1,current=Boolean(uid&&p?.uid===uid);
+        const tint=['#ffdc89','#b5deff','#ff9e72'][i];
+        return <article key={rank} className="ap-finalist" data-rank={rank} data-vacant={!p} style={{'--ap-metal':tint} as React.CSSProperties}>
+          <div className="ap-finalist-back" aria-hidden="true"/>
+          <span className="ap-rank-watermark" aria-hidden="true">0{rank}</span>
+          <div className="ap-finalist-label"><span>{rank===1?'CAMPEÃO':rank===2?'VICE-CAMPEÃO':'TERCEIRO LUGAR'}</span><b>#{String(rank).padStart(2,'0')}</b></div>
+          <div className="ap-portrait-scene">
+            <div className="ap-energy-plane" aria-hidden="true"><i/><i/><i/></div>
+            <div className="ap-avatar-orbit">
+              {p?<UserAvatar playerId={p.uid} src={p.photoURL} name={p.displayName} equippedFrame={p.equippedFrame} rank={rank} size={rank===1?'lg':'md'} className="ap-portrait" isCurrentUser={current} showBadge={false}/>:<div className="ap-empty-portrait"><Shield size={29}/></div>}
+            </div>
+            <svg className="ap-prism" viewBox="0 0 240 88" aria-hidden="true">
+              <defs>
+                <linearGradient id={'ap-surface-'+rank} x1="0" x2="1" y1="0" y2="1"><stop stopColor={tint}/><stop offset=".25" stopColor="#263644"/><stop offset=".58" stopColor="#0d131c"/><stop offset="1" stopColor={tint}/></linearGradient>
+                <linearGradient id={'ap-front-'+rank} x1="0" x2="0" y1="0" y2="1"><stop stopColor="#26313d"/><stop offset="1" stopColor="#070a10"/></linearGradient>
+              </defs>
+              <path d="M22 30 55 9 185 9 218 30 218 53 187 76 53 76 22 53Z" fill="#06080e" opacity=".8"/>
+              <path d="M22 30 53 52 187 52 218 30 218 51 187 73 53 73 22 51Z" fill={'url(#ap-front-'+rank+')'} stroke={tint} strokeOpacity=".42"/>
+              <path d="M22 30 55 9 185 9 218 30 187 52 53 52Z" fill={'url(#ap-surface-'+rank+')'} stroke={tint} strokeWidth="1.5"/>
+              <path d="M48 30 71 17 169 17 192 30 169 43 71 43Z" fill="#090d15" stroke={tint} strokeOpacity=".7"/>
+              <path d="M58 62H182" stroke={tint} strokeWidth="2" className="ap-prism-light"/>
+              <path d="M28 34 53 52H187L213 34" stroke={tint} fill="none" strokeWidth="1.5"/>
+            </svg>
           </div>
-          <div className={s.podiumIdentity}>
-            {p ? <button className={s.playerName} title={p.displayName} onClick={()=>onSelect(p)}>{p.displayName}</button> : <span className={s.vacant}>Lugar livre</span>}
-            <span className={s.podiumDistrict}>{p?.district||'—'}</span>{p?.title&&<LivingTitle title={p.title}/>}{current&&<b className={s.podiumYou}>TU</b>}
+          <div className="ap-finalist-info">
+            {p?<button type="button" className="ap-finalist-name" onClick={()=>onSelect(p)} title={p.displayName}>{p.displayName}</button>:<span className="ap-finalist-name">Lugar livre</span>}
+            <div className="ap-finalist-meta">{p?.district||'—'}{current&&<b>TU</b>}</div>
+            {p?.title&&<LivingTitle title={p.title}/>}
+            <div className="ap-finalist-score"><strong>{p?amount(score(p,mode)):'—'}</strong><span>{unit(mode)}</span></div>
           </div>
-          <div className={s.pedestal}>
-            <div className={s.pedestalTop}/><div className={s.pedestalFace}><div className={s.medalNumber}>{rank}<small>º</small></div><div className={s.podiumScoreGroup}><strong className={s.podiumScore}>{p?amount(score(p,mode)):'—'}</strong><span className={s.podiumUnit}>{unit(mode)}</span></div><span className={s.medalLabel}>{['OURO','PRATA','BRONZE'][i]}</span></div>
-          </div>
+          <div className="ap-finalist-foot"><span>{['OURO','PRATA','BRONZE'][i]}</span>{p&&<button type="button" onClick={()=>onSelect(p)} aria-label={'Ver perfil de '+p.displayName}><ChevronRight size={17}/></button>}</div>
         </article>
       })}
     </div>
-    <div className={s.stageFloor} aria-hidden="true"><i/><i/><i/></div>
+    <div className="ap-finals-caption"><span><i/> CLASSIFICAÇÃO OFICIAL</span><span>{players.length}/3 lugares ocupados</span></div>
   </section>
+}
+
+function FinalsStyles(){
+  return <style>{`
+    .ap-finals{--ap-ink:#090d16;position:relative;isolation:isolate;padding:clamp(12px,3vw,24px);overflow:hidden;background:radial-gradient(ellipse at 50% 15%,#222c3c 0,transparent 58%),linear-gradient(145deg,#111722,#080b12 78%);border:1px solid #ffffff20;border-radius:22px;color:#f5f7fb;box-shadow:0 20px 46px #0007;margin-bottom:16px}
+    .ap-finals-head{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-bottom:18px}
+    .ap-kicker{display:flex;align-items:center;gap:7px;color:#aab8ca;font-size:9px;letter-spacing:.13em;font-weight:800}
+    .ap-kicker i,.ap-finals-caption i{display:inline-block;width:6px;height:6px;background:#67e8b3;border-radius:50%;box-shadow:0 0 8px #67e8b3}
+    .ap-finals-head h3{font-size:clamp(25px,6.6vw,42px);line-height:1;letter-spacing:-.06em;margin:8px 0 0;font-weight:900;color:#f5f7fb}
+    .ap-finals-unit{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#e4c28b;border:1px solid #e4c28b40;padding:7px 10px;border-radius:8px}
+    .ap-finals-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;perspective:900px}
+    .ap-finalist{position:relative;isolation:isolate;min-width:0;display:grid;grid-template-rows:auto minmax(112px,auto) 1fr auto;align-items:center;text-align:center;padding:11px 9px 8px;border:1px solid color-mix(in srgb,var(--ap-metal) 30%,#171c27);border-radius:15px;overflow:hidden;background:linear-gradient(155deg,#202a39,#0a0e17 75%);box-shadow:0 5px 0 #05070c,0 12px 19px #0006;transition:transform .28s,border-color .28s}
+    .ap-finalist[data-rank="1"]{grid-column:1/-1;min-height:240px;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:6px 12px;padding:14px;align-items:center;text-align:left;background:radial-gradient(ellipse at 28% 42%,#9b713b38,transparent 58%),linear-gradient(125deg,#2c2927,#101521 68%,#0a0f18);border-color:#e4c28b85}
+    .ap-finalist-back{position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(124deg,transparent 0 22px,#ffffff05 23px 24px,transparent 25px 48px);mask-image:linear-gradient(90deg,#000,transparent 90%)}
+    .ap-rank-watermark{position:absolute;right:-5px;top:17px;font-size:clamp(70px,23vw,160px);font-weight:950;line-height:1;letter-spacing:-.13em;color:transparent;-webkit-text-stroke:1px color-mix(in srgb,var(--ap-metal) 19%,transparent);pointer-events:none;z-index:-1}
+    .ap-finalist-label{display:flex;align-items:center;justify-content:space-between;gap:4px;text-align:left;color:var(--ap-metal);font-size:clamp(8px,2.4vw,11px);font-weight:900;letter-spacing:.075em}
+    .ap-finalist-label b{font-variant-numeric:tabular-nums;color:#eef3fa;font-size:12px;letter-spacing:0}
+    .ap-finalist[data-rank="1"] .ap-finalist-label,.ap-finalist[data-rank="1"] .ap-finalist-foot{grid-column:1/-1}
+    .ap-portrait-scene{position:relative;min-width:0;min-height:126px;display:grid;place-items:center;perspective:480px;isolation:isolate}
+    .ap-finalist[data-rank="1"] .ap-portrait-scene{min-height:165px}
+    .ap-avatar-orbit{position:relative;z-index:2;display:grid;place-items:center;width:76px;height:76px;margin-bottom:23px;border:1px solid color-mix(in srgb,var(--ap-metal) 65%,transparent);border-radius:50%;box-shadow:0 0 18px color-mix(in srgb,var(--ap-metal) 23%,transparent);animation:apLevitate 4.8s ease-in-out infinite}
+    .ap-finalist[data-rank="1"] .ap-avatar-orbit{width:clamp(89px,28vw,130px);height:clamp(89px,28vw,130px);margin-bottom:28px}
+    .ap-avatar-orbit .ap-portrait{width:88%;height:88%;z-index:3}
+    .ap-avatar-orbit:before{content:"";position:absolute;inset:-6px;border:2px solid transparent;border-top-color:var(--ap-metal);border-right-color:var(--ap-metal);border-radius:50%;animation:apOrbit 7s linear infinite;pointer-events:none}
+    .ap-empty-portrait{display:grid;place-items:center;width:66%;height:66%;border-radius:50%;background:#101622;color:#8190a3}
+    .ap-prism{position:absolute;bottom:-4px;width:min(100%,180px);height:auto;overflow:visible;filter:drop-shadow(0 10px 9px #000a);z-index:1}
+    .ap-finalist[data-rank="1"] .ap-prism{width:min(112%,240px);bottom:-7px}
+    .ap-prism-light{animation:apPower 3s ease-in-out infinite}
+    .ap-energy-plane{position:absolute;left:8%;right:8%;top:16%;bottom:16%;z-index:0;transform-style:preserve-3d;pointer-events:none}
+    .ap-energy-plane i{position:absolute;inset:0;border:1px solid var(--ap-metal);opacity:.28;transform:rotateX(58deg) rotateZ(25deg);animation:apPlane 6s ease-in-out infinite}
+    .ap-energy-plane i:nth-child(2){inset:10%;animation-delay:-2s;transform:rotateX(58deg) rotateZ(70deg)}
+    .ap-energy-plane i:nth-child(3){inset:20%;animation-delay:-4s;transform:rotateX(58deg) rotateZ(115deg)}
+    .ap-finalist[data-rank="2"] .ap-avatar-orbit{animation-delay:-1.6s}.ap-finalist[data-rank="3"] .ap-avatar-orbit{animation-delay:-3.2s}
+    .ap-finalist[data-vacant="true"] .ap-avatar-orbit,.ap-finalist[data-vacant="true"] .ap-energy-plane i,.ap-finalist[data-vacant="true"] .ap-prism-light,.ap-finalist[data-vacant="true"] .ap-avatar-orbit:before{animation:none;opacity:.5}
+    .ap-finalist-info{position:relative;display:flex;min-width:0;flex-direction:column;align-items:center;gap:4px;justify-content:center;z-index:2;padding:4px 0}
+    .ap-finalist[data-rank="1"] .ap-finalist-info{align-items:flex-start}
+    .ap-finalist-name{font:inherit;font-weight:850;font-size:clamp(12px,3.8vw,20px);color:#fff;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.15;background:none;border:0;padding:0;text-align:inherit}
+    button.ap-finalist-name{cursor:pointer}button.ap-finalist-name:hover{text-decoration:underline}
+    .ap-finalist[data-rank="1"] .ap-finalist-name{font-size:clamp(16px,5vw,32px);white-space:normal;overflow-wrap:anywhere}
+    .ap-finalist-meta{display:flex;align-items:center;gap:6px;font-size:11px;color:#aab8c9;max-width:100%;flex-wrap:wrap}
+    .ap-finalist-meta b{font-size:9px;color:#79f1b9;background:#12332c;border-radius:4px;padding:2px 5px}
+    .ap-finalist-score{display:flex;align-items:baseline;gap:5px;margin:6px 0 4px;max-width:100%;flex-wrap:wrap}
+    .ap-finalist-score strong{font-size:clamp(19px,6vw,32px);line-height:1;color:#f9fafc;font-weight:950;letter-spacing:-.055em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+    .ap-finalist[data-rank="1"] .ap-finalist-score strong{font-size:clamp(25px,8vw,48px)}
+    .ap-finalist-score span{color:var(--ap-metal);font-size:10px;font-weight:800;text-transform:uppercase}
+    .ap-finalist-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid #ffffff17;padding-top:7px;min-height:31px;color:var(--ap-metal);font-weight:800;font-size:9px;letter-spacing:.12em;text-align:left}
+    .ap-finalist-foot button{display:grid;place-items:center;width:30px;height:30px;border:1px solid #ffffff22;border-radius:7px;background:#ffffff0b;color:#fff;cursor:pointer}
+    .ap-finalist button:focus-visible{outline:2px solid #80f5c2;outline-offset:3px}
+    .ap-finals-caption{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:16px;font-size:9px;color:#8e9db0}
+    .ap-finals-caption span:first-child{display:flex;align-items:center;gap:5px;font-weight:800;letter-spacing:.045em}
+    @keyframes apLevitate{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+    @keyframes apOrbit{to{transform:rotate(360deg)}}
+    @keyframes apPower{0%,100%{opacity:.55}50%{opacity:1;filter:drop-shadow(0 0 5px var(--ap-metal))}}
+    @keyframes apPlane{0%,100%{opacity:.16;scale:.94}50%{opacity:.6;scale:1.06}}
+    @media(min-width:1000px){.ap-finals-grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}.ap-finalist[data-rank="1"]{grid-column:2;grid-row:1;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(180px,auto) 1fr auto;text-align:center;min-height:360px}.ap-finalist[data-rank="1"] .ap-finalist-info{align-items:center}.ap-finalist[data-rank="2"]{grid-column:1;grid-row:1}.ap-finalist[data-rank="3"]{grid-column:3;grid-row:1}.ap-finalist[data-rank="1"] .ap-finalist-name{font-size:24px}.ap-finalist[data-rank="1"] .ap-finalist-score strong{font-size:36px}}
+    @media(hover:hover){.ap-finalist:hover{transform:translateY(-3px);border-color:var(--ap-metal)}}
+    @media(max-width:350px){.ap-finalist[data-rank="1"]{padding:10px;gap:4px}.ap-finals{padding:10px}.ap-finalist-label{letter-spacing:0}}
+    @media(prefers-reduced-motion:reduce){.ap-finals *,.ap-finals *:before,.ap-finals *:after{animation:none!important;transition:none!important}}
+    .${s.arena} .${s.personal},.${s.arena} .${s.table},.${s.arena} .${s.districtPreview}{background:linear-gradient(145deg,#161d29,#0a0e16 80%);border:1px solid #ffffff20;box-shadow:0 10px 24px #0005;border-radius:18px}
+    .${s.arena} .${s.personalIdentity}{background:#1b2432;border:1px solid #ffffff1b;box-shadow:none}
+    .${s.arena} .${s.personalIdentity}::before,.${s.arena} .${s.personalStats}>div::after{display:none}
+    .${s.arena} .${s.personalStats}>div{background:linear-gradient(145deg,#222c3b,#101620);border:1px solid #ffffff20;box-shadow:0 4px 0 #080b10;min-height:90px}
+    .${s.arena} .${s.personalStats}>div svg{animation:none;filter:none}
+    .${s.arena} .${s.tableTitle},.${s.arena} .${s.tableTools},.${s.arena} .${s.tableLegend}{background:#101722;border-color:#ffffff13}
+    .${s.arena} .${s.row}{background:#141c28;border-bottom-color:#ffffff12;box-shadow:none}
+    .${s.arena} .${s.currentRow}{background:linear-gradient(90deg,#18332e,#131d29);box-shadow:inset 3px 0 #77e7b5}
+    .${s.arena} .${s.rowRank}{background:#222c39;border-color:#ffffff1a;box-shadow:none}
+    .${s.arena} .${s.tabs}{background:#111823;border:1px solid #ffffff20;box-shadow:none}
+    .${s.arena} .${s.tabActive}{background:#21382f;border-color:#76d8ad;box-shadow:none}
+    .${s.arena} .${s.boardCount}{background:#17222e;border-color:#ffffff20;box-shadow:none}
+  `}</style>
 }
 
 function Rows({players,mode,uid,onSelect}:{players:RankingPlayer[];mode:ArenaMode;uid?:string;onSelect:(p:RankingPlayer)=>void}) {
@@ -160,7 +247,7 @@ export default function RankingsPage() {
   }
 
   return <div className={s.shell}><SiteHeader/>
-    <main className={s.arena} data-ranking-design="hall-esports-v3">
+    <main className={s.arena} data-ranking-design="hall-finals-v4"><FinalsStyles/>
       <header className={s.hero}>
         <div className={s.heroImage} aria-hidden="true"/>
         <div className={s.flagRail} aria-hidden="true"/>
