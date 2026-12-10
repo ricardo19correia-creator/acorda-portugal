@@ -34,8 +34,39 @@ function royal(g:CanvasRenderingContext2D,t:number,m:number,a:string,b:string,sm
   g.globalAlpha=1;
 }
 
-function paint(g:CanvasRenderingContext2D,t:number,m:number,a:string,b:string,tier:number,small:boolean){
+
+const REFERENCE_FRAMES=['frame_azulejo_ancestral','frame_dragao_lusitano','frame_eclipse_total','frame_sol_eterno','frame_maestria_esmeralda','frame_tempestade_real'];
+const TYPE_MODES:Record<string,number>={fire:0,water:1,lightning:2,ice:3,magma:4,cosmic:5,nature:6,void:7,armillary:8,rock:9,crystal:10,cyber:11,plasma:12,storm:13,toxic:14,royal:15,azulejo:16,dragon:17,solar:19};
+function referenceMotion(g:CanvasRenderingContext2D,t:number,m:number,a:string,b:string,small:boolean){
+  const n=small?8:20;
+  // The actual sculpted ring is the separate reference-art texture; only effects are rendered here.
+  for(let i=0;i<n;i++){
+    const seed=i*.6180339887,life=(t*(m===3?.46:.23)+seed)%1;
+    const theta=i*TAU/n+t*(m===2?-.23:m===4?.12:.08);
+    const r=111+life*(m===3?38:29),x=Math.cos(theta)*r,y=Math.sin(theta)*r;
+    g.save();g.translate(x,y);g.rotate(theta+Math.PI/2);
+    g.globalAlpha=(1-life)*(.38+.5*Math.sin(Math.PI*life));
+    g.shadowColor=a;g.shadowBlur=small?2:6;g.fillStyle=i%3?b:a;g.strokeStyle=b;
+    if(m===0&&i%4===0){
+      g.rotate(t*.4+i);g.fillStyle='#174aa2';g.fillRect(-3,-3,6,6);g.strokeRect(-3,-3,6,6);g.fillStyle='#f8f3df';g.fillRect(-1,-1,2,2);
+    }else if(m===4&&i%3===0){
+      g.rotate(Math.sin(t+i)*.6);g.fillStyle='#82ffba';g.beginPath();g.moveTo(0,-6);g.quadraticCurveTo(-5,0,0,6);g.quadraticCurveTo(5,0,0,-6);g.fill();
+    }else if(m===1||m===3){
+      g.fillStyle=m===1?'#ff9651':'#fff4b1';g.beginPath();g.ellipse(0,0,small?1:1.7,2+life*3,0,0,TAU);g.fill();
+    }else{
+      g.beginPath();g.arc(0,0,small?.8:1.5+Math.sin(t*2+i)*.5,0,TAU);g.fill();
+    }
+    g.restore();
+  }
+  if(m===2){g.save();g.rotate(-t*.4);g.strokeStyle='#dca0ff';g.shadowColor='#912dff';g.shadowBlur=8;g.globalAlpha=.5+.3*Math.sin(t*2);g.lineWidth=1.3;g.beginPath();g.ellipse(0,0,121,112,.2,0,Math.PI*.72);g.stroke();g.restore()}
+  if(m===5){for(let i=0;i<5;i++){g.save();g.rotate(i*TAU/5+t*.07);g.globalAlpha=.2+.8*Math.pow(Math.sin(t*3.1+i*3),8);g.strokeStyle='#d2edff';g.shadowColor='#4a7bff';g.shadowBlur=10;g.lineWidth=1.5;g.beginPath();g.moveTo(0,-109);g.lineTo(7,-119);g.lineTo(-5,-130);g.lineTo(9,-143);g.stroke();g.restore()}}
+  if(m===3){g.save();g.rotate(t*.25);g.globalAlpha=.7;g.strokeStyle='#ffe2a0';g.shadowColor='#ff9d22';g.shadowBlur=8;g.lineWidth=1.5;g.beginPath();g.arc(0,0,116,.15,1.12);g.stroke();g.restore()}
+}
+
+function paint(g:CanvasRenderingContext2D,t:number,m:number,a:string,b:string,tier:number,small:boolean,artIndex=-1,identitySeed=0){
 g.clearRect(0,0,320,320);g.save();g.translate(160,160);
+if(artIndex>=0){referenceMotion(g,t,artIndex,a,b,small);g.restore();return;}
+t+=identitySeed*.037;
 if(m>=16 && m<=21){royal(g,t,m,a,b,small);g.restore();return;}
 const n=small?12:24+tier*8;
 const ring=(r:number,w:number,color:string|CanvasGradient|CanvasPattern)=>{g.beginPath();g.arc(0,0,r,0,TAU);g.lineWidth=w;g.strokeStyle=color;g.stroke();};
@@ -76,8 +107,8 @@ for(let i=0;i<n;i++){const q=i*TAU/n+t*(i%2?.24:-.18);const phase=(t*.35+i*.618)
 g.restore();
 }
 export function LivingFrameRenderer({frameId,children,className='',size='md',showOrnaments=true}:LivingFrameRendererProps){
-const frame=getFrameById(frameId);const ref=useRef<HTMLCanvasElement>(null);const small=size==='xs'||size==='sm';
-useEffect(()=>{const canvas=ref.current;if(!canvas||!frame||!showOrnaments)return;const g=canvas.getContext('2d');if(!g)return;const ctx=g;const mode=Math.max(0,modes.indexOf(frame.id.replace(/^frame_/,'')));const tier=Math.max(1,['Raro','Épico','Lendário','Mítico'].indexOf(frame.rarity)+1);let raf=0,last=-100,visible=true;const start=performance.now();const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');const draw=(now:number)=>{raf=0;if(!visible||document.hidden)return;if(now-last>=33){last=now;paint(ctx,reduced.matches?0:(now-start)/1000,mode,frame.accentColor,frame.secondaryColor||'#ffffff',tier,small);}if(!reduced.matches)raf=requestAnimationFrame(draw);};const wake=()=>{if(!raf&&visible&&!document.hidden)raf=requestAnimationFrame(draw);};const obs=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible)wake();else{cancelAnimationFrame(raf);raf=0;}}):null;obs?.observe(canvas);document.addEventListener('visibilitychange',wake);reduced.addEventListener?.('change',wake);wake();return()=>{cancelAnimationFrame(raf);obs?.disconnect();document.removeEventListener('visibilitychange',wake);reduced.removeEventListener?.('change',wake);};},[frame,small,showOrnaments]);
+const frame=getFrameById(frameId);const artIndex=frame?REFERENCE_FRAMES.indexOf(frame.id):-1;const ref=useRef<HTMLCanvasElement>(null);const small=size==='xs'||size==='sm';
+useEffect(()=>{const canvas=ref.current;if(!canvas||!frame||!showOrnaments)return;const g=canvas.getContext('2d');if(!g)return;const ctx=g;const index=modes.indexOf(frame.id.replace(/^frame_/,''));const mode=index>=0?index:(TYPE_MODES[frame.type]??10);const identitySeed=[...frame.id].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,0)%997;const tier=Math.max(1,['Raro','Épico','Lendário','Mítico'].indexOf(frame.rarity)+1);let raf=0,last=-100,visible=true;const start=performance.now();const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');const draw=(now:number)=>{raf=0;if(!visible||document.hidden)return;if(now-last>=33){last=now;paint(ctx,reduced.matches?0:(now-start)/1000,mode,frame.accentColor,frame.secondaryColor||'#ffffff',tier,small,artIndex,identitySeed);}if(!reduced.matches)raf=requestAnimationFrame(draw);};const wake=()=>{if(!raf&&visible&&!document.hidden)raf=requestAnimationFrame(draw);};const obs=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible)wake();else{cancelAnimationFrame(raf);raf=0;}}):null;obs?.observe(canvas);document.addEventListener('visibilitychange',wake);reduced.addEventListener?.('change',wake);wake();return()=>{cancelAnimationFrame(raf);obs?.disconnect();document.removeEventListener('visibilitychange',wake);reduced.removeEventListener?.('change',wake);};},[frame,small,showOrnaments,artIndex]);
 if (!frame) {
   return <div className={cn('relative w-full h-full overflow-hidden', className, 'rounded-full')}>{children}</div>;
 }
@@ -97,12 +128,13 @@ return (
     >
       {children}
     </div>
+    {artIndex>=0 && showOrnaments && <div aria-hidden="true" data-reference-frame={artIndex} className="absolute pointer-events-none z-20" style={{width:'136%',height:'136%',left:'-18%',top:'-18%',backgroundImage:"url('/images/frames/royal-reference.avif')",backgroundSize:'200% 300%',backgroundPosition:`${(artIndex%2)*100}% ${Math.floor(artIndex/2)*50}%`,backgroundRepeat:'no-repeat',maskImage:'radial-gradient(circle closest-side,transparent 0 60%,#000 64% 90%,transparent 100%)',WebkitMaskImage:'radial-gradient(circle closest-side,transparent 0 60%,#000 64% 90%,transparent 100%)'}}/>}
     <canvas
       ref={ref}
       width={320}
       height={320}
       aria-hidden="true"
-      className="absolute z-20 pointer-events-none"
+      className="absolute z-30 pointer-events-none"
       style={{ width:'155%', height:'155%', left:'-27.5%', top:'-27.5%', background:'transparent', maxWidth:'none' }}
     />
   </div>

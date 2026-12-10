@@ -1366,6 +1366,8 @@ function LojaContent() {
       navigateShop(item.category, item.name)
     }
   }
+  const referenceFrameIds=['frame_azulejo_ancestral','frame_dragao_lusitano','frame_eclipse_total','frame_sol_eterno','frame_maestria_esmeralda','frame_tempestade_real']
+  const framePriority=(id:string)=>{const index=referenceFrameIds.indexOf(id);return index<0?100:index}
   const filteredItems = SHOP_ITEMS.filter((item) => {
     if (['comprar_acordas','destaques','contactos','ajudas'].includes(activeTab)) return false
     if (shopQuery && !foldShopSearch([item.name,item.description,item.rarity,item.avatarCategoryLabel].filter(Boolean).join(' ')).includes(foldShopSearch(shopQuery))) return false
@@ -1407,7 +1409,7 @@ function LojaContent() {
       return item.categoryKey === arenaCategoryFilter
     }
     return item.category === activeTab
-  }).sort((a,b) => shopSort === 'preco-asc' ? a.priceValue-b.priceValue : shopSort === 'preco-desc' ? b.priceValue-a.priceValue : 0)
+  }).sort((a,b) => shopSort === 'preco-asc' ? a.priceValue-b.priceValue : shopSort === 'preco-desc' ? b.priceValue-a.priceValue : activeTab==='molduras'?framePriority(a.id)-framePriority(b.id):0)
 
   const regularAids = OTHER_SHOP_ITEMS.filter(item => !isCallContact(item.id)).sort((a,b) => signedIn ? getAidStock(a.id)-getAidStock(b.id) : 0)
   const aidNames: Record<string,string> = {'AID_002':'50/50','AID_004':'Congelar Tempo','AID_003':'Ajuda do Público'}
@@ -1442,7 +1444,7 @@ function LojaContent() {
   }
 
   return (
-    <div className={storeStyles.shopPage} data-store-design="lusitano-royal-v3">
+    <div className={storeStyles.shopPage} data-store-design="lusitano-reference-v4">
       <div className={storeStyles.shell}>
         {/* Feedback for shop actions, separate from the shared HUD. */}
         {feedbackMessage && <div role="status" aria-live="polite" className={storeStyles.feedback} data-type={feedbackMessage.type}>
@@ -1858,7 +1860,7 @@ function LojaContent() {
 
                 const typeLabel = isCallContact(item.id) ? 'Contacto' : item.category==='ajudas' ? 'Ajuda' : item.category==='avatars' ? 'Avatar' : item.category==='molduras' ? 'Moldura' : item.category==='titulos' ? 'Título' : item.category==='arenas' ? 'Arena' : 'Reação'
                 return (
-                  <article key={item.id} className={cn("group",storeStyles.catalogCard)} data-rarity={item.rarity} data-owned={isUnlocked} data-equipped={isEquipped} data-item={item.id} data-merit-card={merit?.slug}>
+                  <article key={item.id} className={cn("group",storeStyles.catalogCard)} data-rarity={item.rarity} data-owned={isUnlocked} data-equipped={isEquipped} data-item={item.id} data-reference-art={referenceFrameIds.includes(item.id)?referenceFrameIds.indexOf(item.id):undefined} data-merit-card={merit?.slug}>
                     <div>
                       <div className={storeStyles.cardTop}><div className={storeStyles.cardBadges}>
                         <span className={storeStyles.cardType}>{typeLabel}</span>

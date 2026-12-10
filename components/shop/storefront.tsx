@@ -43,7 +43,7 @@ export function StoreHeader({ tab, navigate, signedIn, authResolved, loading, ba
 }) {
   return <>
     <header className={styles.storeHeader}>
-      <div><span className={styles.kicker}><span/> ACORDA PORTUGAL</span><h1>Loja <span>nacional</span></h1><p>{tab==='molduras'?'Molduras de avatar · Coleciona e mostra o teu estilo.':`${STORE_TABS.find(t=>t.id===tab)?.label || 'Coleção nacional'} · Prepara-te para a próxima vitória.`}</p></div>
+      <div><span className={styles.kicker}><span/> ACORDA PORTUGAL</span><h1>Loja <span>nacional</span></h1><p>{tab==='molduras'?'MOLDURAS DE AVATAR · Coleciona e mostra o teu conhecimento com estilo.':`${STORE_TABS.find(t=>t.id===tab)?.label || 'Coleção nacional'} · Prepara-te para a próxima vitória.`}</p></div>
       {signedIn ? <button className={styles.wallet} onClick={() => navigate('comprar_acordas')} type="button" aria-label="Ver pacotes de Açordas"><Coins size={19}/><span><small>O teu saldo</small><b>{loading ? '…' : formatAcordas(balance)}</b></span><ChevronRight size={17}/></button>
         : <Link className={styles.wallet} href="/entrar"><User size={18}/><span><small>Conta</small><b>{authResolved ? 'Entrar' : 'A verificar…'}</b></span></Link>}
     </header>
