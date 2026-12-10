@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript')
+const load=(p)=>{const source=fs.readFileSync(p,'utf8'),js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,m={exports:{}};new Function('module','exports',js)(m,m.exports);return m.exports}
+const {titleArt}=load('lib/title-art.ts'),{TITLE_SHOP_CATALOG}=load('src/data/shopTitles.ts')
+const items=TITLE_SHOP_CATALOG.map(t=>titleArt(t.id,t.name,t.categoryKey,t.rarity))
+assert.equal(new Set(items.map(a=>a.seed)).size,items.length)
+assert(new Set(items.map(a=>a.motif)).size>=18)
+assert.equal(titleArt('tit_pt_6','O Conquistador','portugal','Lendário').motif,'swords')
+assert.equal(titleArt('tit_pt_7','Lenda de Portugal','portugal','Mítico').motif,'phoenix')
+assert(fs.readFileSync('components/ui/TitleRelicScene.tsx','utf8').includes('DEPTH_TEST'))
+console.log('Title art: '+items.length+' stable recipes, '+new Set(items.map(a=>a.motif)).size+' distinct 3D sculpture families.')

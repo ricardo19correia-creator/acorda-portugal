@@ -1,10 +1,10 @@
 'use client'
-
-import type { CSSProperties } from 'react'
-import { useEffect, useRef, useState } from 'react'
-import { MASTER_TITLE_CATALOG, resolveTitle, sanitizeTitleName } from '@/lib/titles'
+import type {CSSProperties} from 'react'
+import {useEffect,useRef,useState} from 'react'
+import {MASTER_TITLE_CATALOG,resolveTitle,sanitizeTitleName} from '@/lib/titles'
+import {TitleRelicScene} from './TitleRelicScene'
+import {titleArt} from '@/lib/title-art'
 import styles from './LivingTitle.module.css'
-
 type Theme = readonly [number, number, string, number]
 const themes: Record<string,Theme> = {
  portugal:[157,43,'M12 2 21 6v8q-2 6-9 9-7-3-9-9V6z M8 10h8m-4-4v12',0],
@@ -37,40 +37,22 @@ const themes: Record<string,Theme> = {
  jornada:[258,43,'M12 2 22 12 12 22 2 12z M12 6v12M6 12h12',4],
  geral:[155,48,'M12 2 21 7v10l-9 5-9-5V7z M8 12l3 3 5-6',0],
 }
-const rarityRank: Record<string,number> = {Comum:0,Raro:1,'Épico':2,'Lendário':3,'Mítico':4}
-const motions=['wave','scan','facet','rise','orbit','target','spark','royal']
-const shapes=[
- '0% 19%,8% 0%,92% 0%,100% 19%,100% 81%,92% 100%,8% 100%,0% 81%',
- '0% 0%,88% 0%,100% 25%,100% 100%,12% 100%,0% 75%',
- '0% 25%,12% 0%,88% 0%,100% 25%,88% 100%,12% 100%',
- '0% 12%,5% 0%,95% 0%,100% 12%,100% 88%,95% 100%,5% 100%,0% 88%',
-]
-function hash(s:string){let n=2166136261;for(let i=0;i<s.length;i++)n=Math.imul(n^s.charCodeAt(i),16777619);return n>>>0}
-export function LivingTitle({title, name, preview=false, className='', rarity, category}:{title:string;name?:string;preview?:boolean;className?:string;rarity?:string;category?:string}){
- const item=resolveTitle(title)
- const label=sanitizeTitleName(name||item?.name||title)
- const key=item?.id||title
+
+export function LivingTitle({title,name,preview=false,className='',rarity,category}:{title:string;name?:string;preview?:boolean;className?:string;rarity?:string;category?:string}){
+ const item=resolveTitle(title),label=sanitizeTitleName(name||item?.name||title),key=item?.id||title
+ const family=category||item?.categoryKey||'geral',rank=rarity||item?.rarity||'Comum'
+ const a=titleArt(key,label,family,rank)
+ const path=themes[family]?.[2]||themes.geral[2]
  const index=MASTER_TITLE_CATALOG.findIndex(t=>t.id===key)
- const h=hash(key), serial=index<0?h:index
- const family=themes[category||item?.categoryKey||'geral']||themes.geral
- const tier=rarityRank[rarity||item?.rarity||'Comum']??0
- const primary=(family[0]+(serial%13)*3-18+360)%360, secondary=(family[1]+(serial%11)*4-20+360)%360
- const motion=motions[(family[3]+serial)%motions.length]
- const code=(index<0?'X':String(index+1).padStart(3,'0'))
- const style={'--lt-a':primary,'--lt-b':secondary,'--lt-tier':tier,'--lt-time':(3.2+(serial%17)*.23)+'s','--lt-angle':(serial*37%360)+'deg','--lt-phase':(-((serial%23)*.19))+'s','--lt-shape':shapes[serial%shapes.length],'--lt-spokes':(6+serial%9),'--lt-tilt':(serial%2?1:-1)*8+'deg'} as CSSProperties
  const ref=useRef<HTMLSpanElement>(null)
  const [visible,setVisible]=useState(false)
- useEffect(()=>{const el=ref.current;if(!el)return;if(typeof IntersectionObserver==='undefined'){setVisible(true);return}const observer=new IntersectionObserver(entries=>setVisible(entries[0]?.isIntersecting??false),{rootMargin:'40px'});observer.observe(el);return()=>observer.disconnect()},[])
+ const [reduced,setReduced]=useState(false)
+ useEffect(()=>{const el=ref.current;if(!el)return;const q=window.matchMedia('(prefers-reduced-motion: reduce)');const sync=()=>setReduced(q.matches);sync();q.addEventListener?.('change',sync);const o=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>setVisible(entries[0]?.isIntersecting??false));if(o)o.observe(el);else setVisible(true);return()=>{o?.disconnect();q.removeEventListener?.('change',sync)}},[])
  if(!label)return null
- return <span ref={ref} className={styles.root+' '+(preview?styles.preview:styles.compact)+' '+className} style={style} data-motion={motion} data-tier={tier} data-running={visible?'yes':'no'} title={label+' · '+(rarity||item?.rarity||'Título')}>
-   {preview&&<span className={styles.scene} aria-hidden="true"><span className={styles.orbit}/><span className={styles.particles}/><span className={styles.platform}/></span>}
-   {preview&&<span className={styles.serial} aria-hidden="true">COLEÇÃO • {code}</span>}
-   <span className={styles.plate}>
-     <span className={styles.sheen} aria-hidden="true"/>
-     <span className={styles.emblem} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round"><path d={family[2]}/></svg></span>
-     <span className={styles.label}>{label}</span>
-     {tier>=2&&<span className={styles.gem} aria-hidden="true"/>}
-   </span>
-   {preview&&<span className={styles.rarity}>{rarity||item?.rarity||'Comum'} <span aria-hidden="true">{'◆'.repeat(tier+1)}</span></span>}
+ const style={'--a':a.light,'--b':a.accent,'--shadow':a.dark,'--motion-time':a.duration+'s','--phase':-(a.seed%100)/20+'s','--tilt':a.seed%2?'9deg':'-9deg'} as CSSProperties
+ return <span ref={ref} className={[styles.root,preview?styles.preview:styles.compact,className].filter(Boolean).join(' ')} style={style} data-art={a.motif} data-tier={a.tier} data-running={visible&&!reduced?'yes':'no'} data-title-art="relic-v3" title={label+' · '+rank}>
+  {preview&&<><span className={styles.environment} aria-hidden="true"/><span className={styles.collection}>ACORDA PORTUGAL <i/> {index>=0?String(index+1).padStart(3,'0'):'RELIQUIA'}</span><span className={styles.relic} aria-hidden="true"><span className={styles.fallback}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"><path d={path}/></svg></span>{visible&&<TitleRelicScene art={a} reduced={reduced}/>}</span></>}
+  <span className={styles.insignia}><span className={styles.edge} aria-hidden="true"/><span className={styles.face}><span className={styles.smallSymbol} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={path}/></svg></span><span className={styles.label}>{label}</span>{a.tier>=2&&<span className={styles.jewel} aria-hidden="true"/>}</span></span>
+  {preview&&<span className={styles.rank}><span>{rank}</span><span aria-hidden="true">{Array.from({length:a.tier+1},(_,i)=><i key={i}/>)}</span><span>{a.edition}</span></span>}
  </span>
 }
