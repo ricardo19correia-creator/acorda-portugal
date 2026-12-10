@@ -480,7 +480,7 @@ export function createDeterministicGameSession(params: {
   }
 
   if (formattedQuestions.length === 0) {
-    formattedQuestions = getEmergencyQuestionsForCategory(categorySlug)
+    formattedQuestions = []
   }
 
   // Log [GAME_FLOW] MATCH_CREATE

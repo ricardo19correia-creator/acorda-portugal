@@ -94,10 +94,10 @@ export function progressiveQuestions<T extends {id:string;category?:string;diffi
   const recency=new Map(recent.map((id,i)=>[id,i]))
   const old = unique.filter(q=>seen.has(q.id)).sort((a,b)=>(recency.get(b.id)??Number.MAX_SAFE_INTEGER)-(recency.get(a.id)??Number.MAX_SAFE_INTEGER))
   const selected:T[] = [], uses:Record<string,number> = {}
-  for(let i=0;i<Math.min(count,unique.length);i++){
+  for(let i=0;i<Math.min(count,unique.filter(q=>!seen.has(q.id)).length);i++){
     const desired = Math.min(5,1+Math.floor(i*5/count))
-    const source = buckets.length ? buckets : old
-    if(!buckets.length){selected.push(old.shift()!);continue}
+    const source = buckets
+    if(!source.length)break
     let best=0, score=Infinity
     for(let j=0;j<source.length;j++){
       const q=source[j], s=Math.abs(questionTier(q.difficulty)-desired)*10+(national?(uses[q.category||'']||0)*2:0)+(buckets.length?0:j/source.length)

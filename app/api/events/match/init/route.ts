@@ -4,6 +4,7 @@ import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminFirestore, getAdminAuth } from '@/lib/firebase-admin'
 import { FieldValue } from 'firebase-admin/firestore'
+import { selectFreshQuestions } from '@/lib/question-system/fresh-selection'
 import { QuestionRegistry } from '@/lib/question-system/registry'
 import type { Question } from '@/src/types/quiz'
 import {
@@ -265,13 +266,13 @@ export async function POST(request: NextRequest) {
       // 4.1 Documento raiz do histórico do utilizador
       const historyRootRef = db.collection('userQuestionHistory').doc(userId)
       const [historyRootSnap, userSnap] = await Promise.all([
-        historyRootRef.get().catch(() => null),
-        db.collection('users').doc(userId).get().catch(() => null),
+        historyRootRef.get(),
+        db.collection('users').doc(userId).get(),
       ])
 
       if (historyRootSnap && historyRootSnap.exists) {
         const data = historyRootSnap.data() || {}
-        const recent = Array.isArray(data.recentQuestionIds) ? data.recentQuestionIds : []
+        const recent = [...(Array.isArray(data.recentOrder)?data.recentOrder:[]),...(Array.isArray(data.recentQuestionIds)?data.recentQuestionIds:[])]
         recent.forEach((id: any) => answeredIdsSet.add(String(id)))
       }
 
@@ -282,17 +283,15 @@ export async function POST(request: NextRequest) {
       }
 
       // 4.2 Chunks particionados de histórico
-      const chunksSnap = await historyRootRef.collection('chunks').limit(5).get().catch(() => null)
+      const chunksSnap = await historyRootRef.collection('chunks').get()
       if (chunksSnap && !chunksSnap.empty) {
         chunksSnap.forEach((chunkDoc: QueryDocumentSnapshot) => {
           const cData = chunkDoc.data() || {}
-          if (Array.isArray(cData.questionIds)) {
-            cData.questionIds.forEach((id: any) => answeredIdsSet.add(String(id)))
-          }
+          for(const id of [...(Array.isArray(cData.ids)?cData.ids:[]),...(Array.isArray(cData.questionIds)?cData.questionIds:[])])answeredIdsSet.add(String(id))
         })
       }
     } catch (histErr) {
-      console.warn('[EVENT_INIT_HISTORY_WARN] Falha menor ao ler histórico cloud:', histErr)
+      return NextResponse.json({error:'Não foi possível verificar o histórico de perguntas.'},{status:503})
     }
 
     // 5. Filtrar perguntas elegíveis
@@ -305,70 +304,7 @@ export async function POST(request: NextRequest) {
       eligiblePool = allQuestions.filter(isEligibleEventQuestion)
     }
 
-    // Separar entre não respondidas e já respondidas
-    const unseenPool: Question[] = []
-    const seenPool: Question[] = []
-
-    for (const q of eligiblePool) {
-      if (answeredIdsSet.has(String(q.id))) {
-        seenPool.push(q)
-      } else {
-        unseenPool.push(q)
-      }
-    }
-
-    // 6. Selecionar 10 perguntas garantindo diversidade temática
-    const selected: Question[] = []
-    const shuffledUnseen = shuffleArray(unseenPool)
-
-    // Agrupar por tema / universo para garantir equilíbrio
-    const byCategory = new Map<string, Question[]>()
-    for (const q of shuffledUnseen) {
-      const cat = isPortoLisboa
-        ? ((q as any).universe || q.subcategory || 'porto').toLowerCase()
-        : (q.category || 'portugal').toLowerCase()
-      if (!byCategory.has(cat)) byCategory.set(cat, [])
-      byCategory.get(cat)!.push(q)
-    }
-
-    // Round-robin por categoria/universo
-    const catKeys = Array.from(byCategory.keys())
-    let round = 0
-    while (selected.length < 10 && catKeys.length > 0 && round < 10) {
-      for (const k of catKeys) {
-        if (selected.length >= 10) break
-        const list = byCategory.get(k)
-        if (list && list.length > 0) {
-          const q = list.pop()!
-          selected.push(q)
-        }
-      }
-      round++
-    }
-
-    // Fallback: se não atingiu 10 com round-robin, preencher com perguntas não vistas
-    if (selected.length < 10) {
-      for (const q of shuffledUnseen) {
-        if (selected.length >= 10) break
-        if (!selected.some((s) => s.id === q.id)) {
-          selected.push(q)
-        }
-      }
-    }
-
-    // Fallback absoluto: se o jogador já esgotou praticamente todas as perguntas do ecossistema,
-    // utilizar as perguntas elegíveis vistas mais antigas para nunca bloquear a partida
-    if (selected.length < 10) {
-      const shuffledSeen = shuffleArray(seenPool)
-      for (const q of shuffledSeen) {
-        if (selected.length >= 10) break
-        if (!selected.some((s) => s.id === q.id)) {
-          selected.push(q)
-        }
-      }
-    }
-
-    const finalQuestions = selected.slice(0, 10)
+    const finalQuestions=selectFreshQuestions(eligiblePool,10,answeredIdsSet,true)
     const finalQuestionIds = finalQuestions.map((q) => String(q.id))
 
     if (finalQuestions.length !== 10 || new Set(finalQuestionIds).size !== 10) {
@@ -377,7 +313,11 @@ export async function POST(request: NextRequest) {
     const lisbonDateStr = getLisbonDateString()
     const attemptsRef = eventDocRef.collection('attempts').doc(userId)
     const reservation = await db.runTransaction(async (tx: Transaction) => {
-      const [live, existing, attempts] = await Promise.all([tx.get(eventDocRef), tx.get(matchDocRef), tx.get(attemptsRef)])
+      const playerRef=db.collection("users").doc(userId)
+      const [live, existing, attempts,player] = await Promise.all([tx.get(eventDocRef), tx.get(matchDocRef), tx.get(attemptsRef),tx.get(playerRef)])
+      const usedIds=new Set(player.data()?.answeredQuestionIds||[])
+      if(finalQuestionIds.some(id=>usedIds.has(id)))return {error:"As perguntas acabaram de ser reservadas noutra partida. Tenta novamente.",status:409}
+      if(!player.exists)return {error:"Perfil indisponível.",status:403}
       if (existing.exists) return { error: 'Tentativa já reservada. Volta a tentar.', status: 409 }
       const config = {...COROA_EVENT, ...live.data()} as OfficialEventConfig
       if (getEventStatus(config) !== 'active' || config.published === false || config.enabled === false || config.registrationPaused===true) return {error: 'O evento não está ativo.', status: 403}
@@ -385,6 +325,7 @@ export async function POST(request: NextRequest) {
       const used = Number(days[lisbonDateStr] || 0)
       if (used >= config.rules.maxDailyMatches) return {error: 'Já utilizaste as cinco tentativas de hoje. Volta amanhã!', status: 429}
       tx.set(attemptsRef, {days: {...days, [lisbonDateStr]: used + 1}}, {merge: true})
+      tx.update(playerRef,{answeredQuestionIds:FieldValue.arrayUnion(...finalQuestionIds),lastMatchStartedAt:FieldValue.serverTimestamp()})
       tx.create(matchDocRef, {
         matchId, id: matchId, gameType: 'event', eventId: targetEventId, eventSlug: 'coroa-de-portugal', userId,
         team: null, status: 'in_progress', questionIds: finalQuestionIds, date: lisbonDateStr,
@@ -393,15 +334,6 @@ export async function POST(request: NextRequest) {
       return {error: null, status: 200}
     })
     if (reservation.error) return NextResponse.json({error: reservation.error}, {status: reservation.status})
-
-    // 8. Reservar perguntas no histórico do utilizador (anti-repetição)
-    try {
-      const userRef = db.collection('users').doc(userId)
-      await userRef.update({
-        answeredQuestionIds: FieldValue.arrayUnion(...finalQuestionIds),
-        lastMatchStartedAt: FieldValue.serverTimestamp(),
-      }).catch(() => null)
-    } catch {}
 
     return NextResponse.json({
       success: true,

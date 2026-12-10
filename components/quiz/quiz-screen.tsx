@@ -319,9 +319,10 @@ function createGameQuestions(
       catLower.includes('evento')
 
     // Obter histórico individual do utilizador (local cache + Firestore)
-    const { seenSet, recentOrder } = getUserAnsweredHistory(userId, cloudAnsweredIds)
+    const { seenSet, recentOrder, activeReservedIds } = getUserAnsweredHistory(userId, cloudAnsweredIds)
+    for(const id of activeReservedIds)seenSet.add(id)
 
-    const selected = (competitive ? selectBalancedMatchQuestions : progressiveQuestions)(
+    const selected = selectBalancedMatchQuestions(
       rawPool,
       QUESTIONS_PER_GAME,
       seenSet,
@@ -339,11 +340,7 @@ function createGameQuestions(
   } catch (err) {
     console.error('[CRASH /jogar]: Erro na geração de perguntas:', err)
   }
-  if (isVisualCategory(categorySlug)) {
-    const selected = selectBalancedMatchQuestions(visualQuestionPool(subcategorySlug), QUESTIONS_PER_GAME)
-    return selected.map((q, i) => formatEngineQuestion(q, i, selected.length))
-  }
-  return EMERGENCY_FALLBACK_QUESTIONS
+  return []
 }
 
 export function QuizScreen({
@@ -680,11 +677,9 @@ export function QuizScreen({
   const questions = useMemo(() => {
     if (isVisualMode) {
       const valid = quizQuestions.filter(isPlayableVisualQuestion)
-      if (valid.length) return valid
-      const fallback = selectBalancedMatchQuestions(visualQuestionPool(subcategorySlug), QUESTIONS_PER_GAME)
-      return fallback.map((q, i) => formatEngineQuestion(q, i, fallback.length))
+      return valid
     }
-    return quizQuestions.length ? quizQuestions : EMERGENCY_FALLBACK_QUESTIONS
+    return quizQuestions
   }, [quizQuestions, isVisualMode, subcategorySlug])
   const currentIndex = Math.min(Math.max(0, step), Math.max(0, (questions?.length || 1) - 1))
   const rawQ = questions[currentIndex] || questions[0] || EMERGENCY_FALLBACK_QUESTIONS[0]
@@ -732,7 +727,7 @@ export function QuizScreen({
   const [visualMedia, setVisualMedia] = useState<{ key: string; status: 'ready' | 'error' } | null>(null)
   const visualKey = `${gameId}:${step}:${q.id}:${visualRetry}`
   const visualStatus = visualMedia?.key === visualKey ? visualMedia.status : 'loading'
-  const visualReady = eventReady && (!isVisualMode || (visualStatus === 'ready' && !showCinematicIntro))
+  const visualReady = questions.length > 0 && eventReady && (!isVisualMode || (visualStatus === 'ready' && !showCinematicIntro))
   const visualSrc = q.image && (visualRetry ? `${q.image}?retry=${visualRetry}` : q.image)
   useEffect(() => {
     if (isVisualMode && visualReady) questionStartTimeRef.current = Date.now()
@@ -1367,6 +1362,10 @@ export function QuizScreen({
         {eventInitError && <button className="w-full rounded-xl bg-amber-400 px-4 py-3 text-slate-950 font-bold" onClick={()=>setEventInitRetry(n=>n+1)}>Tentar novamente</button>}
         <button className="w-full rounded-xl border border-white/20 px-4 py-3 font-bold" onClick={()=>router.replace('/eventos')}>Voltar ao evento</button>
       </div></div>
+  }
+
+  if(!questions.length) {
+    return <div className="fixed inset-0 z-50 grid place-items-center bg-[#071326] px-5 text-white"><div className="w-full max-w-sm rounded-3xl border border-amber-400/40 p-7 text-center bg-[#141b30] space-y-4"><h2 className="text-xl font-black text-amber-200">Sem perguntas inéditas</h2><p className="text-sm text-slate-300">Não vamos repetir perguntas nem substituir este tema por outro. Escolhe outra categoria para continuar a jogar.</p><button className="w-full rounded-xl bg-amber-400 px-4 py-3 text-slate-950 font-bold" onClick={()=>router.replace('/jogar')}>Escolher outro desafio</button></div></div>
   }
 
   // 2.5 A processar e a registar resultado de partida oficial no servidor
