@@ -45,9 +45,11 @@ void main(){
  vec3 base=u_color;
  if(u_face>.5 && u_textureReady>.5){
    vec2 uv=vec2(.5+v_local.x*.50,.5-v_local.y*.50);
-   float lip=exp(-pow((uv.x-.52)/.25,2.)-pow((uv.y-.70)/.13,2.));
+   vec2 lipDist=(uv-vec2(.52,.70))/vec2(.25,.13);
+   float lip=exp(-dot(lipDist,lipDist));
    uv.y+=(uv.y-.70)*lip*(.38-u_jaw*.75);
-   float eye=exp(-pow((uv.y-.32)/.055,2.))*smoothstep(.05,.25,uv.x)*(1.-smoothstep(.76,.97,uv.x));
+   float eyeDist=(uv.y-.32)/.055;
+   float eye=exp(-eyeDist*eyeDist)*smoothstep(.05,.25,uv.x)*(1.-smoothstep(.76,.97,uv.x));
    uv.y+=(.32-uv.y)*eye*u_blink*.8;
    float mask=smoothstep(.32,.68,v_local.z)*smoothstep(.02,.13,uv.x)*(1.-smoothstep(.87,.98,uv.x))*smoothstep(.02,.10,uv.y)*(1.-smoothstep(.90,1.,uv.y));
    base=mix(base,texture2D(u_texture,clamp(uv,.001,.999)).rgb,mask);
