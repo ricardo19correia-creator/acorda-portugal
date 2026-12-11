@@ -16,7 +16,7 @@ export function SiteFooter() {
   if (pathname !== '/') return null
   return (
     <footer className={styles.footer}>
-      <span className={styles.footerBrand}>🇵🇹 <Link href="/beta" className="hover:text-amber-200">Acorda Portugal Studios</Link> · Beta pública</span>
+      <span className={styles.footerBrand}>🇵🇹 <Link href="/beta" className="hover:text-amber-200">Acorda Portugal Studios</Link></span>
       <details className={styles.footerDetails}>
         <summary>Mais informações</summary>
         <nav aria-label="Informações sobre o jogo" className={styles.footerLinks}>
