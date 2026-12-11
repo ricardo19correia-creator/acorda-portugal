@@ -17,14 +17,15 @@ export function unlockPresenterAudio(){
 }
 type Prepared={bytes:ArrayBuffer;buffer?:AudioBuffer;type:string}
 const cache=new Map<string,Promise<Prepared>>()
-const maxEntries=12
+const maxEntries=18
+export function recordedPresenterUrl(line:string){const url=(clips as Record<string,string>)[line.trim()];return url?url+'?v=4':undefined}
 export function preparePresenterAudio(line:string):Promise<Prepared>{
-  const text=line.trim()
+  const text=cleanQuestionPrompt(line.trim()).normalize('NFC')
   const existing=cache.get(text)
   if(existing){cache.delete(text);cache.set(text,existing);return existing}
   const job=(async()=>{
-    const known=(clips as Record<string,string>)[text]
-    const url=known?known+'?v=4':await presenterSpeechUrl(cleanQuestionPrompt(text))
+    const known=recordedPresenterUrl(text)
+    const url=known||await presenterSpeechUrl(text)
     let response=await fetch(url,{signal:AbortSignal.timeout(known?10000:33000)})
     if(!response.ok&&response.status===503&&!known){await new Promise(r=>setTimeout(r,350));response=await fetch(url,{signal:AbortSignal.timeout(33000)})}
     if(!response.ok)throw Error('voice')
@@ -33,7 +34,7 @@ export function preparePresenterAudio(line:string):Promise<Prepared>{
     const ctx=presenterAudioContext()
     let buffer:AudioBuffer|undefined
     if(ctx)try{buffer=await ctx.decodeAudioData(bytes.slice(0))}catch{}
-    if(response.headers.get('X-Presenter-Voice')==='piper-fallback')cache.delete(text)
+    // Keep a successfully decoded fallback for this match rather than repeating cold synthesis.
     return {bytes,buffer,type:response.headers.get('Content-Type')||'audio/wav'}
   })().catch(e=>{cache.delete(text);throw e})
   cache.set(text,job)
@@ -47,7 +48,10 @@ export function warmPresenterLines(lines:readonly string[]){
 }
 export function installPresenterAudioUnlock(){
   let warmed=false
-  const unlock=()=>{unlockPresenterAudio();if(!warmed&&getGamePreference('voices')){warmed=true;warmPresenterLines([PRESENTER_WELCOME,'Ora aí está! Muito bem!','Força, vamos à próxima.'])}}
+  const warm=()=>{if(!warmed&&getGamePreference('voices')){warmed=true;warmPresenterLines([PRESENTER_WELCOME,'Ora aí está! Muito bem!','Força, vamos à próxima.'])}}
+  // Fetch and decode the welcome as soon as the application mounts, not when the first question appears.
+  warm()
+  const unlock=()=>{unlockPresenterAudio();warm()}
   window.addEventListener('pointerdown',unlock,{capture:true,passive:true})
   window.addEventListener('touchend',unlock,{capture:true,passive:true})
   window.addEventListener('keydown',unlock,{capture:true})
