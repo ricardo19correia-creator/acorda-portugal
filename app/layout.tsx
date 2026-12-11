@@ -165,16 +165,13 @@ export default function RootLayout({
       function onIntroSkip(event) {
         if (event.target && event.target.closest && event.target.closest('[data-ap-launch-skip]') && root.classList.contains('ap-launch-intro') && !root.classList.contains('ap-launch-exit')) {
           root.classList.add('ap-launch-exit');
-          window.setTimeout(function() { root.classList.remove('ap-launch-intro', 'ap-launch-exit'); }, 480);
+          window.setTimeout(function() { root.classList.remove('ap-launch-intro', 'ap-launch-exit'); }, 320);
         }
       }
       document.addEventListener('click', onIntroSkip, true);
-      // Fetch the two lightweight cinematic assets before hydration.
-      ['/images/launch-armillary-v2.webp', '/images/launch-logo.webp'].forEach(function(src) {
-        var link = document.createElement('link'); link.rel = 'preload'; link.as = 'image'; link.href = src; document.head.appendChild(link);
-      });
+      // The video is mounted only for this cold start; no old artwork is preloaded.
       // Independent safety net if hydration or a chunk fails.
-      window.setTimeout(function() { document.removeEventListener('animationstart', onIntroPaint, true); document.removeEventListener('click', onIntroSkip, true); root.classList.remove('ap-launch-intro', 'ap-launch-exit'); }, 6000);
+      window.setTimeout(function() { document.removeEventListener('animationstart', onIntroPaint, true); document.removeEventListener('click', onIntroSkip, true); root.classList.remove('ap-launch-intro', 'ap-launch-exit'); }, 5600);
     }
   } catch(e) {}
 })();
