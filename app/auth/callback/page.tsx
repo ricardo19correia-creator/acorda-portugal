@@ -2,17 +2,18 @@
 
 import React, { useEffect, useState, useRef, Suspense } from 'react'
 import { auth } from '@/lib/firebase'
-import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider } from 'firebase/auth'
+import { getRedirectResult, signInWithRedirect, GoogleAuthProvider, type UserCredential } from 'firebase/auth'
 import { encryptNativeCredential, validNativeState } from '@/lib/native-auth-handoff'
 import { registerUserSession } from '@/lib/session-manager'
 import { CheckCircle2, Smartphone, ArrowRight, Loader2, AlertCircle } from 'lucide-react'
 import { AppBackground } from '@/components/AppBackground'
-import { getGoogleAuthProvider, mapAuthErrorMessage } from '@/lib/auth-helpers'
+import { getGoogleAuthProvider, mapAuthErrorMessage, sanitizeRedirectUrl } from '@/lib/auth-helpers'
 import { useSearchParams } from 'next/navigation'
 
 function AuthCallbackContent() {
   const searchParams = useSearchParams()
-  const targetParam = searchParams.get('target') || '/jogar'
+  const targetParam = sanitizeRedirectUrl(searchParams.get('target'), '/jogar')
+  const webFlow = searchParams.get('web') === '1'
   const nativeState = searchParams.get('state') || ''
   const publicKey = searchParams.get('key') || ''
   const autoParam = searchParams.get('auto') === 'true'
@@ -22,65 +23,82 @@ function AuthCallbackContent() {
   const [userEmail, setUserEmail] = useState<string | null>(null)
   const [errorDetails, setErrorDetails] = useState<string | null>(null)
   const [isSigningIn, setIsSigningIn] = useState(false)
-  const autoTriggeredRef = useRef(false)
+  const initializedRef = useRef(false)
+  const signingInRef = useRef(false)
+
+  const showError = (err: unknown) => {
+    signingInRef.current = false
+    setIsSigningIn(false)
+    // Do not log OAuth credentials or the encrypted handoff.
+    const safe = err as { code?: string; message?: string }
+    setErrorDetails(mapAuthErrorMessage({ code: safe?.code, message: safe?.message }))
+    setStatus('error')
+  }
+
+  const completeGoogleLogin = async (result: UserCredential) => {
+    setStatus('requesting_token')
+    if (webFlow) {
+      // The global AuthProvider deliberately ignores this callback route.
+      // Claim the real device session before a full page navigation.
+      await registerUserSession(result.user)
+      window.location.replace(targetParam.startsWith('/jogar') || targetParam.startsWith('/jogo') ? '/jogar' : targetParam)
+      return
+    }
+    if (!validNativeState(nativeState) || !publicKey) throw new Error('Abre o jogo e tenta iniciar sessão novamente.')
+    const credential = GoogleAuthProvider.credentialFromResult(result)
+    if (!credential?.idToken && !credential?.accessToken) throw new Error('A Google não devolveu a credencial. Tenta novamente.')
+    const payload = await encryptNativeCredential(nativeState, publicKey, {
+      idToken: credential.idToken || null,
+      accessToken: credential.idToken ? null : credential.accessToken || null,
+    })
+    const deepLink = `acordaportugal://auth-callback?${new URLSearchParams({ type: 'encrypted_google', state: nativeState, payload })}`
+    setUserEmail(result.user.email)
+    setDeepLinkUrl(deepLink)
+    setStatus('redirecting')
+    setIsSigningIn(false)
+    signingInRef.current = false
+    window.location.href = deepLink
+  }
 
   const handleBrowserGoogleLogin = async () => {
-    if (isSigningIn) return
+    if (signingInRef.current) return
+    signingInRef.current = true
     setIsSigningIn(true)
     setErrorDetails(null)
-
+    setStatus('manual_login')
     try {
-      if (!auth) throw new Error('Firebase Auth não inicializado.')
-      if (!validNativeState(nativeState) || !publicKey) throw new Error('Abre o jogo e tenta iniciar sessão novamente.')
-      const provider = getGoogleAuthProvider()
-      console.log('[AUTH CALLBACK] A executar signInWithPopup no browser...')
-      const userCred = await signInWithPopup(auth, provider)
-      console.log('[AUTH CALLBACK] Login Google concluído.')
-
-      // Never pass a Firebase ID token as a Google OAuth credential.
-      const credential = GoogleAuthProvider.credentialFromResult(userCred)
-      if (!credential?.idToken && !credential?.accessToken) throw new Error('A Google não devolveu a credencial. Tenta novamente.')
-      const payload = await encryptNativeCredential(nativeState, publicKey, {
-        idToken: credential.idToken || null,
-        accessToken: credential.idToken ? null : credential.accessToken || null,
-      })
-      const deepLink = `acordaportugal://auth-callback?${new URLSearchParams({ type: 'encrypted_google', state: nativeState, payload })}`
-      setUserEmail(userCred.user.email)
-      setDeepLinkUrl(deepLink)
-      setStatus('redirecting')
-      window.location.href = deepLink
-    } catch (err: any) {
-      console.warn('[AUTH CALLBACK] Erro signInWithPopup:', err?.code, err?.message)
-      setIsSigningIn(false)
-      if (err?.code !== 'auth/popup-closed-by-user' && err?.code !== 'auth/cancelled-popup-request') {
-        setErrorDetails(mapAuthErrorMessage(err))
-        setStatus('error')
-      }
+      if (!webFlow && (!validNativeState(nativeState) || !publicKey)) throw new Error('Abre o jogo e tenta iniciar sessão novamente.')
+      // Remove the auto flag BEFORE leaving, so a cancelled/failed Google
+      // return cannot automatically start another OAuth redirect.
+      const currentUrl = new URL(window.location.href)
+      currentUrl.searchParams.delete('auto')
+      window.history.replaceState(window.history.state, '', currentUrl.toString())
+      await signInWithRedirect(auth, getGoogleAuthProvider())
+    } catch (err) {
+      showError(err)
     }
   }
 
   useEffect(() => {
-    if (!auth) return
-
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        setUserEmail(user.email)
-        // Se ainda não temos o deepLink gerado com a credencial Google OAuth, solicitamos o login interativo
-        if (!deepLinkUrl && autoParam && !autoTriggeredRef.current) {
-          autoTriggeredRef.current = true
-          handleBrowserGoogleLogin()
+    if (initializedRef.current) return
+    initializedRef.current = true
+    const recover = async () => {
+      try {
+        if (!webFlow && (!validNativeState(nativeState) || !publicKey)) throw new Error('Abre o jogo e tenta iniciar sessão novamente.')
+        const result = await getRedirectResult(auth)
+        if (result) {
+          await completeGoogleLogin(result)
+        } else if (autoParam) {
+          await handleBrowserGoogleLogin()
+        } else {
+          setStatus('manual_login')
         }
-      } else {
-        setStatus('manual_login')
-        if (autoParam && !autoTriggeredRef.current) {
-          autoTriggeredRef.current = true
-          handleBrowserGoogleLogin()
-        }
+      } catch (err) {
+        showError(err)
       }
-    })
-
-    return () => unsubscribe()
-  }, [targetParam, autoParam, deepLinkUrl])
+    }
+    void recover()
+  }, []) // exactly once per callback page; OAuth return is a fresh document
 
   return (
     <div className="relative min-h-screen bg-transparent flex flex-col items-center justify-center p-6 text-center text-white">
@@ -135,7 +153,7 @@ function AuthCallbackContent() {
 
             <h2 className="text-xl font-black text-white mb-2">A Preparar Sessão...</h2>
             <p className="text-xs text-slate-400 leading-relaxed">
-              A gerar credencial segura de autenticação para o APK. Aguarda um segundo...
+              A confirmar a tua identidade e a preparar a sessão segura.
             </p>
           </>
         ) : status === 'error' ? (
@@ -168,7 +186,7 @@ function AuthCallbackContent() {
             </h2>
 
             <p className="text-xs sm:text-sm text-slate-400 mb-6 leading-relaxed">
-              Clica abaixo para escolher a tua conta Google e regressar à aplicação Acorda Portugal.
+              Escolhe a tua conta Google para entrar no Acorda Portugal.
             </p>
 
             {errorDetails && (
@@ -181,10 +199,10 @@ function AuthCallbackContent() {
             <button
               type="button"
               onClick={handleBrowserGoogleLogin}
-              disabled={isSigningIn}
+              disabled={isSigningIn || status === 'checking'}
               className="w-full flex items-center justify-center gap-3 rounded-2xl border border-white/15 bg-white/[0.08] py-3.5 px-4 font-display text-sm font-bold uppercase tracking-wider text-foreground hover:bg-white/15 hover:border-white/30 active:scale-[0.98] transition cursor-pointer shadow-md mb-4"
             >
-              {isSigningIn ? (
+              {isSigningIn || status === 'checking' ? (
                 <div className="flex items-center gap-2">
                   <Loader2 className="h-5 w-5 animate-spin text-emerald-400" />
                   <span>A autenticar...</span>
