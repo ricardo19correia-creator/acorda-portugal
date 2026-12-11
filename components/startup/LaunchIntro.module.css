@@ -1,18 +1,7 @@
 .screen {
-  display:none; position:fixed; inset:0; z-index:2147483000; overflow:hidden; isolation:isolate;
-  background:#020806; color:#f8e4ba; font-family:var(--font-display),Arial,sans-serif;
+  display:none; position:fixed; inset:0; z-index:2147483647;
+  overflow:hidden; isolation:isolate; background:#000;
 }
-:global(html.ap-launch-intro) .screen { display:grid; place-items:center; animation:failSafe 5.4s linear forwards; }
-:global(html.ap-launch-exit) .screen { animation:introExit .32s ease forwards; pointer-events:none; }
-.video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#020806; opacity:0; }
-.video[data-playing="true"] { opacity:1; }
-.fallback { display:grid; justify-items:center; gap:1.6rem; width:min(92vw,500px); text-align:center; animation:reveal .7s ease both; }
-.emblem { width:clamp(92px,27vw,170px); aspect-ratio:1; display:grid; place-items:center; font-size:clamp(65px,18vw,124px); font-weight:900; line-height:1; border-radius:30%; border:2px solid #d5b16b; background:radial-gradient(circle,#223c31,#07100d); color:#f3d9a1; text-shadow:0 6px #735025; box-shadow:-16px 0 46px #0f9f5750,16px 0 46px #cc302d50; }
-.wordmark { font-weight:900; font-size:clamp(1.05rem,5vw,2rem); letter-spacing:.075em; text-shadow:0 4px #47301d; }
-.wordmark span { display:block; font-size:.72em; letter-spacing:.45em; margin-top:.5rem; }
-.skip { position:absolute; z-index:3; bottom:max(1.3rem,env(safe-area-inset-bottom)); right:max(1.2rem,env(safe-area-inset-right)); color:#d5d9d4; background:#02080699; border:1px solid #ffffff20; padding:.45rem .8rem; border-radius:999px; font-size:.75rem; cursor:pointer; }
-.skip:focus-visible { outline:2px solid #e8c077; outline-offset:3px; }
-@keyframes reveal { from { opacity:0; transform:scale(.94); } to { opacity:1; transform:scale(1); } }
-@keyframes introExit { to { opacity:0; visibility:hidden; } }
-@keyframes failSafe { 0%,94% { opacity:1; visibility:visible; } 100% { opacity:0; visibility:hidden; } }
-@media(prefers-reduced-motion:reduce) { :global(html.ap-launch-intro) .screen { animation:failSafe .35s linear forwards; } .fallback { animation:none; } .video { display:none; } }
+:global(html.ap-launch-intro) .screen { display:grid; place-items:center; }
+.video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000; }
+@media(prefers-reduced-motion:reduce) { :global(html.ap-launch-intro) .screen { display:none; } }

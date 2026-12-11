@@ -13,9 +13,10 @@ public class MainActivity extends BridgeActivity {
         SplashScreen splashScreen = SplashScreen.installSplashScreen(this);
         super.onCreate(savedInstanceState);
         splashScreen.setOnExitAnimationListener(provider -> provider.remove());
-        getWindow().setBackgroundDrawable(new ColorDrawable(Color.parseColor("#020806")));
+        getWindow().setBackgroundDrawable(new ColorDrawable(Color.BLACK));
         if (getBridge() != null && getBridge().getWebView() != null) {
-            getBridge().getWebView().setBackgroundColor(Color.parseColor("#020806"));
+            getBridge().getWebView().setBackgroundColor(Color.BLACK);
+            getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
         }
     }
 }

@@ -6,7 +6,7 @@ export function FreshVersionGate({commit}:{commit:string}){
   useEffect(()=>{
     if(!commit||commit==='local-audit')return
     let disposed=false,busy=false,pending=''
-    const safe=()=>SAFE.has(location.pathname)&&!getImperativeMatchActive()&&!isMatchActiveFromRoute(location.pathname,location.search)&&!document.querySelector('[aria-label="Resultado da partida"]')
+    const safe=()=>!document.documentElement.classList.contains('ap-launch-intro')&&SAFE.has(location.pathname)&&!getImperativeMatchActive()&&!isMatchActiveFromRoute(location.pathname,location.search)&&!document.querySelector('[aria-label="Resultado da partida"]')
     const refresh=()=>{
       if(disposed||!pending||!safe()||document.hidden)return
       try{

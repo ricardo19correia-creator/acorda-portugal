@@ -144,34 +144,14 @@ export default function RootLayout({
   } catch(e) {}
 })();
 
-// Only a fresh document at the main menu plays the opening. Deep links,
-// authentication callbacks and in-app route changes must never be blocked.
+// The approved Inviktus film is the only branded cold-start screen.
 (function() {
   try {
-    if (location.pathname === '/' && !location.search && !location.hash) {
+    if (location.pathname === '/' && !location.search && !location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       var root = document.documentElement;
       root.classList.add('ap-launch-intro');
-      root.dataset.apLaunchStarted = String(performance.now());
-      // The visible animation clock must start when the first styled frame is
-      // drawn, not while the WebView is still downloading its stylesheets.
-      function onIntroPaint(event) {
-        if (event.target && event.target.id === 'ap-launch-screen') {
-          root.dataset.apLaunchPainted = String(performance.now());
-          document.removeEventListener('animationstart', onIntroPaint, true);
-        }
-      }
-      document.addEventListener('animationstart', onIntroPaint, true);
-      // The skip control also works before React hydrates on a slow device.
-      function onIntroSkip(event) {
-        if (event.target && event.target.closest && event.target.closest('[data-ap-launch-skip]') && root.classList.contains('ap-launch-intro') && !root.classList.contains('ap-launch-exit')) {
-          root.classList.add('ap-launch-exit');
-          window.setTimeout(function() { root.classList.remove('ap-launch-intro', 'ap-launch-exit'); }, 320);
-        }
-      }
-      document.addEventListener('click', onIntroSkip, true);
-      // The video is mounted only for this cold start; no old artwork is preloaded.
-      // Independent safety net if hydration or a chunk fails.
-      window.setTimeout(function() { document.removeEventListener('animationstart', onIntroPaint, true); document.removeEventListener('click', onIntroSkip, true); root.classList.remove('ap-launch-intro', 'ap-launch-exit'); }, 5600);
+      // Safety net if hydration or media loading fails.
+      window.setTimeout(function() { root.classList.remove('ap-launch-intro', 'ap-launch-exit'); }, 18000);
     }
   } catch(e) {}
 })();
@@ -199,6 +179,8 @@ export default function RootLayout({
         <style
           dangerouslySetInnerHTML={{
             __html: `
+html.ap-launch-intro, html.ap-launch-intro body { background:#000 !important; overflow:hidden !important; }
+html.ap-launch-intro body > :not(#ap-launch-screen) { visibility:hidden !important; }
 html.ap-arena-match,
 html.ap-arena-match body {
   overflow: hidden !important;
