@@ -45,6 +45,7 @@ export interface PlayerProfileData {
   stats?: {
     duelsWon: number
     duelsLost?: number
+    duelsDrawn?: number
     duelsTotal: number
     accuracyRate: number
     streak?: number
@@ -67,26 +68,14 @@ export default function PlayerProfileModal({
 }: PlayerProfileModalProps) {
   if (!isOpen || !player) return null
 
-  const rating =
-    player.rating ??
-    Math.max(
-      500,
-      Math.round(
-        1000 +
-          (player.stats?.duelsWon || 0) * 25 -
-          (player.stats?.duelsLost || 0) * 15 +
-          player.xp / 100
-      )
-    )
-
-  const division = player.division || calculateCompetitiveDivision(rating)
-  const divStyle = DIVISION_COLORS[division] || DIVISION_COLORS['Bronze']
-
   const wins = player.stats?.duelsWon ?? 0
   const losses = player.stats?.duelsLost ?? 0
-  const totalGames = wins + losses
-  const winRate =
-    totalGames > 0 ? Math.round((wins / totalGames) * 100) : 0
+  const draws = player.stats?.duelsDrawn ?? 0
+  const totalGames = Math.max(player.stats?.duelsTotal ?? 0, wins + losses + draws)
+  const rating = totalGames > 0 && typeof player.rating === 'number' && Number.isFinite(player.rating) ? player.rating : 1000
+  const division = calculateCompetitiveDivision(rating, totalGames)
+  const divStyle = DIVISION_COLORS[division]
+  const winRate = totalGames > 0 ? Math.round((wins / totalGames) * 100) : 0
   const accuracy = typeof player.stats?.accuracyRate === 'number' ? player.stats.accuracyRate : 0
 
   return (
@@ -177,13 +166,14 @@ export default function PlayerProfileModal({
               Rating Elo
             </span>
             <span className="font-black text-base font-mono text-white">
-              {rating}
+              {rating}{totalGames === 0 && <small className="block text-[9px] text-slate-400">Inicial</small>}
             </span>
           </div>
         </div>
 
+        {totalGames === 0 && <p className="text-center text-xs text-slate-400">A divisão é atribuída após o primeiro duelo oficial válido.</p>}
         {/* Grid de Estatísticas 1v1 Oficiais */}
-        <div className="grid grid-cols-3 gap-2.5 my-3 text-center">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 my-3 text-center">
           <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-2.5">
             <span className="text-[10px] uppercase font-bold text-slate-400 block">
               Vitórias 1v1
@@ -203,11 +193,15 @@ export default function PlayerProfileModal({
           </div>
 
           <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-2.5">
+            <span className="text-[10px] uppercase font-bold text-slate-400 block">Empates</span>
+            <span className="text-base font-black text-amber-300 font-mono">{draws}</span>
+          </div>
+          <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-2.5">
             <span className="text-[10px] uppercase font-bold text-slate-400 block">
               Taxa Vitórias
             </span>
             <span className="text-base font-black text-cyan-400 font-mono">
-              {winRate}%
+              {totalGames > 0 ? `${winRate}%` : '—'}
             </span>
           </div>
         </div>
