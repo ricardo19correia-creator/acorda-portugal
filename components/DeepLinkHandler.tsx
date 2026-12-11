@@ -1,7 +1,7 @@
 'use client'
 import { withExclusiveLogin } from '@/lib/session-manager'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { GoogleAuthProvider, signInWithCredential } from 'firebase/auth'
 import { openNativeCredential, finishNativeAuth } from '@/lib/native-auth-handoff'
 import { sanitizeRedirectUrl } from '@/lib/auth-helpers'
@@ -12,6 +12,7 @@ const processingStates = new Set<string>()
 
 export default function DeepLinkHandler() {
   const router = useRouter()
+  const [authError, setAuthError] = useState(false)
 
   useEffect(() => {
     let removeListener: (() => void) | undefined
@@ -29,6 +30,7 @@ export default function DeepLinkHandler() {
         if (!state || !payload || processingStates.has(state)) return
         processingStates.add(state)
         ownsAttempt = true
+        setAuthError(false)
         const { credential, target } = await openNativeCredential(state, payload)
         const google = GoogleAuthProvider.credential(credential.idToken, credential.accessToken)
         await withExclusiveLogin(() => signInWithCredential(auth, google))
@@ -41,6 +43,7 @@ export default function DeepLinkHandler() {
       } catch {
         // Never log deep-link contents or OAuth credentials.
         console.warn('[AUTH] Não foi possível confirmar o início de sessão Android.')
+        if (ownsAttempt) setAuthError(true)
       } finally {
         if (ownsAttempt) processingStates.delete(state)
       }
@@ -50,20 +53,18 @@ export default function DeepLinkHandler() {
       try {
         const { App } = await import('@capacitor/app')
 
-        // 1. Tratar URL inicial de lançamento do APK (Cold Start / Resume)
-        try {
-          const launchUrlData = await App.getLaunchUrl()
-          if (launchUrlData?.url) {
-            await processDeepLinkUrl(launchUrlData.url)
-          }
-        } catch (launchErr) {
-          console.warn('[DEEP LINK] Não foi possível obter getLaunchUrl:', launchErr)
-        }
-
-        // 2. Tratar eventos de abertura de URL enquanto a aplicação está ativa / em background
+        // Register the listener before checking the cold-start URL so a
+        // returning Chrome tab cannot race past the listener registration.
         const urlHandle = await App.addListener('appUrlOpen', async (event) => {
           await processDeepLinkUrl(event.url)
         })
+        if (disposed) { void urlHandle.remove(); return }
+        try {
+          const launchUrlData = await App.getLaunchUrl()
+          if (launchUrlData?.url) void processDeepLinkUrl(launchUrlData.url)
+        } catch {
+          console.warn('[DEEP LINK] Não foi possível obter o URL inicial.')
+        }
 
         // 3. Tratar botão físico / gestual de voltar (Android Back Button)
         const backHandle = await App.addListener('backButton', ({ canGoBack }) => {
@@ -107,5 +108,11 @@ export default function DeepLinkHandler() {
     }
   }, [router])
 
-  return null
+  if (!authError) return null
+  return <div role="alert" className="fixed top-4 inset-x-4 z-[99999] mx-auto max-w-md rounded-xl border border-red-500/60 bg-slate-950 p-4 text-sm text-white shadow-xl">
+    <strong>Não foi possível iniciar sessão.</strong>
+    <p className="mt-1 text-slate-300">Volta a escolher a tua conta Google para tentar novamente.</p>
+    <button type="button" className="mt-3 rounded-lg bg-white/10 px-4 py-2 font-bold" onClick={() => { setAuthError(false); router.push('/entrar') }}>Tentar novamente</button>
+    <button type="button" className="ml-3 text-slate-300" onClick={() => setAuthError(false)}>Fechar</button>
+  </div>
 }
