@@ -280,3 +280,36 @@
   box-shadow:0 0 0 3px #150f2699,0 0 24px #d48aff45,inset 0 0 24px #b279ed18,0 6px 15px #0007;
 }
 .questionCard[data-chaos=true] .questionMeta>span:first-child{color:#efb6ff;letter-spacing:.07em;font-weight:900;}
+
+/* ROYAL STUDIO · production gameplay skin, preserving all live match state. */
+.shell,.duel,.previewStage{--royal-gold:#f1c96e;--royal-dark:#071b20;--royal-serif:Georgia,'Times New Roman',serif}
+.shell .hud,.duel .duelHud,.previewStage .hud{border:1px solid #f6d58b;background:linear-gradient(180deg,#29434b,#091a23 35%,#050e18 95%);border-radius:19px;box-shadow:inset 0 0 0 2px #916125,inset 0 0 0 3px #ffe4a67d,0 2px 9px #000b}
+.shell .playerData b,.shell .score b,.shell .arenaTitle b,.duel .duelTitle small,.previewStage .arenaTitle b{font-family:var(--royal-serif);font-weight:700;letter-spacing:-.025em;color:#fff4dc;text-shadow:0 2px 3px #000}
+.shell .score small,.shell .eyebrow,.shell .progressText{color:#ffe0a0;font-weight:900;letter-spacing:.11em}
+.shell .timerRing,.duel .timerRing,.previewStage .timerRing{box-shadow:0 0 0 1px #ffdb86,0 0 0 3px #664921,0 0 15px #48ffd2a0}
+.shell .timerCore,.duel .timerCore{background:radial-gradient(circle at 35% 20%,#174b4d,#071a24 60%,#050b13)}
+.shell .stageSpace{min-height:clamp(112px,20dvh,230px)}
+.shell .questionCard,.duel .duelQuestion,.previewStage .questionCard{--panel-edge:#f3ca74;border:1.5px solid var(--panel-edge);border-radius:20px;background:radial-gradient(ellipse at 50% 5%,#1e3e52 0%,transparent 55%),repeating-linear-gradient(45deg,#c7a86c09 0 1px,transparent 1px 17px),linear-gradient(155deg,#102c3c,#071220 63%,#0d2130);box-shadow:inset 0 0 0 2px #8e592c,inset 0 0 0 3px #ffd77d9a,inset 0 0 30px #0006,0 3px 14px #000b}
+.shell .questionCard[data-feedback=correct],.duel .duelQuestion[data-feedback=correct]{--panel-edge:#7dffc7;box-shadow:inset 0 0 0 2px #23734e,0 0 18px #65ffb768}
+.shell .questionCard[data-feedback=wrong],.duel .duelQuestion[data-feedback=wrong]{--panel-edge:#ff8f90;box-shadow:inset 0 0 0 2px #81313a,0 0 18px #ff657868}
+.shell .questionCard:after,.duel .duelQuestion:after,.previewStage .questionCard:after{content:'✦';width:26px;height:16px;bottom:-8px;transform:translateX(-50%);border:0;background:linear-gradient(90deg,transparent,#a36d2b,transparent);color:#fff2b1;font-size:19px;line-height:16px;text-align:center;box-shadow:none;text-shadow:0 0 10px #ffce68}
+.questionMeta{position:relative;color:#ffe1a0;letter-spacing:.1em}
+.questionMeta>span:first-child:before{content:'✦ ';color:#f4c66d}
+.shell .questionBody h1,.duel .duelQuestion h1,.previewStage .questionBody h1{font-family:var(--royal-serif);font-weight:700;color:#fffaf0;letter-spacing:0;text-shadow:0 2px 3px #000}
+.shell .answer,.duel .answer,.previewStage .answer{border-radius:13px;border:1.5px solid var(--edge);--edge:#eac478;background:radial-gradient(ellipse at 14% 0%,#36a38024,transparent 55%),repeating-conic-gradient(from 25deg at 91% 50%,#c9ad6620 0 1deg,transparent 1deg 45deg),linear-gradient(180deg,#16483f,#06352c 27%,#05211e 85%,#071819);box-shadow:inset 0 0 0 2px #8e5f29,inset 0 0 0 3px #ffdc7c8c,0 3px 8px #000b;color:#fff7e6}
+.shell .answer:before,.duel .answer:before,.previewStage .answer:before{inset:4px;border-radius:9px;border-color:#ffe3a22c}
+.shell .answer:after,.duel .answer:after,.previewStage .answer:after{right:7%;width:35%;background:linear-gradient(90deg,transparent,#fff0ac,transparent);box-shadow:none}
+.shell .answerLetter,.duel .answerLetter,.previewStage .answerLetter{font-family:var(--royal-serif);font-size:clamp(15px,4vw,20px);color:var(--ink);border:1px solid #e8c473;background:radial-gradient(circle at 45% 28%,#286b59,#092923 70%);box-shadow:inset 0 0 0 2px #6d481e,0 1px 6px #0009;border-radius:40%}
+.shell .answerLetter:after,.duel .answerLetter:after,.previewStage .answerLetter:after{content:'';position:absolute;inset:2px;border-radius:40%;border:1px dotted #e8c4739e;pointer-events:none}
+.shell .answerText,.duel .answerText,.previewStage .answerText{font-family:var(--royal-serif);font-weight:700;letter-spacing:.005em;padding-left:4px}
+.shell .answer[data-state=selected],.duel .answer[data-state=selected],.previewStage .answer[data-state=selected]{--edge:#ffe08b;background:linear-gradient(180deg,#77521e,#40280c);box-shadow:inset 0 0 0 2px #e3b457,0 0 14px #ffc65988}
+.shell .answer[data-state=correct],.duel .answer[data-state=correct],.previewStage .answer[data-state=correct]{--edge:#90ffbc;background:linear-gradient(180deg,#208d57,#07512e);box-shadow:inset 0 0 0 2px #44b777,0 0 18px #5effb488}
+.shell .answer[data-state=wrong],.duel .answer[data-state=wrong],.previewStage .answer[data-state=wrong]{--edge:#ff8998;background:linear-gradient(180deg,#a63b46,#4f1322);box-shadow:inset 0 0 0 2px #bc4b56,0 0 14px #ff637b88}
+.shell .answer[data-state=muted],.shell .answer[data-state=eliminated],.duel .answer[data-state=muted],.duel .answer[data-state=eliminated],.previewStage .answer[data-state=eliminated]{--edge:#748683;opacity:.46;box-shadow:none;background:#142227}
+.shell .aids,.duel .aids,.previewStage .aids{border:1px solid #f1ce7b;border-radius:20px;background:linear-gradient(155deg,#193c35,#05191e 52%,#091e23);box-shadow:inset 0 0 0 2px #a36c2e,inset 0 0 0 3px #ffe7a76b,0 3px 12px #000b}
+.aidInfo b{font-family:var(--royal-serif);font-weight:700}.aidInfo small{font-weight:900}
+.shell .action,.duel .action{border-color:#e1b765;background:linear-gradient(150deg,#1c3e37,#0a1c24);color:#ffe7b0}
+.shell .action[data-primary=true],.duel .action[data-primary=true]{background:linear-gradient(135deg,#d9a742,#fff1b7,#be8730);color:#201408}
+@media(max-height:800px) and (orientation:portrait){.shell .stageSpace{min-height:clamp(92px,17dvh,155px)}}
+@media(max-height:660px) and (orientation:portrait){.shell .stageSpace{min-height:78px}}
+@media(max-height:650px) and (orientation:landscape){.shell .stageSpace{min-height:55px}}
