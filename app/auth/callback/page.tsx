@@ -4,7 +4,7 @@ import React, { useEffect, useState, useRef, Suspense } from 'react'
 import { auth } from '@/lib/firebase'
 import { getRedirectResult, signInWithRedirect, signInWithPopup, GoogleAuthProvider, type UserCredential } from 'firebase/auth'
 import { encryptNativeCredential, validNativeState } from '@/lib/native-auth-handoff'
-import { registerUserSession } from '@/lib/session-manager'
+import { registerUserSession, registerGoogleUserSession } from '@/lib/session-manager'
 import { CheckCircle2, Smartphone, ArrowRight, Loader2, AlertCircle } from 'lucide-react'
 import { AppBackground } from '@/components/AppBackground'
 import { getGoogleAuthProvider, mapAuthErrorMessage, sanitizeRedirectUrl } from '@/lib/auth-helpers'
@@ -40,7 +40,7 @@ function AuthCallbackContent() {
     if (webFlow) {
       // The global AuthProvider deliberately ignores this callback route.
       // Claim the real device session before a full page navigation.
-      await registerUserSession(result.user)
+      await registerGoogleUserSession(result)
       window.location.replace(targetParam.startsWith('/jogar') || targetParam.startsWith('/jogo') ? '/jogar' : targetParam)
       return
     }
