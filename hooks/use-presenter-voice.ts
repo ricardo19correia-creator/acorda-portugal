@@ -2,7 +2,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react'
 import {useGamePreference} from '@/components/settings/GamePreferenceSync'
 import {portugueseVoice,presenterDelivery,PRESENTER_NAME,PRESENTER_MAX_SPEECH_MS} from '@/lib/presenter'
-import {presenterAudioContext,unlockPresenterAudio,preparePresenterAudio} from '@/lib/presenter-audio'
+import {presenterAudioContext,unlockPresenterAudio,preparePresenterAudio,recordedPresenterUrl} from '@/lib/presenter-audio'
 
 type SpeechStatus='idle'|'loading'|'speaking'|'ready'|'unavailable'
 export function usePresenterVoice({line,speechKey,questionId,enabled,intro,identity=PRESENTER_NAME}:{identity?:string;line:string;speechKey:string;questionId?:string;enabled:boolean;intro?:string}){
@@ -27,12 +27,13 @@ export function usePresenterVoice({line,speechKey,questionId,enabled,intro,ident
     // Preload real question at the same time that the short recorded welcome
     // starts. Later rounds have been decoded before the transition.
     const prepared=sequence.map(text=>preparePresenterAudio(text).then(audio=>({audio}),()=>({audio:undefined})))
+    // Never let an unprepared network request delay an available recorded greeting or local Portuguese speech.
     let disposed=false,finished=false,index=0,clipStarted=false
     let source:AudioBufferSourceNode|undefined,analyser:AnalyserNode|undefined,gain:GainNode|undefined,media:HTMLAudioElement|undefined,mediaUrl:string|undefined,utterance:SpeechSynthesisUtterance|undefined
-    let watchdog:ReturnType<typeof setTimeout>|undefined,nativeTimer:ReturnType<typeof setTimeout>|undefined,frame=0
+    let watchdog:ReturnType<typeof setTimeout>|undefined,nativeTimer:ReturnType<typeof setTimeout>|undefined,mediaTimer:ReturnType<typeof setTimeout>|undefined,frame=0
     const live=()=>!disposed&&!document.hidden
     const release=()=>{
-      clearTimeout(watchdog);clearTimeout(nativeTimer);cancelAnimationFrame(frame);frame=0
+      clearTimeout(watchdog);clearTimeout(nativeTimer);clearTimeout(mediaTimer);cancelAnimationFrame(frame);frame=0
       if(source){source.onended=null;try{source.stop()}catch{}source.disconnect();source=undefined}
       analyser?.disconnect();analyser=undefined;gain?.disconnect();gain=undefined
       if(utterance){utterance.onstart=null;utterance.onend=null;utterance.onerror=null;synth?.cancel();utterance=undefined}
@@ -43,7 +44,7 @@ export function usePresenterVoice({line,speechKey,questionId,enabled,intro,ident
     const advance=()=>{if(!live()||finished)return;release();setMouth(0);index++;clipStarted=false;if(index>=sequence.length)finish();else void playNext()}
     const started=()=>{
       if(!live()||finished||clipStarted)return
-      clipStarted=true;pending.current=null
+      clipStarted=true;pending.current=null;clearTimeout(mediaTimer)
       if(introLine&&index===0)introHeard.current=speechKey
       setStatus('speaking')
       watchdog=setTimeout(advance,PRESENTER_MAX_SPEECH_MS)
@@ -78,35 +79,59 @@ export function usePresenterVoice({line,speechKey,questionId,enabled,intro,ident
         source.onended=advance;source.start();started()
       }catch{useNative(sequence[index])}
     }
-    const playMedia=()=>{if(!live()||finished||clipStarted||!media)return;void media.play().catch(e=>{if(!live()||finished)return;if(e?.name==='NotAllowedError')queue(playMedia);else useNative(sequence[index])})}
+    const playMedia=()=>{if(!live()||finished||clipStarted||!media)return;void media.play().catch(e=>{if(!live()||finished||clipStarted)return;if(e?.name==='NotAllowedError'){clearTimeout(mediaTimer);queue(playMedia)}else media.onerror?.(new Event('error'))})}
     const stateChanged=()=>{if(ctx?.state==='running'&&live()&&pending.current)pending.current()}
     const gesture=()=>{if(live()&&pending.current){unlockPresenterAudio();pending.current()}}
     ctx?.addEventListener('statechange',stateChanged)
     document.addEventListener('pointerdown',gesture,{capture:true,passive:true})
     document.addEventListener('touchend',gesture,{capture:true,passive:true})
     document.addEventListener('keydown',gesture,true)
-    function useNative(text:string){
+    function useNative(text:string,onFailure?:()=>void){
+      const fail=()=>{if(!live()||finished||clipStarted)return;release();if(onFailure)onFailure();else if(index<sequence.length-1)advance();else finish('unavailable')}
       if(!live()||finished||clipStarted)return
       const voice=portugueseVoice(synth?.getVoices()||[])
-      if(!voice||typeof SpeechSynthesisUtterance==='undefined'){if(index<sequence.length-1)advance();else finish('unavailable');return}
+      if(!voice||typeof SpeechSynthesisUtterance==='undefined'){fail();return}
       try{
         utterance=new SpeechSynthesisUtterance(text);utterance.voice=voice;utterance.lang='pt-PT';utterance.rate=delivery.rate;utterance.pitch=delivery.pitch;utterance.volume=.9
         utterance.onstart=()=>{clearTimeout(nativeTimer);started()};utterance.onend=advance
-        utterance.onerror=()=>{if(index<sequence.length-1)advance();else finish('unavailable')}
+        utterance.onerror=()=>{if(clipStarted)advance();else fail()}
         synth.cancel();synth.speak(utterance)
-        nativeTimer=setTimeout(()=>{if(!clipStarted){if(index<sequence.length-1)advance();else finish('unavailable')}},1800)
-      }catch{if(index<sequence.length-1)advance();else finish('unavailable')}
+        nativeTimer=setTimeout(()=>{if(!clipStarted)fail()},1100)
+      }catch{fail()}
     }
     async function playNext(){
       if(!live()||finished)return
       const current=index;setStatus('loading')
-      const {audio}=await prepared[current]
-      if(!live()||finished||index!==current)return
-      if(!audio){useNative(sequence[current]);return}
-      if(audio.buffer&&ctx){playBuffer(audio.buffer);return}
-      mediaUrl=URL.createObjectURL(new Blob([audio.bytes],{type:audio.type}))
-      media=new Audio(mediaUrl);media.preload='auto';media.volume=.93;media.playbackRate=delivery.rate
-      media.onplaying=started;media.onended=advance;media.onerror=()=>useNative(sequence[current]);playMedia()
+      const text=sequence[current],recorded=recordedPresenterUrl(text)
+      const valid=()=>live()&&!finished&&!clipStarted&&index===current
+      const unavailable=()=>{if(!valid())return;if(current<sequence.length-1)advance();else finish('unavailable')}
+      const localAvailable=()=>Boolean(portugueseVoice(synth?.getVoices()||[]))
+      const startMedia=(url:string,onError:()=>void)=>{
+        if(!valid())return
+        media=new Audio(url);media.preload='auto';media.volume=.93;media.playbackRate=delivery.rate
+        const failure=()=>{if(!valid())return;release();onError()}
+        media.onplaying=started;media.onended=advance;media.onerror=failure
+        mediaTimer=setTimeout(failure,1800);playMedia()
+      }
+      const startPrepared=(audio:Awaited<ReturnType<typeof preparePresenterAudio>>|undefined,nativeAllowed=true)=>{
+        if(!valid())return
+        if(!audio){if(nativeAllowed)useNative(text);else unavailable();return}
+        if(audio.buffer&&ctx){playBuffer(audio.buffer);return}
+        mediaUrl=URL.createObjectURL(new Blob([audio.bytes],{type:audio.type}))
+        startMedia(mediaUrl,()=>{if(nativeAllowed)useNative(text);else unavailable()})
+      }
+      const waitOriginal=(nativeAllowed=true)=>{void prepared[current].then(({audio})=>startPrepared(audio,nativeAllowed))}
+      // The short greeting is a bundled recording, not an AI request.
+      // Prefer the already decoded clip; a direct media path avoids waiting for decoding.
+      const first=await Promise.race([prepared[current],new Promise<null>(resolve=>setTimeout(()=>resolve(null),recorded?180:750))])
+      if(!valid())return
+      if(first?.audio){startPrepared(first.audio);return}
+      if(recorded){
+        startMedia(recorded,()=>{if(localAvailable())useNative(text,()=>waitOriginal(false));else waitOriginal(false)})
+        return
+      }
+      if(localAvailable()){useNative(text,()=>waitOriginal(false));return}
+      if(first===null)waitOriginal();else unavailable()
     }
     void playNext()
     return()=>{disposed=true;pending.current=null;ctx?.removeEventListener('statechange',stateChanged);document.removeEventListener('pointerdown',gesture,true);document.removeEventListener('touchend',gesture,true);document.removeEventListener('keydown',gesture,true);release()}
