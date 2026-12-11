@@ -1,268 +1,104 @@
 'use client'
-import {useEffect,useId,useRef,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import type {PresenterMoment} from '@/lib/presenter'
 
-// Self-contained WebGL bust: closed 3D meshes, depth buffer, directional and
-// rim lights, independently articulated head, jaw and arms. The face uses an
-// original concept-derived diffuse texture, not an external celebrity photo.
-type V=[number,number,number]
-type Mesh={buffer:WebGLBuffer|null;index:WebGLBuffer|null;count:number}
+// Original concept art extracted from the approved royal studio design.
+// This is an articulated textured relief, not a fully rigged volumetric human.
+const ART='data:image/webp;base64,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'
 type Props={mouth:number;speaking:boolean;reduced:boolean;moment:PresenterMoment}
-// Original sculpted character. No photograph is used in either renderer.
-const VS=`
-precision highp float;
-attribute vec3 a_position,a_normal;
-uniform vec3 u_scale,u_pos,u_rotation,u_pivot,u_parent;
-uniform float u_aspect,u_bob,u_jaw,u_face;
-varying vec3 v_normal,v_local,v_world;
-vec3 rotate(vec3 p,vec3 r){
- float c=cos(r.x),s=sin(r.x);p=vec3(p.x,c*p.y-s*p.z,s*p.y+c*p.z);
- c=cos(r.y);s=sin(r.y);p=vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);
- c=cos(r.z);s=sin(r.z);return vec3(c*p.x-s*p.y,s*p.x+c*p.y,p.z);
-}
+const vertex=`
+attribute vec2 a_uv;
+uniform vec2 u_fit;
+uniform float u_time,u_mouth,u_blink,u_mood,u_speaking;
+varying vec2 v_uv;
+float bump(vec2 p,vec2 c,vec2 w){vec2 d=(p-c)/w;return exp(-dot(d,d));}
 void main(){
- vec3 p=a_position;
- if(u_face>.5) p.y-=u_jaw*.055*smoothstep(.12,.75,-p.y)*smoothstep(.15,.9,p.z);
- p=rotate(p*u_scale,u_rotation)+u_pos;
- p=rotate(p-u_pivot,u_parent)+u_pivot;
- p.y+=u_bob;
- v_normal=normalize(rotate(rotate(a_normal/u_scale,u_rotation),u_parent));
- v_local=a_position;v_world=p;
- gl_Position=vec4(p.x/u_aspect,p.y,-p.z*.35,1.);
+ vec2 uv=a_uv;
+ float face=bump(uv,vec2(.53,.32),vec2(.18,.27));
+ float lip=bump(uv,vec2(.557,.425),vec2(.073,.055));
+ float eye=bump(uv,vec2(.50,.29),vec2(.046,.025))+bump(uv,vec2(.61,.267),vec2(.042,.025));
+ float hand=bump(uv,vec2(.33,.72),vec2(.16,.18));
+ float depth=.21*face+.16*hand+.08*bump(uv,vec2(.5,.8),vec2(.42,.27));
+ vec2 p=uv;
+ p.y+=(uv.y-.425)*lip*(u_mouth*.9-.32);
+ p.y-=(uv.y-.28)*eye*u_blink*.80;
+ p.y-=lip*u_mood*.009;
+ p.x+=hand*sin(u_time*1.7)*.012*(.2+.8*u_speaking);
+ p.y+=hand*sin(u_time*1.45)*.014*(.25+.75*u_speaking);
+ p.x+=face*sin(u_time*.9)*.012;
+ p.y+=face*sin(u_time*1.15)*.007;
+ vec3 q=vec3((p.x-.5)*2.,(.5-p.y)*2.,depth);
+ float yaw=sin(u_time*.75)*.045, pitch=sin(u_time*.6)*.023;
+ q=vec3(q.x*cos(yaw)+q.z*sin(yaw),q.y,q.z*cos(yaw)-q.x*sin(yaw));
+ q=vec3(q.x,q.y*cos(pitch)-q.z*sin(pitch),q.z*cos(pitch)+q.y*sin(pitch));
+ gl_Position=vec4(q.xy*u_fit,q.z*.5,1.0);v_uv=uv;
 }`
-const FS=`
+const fragment=`
 precision mediump float;
-uniform vec3 u_color,u_rim;
-uniform float u_metal,u_face,u_textureReady,u_jaw,u_blink,u_emotion,u_time;
-uniform sampler2D u_texture;
-varying vec3 v_normal,v_local,v_world;
+uniform sampler2D u_art;
+varying vec2 v_uv;
 void main(){
- vec3 n=normalize(v_normal);
- vec3 light=normalize(vec3(-.6,.8,1.2));
- float diffuse=max(dot(n,light),0.);
- float spec=pow(max(dot(n,normalize(light+vec3(0.,0.,1.))),0.),mix(24.,72.,u_metal));
- float rim=pow(1.-max(n.z,0.),2.5);
- vec3 base=u_color;
- if(u_face>.5 && u_textureReady>.5){
-   vec2 uv=vec2(.5+v_local.x*.50,.5-v_local.y*.50);
-   vec2 lipDist=(uv-vec2(.52,.70))/vec2(.25,.13);
-   float lip=exp(-dot(lipDist,lipDist));
-   uv.y+=(uv.y-.70)*lip*(.38-u_jaw*.75);
-   float eyeDist=(uv.y-.32)/.055;
-   float eye=exp(-eyeDist*eyeDist)*smoothstep(.05,.25,uv.x)*(1.-smoothstep(.76,.97,uv.x));
-   uv.y+=(.32-uv.y)*eye*u_blink*.8;
-   float mask=smoothstep(.32,.68,v_local.z)*smoothstep(.02,.13,uv.x)*(1.-smoothstep(.87,.98,uv.x))*smoothstep(.02,.10,uv.y)*(1.-smoothstep(.90,1.,uv.y));
-   base=mix(base,texture2D(u_texture,clamp(uv,.001,.999)).rgb,mask);
-   base=mix(base,base*vec3(1.05,.99,.96),u_emotion*.12);
- }
- float cloth=sin(v_world.x*145.+sin(v_world.y*150.))*.012;
- vec3 c=base*(.56+.48*diffuse)+spec*(.08+u_metal*.75)*vec3(1.,.86,.58)+rim*u_rim*(.10+u_metal*.15);
- c+=cloth*(1.-u_metal);
- gl_FragColor=vec4(clamp(c,0.,1.),1.);
+ vec3 c=texture2D(u_art,v_uv).rgb;
+ // Remove the studio-green matte, with soft edges instead of an oval photo.
+ float key=clamp(1.0-length(c-vec3(.0196,.1412,.1137))*9.5,0.0,1.0);
+ float a=1.0-smoothstep(.35,.91,key);
+ a*=smoothstep(0.,.025,v_uv.y);
+ gl_FragColor=vec4(c,a);
 }`
-function shader(g:WebGLRenderingContext,type:number,src:string){const s=g.createShader(type);if(!s)throw Error('shader');g.shaderSource(s,src);g.compileShader(s);if(!g.getShaderParameter(s,g.COMPILE_STATUS)){const log=g.getShaderInfoLog(s);g.deleteShader(s);throw Error(log||'shader')};return s}
-function parametric(g:WebGLRenderingContext,rows:number,cols:number,fn:(v:number,u:number)=>[V,V]):Mesh{
- const data:number[]=[],idx:number[]=[]
- for(let i=0;i<=rows;i++)for(let j=0;j<=cols;j++){const [p,n]=fn(i/rows,j/cols);data.push(...p,...n)}
- for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){const a=i*(cols+1)+j,b=a+cols+1;idx.push(a,b,a+1,b,b+1,a+1)}
- const buffer=g.createBuffer(),index=g.createBuffer()
- g.bindBuffer(g.ARRAY_BUFFER,buffer);g.bufferData(g.ARRAY_BUFFER,new Float32Array(data),g.STATIC_DRAW)
- g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,index);g.bufferData(g.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),g.STATIC_DRAW)
- return {buffer,index,count:idx.length}
-}
-function sphere(g:WebGLRenderingContext){return parametric(g,24,32,(v,u)=>{const a=v*Math.PI,b=u*Math.PI*2;const p:V=[Math.sin(a)*Math.cos(b),Math.cos(a),Math.sin(a)*Math.sin(b)];return [p,p]})}
-function headMesh(g:WebGLRenderingContext){return parametric(g,32,40,(v,u)=>{const a=v*Math.PI,b=u*Math.PI*2;const n:V=[Math.sin(a)*Math.cos(b),Math.cos(a),Math.sin(a)*Math.sin(b)];const x=n[0],y=n[1],z=n[2],f=Math.max(0,z);const jaw=1-.18*Math.max(0,-y);const nose=Math.exp(-((x/.20)**2)-(((y+.05)/.20)**2))*.15*f;const chin=Math.exp(-((x/.4)**2)-(((y+.68)/.24)**2))*.07*f;return [[x*jaw,y,z+nose+chin],n]})}
-function torus(g:WebGLRenderingContext){return parametric(g,10,40,(v,u)=>{const a=u*2*Math.PI,b=v*2*Math.PI,rad=1+.09*Math.cos(b);return [[rad*Math.cos(a),rad*Math.sin(a),.09*Math.sin(b)],[Math.cos(b)*Math.cos(a),Math.cos(b)*Math.sin(a),Math.sin(b)]]})}
-function cone(g:WebGLRenderingContext){return parametric(g,12,24,(v,u)=>{const a=u*2*Math.PI,rad=1-v;return [[rad*Math.cos(a),v*2-1,rad*Math.sin(a)],[Math.cos(a)*.89,.45,Math.sin(a)*.89]]})}
-const GOLD:V=[.80,.49,.14],GREEN:V=[.035,.25,.16],RED:V=[.42,.035,.07],SKIN:V=[.61,.37,.24],HAIR:V=[.11,.075,.055],SILVER:V=[.38,.33,.29],CREAM:V=[.82,.77,.62],DARK:V=[.08,.07,.07],EMERALD:V=[.025,.69,.36]
-const ZERO:V=[0,0,0],HEAD:V=[0,.42,.04]
+function compile(gl:WebGLRenderingContext,type:number,src:string){const s=gl.createShader(type);if(!s)throw Error('shader');gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const m=gl.getShaderInfoLog(s);gl.deleteShader(s);throw Error(m||'shader')};return s}
+function makeMesh(){const data:number[]=[],idx:number[]=[];const x=48,y=36;for(let j=0;j<=y;j++)for(let i=0;i<=x;i++)data.push(i/x,j/y);for(let j=0;j<y;j++)for(let i=0;i<x;i++){const a=j*(x+1)+i,b=a+x+1;idx.push(a,b,a+1,b,b+1,a+1)}return {data:new Float32Array(data),idx:new Uint16Array(idx)}}
+const box={position:'absolute' as const,inset:0,width:'100%',height:'100%',pointerEvents:'none' as const}
 export function AfonsoRoyal3D(props:Props){
- const node=useRef<HTMLCanvasElement>(null),motion=useRef(props)
+ const primary=useRef<HTMLCanvasElement>(null),fallback=useRef<HTMLCanvasElement>(null),motion=useRef(props)
  motion.current=props
- const [ready,setReady]=useState(false),[revision,setRevision]=useState(0)
+ const [mode,setMode]=useState<'loading'|'relief'|'canvas'>('loading')
  useEffect(()=>{
-  const canvas=node.current;if(!canvas)return
-  setReady(false)
-  let context:WebGLRenderingContext|null=null
-  try{context=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false,powerPreference:'default'})||canvas.getContext('experimental-webgl') as WebGLRenderingContext|null}catch{}
-  if(!context)return
-  const g=context
-  let frame=0,dead=false,visible=true,last=0,observer:IntersectionObserver|null=null,tex:WebGLTexture|null=null,textureReady=false,vs:WebGLShader|null=null,fs:WebGLShader|null=null,program:WebGLProgram|null=null
-  const meshes:Mesh[]=[]
-  const start=performance.now()
-  function stop(){cancelAnimationFrame(frame);frame=0}
-  const lost=(e:Event)=>{e.preventDefault();stop();setReady(false)}
-  const restored=()=>setRevision(v=>v+1)
-  canvas.addEventListener('webglcontextlost',lost)
-  canvas.addEventListener('webglcontextrestored',restored)
-  try{
-   vs=shader(g,g.VERTEX_SHADER,VS);fs=shader(g,g.FRAGMENT_SHADER,FS);program=g.createProgram();if(!program)throw Error('program')
-   g.attachShader(program,vs);g.attachShader(program,fs);g.linkProgram(program)
-   if(!g.getProgramParameter(program,g.LINK_STATUS))throw Error(g.getProgramInfoLog(program)||'link')
-   g.useProgram(program)
-   const ball=sphere(g),head=headMesh(g),ring=torus(g),spike=cone(g);meshes.push(ball,head,ring,spike)
-   const locations=Object.fromEntries(['scale','pos','rotation','pivot','parent','aspect','bob','jaw','face','color','rim','metal','textureReady','blink','emotion','time','texture'].map(k=>[k,g.getUniformLocation(program!,'u_'+k)]))
-   const pos=g.getAttribLocation(program,'a_position'),normal=g.getAttribLocation(program,'a_normal')
-   const U=(n:string,v:number)=>g.uniform1f(locations[n],v)
-   const V3=(n:string,v:V)=>g.uniform3f(locations[n],...v)
-   tex=g.createTexture();g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,tex)
-   g.texImage2D(g.TEXTURE_2D,0,g.RGBA,1,1,0,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array([155,94,61,255]))
-   g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);g.uniform1i(locations.texture,0)
-   // All visible features are geometry. A texture is not required for startup.
-   g.clearColor(0,0,0,0);g.enable(g.DEPTH_TEST);g.depthFunc(g.LEQUAL);g.disable(g.CULL_FACE)
-   let activeMesh:Mesh|null=null
-   const draw=(m:Mesh,p:V,s:V,c:V,metal=0,r:V=ZERO,parent:V=ZERO,pivot:V=ZERO,face=0)=>{
-    if(activeMesh!==m){activeMesh=m;g.bindBuffer(g.ARRAY_BUFFER,m.buffer);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,m.index);if(pos>=0){g.enableVertexAttribArray(pos);g.vertexAttribPointer(pos,3,g.FLOAT,false,24,0)}if(normal>=0){g.enableVertexAttribArray(normal);g.vertexAttribPointer(normal,3,g.FLOAT,false,24,12)}}
-    V3('pos',p);V3('scale',s);V3('color',c);V3('rotation',r);V3('parent',parent);V3('pivot',pivot);U('metal',metal);U('face',face);g.drawElements(g.TRIANGLES,m.count,g.UNSIGNED_SHORT,0)
+  let dead=false,raf=0,then=0,start=performance.now(),jaw=0
+  let cleanup=()=>{},redraw:(time:number)=>void=()=>{}
+  const art=new Image()
+  const resize=(c:HTMLCanvasElement)=>{const rect=c.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2),w=Math.max(2,Math.round(rect.width*d)),h=Math.max(2,Math.round(rect.height*d));if(c.width!==w)c.width=w;if(c.height!==h)c.height=h;return {w,h}}
+  const state=(now:number)=>{const m=motion.current,t=m.reduced?0:(now-start)/1000;const mood=m.moment==='correct'||m.moment==='win'?1:m.moment==='wrong'||m.moment==='loss'||m.moment==='timeout'?-1:0;jaw=m.reduced||!m.speaking?0:jaw*.55+Math.min(1,Math.max(0,m.mouth))*.45;return {t,jaw,mood,blink:m.reduced?0:Math.max(0,1-Math.abs(t%4.5-4.1)/.11),speaking:m.speaking&&!m.reduced?1:0}}
+  const animate=(now:number)=>{raf=0;if(dead||document.hidden)return;if(now-then>=33){then=now;redraw(now)}raf=requestAnimationFrame(animate)}
+  const wake=()=>{if(!dead&&!raf&&!document.hidden)raf=requestAnimationFrame(animate)}
+  function useCanvas(){
+   const c=fallback.current,ctx=c?.getContext('2d');if(!c||!ctx)return
+   // The same artwork on Android without WebGL: per-row facial deformation,
+   // breathing, eye blinks and a separately weighted jaw, not the old cartoon.
+   redraw=now=>{
+    const {w,h}=resize(c),m=state(now),ratio=art.width/art.height,dh=Math.min(h*1.06,w/ratio*1.21),dw=dh*ratio
+    ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(w*.50,h*.51+Math.sin(m.t*1.2)*h*.008);ctx.rotate(Math.sin(m.t*.8)*.015+m.mood*.01);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'
+    const left=-dw*.5,top=-dh*.5,ih=art.height,iw=art.width
+    for(let i=0;i<ih;i+=2){const y=(i+1)/ih;const mouthWeight=Math.exp(-((y-.425)/.055)**2),blinkWeight=Math.exp(-((y-.28)/.024)**2);const shift=mouthWeight*(y-.425)*m.jaw*dh*.75-blinkWeight*(y-.28)*m.blink*dh*.78;ctx.drawImage(art,0,i,iw,Math.min(2,ih-i),left,top+i/ih*dh+shift,dw,Math.min(2,ih-i)/ih*dh+1.6)}
+    ctx.restore()
    }
-   let jaw=0,emotion=0
-   function render(now:number){
-    frame=0;if(dead||!visible||document.hidden||g!.isContextLost())return
-    if(now-last<33){frame=requestAnimationFrame(render);return};last=now
-    const m=motion.current,t=m.reduced?0:(now-start)/1000,animated=!m.reduced
-    const positive=m.moment==='correct'||m.moment==='win',negative=m.moment==='wrong'||m.moment==='loss'||m.moment==='timeout'
-    const target=positive?1:negative?-.65:0;emotion=animated?emotion*.85+target*.15:0
-    jaw=animated&&m.speaking?jaw*.35+Math.max(0,Math.min(1,m.mouth))*.65:0
-    const blink=animated?Math.max(0,1-Math.abs((t%4.2)-3.9)/.09):0
-    const headRot:V=[animated?Math.sin(t*1.7)*.035+emotion*.055:0,animated?Math.sin(t*.85)*.12+(m.speaking?Math.sin(t*1.8)*.04:0):0,animated?Math.sin(t*.7)*.026:0]
-    const rect=canvas!.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1),w=Math.max(2,Math.min(640,Math.round(rect.width*dpr))),h=Math.max(2,Math.min(640,Math.round(rect.height*dpr)))
-    if(canvas!.width!==w||canvas!.height!==h){canvas!.width=w;canvas!.height=h}
-    g!.viewport(0,0,w,h);g!.clear(g!.COLOR_BUFFER_BIT|g!.DEPTH_BUFFER_BIT);activeMesh=null
-    U('aspect',w/h);U('bob',animated?Math.sin(t*1.55)*.007:0);U('jaw',jaw);U('blink',blink);U('emotion',emotion);U('time',t);U('textureReady',textureReady?1:0)
-    V3('rim',positive?[.2,1,.6]:negative?[1,.22,.21]:[.95,.69,.24])
-    // Three genuine toroidal armillary rings behind the character, depth-tested.
-    const spin=animated?t*.28:0
-    for(let i=0;i<3;i++)draw(ring,[0,.12,-.56],[.79,.79,.43],GOLD,.75,[i*.95+.35,spin+i*.63,i*.4])
-    // Layered tailored robe and shoulder cape, dark velvet and gold edging.
-    draw(ball,[0,-.52,-.10],[.64,.66,.28],RED)
-    draw(ball,[0,-.58,.04],[.52,.62,.31],GREEN)
-    draw(ball,[0,-.47,.245],[.22,.57,.11],RED)
-    draw(ball,[0,-.05,.18],[.16,.22,.17],CREAM)
-    for(const side of [-1,1]){
-     draw(ball,[side*.49,-.25,.04],[.25,.17,.28],GOLD,.78,[0,0,side*.35])
-     draw(ball,[side*.49,-.235,.10],[.21,.13,.245],GREEN,0,[0,0,side*.35])
-     draw(ball,[side*.23,-.33,.29],[.045,.34,.045],GOLD,.7,[0,0,side*.48])
-     draw(ball,[side*.33,-.77,.25],[.025,.32,.027],GOLD,.7,[0,0,side*.10])
-     // Independently rotating shoulder, forearm, articulated gesture and hand.
-     const gest=animated?(m.speaking?.18+Math.sin(t*2.7)*.13:Math.sin(t*.9)*.055)+(positive?.18:0):0
-     const pivot:V=[side*.50,-.30,.04],rot:V=[-gest*.5,0,side*gest]
-     draw(ball,[side*.56,-.52,.07],[.15,.29,.15],GREEN,0,[0,0,side*.20],rot,pivot)
-     draw(ball,[side*.52,-.76,.25],[.15,.22,.16],RED,0,[-.65,0,-side*.28],rot,pivot)
-     draw(ball,[side*.44,-.65,.43],[.128,.061,.109],GOLD,.72,[.2,0,-side*.24],rot,pivot)
-     draw(ball,[side*.40,-.58,.49],[.09,.12,.07],SKIN,0,[0,0,-side*.45],rot,pivot)
-    }
-    for(let i=0;i<4;i++)draw(ball,[0,-.29-i*.17,.36],[.035,.035,.019],GOLD,.85)
-    draw(ring,[-.26,-.28,.35],[.12,.12,.12],GOLD,.85,[.2,.1,0])
-    draw(ball,[-.26,-.28,.36],[.08,.08,.04],EMERALD,.45)
-    draw(ring,[-.26,-.28,.40],[.08,.08,.08],GOLD,.9,[0,.85,0])
-    draw(ring,[-.26,-.28,.40],[.08,.08,.08],GOLD,.9,[.85,0,0])
-    draw(ball,[0,.04,.03],[.15,.25,.15],SKIN)
-    // Face, ears, swept hair and crown move as one articulated head group.
-    const hd=(mesh:Mesh,p:V,s:V,c:V,metal=0,r:V=ZERO,face=0)=>draw(mesh,p,s,c,metal,r,headRot,HEAD,face)
-    hd(ball,[0,.47,-.035],[.335,.40,.29],HAIR)
-    hd(head,HEAD,[.277,.357,.266],[.72,.47,.32],0,ZERO,1)
-    // Sculpted cheeks, eyelids, irises, brows and nose; each expression is independently posed.
-    for(const side of [-1,1]){
-      const x=side*.105,eyeY=.475+emotion*.012,open=Math.max(.10,1-blink)
-      hd(ball,[side*.153,.395,.235],[.093,.065,.044],[.75,.46,.31])
-      hd(ball,[x,eyeY,.259],[.083,.044,.036],[.34,.19,.12],0,[0,0,side*.08])
-      hd(ball,[x,eyeY,.280],[.066,.031*open,.026],[.95,.87,.72],0,[0,0,side*.06])
-      const gaze=animated?Math.sin(t*.83)*.008:0
-      hd(ball,[x+gaze,eyeY,.301],[.026,.028*open,.012],[.18,.39,.29],.12)
-      hd(ball,[x+gaze,eyeY,.312],[.012,.018*open,.006],DARK)
-      if(open>.25)hd(ball,[x+gaze-.007,eyeY+.008,.317],[.005,.006,.003],CREAM,.3)
-      hd(ball,[x,eyeY+.060+emotion*.019,.262],[.087,.018,.023],HAIR,0,[0,0,side*(.10-emotion*.17)])
-    }
-    hd(ball,[0,.418,.275],[.044,.088,.062],[.76,.49,.33])
-    hd(ball,[0,.370,.315],[.052,.033,.036],[.77,.48,.32])
-    for(const side of [-1,1])hd(ball,[side*.036,.355,.304],[.015,.010,.012],[.36,.19,.13])
-    // Mouth cavity, moving lower lip and smiling corners — no pasted face.
-    const gap=.012+jaw*.033
-    hd(ball,[0,.286-jaw*.010,.251],[.104,gap,.032],[.19,.065,.058])
-    if(jaw>.17||emotion>.45)hd(ball,[0,.295,.277],[.071,.009,.009],CREAM)
-    hd(ball,[0,.300,.279],[.087,.013,.017],[.59,.26,.23])
-    hd(ball,[0,.275-jaw*.027,.279],[.081,.013,.018],[.70,.34,.29])
-    for(const side of [-1,1])hd(ball,[side*.079,.287+emotion*.018,.268],[.023,.012,.014],[.52,.23,.20],0,[0,0,side*emotion*.35])
-    for(const side of [-1,1]){
-     hd(ball,[side*.274,.40,.03],[.052,.085,.050],SKIN)
-     hd(ball,[side*.277,.53,-.01],[.065,.23,.20],HAIR,0,[0,0,-side*.2])
-     for(let i=0;i<5;i++)hd(ball,[side*(.245+i*.012),.30+i*.085,.01],[.04,.10,.10],i%3===0?SILVER:HAIR,0,[0,0,side*.38])
-    }
-    // Sculpted beard follows the lower jaw without obscuring the lips.
-    hd(ball,[0,.191-jaw*.022,.172],[.115,.070,.080],HAIR)
-    for(const side of [-1,1])for(let i=0;i<5;i++)hd(ball,[side*(.195-i*.016),.317-i*.025-jaw*.008,.18+i*.008],[.033,.056,.043],i%3===0?SILVER:HAIR,0,[0,0,side*.46])
-    for(let i=0;i<7;i++){const x=-.22+i*.073;hd(ball,[x,.724-.035*Math.abs(x)/.22,.04],[.071,.11,.21],i%3===0?SILVER:HAIR,0,[0,0,-.25])}
-    // Gilded crown with volumetric ring, spires, pearls and emeralds.
-    hd(ring,[0,.755,-.008],[.31,.27,.12],GOLD,.95,[Math.PI/2,0,0])
-    hd(ring,[0,.805,-.008],[.295,.255,.11],GOLD,.95,[Math.PI/2,0,0])
-    for(let i=0;i<10;i++){const a=i*Math.PI*2/10,x=.285*Math.cos(a),z=.235*Math.sin(a);hd(spike,[x,.83+(i%2)*.025,z],[.045,.09+(i%2)*.02,.04],GOLD,.85,[0,0,-x*.5]);hd(ball,[x,.905+(i%2)*.045,z],[.029,.029,.029],GOLD,.9);hd(ball,[x,.786,z],[.033,.036,.025],i%2?EMERALD:RED,.48)}
-    hd(ball,[0,.838,.244],[.058,.075,.035],GOLD,.9)
-    hd(ball,[0,.838,.269],[.037,.053,.025],EMERALD,.55)
-    if(!dead){if(!g!.isContextLost())setReady(true);frame=requestAnimationFrame(render)}
-   }
-   const wake=()=>{if(!dead&&!frame&&visible&&!document.hidden)frame=requestAnimationFrame(render)}
-   observer=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting??true;if(visible)wake();else stop()})
-   observer?.observe(canvas)
-   document.addEventListener('visibilitychange',wake)
-   wake()
-   return()=>{dead=true;stop();observer?.disconnect();document.removeEventListener('visibilitychange',wake);canvas.removeEventListener('webglcontextlost',lost);canvas.removeEventListener('webglcontextrestored',restored);meshes.forEach(m=>{g.deleteBuffer(m.buffer);g.deleteBuffer(m.index)});g.deleteTexture(tex);g.deleteProgram(program);g.deleteShader(vs);g.deleteShader(fs)}
-  }catch{setReady(false);stop();canvas.removeEventListener('webglcontextlost',lost);canvas.removeEventListener('webglcontextrestored',restored);meshes.forEach(m=>{g.deleteBuffer(m.buffer);g.deleteBuffer(m.index)});g.deleteTexture(tex);g.deleteProgram(program);g.deleteShader(vs);g.deleteShader(fs)}
- },[revision])
- return <>{!ready&&<AfonsoAnimatedFallback {...props}/>}<canvas ref={node} aria-hidden="true" data-renderer={ready?'webgl-3d':'animated-fallback'} style={{position:'absolute',inset:0,width:'100%',height:'100%',opacity:ready?1:0,zIndex:2}}/></>
-}
-
-
-/** Lightweight articulated vector backup for Android devices without WebGL.
- * Same royal character, never a still portrait. */
-function AfonsoAnimatedFallback({mouth,speaking,reduced,moment}:Props){
- const uid=useId().replace(/[^a-zA-Z0-9_-]/g,'')
- const id=(s:string)=>uid+s
- const fill=(s:string)=>'url(#'+id(s)+')'
- const happy=moment==='correct'||moment==='win',sad=moment==='wrong'||moment==='timeout'||moment==='loss'
- const jaw=speaking?Math.min(1,Math.max(0,mouth)):0
- const accent=happy?'#54ffb2':sad?'#ef6c76':'#efc477'
- const animate=!reduced
- return <svg viewBox="0 0 240 240" aria-hidden="true" data-renderer="animated-vector" style={{position:'absolute',inset:0,width:'100%',height:'100%',zIndex:1,overflow:'visible'}}>
-  <defs>
-   <radialGradient id={id('skin')} cx=".32" cy=".27" r=".82"><stop stopColor="#f4c18c"/><stop offset=".58" stopColor="#be7951"/><stop offset="1" stopColor="#613a30"/></radialGradient>
-   <linearGradient id={id('gold')} x2=".8" y2="1"><stop stopColor="#fff4b1"/><stop offset=".3" stopColor="#d6aa52"/><stop offset=".55" stopColor="#80501c"/><stop offset=".78" stopColor="#ffde88"/><stop offset="1" stopColor="#936022"/></linearGradient>
-   <linearGradient id={id('green')} x2="1" y2="1"><stop stopColor="#397f60"/><stop offset=".48" stopColor="#174735"/><stop offset="1" stopColor="#071e20"/></linearGradient>
-   <linearGradient id={id('red')} x2="1" y2="1"><stop stopColor="#bd4b4d"/><stop offset="1" stopColor="#330f20"/></linearGradient>
-   <linearGradient id={id('hair')} x2=".7" y2="1"><stop stopColor="#786658"/><stop offset=".35" stopColor="#312821"/><stop offset="1" stopColor="#171719"/></linearGradient>
-   <radialGradient id={id('halo')}><stop stopColor={accent} stopOpacity=".23"/><stop offset="1" stopColor={accent} stopOpacity="0"/></radialGradient>
-  </defs>
-  <circle cx="120" cy="111" r="115" fill={fill('halo')}/>
-  <g fill="none" stroke={accent} opacity=".42"><circle cx="120" cy="109" r="91" strokeWidth="1.5"/><ellipse cx="120" cy="109" rx="91" ry="38" transform="rotate(-32 120 109)"/><ellipse cx="120" cy="109" rx="91" ry="38" transform="rotate(42 120 109)"/>{animate&&<animateTransform attributeName="transform" type="rotate" from="0 120 109" to="360 120 109" dur="28s" repeatCount="indefinite"/>}</g>
-  <g>
-   {animate&&<animateTransform attributeName="transform" type="translate" values="0 0;0 -2;0 0" dur="3.8s" repeatCount="indefinite"/>}
-   <path d="M37 239V187Q42 154 87 147L153 147Q198 154 203 187V239Z" fill={fill('red')} stroke="#512d29" strokeWidth="2"/>
-   <path d="M61 239L64 171 99 151 141 151 176 171 179 239Z" fill={fill('green')} stroke={fill('gold')} strokeWidth="3"/>
-   <path d="M102 147L120 170 138 147 137 121 103 121Z" fill={fill('skin')}/>
-   <path d="M89 151L120 175 151 151 141 173 120 195 99 173Z" fill={fill('gold')}/>
-   <path d="M116 176H124V240H116Z" fill={fill('red')}/><path d="M120 189V240" stroke={fill('gold')} strokeWidth="2"/>
-   {[-1,1].map(side=><g key={side} transform={side===1?'translate(240 0) scale(-1 1)':undefined}><path d="M47 178Q45 159 84 154L98 169Q67 168 48 190Z" fill={fill('gold')}/><path d="M53 183Q65 174 86 173" stroke="#ffe8a0" fill="none"/><g>{animate&&<animateTransform attributeName="transform" type="rotate" values={'0 59 187;'+(speaking?-9:happy?-12:-3)+' 59 187;0 59 187'} dur={speaking?'1.35s':'4s'} repeatCount="indefinite"/>}<path d="M51 187Q32 208 49 228L89 218 86 202 63 212 65 190Z" fill={fill('green')} stroke={fill('gold')} strokeWidth="2"/><path d="M83 202L94 199 102 204 101 212 92 218 83 218Z" fill={fill('skin')} stroke="#794c38"/></g></g>)}
-   <circle cx="150" cy="188" r="12" fill={fill('gold')}/><circle cx="150" cy="188" r="8" fill="#184e3a" stroke="#9dffbb"/><path d="M142 188H158M150 180V196" stroke="#e9ca76" strokeWidth="1.3"/>
-   <g>
-    {animate&&<animateTransform attributeName="transform" type="rotate" values={'-2 120 113;'+(happy?4:sad?-5:2)+' 120 113;-2 120 113'} dur="3.4s" repeatCount="indefinite"/>}
-    <path d="M76 84Q70 40 104 31Q149 18 164 62L164 113 151 143 88 143 75 110Z" fill={fill('hair')}/>
-    <ellipse cx="77" cy="91" rx="8" ry="13" fill={fill('skin')}/><ellipse cx="163" cy="91" rx="8" ry="13" fill={fill('skin')}/>
-    <path d="M81 63Q93 41 120 42Q148 42 159 65L156 107Q151 132 120 145Q89 133 84 108Z" fill={fill('skin')} stroke="#814d36" strokeWidth="1.5"/>
-    <path d="M82 75Q78 45 97 36Q135 21 161 55L158 72Q150 48 131 48Q103 59 88 57Z" fill={fill('hair')}/>
-    <path d="M86 102Q90 126 107 136L120 132 133 136Q151 126 156 102L151 127Q140 147 120 150Q100 147 89 128Z" fill={fill('hair')}/>
-    <path d="M98 126L108 138M142 126L132 138" stroke="#b09a80" strokeWidth="1.5" opacity=".8"/>
-    {[-1,1].map(side=><g key={side} transform={side===1?'translate(240 0) scale(-1 1)':undefined}>
-     <path d={happy?'M89 76Q100 69 111 75':sad?'M89 75Q100 80 111 72':'M89 76Q100 71 111 75'} fill="none" stroke="#352a25" strokeWidth="4" strokeLinecap="round"/>
-     <g style={{transformBox:'fill-box',transformOrigin:'center'}}><ellipse cx="100" cy="87" rx="11" ry="6" fill="#4a2d28"/><ellipse cx="100" cy="87" rx="9" ry="4.5" fill="#fff1d2"/><circle cx="101" cy="87" r="3.8" fill="#48674d"/><circle cx="101" cy="87" r="1.8" fill="#131d21"/><circle cx="99.8" cy="85.5" r="1" fill="#fff"/>{animate&&<animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 0" dur="4s" repeatCount="indefinite"/>}</g>
-     {animate&&<path d="M89 82Q100 77 111 82L111 92Q100 96 89 92Z" fill={fill('skin')} opacity="0"><animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;.88;.91;.94;1" dur="4.7s" repeatCount="indefinite"/></path>}
-    </g>)}
-    <path d="M120 80L113 103Q120 108 127 103" fill="none" stroke="#89543a" strokeWidth="2" strokeLinecap="round"/>
-    <path d="M116 83L120 98" fill="none" stroke="#ffd4a2" strokeWidth="2" strokeLinecap="round" opacity=".6"/>
-    <path d={happy?'M104 116Q120 130 136 116':sad?'M105 121Q120 113 135 121':'M105 117Q120 121 135 117'} fill="none" stroke="#64362e" strokeWidth="2.5" strokeLinecap="round" opacity={jaw>.12?0:1}/>
-    {jaw>.10&&<g><ellipse cx="120" cy={118+jaw*2} rx="13" ry={2+jaw*6} fill="#351720" stroke="#8c4b42" strokeWidth="1.3"/>{jaw>.3&&<path d="M110 116Q120 114 130 116L129 119H111Z" fill="#f3e7d2"/>}<path d={'M110 '+(121+jaw*4)+'Q120 '+(124+jaw*4)+' 130 '+(121+jaw*4)} stroke="#d38879" fill="none" strokeWidth="1.6"/></g>}
-    <path d="M82 54L78 25 95 36 105 13 120 32 135 13 145 36 162 25 158 54Z" fill={fill('gold')} stroke="#ffdc8c" strokeWidth="1.6"/>
-    <path d="M82 49Q120 42 158 49L158 57Q120 50 82 57Z" fill={fill('gold')} stroke="#7b4c22"/>
-    {[94,120,146].map((x,i)=><g key={x}><path d={'M'+x+' 37l5 6-5 6-5-6Z'} fill={i===1?'#24916e':'#8c2635'} stroke="#ffe9a6"/><circle cx={x} cy="43" r="1.7" fill="#fff6c1"/></g>)}
-   </g>
-  </g>
- </svg>
+   setMode('canvas');redraw(performance.now());wake()
+  }
+  function useRelief(){
+   const c=primary.current;if(!c)return false
+   let gl:WebGLRenderingContext|null=null
+   try{gl=c.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false,powerPreference:'default'})}catch{}
+   if(!gl)return false
+   const g=gl
+   let vs:WebGLShader|null=null,fs:WebGLShader|null=null,p:WebGLProgram|null=null,b:WebGLBuffer|null=null,e:WebGLBuffer|null=null,tex:WebGLTexture|null=null
+   const dispose=()=>{g.deleteTexture(tex);g.deleteBuffer(b);g.deleteBuffer(e);g.deleteProgram(p);g.deleteShader(vs);g.deleteShader(fs)}
+   try{
+    vs=compile(g,g.VERTEX_SHADER,vertex);fs=compile(g,g.FRAGMENT_SHADER,fragment);p=g.createProgram();if(!p)throw Error('program');g.attachShader(p,vs);g.attachShader(p,fs);g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p)||'link');g.useProgram(p)
+    const mesh=makeMesh();b=g.createBuffer();e=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,mesh.data,g.STATIC_DRAW);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,e);g.bufferData(g.ELEMENT_ARRAY_BUFFER,mesh.idx,g.STATIC_DRAW)
+    const attr=g.getAttribLocation(p,'a_uv');g.enableVertexAttribArray(attr);g.vertexAttribPointer(attr,2,g.FLOAT,false,0,0)
+    tex=g.createTexture();g.bindTexture(g.TEXTURE_2D,tex);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,art);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR)
+    const u=(n:string)=>g.getUniformLocation(p!,n),fit=u('u_fit'),time=u('u_time'),mouth=u('u_mouth'),blink=u('u_blink'),mood=u('u_mood'),speaking=u('u_speaking')
+    g.uniform1i(u('u_art'),0);g.clearColor(0,0,0,0)
+    redraw=now=>{if(g.isContextLost())return;const {w,h}=resize(c),m=state(now),ratio=art.width/art.height,dh=Math.min(h*1.06,w/ratio*1.21);g.viewport(0,0,w,h);g.clear(g.COLOR_BUFFER_BIT);g.uniform2f(fit,dh*ratio/w,dh/h);g.uniform1f(time,m.t);g.uniform1f(mouth,m.jaw);g.uniform1f(blink,m.blink);g.uniform1f(mood,m.mood);g.uniform1f(speaking,m.speaking);g.drawElements(g.TRIANGLES,mesh.idx.length,g.UNSIGNED_SHORT,0)}
+    const lost=(event:Event)=>{event.preventDefault();useCanvas()}
+    c.addEventListener('webglcontextlost',lost)
+    cleanup=()=>{c.removeEventListener('webglcontextlost',lost);dispose()}
+    redraw(performance.now());setMode('relief');wake();return true
+   }catch{dispose();return false}
+  }
+  art.onload=()=>{if(dead)return;if(!useRelief())useCanvas()}
+  art.src=ART
+  document.addEventListener('visibilitychange',wake)
+  return()=>{dead=true;cancelAnimationFrame(raf);art.onload=null;document.removeEventListener('visibilitychange',wake);cleanup()}
+ },[])
+ return <><canvas ref={primary} aria-hidden="true" data-renderer="textured-3d-relief" style={{...box,opacity:mode==='relief'?1:0}}/><canvas ref={fallback} aria-hidden="true" data-renderer="animated-canvas" style={{...box,opacity:mode==='canvas'?1:0,maskImage:'linear-gradient(90deg,#000 86%,transparent)'}}/></>
 }
