@@ -15,7 +15,6 @@ import { RouteTracker } from '@/components/navigation/RouteTracker'
 import { AvatarPreviewProvider } from '@/components/ui/AvatarPreview'
 import { FreshVersionGate } from '@/components/startup/FreshVersionGate'
 import { BUILD_INFO } from '@/lib/build-info'
-import { LaunchIntro } from '@/components/startup/LaunchIntro'
 import './globals.css'
 
 const spaceGrotesk = Space_Grotesk({
@@ -150,8 +149,15 @@ export default function RootLayout({
     if (location.pathname === '/' && !location.search && !location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       var root = document.documentElement;
       root.classList.add('ap-launch-intro');
-      // Safety net if hydration or media loading fails.
-      window.setTimeout(function() { root.classList.remove('ap-launch-intro', 'ap-launch-exit'); }, 18000);
+      // Bound the delay even if the body or JavaScript chunks arrive late.
+      window.setTimeout(function() {
+        if (!root.dataset.apLaunchPlaying) root.classList.remove('ap-launch-intro', 'ap-launch-exit');
+      }, 2500);
+      window.setTimeout(function() {
+        root.classList.remove('ap-launch-intro', 'ap-launch-exit');
+        var video = document.getElementById('ap-launch-video');
+        if (video) video.pause();
+      }, 11000);
     }
   } catch(e) {}
 })();
@@ -180,7 +186,10 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html: `
 html.ap-launch-intro, html.ap-launch-intro body { background:#000 !important; overflow:hidden !important; }
+#ap-launch-screen { display:none; position:fixed; inset:0; z-index:2147483647; background:#000; overflow:hidden; }
+html.ap-launch-intro #ap-launch-screen { display:block; }
 html.ap-launch-intro body > :not(#ap-launch-screen) { visibility:hidden !important; }
+#ap-launch-video { width:100%; height:100%; object-fit:contain; background:#000; display:block; }
 html.ap-arena-match,
 html.ap-arena-match body {
   overflow: hidden !important;
@@ -210,7 +219,60 @@ html.ap-arena-match #mobile-bottom-dock {
         />
       </head>
       <body className="relative min-h-screen bg-[#050706] text-zinc-100 antialiased overflow-x-hidden">
-        <LaunchIntro />
+        {/* Start the film with the initial HTML, without waiting for React hydration. */}
+        <div id="ap-launch-screen" aria-label="Inviktus Studio">
+          <video id="ap-launch-video" suppressHydrationWarning playsInline preload="auto" disablePictureInPicture aria-label="Inviktus Studio — abertura oficial" />
+        </div>
+        <script dangerouslySetInnerHTML={{ __html: `
+(function() {
+  var root = document.documentElement;
+  if (!root.classList.contains('ap-launch-intro')) return;
+  var media = document.getElementById('ap-launch-video');
+  if (!media) { root.classList.remove('ap-launch-intro'); return; }
+  var finished = false, started = false, startTimer, stallTimer, maxTimer;
+  function finish() {
+    if (finished) return;
+    finished = true;
+    clearTimeout(startTimer); clearTimeout(stallTimer); clearTimeout(maxTimer);
+    media.pause();
+    root.classList.remove('ap-launch-intro', 'ap-launch-exit');
+    delete root.dataset.apLaunchPlaying;
+    window.removeEventListener('pageshow', pageShow);
+  }
+  function pageShow(event) { if (event.persisted) finish(); }
+  media.addEventListener('ended', finish, { once:true });
+  media.addEventListener('error', finish, { once:true });
+  media.addEventListener('playing', function() {
+    if (finished) return;
+    clearTimeout(stallTimer);
+    if (!started) {
+      started = true;
+      root.dataset.apLaunchPlaying = '1';
+      clearTimeout(startTimer);
+      maxTimer = setTimeout(finish, 9000);
+    }
+  });
+  media.addEventListener('waiting', function() {
+    if (started && !finished) {
+      clearTimeout(stallTimer);
+      stallTimer = setTimeout(finish, 900);
+    }
+  });
+  window.addEventListener('pageshow', pageShow);
+  startTimer = setTimeout(finish, 2000);
+  media.src = '/videos/inviktus-studio-cinematic-3d.mp4';
+  function tryMuted() {
+    if (finished) return;
+    media.muted = true;
+    var retry = media.play();
+    if (retry && retry.catch) retry.catch(finish);
+  }
+  try {
+    var playback = media.play();
+    if (playback && playback.catch) playback.catch(tryMuted);
+  } catch(e) { tryMuted(); }
+})();
+        ` }} />
         {/* 0 → IMAGEM DE FUNDO GLOBAL OFICIAL (IMEDIATO, PERSISTENTE E EM Z-INDEX: 0) */}
         <GlobalBackgroundImage />
 
