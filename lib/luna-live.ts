@@ -28,8 +28,31 @@ const PREMIUM_SPEECH_MODEL = 'google/gemini-3.8-flash-tts'
 const STUDIO_SPEECH_MODEL = 'google/gemini-3.8-flash-lite-tts'
 const CLASSIC_SPEECH_MODEL = 'openai/tts-1'
 const speechHeaders=(model:string)=>({...protocol,'ai-speech-model-specification-version':'4','ai-model-id':model})
+// Reject empty/silent PCM before reserving inventory or committing a turn.
+function checkedSpeech(audio:string):string {
+  const b=Buffer.from(audio,'base64')
+  if(b.length<100||b.toString('ascii',0,4)!=='RIFF'||b.toString('ascii',8,12)!=='WAVE')throw new Error('Invalid speech')
+  let format=0,bits=0,channels=0,rate=0,start=0,end=0
+  for(let offset=12;offset+8<=b.length;){
+    const tag=b.toString('ascii',offset,offset+4),size=b.readUInt32LE(offset+4),pos=offset+8
+    if(tag==='fmt '&&size>=16&&pos+16<=b.length){format=b.readUInt16LE(pos);channels=b.readUInt16LE(pos+2);rate=b.readUInt32LE(pos+4);bits=b.readUInt16LE(pos+14);if(format===65534&&size>=40&&pos+40<=b.length)format=b.readUInt16LE(pos+24)}
+    if(tag==='data'){start=pos;end=Math.min(b.length,pos+size);break}
+    if(pos+size>b.length)break
+    offset=pos+size+(size%2)
+  }
+  const step=bits/8
+  if(!start||!channels||!rate||!([8,16,24,32].includes(bits))||!([1,3].includes(format))||(format===3&&bits!==32))throw new Error('Unsupported speech WAV')
+  let peak=0,energy=0,count=0
+  for(let i=start;i+step<=end;i+=step){
+    const n=format===3?b.readFloatLE(i):bits===8?(b[i]-128)/128:bits===16?b.readInt16LE(i)/32768:bits===24?b.readIntLE(i,3)/8388608:b.readInt32LE(i)/2147483648
+    if(!Number.isFinite(n))throw new Error('Invalid speech sample')
+    peak=Math.max(peak,Math.abs(n));energy+=n*n;count++
+  }
+  if(count<rate*channels*.2||peak<=.005||Math.sqrt(energy/count)<=.0005)throw new Error('Silent speech')
+  return audio
+}
 export async function voiceSpeech(token:string,contact:CallContact,text:string,engine:CallVoiceEngine) {
-  if(engine==='neural')return neuralCallSpeech(contact,text)
+  if(engine==='neural')return checkedSpeech(await neuralCallSpeech(contact,text))
   const studio=engine!=='classic'
   const body=studio ? {
     text,voice:contact.studioVoice,outputFormat:'wav',
@@ -37,9 +60,7 @@ export async function voiceSpeech(token:string,contact:CallContact,text:string,e
   } : {text,voice:voices[contact.voice]||'nova',outputFormat:'wav',speed:contact.rate,language:'pt'}
   const result=await gateway(token,'/v4/ai/speech-model',body,speechHeaders(engine==='premium'?PREMIUM_SPEECH_MODEL:studio?STUDIO_SPEECH_MODEL:CLASSIC_SPEECH_MODEL),engine==='premium'?6500:studio?4500:6500)
   if(typeof result.audio!=='string'||result.audio.length<100)throw new Error('No speech')
-  const wav=Buffer.from(result.audio,'base64')
-  if(wav.length<100||wav.toString('ascii',0,4)!=='RIFF'||wav.toString('ascii',8,12)!=='WAVE')throw new Error('Invalid speech')
-  return result.audio as string
+  return checkedSpeech(result.audio)
 }
 export async function prepareCallSpeech(token:string,contact:CallContact,text:string):Promise<{audio:string;engine:CallVoiceEngine}> {
   // Select the engine before consuming a call. Keep that engine for the
@@ -59,7 +80,7 @@ export async function prepareCallExchange(token:string,contact:CallContact,greet
     if(ending.status==='rejected')throw ending.reason
     return {audio:opening.value,engine,farewellAudio:ending.value}
   }
-  try{return await attempt('premium')}catch{
+  try{return await attempt('classic')}catch{
     try{return await attempt('studio')}catch{return attempt('neural')}
   }
 }
