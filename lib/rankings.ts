@@ -4,6 +4,7 @@ import { calculateLevelProgress } from '@/lib/progression'
 import { resolveProfileAvatar } from '@/lib/avatars'
 import { resolvePlayerEquippedTitle } from '@/lib/titles'
 import { extractUserXp } from '@/lib/economy-helpers'
+import { leagueFor } from '@/lib/competition-core'
 
 export type CompetitiveDivision =
   | 'Bronze'
@@ -13,6 +14,10 @@ export type CompetitiveDivision =
   | 'Diamante'
   | 'Mestre'
   | 'Lendário'
+  | 'Elite Portuguesa'
+  | 'Mestre Nacional'
+  | 'Lenda de Portugal'
+  | 'Sem classificação'
 
 export interface RankingPlayer {
   uid: string
@@ -29,6 +34,8 @@ export interface RankingPlayer {
   isFounder?: boolean
   wins1v1: number
   losses1v1: number
+  draws1v1?: number
+  duelsPlayed?: number
   gamesPlayed: number
   accuracyRate: number
   rating: number
@@ -79,17 +86,27 @@ export const ALL_DISTRICTS_LIST = [
 /**
  * Calcula a Divisão Competitiva a partir do Rating Elo
  */
-export function calculateCompetitiveDivision(rating: number): CompetitiveDivision {
-  if (rating >= 2500) return 'Lendário'
-  if (rating >= 2200) return 'Mestre'
-  if (rating >= 1900) return 'Diamante'
-  if (rating >= 1600) return 'Platina'
-  if (rating >= 1300) return 'Ouro'
-  if (rating >= 1000) return 'Prata'
-  return 'Bronze'
+export function calculateCompetitiveDivision(rating: number, games?: number): CompetitiveDivision {
+  return games === 0 ? 'Sem classificação' : leagueFor(rating).name
+}
+
+const competitiveCount = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0
+
+/** Only official ranked matches contribute to competitive statistics. */
+export function officialCompetitiveStats(data: any) {
+  const wins1v1 = competitiveCount(data?.wins)
+  const losses1v1 = competitiveCount(data?.losses)
+  const draws1v1 = competitiveCount(data?.draws)
+  const duelsPlayed = Math.max(competitiveCount(data?.games), wins1v1 + losses1v1 + draws1v1)
+  const rating = duelsPlayed > 0 && typeof data?.rating === 'number' && Number.isFinite(data.rating) ? Math.max(0, Math.min(3000, Math.round(data.rating))) : 1000
+  return { wins1v1, losses1v1, draws1v1, duelsPlayed, rating, division: calculateCompetitiveDivision(rating, duelsPlayed) }
 }
 
 export const DIVISION_COLORS: Record<CompetitiveDivision, { bg: string; text: string; border: string; glow: string }> = {
+  'Sem classificação': { bg: 'bg-slate-800/40', text: 'text-slate-300', border: 'border-slate-600', glow: 'shadow-none' },
+  'Elite Portuguesa': { bg: 'bg-violet-500/20', text: 'text-violet-300', border: 'border-violet-400', glow: 'shadow-[0_0_15px_rgba(167,139,250,0.4)]' },
+  'Mestre Nacional': { bg: 'bg-orange-500/20', text: 'text-orange-300', border: 'border-orange-400', glow: 'shadow-[0_0_15px_rgba(251,146,60,0.4)]' },
+  'Lenda de Portugal': { bg: 'bg-amber-500/20', text: 'text-amber-300', border: 'border-amber-400', glow: 'shadow-[0_0_15px_rgba(245,158,11,0.5)]' },
   'Lendário': { bg: 'bg-amber-500/20', text: 'text-amber-300', border: 'border-amber-400', glow: 'shadow-[0_0_15px_rgba(245,158,11,0.5)]' },
   'Mestre': { bg: 'bg-purple-600/20', text: 'text-purple-300', border: 'border-purple-400', glow: 'shadow-[0_0_15px_rgba(168,85,247,0.5)]' },
   'Diamante': { bg: 'bg-cyan-500/20', text: 'text-cyan-300', border: 'border-cyan-400', glow: 'shadow-[0_0_15px_rgba(6,182,212,0.5)]' },
@@ -115,15 +132,13 @@ export function mapDocToRankingPlayer(id: string, data: any): RankingPlayer {
   const title = resolvedTitle.cleanName || levelInfo.currentLevel.cleanTitle || 'Jogador Nacional'
   const equippedFrame = data.equippedFrame || data.equipped?.frameId || data.frameId || undefined
 
-  const wins1v1 = typeof data.stats?.duelsWon === 'number' ? data.stats.duelsWon : typeof data.wins1v1 === 'number' ? data.wins1v1 : typeof data.wins === 'number' ? data.wins : typeof data.duelWins === 'number' ? data.duelWins : 0
-  const losses1v1 = typeof data.stats?.duelsLost === 'number' ? data.stats.duelsLost : typeof data.losses1v1 === 'number' ? data.losses1v1 : typeof data.duelLosses === 'number' ? data.duelLosses : 0
-  const gamesPlayed = typeof data.gamesPlayed === 'number' ? data.gamesPlayed : (data.stats?.totalGames || (wins1v1 + losses1v1))
+  // Mirrored official fields only; never derive ELO from XP or legacy casual duels.
+  const competitive = officialCompetitiveStats(typeof data.competitionRating === 'number' ? {
+    rating: data.competitionRating, wins: data.wins1v1, losses: data.losses1v1, draws: data.draws1v1,
+  } : null)
+  const { wins1v1, losses1v1, draws1v1, duelsPlayed, rating, division } = competitive
+  const gamesPlayed = typeof data.gamesPlayed === 'number' ? data.gamesPlayed : (data.stats?.totalGames || duelsPlayed)
   const accuracyRate = typeof data.accuracyRate === 'number' ? data.accuracyRate : (data.stats?.accuracyRate || 0)
-
-  // Rating Elo calculado ou lido do perfil
-  const rawRating = typeof data.rating === 'number' ? data.rating : typeof data.elo === 'number' ? data.elo : null
-  const rating = rawRating ?? Math.max(500, Math.round(1000 + (wins1v1 * 25) - (losses1v1 * 15) + (xp / 100)))
-  const division = calculateCompetitiveDivision(rating)
   const streak = typeof data.streak === 'number' ? data.streak : 0
 
   // Movimento semanal determinístico (armazenado ou calculado a partir do histórico)
@@ -146,6 +161,8 @@ export function mapDocToRankingPlayer(id: string, data: any): RankingPlayer {
     isFounder: Boolean(data.isFounder),
     wins1v1,
     losses1v1,
+    draws1v1,
+    duelsPlayed,
     gamesPlayed,
     accuracyRate,
     rating,
