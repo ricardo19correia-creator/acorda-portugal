@@ -47,6 +47,7 @@ export async function POST(req:Request) {
       const contact=getCallContact(contactId)
       if(!contact||!['solo','duel'].includes(mode)||typeof matchId!=='string'||!/^[\w.:-]{1,150}$/.test(matchId)||!Number.isInteger(index)||index<0||index>100||!normalizeLunaQuestion(body.question))return fail('Partida inválida.')
       if(!isCallAvailable(contactId))return fail('Contacto em construção. Nenhuma chamada foi gasta.',409)
+      if(contactId==='AID_019')return fail('Este contacto utiliza exclusivamente gravação de arquivo e pista do jogo, sem voz IA.',409)
       if(!token)return fail('A voz IA está temporariamente indisponível. Nenhuma chamada foi gasta.',503)
       const callId=keyOf(uid,mode,matchId), nonce=randomUUID()
       const playerName=await db.runTransaction(async(tx:any)=>{
@@ -79,7 +80,7 @@ export async function POST(req:Request) {
       if(!contact)return fail('Contacto desconhecido.')
       const contactId=contact.id
       if(!isCallAvailable(contactId))return fail('Contacto em construção. Nenhuma chamada foi gasta.',409)
-      const live=body.live===true, duration=live?LIVE_CALL_SECONDS:LUNA_CALL_SECONDS, maxTurns=live?LIVE_MAX_TURNS:LUNA_MAX_TURNS
+      const live=body.live===true&&contactId!=='AID_019', duration=live?LIVE_CALL_SECONDS:LUNA_CALL_SECONDS, maxTurns=live?LIVE_MAX_TURNS:LUNA_MAX_TURNS
       if (!['solo','duel'].includes(mode) || typeof matchId !== 'string' || !/^[\w.:-]{1,150}$/.test(matchId) || !Number.isInteger(index) || index<0 || index>100) return fail('Partida inválida.')
       const callId=keyOf(uid,mode,matchId)
       const callRef=db.collection('lunaCalls').doc(callId)
@@ -180,7 +181,8 @@ export async function POST(req:Request) {
       const contact=getCallContact(call.contactId)||getCallContact(LUNA_AID_ID)!
       const advice=resolveCallAdvice(call.question,contact,callId,call.advice)
       tx.update(callRef,{turns:call.turns+1,advice})
-      return {...recordedCallReply(call.question,contact,advice),turnsLeft:LUNA_MAX_TURNS-call.turns-1,finished:call.turns+1>=LUNA_MAX_TURNS}
+      const recordedReply=recordedCallReply(call.question,contact,advice)
+      return {...recordedReply,...(contact.id==='AID_019'?{text:(advice.expert?'Pista do jogo: opção ':'Sugestão do jogo (incerta): opção ')+advice.key+'.'}:{}),turnsLeft:LUNA_MAX_TURNS-call.turns-1,finished:call.turns+1>=LUNA_MAX_TURNS}
     })
     return NextResponse.json({success:true,mode:'local',...turnData})
   }catch(error){
