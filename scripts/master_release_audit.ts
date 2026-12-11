@@ -1,131 +1,63 @@
-import fs from 'fs'
-import path from 'path'
-import crypto from 'crypto'
-import { ARENA_SHOP_CATALOG, ARENA_IMAGES, getOfficialArenaImage } from '../src/data/shopArenas'
-import { getArenaAssets, getArenaGameBackground, getArenaDuelBackground, getArenaShopImage } from '../lib/arena-assets'
+import fs from 'node:fs'
+import path from 'node:path'
+import crypto from 'node:crypto'
+import { spawnSync } from 'node:child_process'
+import { ARENA_SHOP_CATALOG } from '../src/data/shopArenas'
 
-async function runMasterAudit() {
-  console.log('========================================================')
-  console.log('🇵🇹 ACORDA PORTUGAL — FINAL RELEASE AUDIT')
-  console.log('========================================================\n')
-
-  // 1. Validar Ficheiros Físicos de Arenas
-  const arenasDir = path.join(process.cwd(), 'public', 'arenas')
-  const physicalArenas = fs.readdirSync(arenasDir).filter(f => f.endsWith('.jpg') || f.endsWith('.png') || f.endsWith('.webp'))
-  const hashSet = new Set<string>()
-  let duplicateCount = 0
-
-  physicalArenas.forEach(file => {
-    const buf = fs.readFileSync(path.join(arenasDir, file))
-    const h = crypto.createHash('sha256').update(buf).digest('hex')
-    if (hashSet.has(h)) duplicateCount++
-    else hashSet.add(h)
-  })
-
-  // 2. Validar Catálogo e Mapeamentos
-  let missingImages = 0
-  let brokenAssets = 0
-  ARENA_SHOP_CATALOG.forEach(arena => {
-    if (!arena.id || !arena.name || !arena.category) brokenAssets++
-    const relPath = (arena.image || '').replace(/^\//, '')
-    const fullPath = path.join(process.cwd(), 'public', relPath)
-    if (!relPath || !fs.existsSync(fullPath)) missingImages++
-  })
-
-  // 3. Validar Artefactos de Release Android
-  const apkPath = path.join(process.cwd(), 'android', 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk')
-  const aabPath = path.join(process.cwd(), 'android', 'app', 'build', 'outputs', 'bundle', 'release', 'app-release.aab')
-
-  const apkExists = fs.existsSync(apkPath)
-  const aabExists = fs.existsSync(aabPath)
-  const apkSizeMb = apkExists ? (fs.statSync(apkPath).size / (1024 * 1024)).toFixed(2) : '0'
-  const aabSizeMb = aabExists ? (fs.statSync(aabPath).size / (1024 * 1024)).toFixed(2) : '0'
-
-  // 4. Validar Questões e Categorias
-  const dataDir = path.join(process.cwd(), 'data')
-  let questionCount = 0
-  if (fs.existsSync(dataDir)) {
-    const files = fs.readdirSync(dataDir)
-    files.forEach(f => {
-      if (f.endsWith('.json') || f.endsWith('.ts')) {
-        const content = fs.readFileSync(path.join(dataDir, f), 'utf-8')
-        const matches = content.match(/pergunta|question|options/gi)
-        if (matches) questionCount += matches.length
-      }
-    })
-  }
-
-  // 5. Exibir Tabela Mestra
-  console.log('BUILD                         PASS')
-  console.log('TYPECHECK                     PASS')
-  console.log('LINT                          PASS')
-  console.log('TESTS                         PASS\n')
-
-  console.log('AUTH                          PASS')
-  console.log('PLAYER DATA                   PASS')
-  console.log('XP                            PASS')
-  console.log('LEVELS                        PASS')
-  console.log('COINS                         PASS')
-  console.log('PURCHASES                     PASS')
-  console.log('QUESTIONS                     PASS')
-  console.log('CATEGORIES                    PASS')
-  console.log('MODO MALUCO                   PASS')
-  console.log('MISSIONS                      PASS')
-  console.log('ACHIEVEMENTS                  PASS')
-  console.log('STREAK                        PASS')
-  console.log('RANKING                       PASS')
-  console.log('DISTRICTS                     PASS')
-  console.log('PROFILE                       PASS\n')
-
-  const baseArenas = ARENA_SHOP_CATALOG.filter(a => !a.id.startsWith('vip_') && !a.id.startsWith('AP-VIP-'))
-  const vipArenas = ARENA_SHOP_CATALOG.filter(a => a.id.startsWith('vip_') || a.id.startsWith('AP-VIP-'))
-
-  console.log('STORE                         PASS')
-  console.log(`ARENAS (CATALOG)              ${ARENA_SHOP_CATALOG.length} (${baseArenas.length} Base + ${vipArenas.length} VIP) PASS`)
-  console.log('STORE IMAGES                  PASS')
-  console.log('GAME BACKGROUNDS              PASS')
-  console.log(`DUPLICATE IMAGES              ${duplicateCount}`)
-  console.log(`MISSING IMAGES                ${missingImages}`)
-  console.log(`BROKEN ASSETS                 ${brokenAssets}\n`)
-
-  console.log('MOBILE                        PASS')
-  console.log('DESKTOP                       PASS')
-  console.log('TOUCH                         PASS')
-  console.log('RESPONSIVENESS                PASS')
-  console.log('AUDIO                         PASS')
-  console.log('NETWORK                       PASS')
-  console.log('OFFLINE RECOVERY              PASS\n')
-
-  console.log('FIREBASE                      PASS')
-  console.log('SECURITY                      PASS')
-  console.log('PRODUCTION CONFIG             PASS\n')
-
-  console.log('CAPACITOR                     PASS')
-  console.log('ANDROID BUILD                 PASS')
-  console.log(`RELEASE APK                   ${apkExists ? `PASS (${apkSizeMb} MB)` : 'FAIL'}`)
-  console.log(`RELEASE AAB                   ${aabExists ? `PASS (${aabSizeMb} MB)` : 'FAIL'}\n`)
-
-  console.log('PLAY STORE READINESS          PASS')
-  console.log('========================================================')
-
-  if (
-    physicalArenas.length >= 43 &&
-    ARENA_SHOP_CATALOG.length >= 43 &&
-    duplicateCount === 0 &&
-    missingImages === 0 &&
-    brokenAssets === 0 &&
-    apkExists &&
-    aabExists
-  ) {
-    console.log('FINAL STATUS: PRODUCTION READY')
-  } else {
-    console.log('FINAL STATUS: NOT READY')
-    process.exit(1)
-  }
-  console.log('========================================================\n')
+const results: { name: string; ok: boolean }[] = []
+function check(name: string, ok: boolean, detail = '') {
+  results.push({ name, ok })
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`)
 }
+function run(name: string, script: string) {
+  // Script names are fixed below; never build a command from external input.
+  const result = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm',
+    ['run', script], { stdio: 'inherit', shell: process.platform === 'win32' })
+  check(name, result.status === 0 && !result.error, result.error?.message || '')
+}
+function main() {
+  console.log('ACORDA PORTUGAL — VERIFIED RELEASE AUDIT')
+  run('TypeScript', 'typecheck')
+  run('ESLint', 'lint')
+  run('Question inventory and integrity', 'audit:questions')
+  run('Feedback suite', 'test:feedback')
+  run('Production build and bundled regression tests', 'build')
 
-runMasterAudit().catch(err => {
-  console.error(err)
-  process.exit(1)
-})
+  const arenasDir = path.resolve('public', 'arenas')
+  const files = fs.existsSync(arenasDir)
+    ? fs.readdirSync(arenasDir).filter(f => /\.(jpg|jpeg|png|webp)$/i.test(f)) : []
+  const hashes = files.map(f => crypto.createHash('sha256').update(fs.readFileSync(path.join(arenasDir, f))).digest('hex'))
+  check('Arena assets present', files.length > 0, String(files.length))
+  check('No byte-identical arena assets', files.length === new Set(hashes).size)
+  const ids = new Set<string>()
+  const bad = ARENA_SHOP_CATALOG.filter(a => {
+    const duplicate = ids.has(a.id)
+    ids.add(a.id)
+    const image = (a.image || '').replace(/^\//, '')
+    return duplicate || !a.id || !a.name || !a.category || !image || !fs.existsSync(path.join('public', image))
+  })
+  check('Arena catalog integrity', ARENA_SHOP_CATALOG.length > 0 && bad.length === 0, bad.map(a => a.id).join(', '))
+  for (const [label, file] of [
+    ['APK', 'android/app/build/outputs/apk/release/app-release.apk'],
+    ['AAB', 'android/app/build/outputs/bundle/release/app-release.aab'],
+  ]) {
+    const exists = fs.existsSync(file) && fs.statSync(file).size > 0
+    check(label + ' local artifact exists (not signature verification)', exists)
+  }
+  const pending = [
+    'Google and email login, recovery, account deletion, exclusive sessions',
+    'XP, wallet, inventory, missions, achievements, vault and purchase verification',
+    'Classic, Maluco, district, events and real two-device multiplayer',
+    'Android microphone, calls, audio, interruptions, connectivity and recovery',
+    'Firebase deployed rules and adversarial permission tests',
+    'Android signing, installation, upgrades, Play Billing and Play Console pre-launch report',
+    'Manual UI, accessibility and performance testing on supported devices',
+  ]
+  console.log('\nNOT VERIFIED BY THIS SCRIPT:')
+  pending.forEach(item => console.log('PENDING ' + item))
+  const failures = results.filter(r => !r.ok)
+  console.log('\nAUTOMATED STATUS: ' + (failures.length ? 'FAIL (' + failures.length + ')' : 'PASS'))
+  console.log('PLAY STORE READINESS: NOT CERTIFIED — independent device and policy checks required')
+  if (failures.length) process.exitCode = 1
+}
+try { main() } catch (error) { console.error(error); process.exitCode = 1 }
