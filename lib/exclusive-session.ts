@@ -111,7 +111,7 @@ export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret
     // A cold WebView may keep Firebase and local storage but lose its cookie.
     // Only the active lease's independently enrolled secret + matching verified
     // Firebase authentication can recover it; never trust deviceId or sessionId.
-    const recover = action === 'restore' && decision.status === 'conflict' && ownsRecovery(existing, device.recovery, identity.authTime)
+    const recover = decision.status === 'conflict' && ownsRecovery(existing, device.recovery, identity.authTime)
     if (decision.status === 'conflict' && !recover) return null
     const [user, deleted] = await Promise.all([tx.get(userRef), tx.get(deletedRef)])
     if (deleted.exists || existing?.adminBlocked===true || user.data()?.banned===true || user.data()?.suspended===true) return null
