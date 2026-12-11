@@ -41,7 +41,7 @@ export default function DeepLinkHandler() {
           const result = await signInWithCredential(auth, google)
           stage = 'session'
           return result
-        })
+        }, google)
         finishNativeAuth(state)
         completedStates.add(state)
         if (completedStates.size > 16) completedStates.delete(completedStates.values().next().value!)
