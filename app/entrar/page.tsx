@@ -1,150 +1,27 @@
 'use client'
 
-import { withExclusiveLogin } from '@/lib/session-manager'
-
-import { Suspense, useState, useEffect, type ReactNode, type InputHTMLAttributes } from 'react'
+import { Suspense, useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import {
-  signInWithEmailAndPassword,
-} from 'firebase/auth'
-import { ArrowRight, LockKeyhole, Mail, CheckCircle2, AlertCircle, ShieldCheck, Loader2, Gift, Eye, EyeOff } from 'lucide-react'
-import { auth } from '@/lib/firebase'
-import { requestPasswordRecovery, PASSWORD_RECOVERY_MESSAGE } from '@/lib/password-recovery'
+import { AlertCircle, ShieldCheck, Loader2 } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
 import { GlobalBackButton } from '@/components/navigation/GlobalBackButton'
 import GoogleAuthButton from '@/components/google-auth-button'
-import {
-  useCheckRedirectLogin,
-  getPostLoginRedirectTarget,
-  sanitizeRedirectUrl,
-  mapAuthErrorMessage,
-} from '@/lib/auth'
+import { getPostLoginRedirectTarget, sanitizeRedirectUrl } from '@/lib/auth'
 import { ArenaAccessArt } from '@/components/auth-wall-modal'
 import styles from '@/components/auth-premium.module.css'
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-function Field({label,icon,id,help,children,...props}:InputHTMLAttributes<HTMLInputElement>&{label:string;icon:ReactNode;id:string;help?:ReactNode;children?:ReactNode}) {
-  return <div className={styles.field}><div className={styles.labelRow}><label htmlFor={id}>{label}</label>{help}</div><div className={styles.inputWrap}>{icon}<input id={id} {...props}/>{children}</div></div>
-}
-function PasswordField({label,id,help,...props}:InputHTMLAttributes<HTMLInputElement>&{label:string;id:string;help?:ReactNode}) {
-  const [visible,setVisible]=useState(false)
-  return <Field label={label} id={id} help={help} icon={<LockKeyhole size={18}/>} {...props} type={visible?'text':'password'}><button className={styles.reveal} type="button" aria-label={visible?'Ocultar palavra-passe':'Mostrar palavra-passe'} aria-pressed={visible} onClick={()=>setVisible(v=>!v)}>{visible?<EyeOff size={19}/>:<Eye size={19}/>}</button></Field>
-}
-function FormSubmit({loading,children,loadingText}:{loading:boolean;children:ReactNode;loadingText:string}) {
-  return <button type="submit" className={styles.primary} disabled={loading}>{loading?<><Loader2 size={18} className={styles.spin}/>{loadingText}</>:<>{children}<ArrowRight size={19}/></>}</button>
-}
 
 export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'login' | 'register' | 'reset' }) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const redirectTarget = sanitizeRedirectUrl(searchParams.get('redirect'), '/jogar')
-  const { user, profile, authResolved, needsDistrictSelection } = useAuth()
-  const initialMode =
-    searchParams.get('mode') === 'register'
-      ? 'register'
-      : searchParams.get('mode') === 'reset'
-      ? 'reset'
-      : defaultMode
-  const [mode, setMode] = useState<'login' | 'register' | 'reset'>(initialMode)
-
-  // Form fields
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-
-  // State
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(searchParams.get('session') === 'changed' ? 'A tua conta foi ligada noutro dispositivo. Por segurança, esta sessão foi terminada.' : null)
-  const [successMessage, setSuccessMessage] = useState<string | null>(null)
-
-  // Hook que processa retorno do redirecionamento do Google de forma resiliente
-  useCheckRedirectLogin(redirectTarget, (err) => setError(err))
-
-  // Redirecionar apenas quando o utilizador estiver autenticado E já tiver distrito confirmado
+  const { user, authResolved } = useAuth()
+  const [error, setError] = useState<string | null>(searchParams.get('session') === 'changed' ? 'A sessão anterior terminou. Escolhe novamente a tua conta Google para entrares neste dispositivo.' : null)
   useEffect(() => {
-    if (authResolved && user && profile && !needsDistrictSelection) {
-      const destination = getPostLoginRedirectTarget(redirectTarget)
-      router.push(destination)
-    }
-  }, [user, profile, authResolved, needsDistrictSelection, redirectTarget, router])
-
-  // Email / Password Login
-  const handleEmailLogin = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError(null)
-    setSuccessMessage(null)
-
-    const cleanEmail = typeof email === 'string' ? email.trim() : ''
-    const cleanPassword = typeof password === 'string' ? password : ''
-
-    if (!cleanEmail || !cleanPassword) {
-      setError('Por favor, preenche todos os campos.')
-      return
-    }
-
-    if (!EMAIL_REGEX.test(cleanEmail)) {
-      setError('Por favor, introduz um endereço de email válido.')
-      return
-    }
-
-    if (!auth) {
-      setError('Serviço de autenticação temporariamente indisponível.')
-      return
-    }
-
-    setLoading(true)
-    try {
-      await withExclusiveLogin(() => signInWithEmailAndPassword(auth, cleanEmail, cleanPassword))
-      // O useEffect acima irá verificar se precisa de onboarding ou redirecionar
-    } catch (err: any) {
-      setError(mapAuthErrorMessage(err))
-      setLoading(false)
-    }
-  }
-
-  // Reset Password
-  const handleResetPassword = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError(null)
-    setSuccessMessage(null)
-
-    const cleanEmail = typeof email === 'string' ? email.trim() : ''
-
-    if (!cleanEmail) {
-      setError('Insere o teu email para recuperar a palavra-passe.')
-      return
-    }
-    if (!EMAIL_REGEX.test(cleanEmail)) {
-      setError('Por favor, introduz um endereço de email válido.')
-      return
-    }
-
-    if (!auth) {
-      setError('Serviço de autenticação temporariamente indisponível.')
-      return
-    }
-
-    setLoading(true)
-    try {
-      await requestPasswordRecovery(auth, cleanEmail)
-      setSuccessMessage(PASSWORD_RECOVERY_MESSAGE)
-      setLoading(false)
-    } catch (err: any) {
-      setError(mapAuthErrorMessage(err))
-      setLoading(false)
-    }
-  }
-
-  const changeMode=(next:'login'|'register'|'reset')=>{
-    if(loading)return
-    setMode(next)
-    setError(null)
-    setSuccessMessage(null)
-  }
-
+    if (authResolved && user) router.replace(getPostLoginRedirectTarget(redirectTarget))
+  }, [user, authResolved, redirectTarget, router])
   return (
-    <main className={styles.screen} data-auth-screen="premium-v1" data-mode={mode}>
+    <main className={styles.screen} data-auth-screen="premium-v1" data-mode={defaultMode}>
       <header className={styles.pageHeader}>
         <GlobalBackButton showAlways fallbackUrl="/" variant="inline" className={styles.pageBack}/>
         <span className={styles.headerLabel}><ShieldCheck size={15}/> PORTAL DE JOGADOR</span>
@@ -152,34 +29,15 @@ export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'lo
       <div className={styles.loginShell}>
         <ArenaAccessArt/>
         <section className={styles.formPanel} aria-labelledby="auth-title">
-          <div className={styles.kicker}><ShieldCheck size={14}/> IDENTIDADE DIGITAL <span>{mode==='login'?'01':mode==='register'?'02':'03'}</span></div>
+          <div className={styles.kicker}><ShieldCheck size={14}/> IDENTIDADE DIGITAL <span>01</span></div>
           <div className={styles.formHeading}>
-            <h1 id="auth-title">{mode==='login'?'Bem-vindo de volta.':mode==='register'?'Cria o teu legado.':'Recupera o acesso.'}</h1>
-            <p>{mode==='login'?'Inicia sessão para voltares à arena.':mode==='register'?'Cria a tua conta e representa Portugal.':'Introduz o email associado à tua conta.'}</p>
+            <h1 id="auth-title">O teu desafio começa aqui.</h1>
+            <p>Entra ou cria a tua conta com o Google.</p>
           </div>
-          {mode!=='reset'&&<>
-            <div className={styles.tabs} role="group" aria-label="Tipo de acesso">
-              <button type="button" aria-pressed={mode==='login'} disabled={loading} onClick={()=>changeMode('login')}>Iniciar sessão</button>
-              <button type="button" aria-pressed={mode==='register'} disabled={loading} onClick={()=>changeMode('register')}>Criar conta</button>
-            </div>
-            {mode==='register'&&<div className={styles.reward}><Gift size={19}/><span><b>OFERTA DE ENTRADA</b><small>50 moedas + avatar oficial</small></span></div>}
-            <GoogleAuthButton text={mode==='register'?'Criar conta com Google':'Continuar com Google'} redirectTarget={redirectTarget} onError={setError} className={styles.google}/>
-            {mode==='login'&&<div className={styles.divider}><span>ou com email (contas existentes)</span></div>}
-            {mode==='register'&&<p className={styles.terms}>O registo é exclusivo através do Google. Após autenticação, escolhe o teu distrito e município de representação.</p>}
-          </>}
           {error&&<div className={styles.alert} role="alert"><AlertCircle size={18}/><span>{error}</span></div>}
-          {successMessage&&<div className={styles.success} role="status"><CheckCircle2 size={18}/><span>{successMessage}</span></div>}
-          {mode==='login'&&<form className={styles.form} onSubmit={handleEmailLogin}>
-            <Field label="Email" id="login-email" icon={<Mail size={18}/>} type="email" autoComplete="email" inputMode="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="teu.email@exemplo.pt"/>
-            <PasswordField label="Palavra-passe" id="login-password" help={<button className={styles.textButton} type="button" disabled={loading} onClick={()=>changeMode('reset')}>Esqueceste-te?</button>} autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="A tua palavra-passe"/>
-            <FormSubmit loading={loading} loadingText="A autenticar…">Entrar no jogo</FormSubmit>
-          </form>}
-          {mode==='reset'&&<form className={styles.form} onSubmit={handleResetPassword}>
-            <Field label="Email da conta" id="reset-email" icon={<Mail size={18}/>} type="email" inputMode="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="teu.email@exemplo.pt"/>
-            <FormSubmit loading={loading} loadingText="A enviar…">Enviar email de recuperação</FormSubmit>
-            <button type="button" disabled={loading} className={styles.backLink} onClick={()=>changeMode('login')}>Voltar a iniciar sessão</button>
-          </form>}
-          {mode==='login'&&<Link href="/admin/controlo" className={styles.backLink}>Acesso privado · Centro de Comando</Link>}
+          <GoogleAuthButton text="Continuar com Google" redirectTarget={redirectTarget} onError={setError} className={styles.google}/>
+          <p className={styles.terms}>Se ainda não tens conta, será criada no primeiro acesso. O teu progresso fica associado à tua conta Google.</p>
+          <Link href="/admin/controlo" className={styles.backLink}>Acesso privado · Centro de Comando</Link>
           <p className={styles.terms}>Ao continuares, aceitas os <Link href="/termos">Termos e Privacidade</Link> do Acorda Portugal.</p>
         </section>
       </div>
