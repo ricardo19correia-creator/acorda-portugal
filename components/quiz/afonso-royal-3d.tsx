@@ -68,7 +68,7 @@ export function AfonsoRoyal3D(props:Props){
     const {w,h}=resize(c),m=state(now),ratio=art.width/art.height,dh=Math.min(h*1.06,w/ratio*1.21),dw=dh*ratio
     ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(w*.50,h*.51+Math.sin(m.t*1.2)*h*.008);ctx.rotate(Math.sin(m.t*.8)*.015+m.mood*.01);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'
     const left=-dw*.5,top=-dh*.5,ih=art.height,iw=art.width
-    for(let i=0;i<ih;i+=2){const y=(i+1)/ih;const mouthWeight=Math.exp(-((y-.425)/.055)**2),blinkWeight=Math.exp(-((y-.28)/.024)**2);const shift=mouthWeight*(y-.425)*m.jaw*dh*.75-blinkWeight*(y-.28)*m.blink*dh*.78;ctx.drawImage(art,0,i,iw,Math.min(2,ih-i),left,top+i/ih*dh+shift,dw,Math.min(2,ih-i)/ih*dh+1.6)}
+    for(let i=0;i<ih;i+=2){const y=(i+1)/ih;const mouthWeight=Math.exp(-(((y-.425)/.055)**2)),blinkWeight=Math.exp(-(((y-.28)/.024)**2));const shift=mouthWeight*(y-.425)*m.jaw*dh*.75-blinkWeight*(y-.28)*m.blink*dh*.78;ctx.drawImage(art,0,i,iw,Math.min(2,ih-i),left,top+i/ih*dh+shift,dw,Math.min(2,ih-i)/ih*dh+1.6)}
     ctx.restore()
    }
    setMode('canvas');redraw(performance.now());wake()
