@@ -50,6 +50,28 @@ export function getContext() {
 }
 
 // Call directly from the player's tap, before any async auth/network operation.
+// Validate the decoded signal, not just its duration. Silence is not a voice.
+function audible(buffer:AudioBuffer,minDuration=.2) {
+  if(!Number.isFinite(buffer.duration)||buffer.duration<minDuration)return false
+  let peak=0, energy=0, count=0
+  for(let channel=0;channel<buffer.numberOfChannels;channel++){
+    const samples=buffer.getChannelData(channel)
+    for(let i=0;i<samples.length;i++){
+      const n=samples[i]
+      if(!Number.isFinite(n))return false
+      peak=Math.max(peak,Math.abs(n));energy+=n*n;count++
+    }
+  }
+  return count>0&&peak>.005&&Math.sqrt(energy/count)>.0005
+}
+async function resumePlayback(ctx:AudioContext) {
+  if(ctx.state==='running')return
+  let timer:ReturnType<typeof setTimeout>|undefined
+  try{
+    await Promise.race([ctx.resume(),new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(new Error('Som bloqueado. Toca em Ouvir.')),1800)})])
+  }finally{if(timer)clearTimeout(timer)}
+  if((ctx.state as string)!=='running')throw new Error('Som bloqueado. Toca em Ouvir.')
+}
 export async function activateLunaAudio() {
   const ctx = getContext()
   // Some Android WebViews require a source scheduled within the gesture.
@@ -72,7 +94,7 @@ export async function prepareLunaAudio(contactId=LUNA_AID_ID) {
     const response = await fetch(base+clip+'.wav?v='+'10', {signal: AbortSignal.timeout(6000)})
     if (!response.ok) throw new Error('O áudio do contacto está temporariamente indisponível.')
     const buffer = await ctx.decodeAudioData(await response.arrayBuffer())
-    if (buffer.duration < 1 || !buffer.getChannelData(0).some(sample => Math.abs(sample) > 0.001)) throw new Error('O áudio do contacto está indisponível.')
+    if (!audible(buffer)) throw new Error('O áudio do contacto está indisponível.')
     decoded.set(key, buffer)
   })).then(() => {}).finally(() => { loading.delete(contactId) }))
   await loading.get(contactId)
@@ -94,12 +116,13 @@ export async function playLunaAudio(clip: LunaClip, base64: string | undefined, 
   stopLunaAudio()
   const request = generation
   const ctx = getContext()
-  if (ctx.state !== 'running') throw new Error('Toca em Ouvir para desbloquear o som.')
+  await resumePlayback(ctx)
   let buffer: AudioBuffer | undefined
   if (base64) {
     try {
       const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0))
       buffer = await ctx.decodeAudioData(bytes.buffer)
+      if(!audible(buffer))buffer=undefined
     } catch { /* If generative audio cannot decode, the verified clip still works. */ }
   }
   buffer ||= decoded.get(clipKey(contactId,clip))
@@ -123,10 +146,10 @@ const liveDecoded=new Map<string,AudioBuffer>()
 export async function prepareLiveAudio(data:string) {
   if(typeof data!=='string'||!data)throw new Error('A voz IA não está disponível.')
   const ctx=getContext()
-  if(ctx.state!=='running')throw new Error('O som está bloqueado.')
+  await resumePlayback(ctx)
   if(liveDecoded.has(data))return
   const buffer=await ctx.decodeAudioData(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer)
-  if(buffer.duration<.2)throw new Error('A voz IA não está disponível.')
+  if(!audible(buffer))throw new Error('A voz IA devolveu áudio silencioso.')
   liveDecoded.set(data,buffer)
   while(liveDecoded.size>5)liveDecoded.delete(liveDecoded.keys().next().value!)
 }
@@ -137,7 +160,9 @@ export async function playLiveAudio(data:string,onEnd:()=>void,contactId=LUNA_AI
   if(generation!==request)return false
   const ctx=getContext()
   const buffer=liveDecoded.get(data)
-  if(ctx.state!=='running'||!buffer)throw new Error('O áudio está bloqueado.')
+  await resumePlayback(ctx)
+  if(generation!==request)return false
+  if(!buffer||!audible(buffer))throw new Error('A resposta de voz está indisponível.')
   const source=ctx.createBufferSource();source.buffer=buffer
   connectTelephone(source,ctx)
   current=source
