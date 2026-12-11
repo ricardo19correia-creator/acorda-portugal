@@ -114,8 +114,8 @@ export function useLunaCall(uid:string|undefined,mode:'solo'|'duel',matchId:stri
           await duringDial(activateLunaAudio())
         }
         if(cancelled()||current.current.scopeKey!==startScope||current.current.index!==startIndex||!current.current.canSelect)return
-        const prepAbort=new AbortController();const abortPrep=()=>prepAbort.abort();dial.signal.addEventListener('abort',abortPrep,{once:true});const timeout=setTimeout(abortPrep,6500)
-        try{preparation=await duringDial(limit(lunaRequest({action:'prepare-live',mode,matchId,index,question,contactId},prepAbort.signal),6800))}finally{clearTimeout(timeout);dial.signal.removeEventListener('abort',abortPrep);prepAbort.abort()}
+        const prepAbort=new AbortController();const abortPrep=()=>prepAbort.abort();dial.signal.addEventListener('abort',abortPrep,{once:true});const timeout=setTimeout(abortPrep,30000)
+        try{preparation=await duringDial(limit(lunaRequest({action:'prepare-live',mode,matchId,index,question,contactId},prepAbort.signal),30500))}finally{clearTimeout(timeout);dial.signal.removeEventListener('abort',abortPrep);prepAbort.abort()}
         try{await duringDial(limit(Promise.all([prepareLiveAudio(preparation.farewellAudio),prepareLiveAudio(preparation.greetingAudio)]),2500))}
         catch{throw new Error('Não foi possível reproduzir a voz IA. Nenhuma chamada foi gasta.')}
         }catch(error){
