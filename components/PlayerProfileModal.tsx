@@ -58,7 +58,7 @@ export default function PlayerProfileModal({player,isOpen,onClose,onChallenge}:P
     return()=>{document.body.style.overflow=overflow;document.removeEventListener('keydown',keys);previous?.focus()}
   },[isOpen,onClose])
   if(!isOpen||!player)return null
-  const d=detail?.uid===uid?detail.data:null
+  const d=detail && detail.uid===uid?detail.data:null
   const wins=d?.wins1v1??player.stats?.duelsWon??0,losses=d?.losses1v1??player.stats?.duelsLost??0,draws=d?.draws1v1??player.stats?.duelsDrawn??0
   const games=Math.max(d?.duelsPlayed??player.stats?.duelsTotal??0,wins+losses+draws)
   const rating=games>0?(d?.rating??player.rating??1000):1000
