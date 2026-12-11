@@ -457,10 +457,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (docSnap.exists()) {
             const data = docSnap.data()
 
-            if (!docSnap.metadata.fromCache && typeof data.exclusiveSessionId === 'string' &&
+            if (!docSnap.metadata.fromCache && !docSnap.metadata.hasPendingWrites && typeof data.exclusiveSessionId === 'string' &&
                 data.exclusiveSessionId !== getVerifiedSessionId(currentUser.uid)) {
-              invalidateExclusiveSession(currentUser.uid)
-              return
+              // Public profile markers are not authoritative credentials. A
+              // delayed snapshot can still contain the previous lease.
+              // Ask the private session service before revoking this device.
+              void checkUserSession(currentUser).then(result => {
+                if (result === 'conflict' && auth.currentUser?.uid === currentUser.uid) invalidateExclusiveSession(currentUser.uid)
+              })
             }
 
             const coinsVal = extractUserCoins(data)
