@@ -125,6 +125,7 @@ export async function GET(req: NextRequest) {
 
     // Ordenação Canónica
     if (mode === 'duelos') {
+      filteredPlayers = filteredPlayers.filter(p => (p.duelsPlayed ?? (p.wins1v1 + p.losses1v1 + (p.draws1v1 ?? 0))) > 0)
       filteredPlayers.sort((a, b) => {
         const winsA = typeof a.wins1v1 === 'number' ? a.wins1v1 : 0
         const winsB = typeof b.wins1v1 === 'number' ? b.wins1v1 : 0
