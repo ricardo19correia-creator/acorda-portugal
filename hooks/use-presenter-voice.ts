@@ -79,7 +79,7 @@ export function usePresenterVoice({line,speechKey,questionId,enabled,intro,ident
         source.onended=advance;source.start();started()
       }catch{useNative(sequence[index])}
     }
-    const playMedia=()=>{if(!live()||finished||clipStarted||!media)return;void media.play().catch(e=>{if(!live()||finished||clipStarted)return;if(e?.name==='NotAllowedError'){clearTimeout(mediaTimer);queue(playMedia)}else media.onerror?.(new Event('error'))})}
+    const playMedia=()=>{const target=media;if(!live()||finished||clipStarted||!target)return;void target.play().catch(e=>{if(!live()||finished||clipStarted||media!==target)return;if(e?.name==='NotAllowedError'){clearTimeout(mediaTimer);queue(playMedia)}else target.onerror?.(new Event('error'))})}
     const stateChanged=()=>{if(ctx?.state==='running'&&live()&&pending.current)pending.current()}
     const gesture=()=>{if(live()&&pending.current){unlockPresenterAudio();pending.current()}}
     ctx?.addEventListener('statechange',stateChanged)
