@@ -239,8 +239,8 @@ export default function RankingsPage() {
   const selectPlayer=(p:RankingPlayer)=>{
     const nationalPos=national.find(n=>n.uid===p.uid)?.pos
     setSelected({id:p.uid,username:p.displayName,avatarUrl:p.photoURL,equippedFrame:p.equippedFrame,
-      level:p.level,xp:p.xp,district:p.district||'Distrito não indicado',rankPosition:nationalPos,
-      districtRankPosition:rankPlayers(national,'distrito',p.district).find(n=>n.uid===p.uid)?.pos,
+      level:p.level,xp:p.xp,city:p.city,district:p.district||'Distrito não indicado',rankPosition:nationalPos,rankingPartial:board?.partial,
+      districtRankPosition:p.district?rankPlayers(national,'distrito',p.district).find(n=>n.uid===p.uid)?.pos:undefined,
       isVip:!!p.isFounder,title:p.title,rating:p.rating,division:p.division,
       stats:{duelsWon:p.wins1v1,duelsLost:p.losses1v1,duelsDrawn:p.draws1v1??0,duelsTotal:p.duelsPlayed??(p.wins1v1+p.losses1v1+(p.draws1v1??0)),accuracyRate:p.accuracyRate,streak:p.streak},
       badges:[{icon:'⚡',name:`Nível ${p.level}`},...(nationalPos?[{icon:'🏆',name:`${formatPosition(nationalPos)} Nacional`}]:[])]})
