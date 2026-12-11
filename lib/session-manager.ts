@@ -3,7 +3,7 @@
 import { PRESENCE_SESSION_ENDED } from '@/lib/presence-core'
 import { auth } from '@/lib/firebase'
 import { sessionConfirmationRemaining } from '@/lib/session-recovery'
-import type { User, UserCredential } from 'firebase/auth'
+import { GoogleAuthProvider, reauthenticateWithCredential, type AuthCredential, type User, type UserCredential } from 'firebase/auth'
 
 export const ACTIVE_SESSION_STORAGE_KEY = 'ap_active_session_id'
 export const LEGACY_SESSION_STORAGE_KEY = 'active_session_id'
@@ -251,7 +251,7 @@ async function requestSession(user: User, action: 'claim' | 'restore' | 'status'
 }
 
 /** Login initiation is registered BEFORE Firebase emits onAuthStateChanged. */
-export async function withExclusiveLogin<T extends UserCredential>(login: () => Promise<T>): Promise<T> {
+export async function withExclusiveLogin<T extends UserCredential>(login: () => Promise<T>, googleCredential?: AuthCredential): Promise<T> {
   if (interactiveLogin) throw new Error('Já existe um início de sessão em curso.')
   let done!: () => void
   const flight = new Promise<void>(resolve => { done = resolve })
@@ -260,7 +260,7 @@ export async function withExclusiveLogin<T extends UserCredential>(login: () => 
   sessionGeneration++
   try {
     const credential = await login()
-    await registerUserSession(credential.user)
+    await registerGoogleUserSession(credential, googleCredential)
     return credential
   } finally {
     if (interactiveLogin === flight) interactiveLogin = null
@@ -282,8 +282,27 @@ export async function registerUserSession(user: User): Promise<string> {
     if (generation !== sessionGeneration || auth.currentUser?.uid !== user.uid) break
     result = await requestSession(user, 'claim')
   }
-  if (result !== 'active') throw new Error(result === 'conflict' ? 'Inicia sessão novamente para confirmar este dispositivo.' : 'Não foi possível ativar a sessão. Verifica a ligação.')
+  if (result !== 'active') throw Object.assign(new Error(result === 'conflict' ? 'Inicia sessão novamente para confirmar este dispositivo.' : 'Não foi possível ativar a sessão. Verifica a ligação.'), {code:result === 'conflict' ? 'SESSION_CLAIM_CONFLICT' : 'SESSION_CLAIM_UNAVAILABLE'})
   return getVerifiedSessionId(user.uid) || ''
+}
+
+// Firebase auth_time has one-second precision. A fresh Google login may
+// otherwise collide with an earlier lease issued in the same second. Never
+// relax the server's monotonic auth_time or recover a displaced device using
+// a stale Firebase token: reauthenticate with the actual Google credential.
+export async function registerGoogleUserSession(result: UserCredential, suppliedCredential?: AuthCredential): Promise<string> {
+  try { return await registerUserSession(result.user) } catch (error) {
+    if ((error as {code?: string})?.code !== 'SESSION_CLAIM_CONFLICT') throw error
+    const google = suppliedCredential || GoogleAuthProvider.credentialFromResult(result)
+    if (!google || google.providerId !== 'google.com' || auth.currentUser?.uid !== result.user.uid) throw error
+    await new Promise(resolve => setTimeout(resolve, 1100))
+    const current = auth.currentUser
+    if (!current || current.uid !== result.user.uid) throw error
+    const fresh = await reauthenticateWithCredential(current, google)
+    if (fresh.user.uid !== result.user.uid || auth.currentUser?.uid !== result.user.uid) throw error
+    await fresh.user.getIdToken(true)
+    return registerUserSession(fresh.user)
+  }
 }
 
 export async function restoreUserSession(user: User): Promise<SessionResult> {
