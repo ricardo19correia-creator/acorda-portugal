@@ -283,6 +283,13 @@ export async function registerUserSession(user: User): Promise<string> {
     result = await requestSession(user, 'claim')
   }
   if (result !== 'active') throw Object.assign(new Error(result === 'conflict' ? 'Inicia sessão novamente para confirmar este dispositivo.' : 'Não foi possível ativar a sessão. Verifica a ligação.'), {code:result === 'conflict' ? 'SESSION_CLAIM_CONFLICT' : 'SESSION_CLAIM_UNAVAILABLE'})
+  // A fresh, server-approved claim supersedes stale local deletion flags.
+  // The server checks the authoritative deletion record before issuing a lease.
+  try {
+    localStorage.removeItem('account_deleted_' + user.uid)
+    localStorage.removeItem('account_deleted')
+    sessionStorage.removeItem('account_deleted')
+  } catch {}
   return getVerifiedSessionId(user.uid) || ''
 }
 
