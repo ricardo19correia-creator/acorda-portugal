@@ -65,7 +65,9 @@ import { DEFAULT_AVATAR_ID, STARTER_AVATAR_ID } from '@/data/constants'
 import { calculateLevelProgress } from '@/lib/progression'
 import { cn } from '@/lib/utils'
 import { equipTitle } from '@/lib/titles-service'
-import { subscribeRankings, calculateCompetitiveDivision, DIVISION_COLORS, type CompetitiveDivision } from '@/lib/rankings'
+import { subscribeRankings, officialCompetitiveStats, DIVISION_COLORS } from '@/lib/rankings'
+import { LEAGUES, leagueFor } from '@/lib/competition-core'
+import { competitionRequest } from '@/components/competition/client'
 import { calculateDistrictWarTerritories } from '@/lib/district-war'
 import {
   MASTER_TITLE_CATALOG,
@@ -1283,20 +1285,36 @@ function PerfilContent() {
   const gameStats = useMemo(() => getUserGameStats(profile), [profile])
   const categoryStats = useMemo(() => getUserCategoryStats(profile), [profile])
 
-  const DIVISION_THRESHOLDS: Record<CompetitiveDivision, { name: string; tier: string; minRating: number; maxRating: number }> = {
-    Bronze: { name: 'Bronze', tier: 'I', minRating: 0, maxRating: 1000 },
-    Prata: { name: 'Prata', tier: 'I', minRating: 1000, maxRating: 1300 },
-    Ouro: { name: 'Ouro', tier: 'I', minRating: 1300, maxRating: 1600 },
-    Platina: { name: 'Platina', tier: 'I', minRating: 1600, maxRating: 1900 },
-    Diamante: { name: 'Diamante', tier: 'I', minRating: 1900, maxRating: 2200 },
-    Mestre: { name: 'Mestre', tier: 'I', minRating: 2200, maxRating: 2500 },
-    'Lendário': { name: 'Lendário', tier: 'Elite', minRating: 2500, maxRating: Infinity },
-  }
-
-  const currentLp = (profile as any)?.rating ?? (profile as any)?.elo ?? Math.max(500, Math.round(1000 + (gameStats.wins1v1 * 25) - (gameStats.losses1v1 * 15) + (profile?.xp ? profile.xp / 100 : 0)))
-  const divisionKey = calculateCompetitiveDivision(currentLp)
-  const division = DIVISION_THRESHOLDS[divisionKey] || DIVISION_THRESHOLDS.Bronze
-  const divisionColor = DIVISION_COLORS[divisionKey]?.text || 'text-amber-400'
+  // Use exactly the authenticated, server-authoritative competition profile.
+  const competitionUid = user?.uid
+  const [competitionView, setCompetitionView] = useState<{ uid: string; stats: { rating: number; games: number; wins: number } | null; error: boolean } | null>(null)
+  useEffect(() => {
+    if (!competitionUid || activeTab !== 'rankings') return
+    let cancelled = false
+    const refresh = async () => {
+      try {
+        const board = await competitionRequest<{ me?: { rating: number; games: number; wins: number } }>({ mode: 'board' })
+        if (!board.me || !Number.isFinite(board.me.rating) || !Number.isFinite(board.me.games)) throw new Error('Classificação indisponível')
+        if (!cancelled && auth.currentUser?.uid === competitionUid) setCompetitionView({ uid: competitionUid, stats: board.me, error: false })
+      } catch {
+        if (!cancelled && auth.currentUser?.uid === competitionUid) setCompetitionView({ uid: competitionUid, stats: null, error: true })
+      }
+    }
+    void refresh()
+    const timer = setInterval(() => { void refresh() }, 30000)
+    return () => { cancelled = true; clearInterval(timer) }
+  }, [competitionUid, activeTab])
+  const officialView = competitionView && competitionView.uid === competitionUid ? competitionView : null
+  const official = officialView?.stats ? officialCompetitiveStats(officialView.stats) : null
+  const currentLp = official?.rating ?? 1000
+  const divisionKey = official?.division ?? 'Sem classificação'
+  const league = leagueFor(currentLp)
+  const nextLeague = LEAGUES.find(item => item.min > league.min)
+  const division = { name: divisionKey, minRating: league.min, maxRating: nextLeague?.min ?? 3000 }
+  const divisionColor = DIVISION_COLORS[divisionKey].text
+  const divisionProgress = official && official.duelsPlayed > 0
+    ? Math.max(0, Math.min(100, Math.round((currentLp - division.minRating) / (division.maxRating - division.minRating) * 100)))
+    : 0
   const dailyVault = (profile as any)?.dailyVault || {}
   const streak = typeof dailyVault.currentStreak === 'number' ? dailyVault.currentStreak : (profile?.streak ?? (profile as any)?.currentStreak ?? (profile as any)?.streakCount ?? 0)
   const bestStreak = typeof dailyVault.bestStreak === 'number' ? dailyVault.bestStreak : (profile?.bestStreak ?? (profile as any)?.maxStreak ?? streak)
@@ -1590,11 +1608,11 @@ function PerfilContent() {
                 <div>
                   <span className="text-xs font-black uppercase tracking-wider text-purple-400">Classificação Competitiva</span>
                   <h2 className="text-2xl md:text-3xl font-black text-white flex items-center gap-3">
-                    <span className={divisionColor}>{division.name} {division.tier}</span>
-                    <span className="text-sm font-mono font-bold text-slate-400">({currentLp} LP)</span>
+                    <span className={divisionColor}>{official ? division.name : officialView?.error ? 'Indisponível' : 'A carregar…'}</span>
+                    {official && official.duelsPlayed > 0 && <span className="text-sm font-mono font-bold text-slate-400">({currentLp} ELO)</span>}
                   </h2>
                   <p className="text-xs text-slate-400 mt-1">
-                    Vence partidas na Arena de Duelos 1v1 para subir de divisão e qualificar-te para os rankings de topo.
+                    {officialView?.error ? 'Não foi possível consultar a classificação oficial. Tenta novamente.' : official && official.duelsPlayed === 0 ? 'Conclui o teu primeiro duelo oficial da Liga 1v1 para obter uma classificação.' : 'Apenas os duelos oficiais da Liga 1v1 contam para a classificação competitiva.'}
                   </p>
                 </div>
                 <Link
@@ -1607,21 +1625,21 @@ function PerfilContent() {
               </div>
 
               {/* LP Bar */}
-              <div className="relative z-10 pt-2">
+              {official && official.duelsPlayed > 0 && <div className="relative z-10 pt-2">
                 <div className="flex items-center justify-between text-xs font-mono font-bold text-slate-400 mb-1.5">
-                  <span>{division.minRating} LP</span>
-                  <span className="text-purple-300">{currentLp} LP Atual</span>
-                  <span>{division.maxRating === Infinity ? 'MAX' : `${division.maxRating} LP`}</span>
+                  <span>{division.minRating} ELO</span>
+                  <span className="text-purple-300">{currentLp} ELO atual</span>
+                  <span>{division.maxRating} ELO</span>
                 </div>
                 <div className="w-full bg-slate-950 rounded-full h-3 border border-slate-800 p-0.5 overflow-hidden shadow-inner">
                   <div
                     className="bg-gradient-to-r from-purple-600 via-pink-500 to-amber-400 h-full rounded-full transition-all duration-700 shadow-[0_0_10px_rgba(168,85,247,0.5)]"
                     style={{
-                      width: `${Math.min(100, Math.max(5, division.maxRating === Infinity ? 100 : Math.round(((currentLp - division.minRating) / (division.maxRating - division.minRating)) * 100)))}%`
+                      width: `${divisionProgress}%`
                     }}
                   />
                 </div>
-              </div>
+              </div>}
             </div>
 
             {/* 4 Posições Geográficas & Território */}
