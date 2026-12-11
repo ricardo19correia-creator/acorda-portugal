@@ -42,6 +42,10 @@ function pending(state: string, storage: Storage): Pending {
   }
   return record
 }
+// Ignore replayed launch URLs from completed or expired OAuth attempts.
+export function hasPendingNativeAuth(state: string): boolean {
+  try { pending(state, localStorage); return true } catch { return false }
+}
 export async function encryptNativeCredential(state: string, publicKey: string, credential: Credential): Promise<string> {
   if (!validNativeState(state) || !publicKey || publicKey.length > 1000 || (!credential.idToken && !credential.accessToken)) throw new Error('Credencial Google indisponível.')
   const rsa = await crypto.subtle.importKey('spki', decode(publicKey), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt'])
