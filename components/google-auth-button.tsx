@@ -6,6 +6,8 @@ import {
   setPostLoginRedirectTarget,
   sanitizeRedirectUrl,
   mapAuthErrorMessage,
+  signInWithGoogle,
+  getPostLoginRedirectTarget,
 } from '@/lib/auth'
 
 interface GoogleAuthButtonProps {
@@ -57,13 +59,20 @@ export default function GoogleAuthButton({
       }
     }
 
-    // Web uses the same dedicated callback, so registration and sign-in
-    // are not dependent on popup permissions or an invisible modal.
+    // Start the popup synchronously from the player's click. This avoids
+    // browsers losing redirect state or silently returning a null result.
+    // The full-page OAuth callback remains available when popups are blocked.
     try {
       setPostLoginRedirectTarget(safeTarget)
-      const params = new URLSearchParams({ target: safeTarget, auto: 'true', web: '1' })
-      window.location.assign('/auth/callback?' + params.toString())
+      await signInWithGoogle()
+      window.location.replace(getPostLoginRedirectTarget(safeTarget))
     } catch (error) {
+      const code = (error as {code?: string})?.code
+      if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+        const params = new URLSearchParams({ target: safeTarget, auto: 'true', web: '1' })
+        window.location.assign('/auth/callback?' + params.toString())
+        return
+      }
       setLoading(false)
       onError?.(mapAuthErrorMessage(error))
     }
