@@ -4,7 +4,7 @@ import { auth, db } from '@/lib/firebase'
 import { collection, onSnapshot } from 'firebase/firestore'
 import { Capacitor } from '@capacitor/core'
 import { LUNA_AID_ID, CALL_CONTACTS, getCallContact, isCallAvailable, normalizeLunaQuestion, previewLunaQuestion, type CallStocks, type LunaSession } from '@/lib/luna'
-import { prepareLunaAudio, activateLunaAudio, prepareLiveAudio } from '@/lib/luna-audio'
+import { prepareLunaAudio, activateLunaAudio, prepareLiveAudio, VENTURA_ARCHIVE_AUDIO } from '@/lib/luna-audio'
 
 export async function lunaRequest(body?: object, signal?:AbortSignal) {
   const token=await auth.currentUser?.getIdToken()
@@ -85,7 +85,12 @@ export function useLunaCall(uid:string|undefined,mode:'solo'|'duel',matchId:stri
       // Bound the entire preparation, including Android microphone permission.
       // A local, clearly labelled hint is available when external voice fails.
       const limit=<T,>(promise:Promise<T>,ms:number):Promise<T>=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('Tempo de ligação excedido.')),ms);promise.then(value=>{clearTimeout(timer);resolve(value)},reason=>{clearTimeout(timer);reject(reason)})})
-      if(live){
+      if(contactId==='AID_019'){
+        // Unlock and verify the actual archive sample before deducting the aid.
+        live=false;withMicrophone=false
+        try { await duringDial(activateLunaAudio()); await duringDial(limit(prepareLiveAudio(VENTURA_ARCHIVE_AUDIO),3000)) }
+        catch { throw new Error('Não foi possível preparar a gravação original. Nenhuma chamada foi gasta. Tenta novamente.') }
+      }else if(live){
         try {
         if(withMicrophone){
           // Start both requests inside the player's tap, before any await. The Android
