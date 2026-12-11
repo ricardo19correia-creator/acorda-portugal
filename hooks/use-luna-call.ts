@@ -121,8 +121,10 @@ export function useLunaCall(uid:string|undefined,mode:'solo'|'duel',matchId:stri
         }catch(error){
           if(cancelled()||contactId!=='AID_019')throw error
           fallback=true;live=false;microphone?.getTracks().forEach(t=>t.stop());microphone=undefined
+          // Never spend a call on an unverified device speech engine. Load the published recordings first.
+          try { await duringDial(prepareLunaAudio(contactId)) } catch { throw new Error('Não foi possível carregar a voz gravada. Nenhuma chamada foi gasta. Tenta novamente.') }
         }
-      }else if(contactId!=='AID_019'){
+      }else{
         try { await duringDial(prepareLunaAudio(contactId)) } catch { throw new Error('Não foi possível ativar o áudio do contacto. Nenhuma ajuda foi gasta. Tenta novamente.') }
       }
       if(cancelled()||current.current.scopeKey!==startScope || current.current.index!==startIndex || !current.current.canSelect)return

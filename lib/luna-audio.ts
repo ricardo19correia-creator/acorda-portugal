@@ -63,8 +63,8 @@ export async function activateLunaAudio() {
 
 export async function prepareLunaAudio(contactId=LUNA_AID_ID) {
   if(!getCallContact(contactId))throw new Error('Contacto indisponível.')
-  await activateLunaAudio()
   const ctx = getContext()
+  if(ctx.state !== 'running') await activateLunaAudio()
   if (!loading.has(contactId)) loading.set(contactId,Promise.all(LUNA_CLIPS.map(async clip => {
     const key=clipKey(contactId,clip)
     if (decoded.has(key)) return
@@ -72,7 +72,7 @@ export async function prepareLunaAudio(contactId=LUNA_AID_ID) {
     const response = await fetch(base+clip+'.wav?v='+'10', {signal: AbortSignal.timeout(6000)})
     if (!response.ok) throw new Error('O áudio do contacto está temporariamente indisponível.')
     const buffer = await ctx.decodeAudioData(await response.arrayBuffer())
-    if (buffer.duration < 1) throw new Error('O áudio do contacto está indisponível.')
+    if (buffer.duration < 1 || !buffer.getChannelData(0).some(sample => Math.abs(sample) > 0.001)) throw new Error('O áudio do contacto está indisponível.')
     decoded.set(key, buffer)
   })).then(() => {}).finally(() => { loading.delete(contactId) }))
   await loading.get(contactId)
