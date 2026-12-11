@@ -13,25 +13,38 @@ import { beginLiveCapture } from '@/lib/luna-listen'
 
 export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=>void|Promise<void>}) {
   const contact=getCallContact(session.contactId)||getCallContact(LUNA_AID_ID)!
+  const localVoice=!session.live&&contact.id==='AID_019'
   const live=Boolean(session.live), voiceInput=Boolean(session.microphone), maxTurns=session.maxTurns||LUNA_MAX_TURNS
   const [muted,setMuted]=useState(false),[voiceActive,setVoiceActive]=useState(false),[heard,setHeard]=useState(''),[captureReady,setCaptureReady]=useState(false)
   const listenAllowed=useRef(false), speakingNow=useRef(false), captureStop=useRef<(()=>void)|null>(null), autoSend=useRef<(audio:string)=>void>(()=>{})
   const [seconds,setSeconds]=useState(Math.max(0,Math.ceil((session.expiresAt-Date.now())/1000)))
   const [ringing,setRinging]=useState(true),[closing,setClosing]=useState(false),[busy,setBusy]=useState(false),[speaking,setSpeaking]=useState(false)
   const [text,setText]=useState(''),[turns,setTurns]=useState(maxTurns)
-  const [reply,setReply]=useState(''),[error,setError]=useState(''),[showCaptions,setShowCaptions]=useState(false),[showText,setShowText]=useState(!voiceInput),[showQuestion,setShowQuestion]=useState(true)
+  const [reply,setReply]=useState(''),[error,setError]=useState(''),[showCaptions,setShowCaptions]=useState(localVoice),[showText,setShowText]=useState(!voiceInput),[showQuestion,setShowQuestion]=useState(true)
   const replyAudio=useRef<string|undefined>(session.greetingAudio), replyClip=useRef<LunaClip>('hello'), controller=useRef<AbortController|null>(null)
   const alive=useRef(true), closed=useRef(false), working=useRef(false)
   const dialog=useRef<HTMLDivElement|null>(null), focusBefore=useRef<HTMLElement|null>(null)
   const [audioError,setAudioError]=useState('')
   const endingNow=useRef(false), endingTimer=useRef<ReturnType<typeof setTimeout>|null>(null), playerSpeaking=useRef(false)
+  const speechTimer=useRef<ReturnType<typeof setTimeout>|null>(null)
+  const spokenText=useRef(session.greetingText||contact.greeting)
   const stopVoice=useCallback(()=>{
+    if(speechTimer.current)clearTimeout(speechTimer.current);speechTimer.current=null
+    if(localVoice&&typeof window!=='undefined')window.speechSynthesis?.cancel()
     stopLunaAudio();speakingNow.current=false;setSpeaking(false)
-  },[])
+  },[localVoice])
   const say=useCallback(async(clip:LunaClip,base64?:string,manual=false,onComplete?:()=>void)=>{
     if(closed.current||!alive.current)return
     setAudioError('');speakingNow.current=true;listenAllowed.current=false;setSpeaking(true)
     try {
+      if(localVoice){
+        setShowCaptions(true)
+        const finish=()=>{if(speechTimer.current)clearTimeout(speechTimer.current);speechTimer.current=null;speakingNow.current=false;if(alive.current)setSpeaking(false);onComplete?.()}
+        if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==='undefined'){finish();return}
+        const utterance=new SpeechSynthesisUtterance(spokenText.current);utterance.lang='pt-PT';utterance.rate=1;utterance.onend=finish;utterance.onerror=finish
+        speechTimer.current=setTimeout(()=>{utterance.onend=null;utterance.onerror=null;window.speechSynthesis.cancel();finish()},4500)
+        window.speechSynthesis.speak(utterance);return
+      }
       if(manual) await activateLunaAudio()
       if(closed.current||!alive.current)return
       const ended=()=>{speakingNow.current=false;if(alive.current)setSpeaking(false);onComplete?.()}
@@ -40,7 +53,7 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
     } catch {
       if(alive.current&&!closed.current){speakingNow.current=false;setSpeaking(false);setAudioError('Som bloqueado. Toca em Ouvir para retomar o áudio.');setShowCaptions(true);onComplete?.()}
     }
-  },[contact.id,live])
+  },[contact.id,live,localVoice])
   const finalize=useCallback(()=>{
     if(closed.current)return
     closed.current=true;endingNow.current=true;setClosing(true)
@@ -56,7 +69,7 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
     if(remaining<=0){finalize();return}
     endingNow.current=true;setClosing(true);setRinging(false);setBusy(false);controller.current?.abort();stopInput();stopVoice()
     const farewell=session.farewellText||contact.recordedGoodbye
-    setReply(farewell);setHeard('');setError('')
+    spokenText.current=farewell;setReply(farewell);setHeard('');setError('')
     endingTimer.current=setTimeout(finalize,Math.min(remaining,5500))
     if(live&&!session.farewellAudio){endingTimer.current&&clearTimeout(endingTimer.current);endingTimer.current=setTimeout(finalize,Math.min(remaining,1800));return}
     void say('bye',session.farewellAudio,false,finalize)
@@ -68,10 +81,10 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
     window.addEventListener('keydown',onKey)
     const previous=document.body.style.overflow;document.body.style.overflow='hidden'
     const stopRing=getGamePreference('sfx')?playCallTone('ring'):()=>{}
-    const ring=setTimeout(()=>{if(!alive.current||closed.current||endingNow.current)return;stopRing();if(getGamePreference('sfx'))playCallTone('connect');setRinging(false);setReply(session.greetingText||contact.greeting);void say('hello',session.greetingAudio)},live?920:1150)
+    const ring=setTimeout(()=>{if(!alive.current||closed.current||endingNow.current)return;stopRing();if(getGamePreference('sfx'))playCallTone('connect');setRinging(false);spokenText.current=session.greetingText||contact.greeting;setReply(spokenText.current);void say('hello',session.greetingAudio)},live?920:1150)
     const tick=setInterval(()=>{const n=Math.max(0,Math.ceil((session.expiresAt-Date.now())/1000));setSeconds(n);if(n===0)finalize();else if(n<=3&&!working.current&&!speakingNow.current&&!playerSpeaking.current&&!endingNow.current)close()},150)
-    return ()=>{alive.current=false;clearInterval(tick);clearTimeout(ring);stopRing();controller.current?.abort();if(endingTimer.current)clearTimeout(endingTimer.current);stopLunaAudio();window.removeEventListener('keydown',onKey);document.body.style.overflow=previous;focusBefore.current?.focus()}
-  },[session.expiresAt,say,close,finalize,contact.greeting,session.greetingAudio,session.greetingText,live])
+    return ()=>{alive.current=false;clearInterval(tick);clearTimeout(ring);stopRing();controller.current?.abort();if(endingTimer.current)clearTimeout(endingTimer.current);if(speechTimer.current)clearTimeout(speechTimer.current);if(localVoice)window.speechSynthesis?.cancel();stopLunaAudio();window.removeEventListener('keydown',onKey);document.body.style.overflow=previous;focusBefore.current?.focus()}
+  },[session.expiresAt,say,close,finalize,contact.greeting,session.greetingAudio,session.greetingText,live,localVoice])
   listenAllowed.current=live&&captureReady&&!muted&&!ringing&&!busy&&!speaking&&!audioError&&!closing&&!endingNow.current&&turns>0&&seconds>3
   useEffect(()=>{
     if(!live||!session.microphone)return
@@ -87,10 +100,11 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
     if(working.current || closed.current || endingNow.current || turns<=0 || (!input.trim()&&!recorded))return
     working.current=true;listenAllowed.current=false;setBusy(true);setError('');stopVoice();setText('')
     controller.current=new AbortController()
+    const requestTimer=setTimeout(()=>controller.current?.abort(),10000)
     try {
       const data=await lunaRequest({action:live?'live-turn':'turn',callId:session.callId,text:input,audio:recorded},controller.current.signal)
       if(!alive.current||closed.current||endingNow.current)return
-      replyAudio.current=data.audio||undefined;replyClip.current=LUNA_CLIPS.includes(data.voiceClip)?data.voiceClip:'hello';setHeard(data.heard||input);setReply(data.text);setTurns(data.finished?0:data.turnsLeft)
+      replyAudio.current=data.audio||undefined;replyClip.current=LUNA_CLIPS.includes(data.voiceClip)?data.voiceClip:'hello';setHeard(data.heard||input);spokenText.current=data.text;setReply(data.text);setTurns(data.finished?0:data.turnsLeft)
       if(data.finished&&live){
         endingNow.current=true;setClosing(true);stopInput()
         endingTimer.current=setTimeout(finalize,Math.max(1,Math.min(12000,session.expiresAt-Date.now())))
@@ -99,7 +113,7 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
         void say(replyClip.current,data.audio,false,close)
       }else void say(replyClip.current,data.audio)
     }catch(e){if(alive.current&&!closed.current&&!endingNow.current)setError(e instanceof Error?e.message:'A ligação falhou. Tenta novamente.')}
-    finally{working.current=false;if(alive.current)setBusy(false)}
+    finally{clearTimeout(requestTimer);working.current=false;if(alive.current)setBusy(false)}
   }
   autoSend.current=audio=>{if(listenAllowed.current&&!speakingNow.current)void send('',audio)}
   if(typeof document==='undefined')return null
@@ -116,7 +130,7 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
       <div className={styles.card} role="dialog" aria-modal="true" aria-label={'Chamada de ajuda — '+contact.name} tabIndex={-1} ref={dialog} style={{'--contact':contact.accent} as CSSProperties} data-call-state={callState} data-motion-off={motionOff} data-call-design="linha-nacional-v9" data-founder={isFounderContact(contact)}>
         <header className={styles.top}>
           <span className={styles.brand}><PhoneCall size={17}/> <span>ACORDA <b>PORTUGAL</b></span></span>
-          <span className={styles.line}><Signal size={15}/>{live?'Linha IA':'Áudio gravado'}</span>
+          <span className={styles.line}><Signal size={15}/>{live?'Linha IA':localVoice?'Pista · voz do dispositivo':'Áudio gravado'}</span>
         </header>
         <div className={styles.callLayout}>
           <section className={styles.callFace} aria-label="Contacto ativo">
@@ -133,7 +147,7 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
             <div className={styles.question}>
               <button type="button" className={styles.questionHeader} aria-expanded={showQuestion} onClick={()=>setShowQuestion(v=>!v)}><CircleHelp size={18}/><span><b>Pergunta em jogo</b><small>Partilhada com o contacto</small></span>{showQuestion?<ChevronUp size={18}/>:<ChevronDown size={18}/>}</button>
               {showQuestion&&<div className={styles.questionBody}><h3>{session.question.question}</h3><div className={styles.options}>{session.question.options.map(o=><div key={o.key} className={styles.option}><b>{o.key}</b><span>{o.text}</span></div>)}</div></div>}
-              <button type="button" className={styles.shareQuestion} disabled={locked||voiceActive} onClick={askQuestion}><PhoneCall size={17}/>{live?'Pedir ajuda com a pergunta':'Ouvir pista gravada'}</button>
+              <button type="button" className={styles.shareQuestion} disabled={locked||voiceActive} onClick={askQuestion}><PhoneCall size={17}/>{live?'Pedir ajuda com a pergunta':localVoice?'Receber pista da pergunta':'Ouvir pista gravada'}</button>
             </div>
             {showCaptions&&<div className={styles.transcript} aria-live="polite"><span className={styles.captionTitle}>Legendas da chamada</span>{live&&heard&&<p className={styles.heard}><b>Tu</b> {heard}</p>}<p><b>{contact.name}</b> {reply||'A estabelecer ligação…'}</p></div>}
             {showText&&live&&<form className={styles.form} onSubmit={e=>{e.preventDefault();void send(text)}}><input value={text} onChange={e=>setText(e.target.value)} maxLength={500} placeholder="Escreve a tua pergunta…" aria-label="Escreve a tua pergunta" disabled={locked||voiceActive}/><button type="submit" disabled={locked||voiceActive||!text.trim()} aria-label="Enviar pergunta">{busy?<Loader2 size={20} className={styles.spin}/>:<Send size={20}/>}</button></form>}
