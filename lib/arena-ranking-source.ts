@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { lookupRegistrations, isRegistered } from '@/lib/account-registration'
 import { districtFor,normalName } from '@/lib/competition-core'
 import type { Firestore, Query, QuerySnapshot } from 'firebase-admin/firestore'
-import { mapDocToRankingPlayer, type RankingPlayer } from '@/lib/rankings'
+import { mapDocToRankingPlayer, officialCompetitiveStats, type RankingPlayer } from '@/lib/rankings'
 import { extractUserXp } from '@/lib/economy-helpers'
 import { calculateLevelProgress } from '@/lib/progression'
 
@@ -44,8 +44,16 @@ export async function readArenaRanking(db: Firestore, get: (query: Query) => Pro
   ])
   const candidates=mergeArenaRanking(publicProfiles.docs, users?.docs || [], deleted.docs.map(doc => doc.id))
   const registrations=await lookupRegistrations(candidates.map(p=>p.uid))
+  const registered = candidates.filter(p=>isRegistered(registrations.get(p.uid)))
+  // Fetch exact server-only competition documents; missing document means no official ranked games.
+  const official = new Map<string, Record<string, any>>()
+  for (let i = 0; i < registered.length; i += 100) {
+    const refs = registered.slice(i, i + 100).map(p => db.collection('competitionProfiles').doc(p.uid))
+    const snapshots = await db.getAll(...refs)
+    for (const snapshot of snapshots) if (snapshot.exists) official.set(snapshot.id, snapshot.data() || {})
+  }
   return {
-    players: candidates.filter(p=>isRegistered(registrations.get(p.uid))),
+    players: registered.map(p => ({ ...p, ...officialCompetitiveStats(official.get(p.uid)) })),
     partial: publicProfiles.size >= 300 || !users || users.size >= 300 || deleted.size >= 500,
   }
 }
