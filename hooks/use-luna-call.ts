@@ -69,7 +69,7 @@ export function useLunaCall(uid:string|undefined,mode:'solo'|'duel',matchId:stri
     if(!uid || !matchId || !question || !stocks[contactId] || !getCallContact(contactId) || !isCallAvailable(contactId) || !canSelect || used || busy.current || active.current) return
     busy.current=true;setPending(true);setOpeningId(contactId);setError('');setDialCancelable(true)
     const dial=new AbortController();dialAbort.current=dial
-    let timedOut=false
+    let fallback=false
     const cancelled=()=>dial.signal.aborted
     const duringDial=<T,>(promise:Promise<T>):Promise<T>=>new Promise((resolve,reject)=>{
       const abort=()=>reject(new DOMException('Chamada cancelada','AbortError'))
@@ -82,15 +82,19 @@ export function useLunaCall(uid:string|undefined,mode:'solo'|'duel',matchId:stri
     try {
       // Verify selected contact's audio before spending exactly one call.
       let preparation:any
+      // Bound the entire preparation, including Android microphone permission.
+      // A local, clearly labelled hint is available when external voice fails.
+      const limit=<T,>(promise:Promise<T>,ms:number):Promise<T>=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('Tempo de ligação excedido.')),ms);promise.then(value=>{clearTimeout(timer);resolve(value)},reason=>{clearTimeout(timer);reject(reason)})})
       if(live){
+        try {
         if(withMicrophone){
           // Start both requests inside the player's tap, before any await. The Android
           // permission dialog may suspend the WebView, so keep a reference to the stream
           // even if activating playback fails. Never spend the aid on a blocked microphone.
           if(!navigator.mediaDevices?.getUserMedia)throw new Error('O microfone não está disponível neste dispositivo. Podes escrever e ouvir a IA. Nenhuma chamada gasta.')
           const audioReady=activateLunaAudio()
-          const capture=navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(stream=>{if(cancelled()){stream.getTracks().forEach(t=>t.stop());throw new DOMException('Chamada cancelada','AbortError')}microphone=stream;return stream})
-          const [audioResult,micResult]=await Promise.allSettled([duringDial(audioReady),duringDial(capture)])
+          const capture=navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(stream=>{if(cancelled()||fallback){stream.getTracks().forEach(t=>t.stop());throw new DOMException('Chamada cancelada','AbortError')}microphone=stream;return stream})
+          const [audioResult,micResult]=await Promise.allSettled([duringDial(audioReady),duringDial(limit(capture,4000))])
           if(cancelled()){if(micResult.status==='fulfilled')micResult.value.getTracks().forEach(t=>t.stop());return}
           if(micResult.status==='rejected'){
             const name=micResult.reason?.name
@@ -110,11 +114,15 @@ export function useLunaCall(uid:string|undefined,mode:'solo'|'duel',matchId:stri
           await duringDial(activateLunaAudio())
         }
         if(cancelled()||current.current.scopeKey!==startScope||current.current.index!==startIndex||!current.current.canSelect)return
-        const timeout=setTimeout(()=>{timedOut=true;dial.abort()},35000)
-        try{preparation=await lunaRequest({action:'prepare-live',mode,matchId,index,question,contactId},dial.signal)}finally{clearTimeout(timeout)}
-        try{await duringDial(Promise.all([prepareLiveAudio(preparation.farewellAudio),prepareLiveAudio(preparation.greetingAudio)]))}
+        const prepAbort=new AbortController();const abortPrep=()=>prepAbort.abort();dial.signal.addEventListener('abort',abortPrep,{once:true});const timeout=setTimeout(abortPrep,6500)
+        try{preparation=await duringDial(limit(lunaRequest({action:'prepare-live',mode,matchId,index,question,contactId},prepAbort.signal),6800))}finally{clearTimeout(timeout);dial.signal.removeEventListener('abort',abortPrep);prepAbort.abort()}
+        try{await duringDial(limit(Promise.all([prepareLiveAudio(preparation.farewellAudio),prepareLiveAudio(preparation.greetingAudio)]),2500))}
         catch{throw new Error('Não foi possível reproduzir a voz IA. Nenhuma chamada foi gasta.')}
-      }else{
+        }catch(error){
+          if(cancelled()||contactId!=='AID_019')throw error
+          fallback=true;live=false;microphone?.getTracks().forEach(t=>t.stop());microphone=undefined
+        }
+      }else if(contactId!=='AID_019'){
         try { await duringDial(prepareLunaAudio(contactId)) } catch { throw new Error('Não foi possível ativar o áudio do contacto. Nenhuma ajuda foi gasta. Tenta novamente.') }
       }
       if(cancelled()||current.current.scopeKey!==startScope || current.current.index!==startIndex || !current.current.canSelect)return
@@ -128,7 +136,7 @@ export function useLunaCall(uid:string|undefined,mode:'solo'|'duel',matchId:stri
       setStocks(s=>data.stocks?normalizeStocks(data):{...s,[contactId]:data.stock})
       const connected:LunaSession={...data,question:data.question || previewLunaQuestion(normalizeLunaQuestion(question)!),...(live?{microphone,greetingText:preparation.greetingText,greetingAudio:preparation.greetingAudio,farewellText:preparation.farewellText,farewellAudio:preparation.farewellAudio}:{})};transferred=true
       setUsed(true);active.current=connected;sessionIndex.current=index;setChooser(false);setSession(connected)
-    } catch(e) { if(current.current.scopeKey===startScope){if(timedOut)setError('O contacto demorou demasiado a atender. Nenhuma chamada foi gasta.');else if(!cancelled())setError(e instanceof Error?e.message:'O contacto não conseguiu atender.')} }
+    } catch(e) { if(current.current.scopeKey===startScope){if(!cancelled())setError(e instanceof Error?e.message:'O contacto não conseguiu atender.')} }
     finally {if(!transferred)microphone?.getTracks().forEach(t=>t.stop());dialAbort.current=null;setDialCancelable(false);busy.current=false;setPending(false);setOpeningId(null)}
   },[uid,matchId,question,stocks,canSelect,used,mode,index,scopeKey])
   return {stock,stocks,session,chooser,openingId,pending,dialCancelable,used,error,open,dismiss,start,close,blocked:pending||Boolean(session)}
