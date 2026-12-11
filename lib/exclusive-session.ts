@@ -112,9 +112,17 @@ export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret
     // Only the active lease's independently enrolled secret + matching verified
     // Firebase authentication can recover it; never trust deviceId or sessionId.
     const recover = decision.status === 'conflict' && ownsRecovery(existing, device.recovery, identity.authTime)
-    if (decision.status === 'conflict' && !recover) return null
+    if (decision.status === 'conflict' && !recover) {
+      const now = Math.floor(Date.now()/1000)
+      const reason = action === 'restore' ? 'missing_session_proof' : !Number.isSafeInteger(identity.authTime) || identity.authTime > now + 60 ? 'invalid_auth_time' : now - identity.authTime > MAX_LOGIN_AGE_SECONDS ? 'authentication_not_recent' : existing && identity.authTime <= existing.authTime ? 'authentication_not_newer_than_lease' : 'session_conflict'
+      console.warn('[SESSION] decision rejected:', action, reason)
+      return null
+    }
     const [user, deleted] = await Promise.all([tx.get(userRef), tx.get(deletedRef)])
-    if (deleted.exists || existing?.adminBlocked===true || user.data()?.banned===true || user.data()?.suspended===true) return null
+    if (deleted.exists || existing?.adminBlocked===true || user.data()?.banned===true || user.data()?.suspended===true) {
+      console.warn('[SESSION] decision rejected:', action, deleted.exists ? 'account_deleted' : 'account_blocked')
+      return null
+    }
     if (recover) {
       const replacement = randomBytes(32).toString('hex')
       tx.update(ref, {secretHash:secretHash(replacement)})
