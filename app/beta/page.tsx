@@ -6,9 +6,9 @@ import { BackgroundFx } from '@/components/background-fx'
 import { Play, Home, Sparkles, ShieldCheck, Terminal, MessageSquarePlus } from 'lucide-react'
 
 export const metadata: Metadata = {
-  title: 'Beta Público — Acorda Portugal | Desafio Nacional',
+  title: 'Acorda Portugal | Desafio Nacional',
   description:
-    'O Desafio Nacional já está disponível para todos em Beta Público. Joga, descobre, desafia os teus conhecimentos e ajuda-nos a evoluir.',
+    'O Desafio Nacional já está disponível para todos. Joga, descobre, desafia os teus conhecimentos e ajuda-nos a evoluir.',
   alternates: {
     canonical: 'https://acordaportugal.pt/beta',
   },
@@ -17,9 +17,9 @@ export const metadata: Metadata = {
     locale: 'pt_PT',
     url: 'https://acordaportugal.pt/beta',
     siteName: 'Acorda Portugal — Desafio Nacional',
-    title: 'Beta Público — Acorda Portugal | Desafio Nacional',
+    title: 'Acorda Portugal | Desafio Nacional',
     description:
-      'O Desafio Nacional já está disponível para todos em Beta Público. Joga, descobre, desafia os teus conhecimentos e ajuda-nos a evoluir.',
+      'O Desafio Nacional já está disponível para todos. Joga, descobre, desafia os teus conhecimentos e ajuda-nos a evoluir.',
   },
 }
 
@@ -62,7 +62,7 @@ export default function BetaPage() {
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/40 shadow-[0_0_15px_rgba(245,158,11,0.25)]">
               <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
               <span className="font-mono text-xs sm:text-sm font-black uppercase tracking-widest text-amber-300">
-                Beta Público
+                Desafio Nacional
               </span>
             </div>
           </div>
@@ -78,7 +78,7 @@ export default function BetaPage() {
             </p>
 
             <p className="text-slate-300">
-              Esta é uma versão Beta: algumas funcionalidades ainda estão em desenvolvimento e poderão existir erros, alterações ou melhorias ao longo do tempo.
+              Esta versão de teste poderá apresentar erros e receber alterações ou melhorias ao longo do tempo.
             </p>
 
             <p className="text-slate-300">
@@ -93,7 +93,7 @@ export default function BetaPage() {
             </div>
           </div>
 
-          {/* Pilares do Beta Público (Visual de Videojogo Profissional) */}
+          {/* Pilares do Desafio Nacional (Visual de Videojogo Profissional) */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2 max-w-3xl mx-auto text-left">
             <div className="p-4 rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-md space-y-1.5 hover:border-emerald-500/30 transition-all">
               <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
@@ -176,7 +176,7 @@ export default function BetaPage() {
           {/* Rodapé Interno do Cartão */}
           <div className="pt-2 border-t border-white/5">
             <p className="text-[11px] font-mono text-slate-400">
-              Acorda Portugal — Desafio Nacional • Versão Beta Pública • Lisboa, Portugal 🇵🇹
+              Acorda Portugal — Desafio Nacional • Lisboa, Portugal 🇵🇹
             </p>
           </div>
         </div>
