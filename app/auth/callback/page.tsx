@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useRef, Suspense } from 'react'
 import { auth } from '@/lib/firebase'
-import { getRedirectResult, signInWithRedirect, GoogleAuthProvider, type UserCredential } from 'firebase/auth'
+import { getRedirectResult, signInWithRedirect, signInWithPopup, GoogleAuthProvider, type UserCredential } from 'firebase/auth'
 import { encryptNativeCredential, validNativeState } from '@/lib/native-auth-handoff'
 import { registerUserSession } from '@/lib/session-manager'
 import { CheckCircle2, Smartphone, ArrowRight, Loader2, AlertCircle } from 'lucide-react'
@@ -60,7 +60,7 @@ function AuthCallbackContent() {
     window.location.href = deepLink
   }
 
-  const handleBrowserGoogleLogin = async () => {
+  const handleBrowserGoogleLogin = async (automatic = false) => {
     if (signingInRef.current) return
     signingInRef.current = true
     setIsSigningIn(true)
@@ -73,6 +73,16 @@ function AuthCallbackContent() {
       const currentUrl = new URL(window.location.href)
       currentUrl.searchParams.delete('auto')
       window.history.replaceState(window.history.state, '', currentUrl.toString())
+      if (!automatic) {
+        try {
+          const result = await signInWithPopup(auth, getGoogleAuthProvider())
+          await completeGoogleLogin(result)
+          return
+        } catch (error) {
+          const code = (error as {code?:string})?.code
+          if (code !== 'auth/popup-blocked' && code !== 'auth/operation-not-supported-in-this-environment') throw error
+        }
+      }
       await signInWithRedirect(auth, getGoogleAuthProvider())
     } catch (err) {
       showError(err)
@@ -89,7 +99,7 @@ function AuthCallbackContent() {
         if (result) {
           await completeGoogleLogin(result)
         } else if (autoParam) {
-          await handleBrowserGoogleLogin()
+          await handleBrowserGoogleLogin(true)
         } else {
           setStatus('manual_login')
         }
@@ -169,7 +179,7 @@ function AuthCallbackContent() {
 
             <button
               type="button"
-              onClick={handleBrowserGoogleLogin}
+              onClick={() => void handleBrowserGoogleLogin()}
               className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-black text-sm uppercase tracking-wider shadow-lg hover:scale-[1.02] active:scale-[0.98] transition cursor-pointer"
             >
               Tentar Novamente
@@ -198,7 +208,7 @@ function AuthCallbackContent() {
 
             <button
               type="button"
-              onClick={handleBrowserGoogleLogin}
+              onClick={() => void handleBrowserGoogleLogin()}
               disabled={isSigningIn || status === 'checking'}
               className="w-full flex items-center justify-center gap-3 rounded-2xl border border-white/15 bg-white/[0.08] py-3.5 px-4 font-display text-sm font-bold uppercase tracking-wider text-foreground hover:bg-white/15 hover:border-white/30 active:scale-[0.98] transition cursor-pointer shadow-md mb-4"
             >
