@@ -5,7 +5,7 @@ import { Mic, MicOff, PhoneOff, PhoneCall, Send, Volume2, Loader2, ShieldCheck, 
 import { getGamePreference } from '@/lib/game-preferences'
 import { LUNA_MAX_TURNS, LUNA_AID_ID, getCallContact, callIdentity, isFounderContact, CALL_QUESTION_SHORTCUT, type LunaSession } from '@/lib/luna'
 import { lunaRequest } from '@/hooks/use-luna-call'
-import { activateLunaAudio, playLunaAudio, playLiveAudio, stopLunaAudio, playCallTone, LUNA_CLIPS, type LunaClip } from '@/lib/luna-audio'
+import { activateLunaAudio, playLunaAudio, playLiveAudio, stopLunaAudio, playCallTone, LUNA_CLIPS, VENTURA_ARCHIVE_AUDIO, type LunaClip } from '@/lib/luna-audio'
 import styles from './luna-premium.module.css'
 import { ContactPortrait } from './call-directory'
 
@@ -34,7 +34,6 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
   const onCloseRef=useRef(onClose);onCloseRef.current=onClose
   const stopVoice=useCallback(()=>{
     if(speechTimer.current)clearTimeout(speechTimer.current);speechTimer.current=null
-    if(localVoice&&typeof window!=='undefined')window.speechSynthesis?.cancel()
     stopLunaAudio();speakingNow.current=false;setSpeaking(false)
   },[localVoice])
   const say=useCallback(async(clip:LunaClip,base64?:string,manual=false,onComplete?:()=>void)=>{
@@ -43,11 +42,15 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
     try {
       if(localVoice){
         setShowCaptions(true)
-        const finish=()=>{if(speechTimer.current)clearTimeout(speechTimer.current);speechTimer.current=null;speakingNow.current=false;if(alive.current)setSpeaking(false);onComplete?.()}
-        if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==='undefined'){setAudioError('Voz indisponível neste dispositivo. A pista continua nas legendas.');finish();return}
-        const utterance=new SpeechSynthesisUtterance(spokenText.current);utterance.lang='pt-PT';utterance.rate=1;utterance.onend=finish;utterance.onerror=()=>{setAudioError('Não foi possível reproduzir a voz. Usa as legendas ou toca em Ouvir.');finish()}
-        speechTimer.current=setTimeout(()=>{utterance.onend=null;utterance.onerror=null;window.speechSynthesis.cancel();setAudioError('A voz demorou demasiado. A resposta está nas legendas.');finish()},Math.min(14000,Math.max(5000,spokenText.current.length*85)))
-        window.speechSynthesis.resume();window.speechSynthesis.speak(utterance);return
+        let done=false
+        const finish=()=>{if(done)return;done=true;if(speechTimer.current)clearTimeout(speechTimer.current);speechTimer.current=null;speakingNow.current=false;if(alive.current)setSpeaking(false);onComplete?.()}
+        if(clip!=='hello'){finish();return}
+        if(manual)await activateLunaAudio()
+        if(closed.current||!alive.current)return
+        const started=await playLiveAudio(VENTURA_ARCHIVE_AUDIO,finish,contact.id)
+        if(!started){setAudioError('Não foi possível reproduzir o excerto. A pista do jogo continua disponível.');finish();return}
+        if(!done)speechTimer.current=setTimeout(()=>{stopLunaAudio();setAudioError('O excerto demorou demasiado. Podes tentar novamente.');finish()},5500)
+        return
       }
       if(manual) await activateLunaAudio()
       if(closed.current||!alive.current)return
@@ -72,12 +75,12 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
     const remaining=session.expiresAt-Date.now()
     if(remaining<=0){finalize();return}
     endingNow.current=true;setClosing(true);setRinging(false);setBusy(false);controller.current?.abort();stopInput();stopVoice()
-    const farewell=session.farewellText||contact.recordedGoodbye
+    const farewell=localVoice?'Ajuda terminada. Boa sorte!':session.farewellText||contact.recordedGoodbye
     spokenText.current=farewell;setReply(farewell);setHeard('');setError('')
     endingTimer.current=setTimeout(finalize,Math.min(remaining,5500))
     if(live&&!session.farewellAudio){endingTimer.current&&clearTimeout(endingTimer.current);endingTimer.current=setTimeout(finalize,Math.min(remaining,1800));return}
     void say('bye',session.farewellAudio,false,finalize)
-  },[contact.recordedGoodbye,finalize,live,say,session.expiresAt,session.farewellAudio,session.farewellText,stopInput,stopVoice])
+  },[contact.recordedGoodbye,finalize,live,localVoice,say,session.expiresAt,session.farewellAudio,session.farewellText,stopInput,stopVoice])
   useEffect(()=>{
     alive.current=true
     focusBefore.current=document.activeElement as HTMLElement;dialog.current?.focus()
@@ -85,9 +88,9 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
     window.addEventListener('keydown',onKey)
     const previous=document.body.style.overflow;document.body.style.overflow='hidden'
     const stopRing=getGamePreference('sfx')?playCallTone('ring'):()=>{}
-    const ring=setTimeout(()=>{if(!alive.current||closed.current||endingNow.current)return;stopRing();if(getGamePreference('sfx'))playCallTone('connect');setRinging(false);spokenText.current=session.greetingText||contact.greeting;setReply(spokenText.current);void say('hello',session.greetingAudio,false,()=>{if(localVoice&&!autoHint.current&&!closed.current&&!endingNow.current){autoHint.current=true;requestHint.current()}})},live?920:1150)
+    const ring=setTimeout(()=>{if(!alive.current||closed.current||endingNow.current)return;stopRing();if(getGamePreference('sfx'))playCallTone('connect');setRinging(false);spokenText.current=localVoice?'Excerto de arquivo de uma intervenção pública. A pista do jogo surge a seguir.':session.greetingText||contact.greeting;setReply(spokenText.current);void say('hello',session.greetingAudio,false,()=>{if(localVoice&&!autoHint.current&&!closed.current&&!endingNow.current){autoHint.current=true;requestHint.current()}})},live?920:1150)
     const tick=setInterval(()=>{const n=Math.max(0,Math.ceil((session.expiresAt-Date.now())/1000));setSeconds(n);if(n===0)finalize();else if(n<=3&&!working.current&&!speakingNow.current&&!playerSpeaking.current&&!endingNow.current)close()},150)
-    return ()=>{alive.current=false;clearInterval(tick);clearTimeout(ring);stopRing();controller.current?.abort();if(endingTimer.current)clearTimeout(endingTimer.current);if(speechTimer.current)clearTimeout(speechTimer.current);if(localVoice)window.speechSynthesis?.cancel();stopLunaAudio();window.removeEventListener('keydown',onKey);document.body.style.overflow=previous;focusBefore.current?.focus()}
+    return ()=>{alive.current=false;clearInterval(tick);clearTimeout(ring);stopRing();controller.current?.abort();if(endingTimer.current)clearTimeout(endingTimer.current);if(speechTimer.current)clearTimeout(speechTimer.current);stopLunaAudio();window.removeEventListener('keydown',onKey);document.body.style.overflow=previous;focusBefore.current?.focus()}
   },[session.expiresAt,say,close,finalize,contact.greeting,session.greetingAudio,session.greetingText,live,localVoice])
   listenAllowed.current=live&&captureReady&&!muted&&!ringing&&!busy&&!speaking&&!audioError&&!closing&&!endingNow.current&&turns>0&&seconds>3
   useEffect(()=>{
@@ -123,7 +126,7 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
   autoSend.current=audio=>{if(listenAllowed.current&&!speakingNow.current)void send('',audio)}
   if(typeof document==='undefined')return null
   const locked=ringing||closing||busy||speaking||turns<=0||seconds<=0
-  const state=closing?'A terminar a chamada…':ringing?'A chamar…':voiceActive?'A ouvir-te…':busy?'A responder…':speaking?'A falar contigo':live?(turns<=0?'Fim da conversa':muted?'Microfone silenciado':audioError?'Som bloqueado':!voiceInput?'Escreve a tua pergunta':captureReady?'Fala, estou a ouvir.':'A ligar o microfone…'):'Na linha'
+  const state=closing?'A terminar a chamada…':ringing?'A chamar…':voiceActive?'A ouvir-te…':busy?'A responder…':speaking?(localVoice?'A reproduzir arquivo':'A falar contigo'):live?(turns<=0?'Fim da conversa':muted?'Microfone silenciado':audioError?'Som bloqueado':!voiceInput?'Escreve a tua pergunta':captureReady?'Fala, estou a ouvir.':'A ligar o microfone…'):'Na linha'
   const motionOff=getGamePreference('reducedMotion')
   const callState=closing?'ending':ringing?'connecting':busy?'thinking':speaking?'speaking':voiceActive?'listening':'connected'
   const askQuestion=()=>void send(CALL_QUESTION_SHORTCUT)
@@ -135,7 +138,7 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
       <div className={styles.card} role="dialog" aria-modal="true" aria-label={'Chamada de ajuda — '+contact.name} tabIndex={-1} ref={dialog} style={{'--contact':contact.accent} as CSSProperties} data-call-state={callState} data-motion-off={motionOff} data-call-design="linha-nacional-v9" data-founder={isFounderContact(contact)}>
         <header className={styles.top}>
           <span className={styles.brand}><PhoneCall size={17}/> <span>ACORDA <b>PORTUGAL</b></span></span>
-          <span className={styles.line}><Signal size={15}/>{live?'Linha IA':localVoice?'Pista · voz do dispositivo':'Áudio gravado'}</span>
+          <span className={styles.line}><Signal size={15}/>{live?'Linha IA':localVoice?'Arquivo + pista do jogo':'Áudio gravado'}</span>
         </header>
         <div className={styles.callLayout}>
           <section className={styles.callFace} aria-label="Contacto ativo">
@@ -143,18 +146,18 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
             <span className={styles.callType}>{ringing?'CHAMADA A SAIR':closing?'A DESLIGAR':'CHAMADA DE AJUDA'}</span>
             <div className={styles.portrait}><ContactPortrait contact={contact} eager/><span className={styles.portraitDot}><PhoneCall size={14}/></span></div>
             <h2>{contact.name}</h2><p className={styles.specialty}>{contact.specialty}</p>
-            <span className={styles.identity}>{callIdentity(contact)}</span>
+            <span className={styles.identity}>{localVoice?'Gravação de arquivo · Não é uma chamada real':callIdentity(contact)}</span>
             <div className={styles.callClock} role="status"><span className={styles.connectionDot}/>{ringing?'A chamar…':clock(elapsed)}</div>
             <div className={styles.signalPanel} aria-live="polite"><div className={styles.wave} aria-hidden="true" data-active={speaking||voiceActive}>{Array.from({length:15},(_,i)=><i key={i} style={{'--n':i} as CSSProperties}/>)}</div><span>{state}</span></div>
             <div className={styles.timeRemaining} data-urgent={seconds<=7}><span>Tempo disponível</span><strong>{clock(seconds)}</strong><div><i style={{width:Math.min(100,Math.max(0,seconds/duration*100))+'%'}}/></div></div>
           </section>
           <section className={styles.details} aria-label="Pergunta e conversa">
             <div className={styles.question}>
-              <button type="button" className={styles.questionHeader} aria-expanded={showQuestion} onClick={()=>setShowQuestion(v=>!v)}><CircleHelp size={18}/><span><b>Pergunta em jogo</b><small>Partilhada com o contacto</small></span>{showQuestion?<ChevronUp size={18}/>:<ChevronDown size={18}/>}</button>
+              <button type="button" className={styles.questionHeader} aria-expanded={showQuestion} onClick={()=>setShowQuestion(v=>!v)}><CircleHelp size={18}/><span><b>Pergunta em jogo</b><small>{localVoice?'Pista gerada pelo jogo':'Partilhada com o contacto'}</small></span>{showQuestion?<ChevronUp size={18}/>:<ChevronDown size={18}/>}</button>
               {showQuestion&&<div className={styles.questionBody}><h3>{session.question.question}</h3><div className={styles.options}>{session.question.options.map(o=><div key={o.key} className={styles.option}><b>{o.key}</b><span>{o.text}</span></div>)}</div></div>}
               <button type="button" className={styles.shareQuestion} disabled={locked||voiceActive} onClick={askQuestion}><PhoneCall size={17}/>{live?'Pedir ajuda com a pergunta':localVoice?'Receber pista da pergunta':'Ouvir pista gravada'}</button>
             </div>
-            {showCaptions&&<div className={styles.transcript} aria-live="polite"><span className={styles.captionTitle}>Legendas da chamada</span>{live&&heard&&<p className={styles.heard}><b>Tu</b> {heard}</p>}<p><b>{contact.name}</b> {reply||'A estabelecer ligação…'}</p></div>}
+            {showCaptions&&<div className={styles.transcript} aria-live="polite"><span className={styles.captionTitle}>{localVoice?'Informação e pista do jogo':'Legendas da chamada'}</span>{live&&heard&&<p className={styles.heard}><b>Tu</b> {heard}</p>}<p><b>{localVoice?'Acorda Portugal':contact.name}</b> {reply||'A estabelecer ligação…'}</p></div>}
             {showText&&live&&<form className={styles.form} onSubmit={e=>{e.preventDefault();void send(text)}}><input value={text} onChange={e=>setText(e.target.value)} maxLength={500} placeholder="Escreve a tua pergunta…" aria-label="Escreve a tua pergunta" disabled={locked||voiceActive}/><button type="submit" disabled={locked||voiceActive||!text.trim()} aria-label="Enviar pergunta">{busy?<Loader2 size={20} className={styles.spin}/>:<Send size={20}/>}</button></form>}
             {(audioError||error)&&<p className={styles.error} role="status">{audioError||error}</p>}
           </section>
@@ -163,12 +166,12 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
           <div className={styles.callMeta}><span><ShieldCheck size={14}/> Partida em pausa</span><span>{turns} {turns===1?'intervenção':'intervenções'} restante{turns===1?'':'s'}</span></div>
           <div className={styles.controls}>
             {voiceInput&&live?<button type="button" className={styles.control} disabled={closing||ringing||!captureReady||turns<=0} aria-pressed={muted} onClick={()=>setMuted(m=>!m)}><span>{muted?<MicOff size={23}/>:<Mic size={23}/>}</span><small>{muted?'Ativar mic.':'Silenciar'}</small></button>:<button type="button" className={styles.control} disabled={locked} onClick={askQuestion}><span><Headphones size={23}/></span><small>Ouvir pista</small></button>}
-            <button type="button" className={styles.control} disabled={ringing||closing||busy||voiceActive||!reply} onClick={()=>speaking?stopVoice():void say(replyClip.current,replyAudio.current,true)}><span>{speaking?<Pause size={23}/>:<Volume2 size={23}/>}</span><small>{speaking?'Interromper':'Ouvir'}</small></button>
+            <button type="button" className={styles.control} disabled={ringing||closing||busy||voiceActive||!reply} onClick={()=>{if(speaking){stopVoice();if(localVoice&&!autoHint.current){autoHint.current=true;requestHint.current()}}else if(localVoice)void say('hello',undefined,true);else void say(replyClip.current,replyAudio.current,true)}}><span>{speaking?<Pause size={23}/>:<Volume2 size={23}/>}</span><small>{speaking?'Interromper':localVoice?'Ouvir arquivo':'Ouvir'}</small></button>
             <button type="button" className={styles.control} aria-pressed={showCaptions} onClick={()=>setShowCaptions(v=>!v)}><span><MessageCircle size={23}/></span><small>Legendas</small></button>
             {live&&voiceInput&&<button type="button" className={styles.control} aria-pressed={showText} onClick={()=>setShowText(v=>!v)}><span><Send size={22}/></span><small>Escrever</small></button>}
             <button type="button" className={`${styles.control} ${styles.hangup}`} onClick={closing?finalize:close} aria-label="Desligar e voltar ao jogo"><span><PhoneOff size={26}/></span><small>{closing?'Terminar já':'Desligar'}</small></button>
           </div>
-          <p className={styles.disclosure}>{contact.caricature?'Personagem IA não oficial · Não é a pessoa real nem a sua voz.':'Avatar IA oficial do fundador · voz sintética.'}{live&&voiceInput?' O microfone é processado pela IA.':''}</p>
+          <p className={styles.disclosure}>{localVoice?'Excerto real de uma intervenção pública. A pista é do jogo; não são palavras nem uma resposta da pessoa gravada.':contact.caricature?'Personagem IA não oficial · Não é a pessoa real nem a sua voz.':'Avatar IA oficial do fundador · voz sintética.'}{live&&voiceInput?' O microfone é processado pela IA.':''}</p>
         </footer>
       </div>
     </div>,document.body)
