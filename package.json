@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node build-support/prepare-studio-opening.cjs && node scripts/test-royale.mjs && node scripts/test-presenter-cast.cjs && node scripts/test-title-art.cjs && node build-support/prepare-recovery-email.cjs && node build-support/prepare-arena-art.cjs && node build-support/prepare-match-audio.cjs && node build-support/prepare-presenter-voice.cjs && node build-support/prepare-presenter-neural.cjs && node build-support/prepare-luna-voice.cjs && next build",
+    "build": "node build-support/audit-login-state.cjs && node build-support/prepare-studio-opening.cjs && node scripts/test-royale.mjs && node scripts/test-presenter-cast.cjs && node scripts/test-title-art.cjs && node build-support/prepare-recovery-email.cjs && node build-support/prepare-arena-art.cjs && node build-support/prepare-match-audio.cjs && node build-support/prepare-presenter-voice.cjs && node build-support/prepare-presenter-neural.cjs && node build-support/prepare-luna-voice.cjs && next build",
     "recovery:sync-template": "node build-support/sync-recovery-email.cjs",
     "start": "next start",
     "lint": "eslint .",
