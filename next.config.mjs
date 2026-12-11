@@ -1,7 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   outputFileTracingIncludes: {
-    '/api/presenter/speech': ['./presenter-runtime/**/*'],
     '/api/luna/call': ['./presenter-runtime/neural/**/*'],
   },
   images: {

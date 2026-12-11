@@ -1,5 +1,4 @@
 'use client'
-import { MatchPresenter } from './match-presenter'
 
 import React, { type ReactNode } from 'react'
 import Link from 'next/link'
@@ -52,7 +51,7 @@ export function DuelResultScreen({ duel, uid, profile, me, reward, rewardError, 
   return <MatchResultStage tone={tone} mode="MODO LIVRE · NÃO CLASSIFICATIVO" arena={arena} matchKey={duel.id}>
     <main className={s.main}>
       <div className={s.duelSpotlight}>
-        <ResultDuelHero tone={tone} title={title} caption={caption} presenter={<MatchPresenter compact roundKey={duel.id+':result'} round={0} prompt="" moment={winner?'win':draw?'draw':confirmedWinner?'loss':'finished'}/>}/>
+        <ResultDuelHero tone={tone} title={title} caption={caption}/>
         <div className={s.duelPlayers}><DuelPlayer player={duel.playerA} uid={uid} winner={duel.winnerUid} profile={profile} total={total} matchKey={duel.id}/><DuelPlayer player={duel.playerB} uid={uid} winner={duel.winnerUid} profile={profile} total={total} matchKey={duel.id}/></div>
       </div>
       <div className={s.side}>

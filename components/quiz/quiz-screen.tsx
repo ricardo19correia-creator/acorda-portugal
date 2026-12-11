@@ -11,9 +11,6 @@ import { ArenaAtmosphere } from './arena-vista'
 import { getArenaPresentation } from '@/lib/arena-presentation'
 import { canUseMeritArena } from '@/lib/merit-arenas'
 import { StudioFrame } from './studio-frame'
-import { usePresenterPrefetch } from '@/hooks/use-presenter-prefetch'
-import { MatchPresenter } from './match-presenter'
-import { resolvePresenterTerritory } from '@/lib/presenter'
 import { RoundSpectacle, LockMeter } from './round-spectacle'
 import { useMatchSoundscape } from '@/hooks/use-match-soundscape'
 import { MATCH_LOCK_MS, MATCH_CORRECT_HOLD_MS, MATCH_WRONG_HOLD_MS } from '@/lib/match-presentation'
@@ -720,7 +717,7 @@ export function QuizScreen({
     }
   }, [rawQ])
   const q = currentQuestion
-  usePresenterPrefetch(eventReady ? q.question || q.pergunta : '', eventReady ? questions[currentIndex+1]?.question || questions[currentIndex+1]?.pergunta : '', step)
+
   const total = questions?.length || 10
   // Only award time / accept input once the exact current image is actually visible.
   const [visualRetry, setVisualRetry] = useState(0)
@@ -1513,7 +1510,7 @@ export function QuizScreen({
                   </div>
                 </div>
                 </div>
-                <MatchPresenter categorySlug={categorySlug} territory={resolvePresenterTerritory(categorySlug,{city:cityParam,district:districtParam},{city:profile?.city,district:profile?.district})} className={isVisualMode ? undefined : matchStyles.stageSpace} compact={isVisualMode} roundKey={gameId+':'+step+':'+q.id} round={step} questionId={String(q.id)} prompt={qPrompt} moment={answerFeedback==='idle'?'question':answerFeedback} blocked={!visualReady || showCinematicIntro || luna.blocked || luna.pending || isExitModalOpen || Boolean(selectedPreviewAid)}/>
+                
               </div>
               {isVisualMode ? (
             <section className={cn(visualStyles.stage, matchStyles.visualQuestion)} aria-label="Desafio Visual">

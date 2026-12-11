@@ -313,3 +313,16 @@
 @media(max-height:800px) and (orientation:portrait){.shell .stageSpace{min-height:clamp(92px,17dvh,155px)}}
 @media(max-height:660px) and (orientation:portrait){.shell .stageSpace{min-height:78px}}
 @media(max-height:650px) and (orientation:landscape){.shell .stageSpace{min-height:55px}}
+
+/* Presenter-free gameplay: the arena header is compact and the question gets the space. */
+.shell .arenaHero{flex:0 0 auto;min-height:0;gap:0}
+.shell .questionZone{flex:1;justify-content:center;min-height:0}
+.shell .questionCard{flex:0 0 auto}
+.shell .questionBody{padding-block:clamp(16px,3.8dvh,38px)}
+.shell .questionBody h1{font-size:clamp(17px,4.7vw,27px);line-height:1.32}
+.shell .questionBody h1[data-long=true]{font-size:clamp(15px,4vw,22px)}
+.shell .answer{min-height:clamp(46px,6.8dvh,66px)}
+.shell .arenaDeck{padding-block:6px}
+.duel .duelLeft{justify-content:center}
+@media(max-height:700px) and (orientation:portrait){.shell .questionBody{padding-block:12px}.shell .answer{min-height:44px}}
+@media(max-height:650px) and (orientation:landscape){.shell .questionBody{padding-block:8px}.shell .questionBody h1,.shell .questionBody h1[data-long=true]{font-size:clamp(13px,1.9vw,18px)}.shell .arenaDeck{padding-block:0}.shell .answer{min-height:43px}}

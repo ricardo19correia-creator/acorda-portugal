@@ -79,8 +79,6 @@ import matchStyles from '@/components/quiz/match-arena.module.css'
 import { ArenaAtmosphere } from '@/components/quiz/arena-vista'
 import { getArenaPresentation } from '@/lib/arena-presentation'
 import { StudioFrame } from '@/components/quiz/studio-frame'
-import { usePresenterPrefetch } from '@/hooks/use-presenter-prefetch'
-import { MatchPresenter } from '@/components/quiz/match-presenter'
 import { RoundSpectacle, LockMeter } from '@/components/quiz/round-spectacle'
 import { useMatchSoundscape } from '@/hooks/use-match-soundscape'
 import { MATCH_LOCK_MS, DUEL_REVEAL_HOLD_MS } from '@/lib/match-presentation'
@@ -502,7 +500,7 @@ export function DuelArena({
   // Both devices render the same committed round and immutable question/options.
   const currentQIndex = duel?.roundIndex ?? me?.currentQuestionIndex ?? 0
   const currentQuestion = duel?.questions ? duel.questions[currentQIndex] : null
-  usePresenterPrefetch(currentQuestion?.question, duel?.questions?.[currentQIndex+1]?.question, currentQIndex)
+
   const isFinishedForMe = me ? me.finished || currentQIndex >= (duel?.questions?.length || 10) : false
   // The committed answer also keeps the round locked after a page reload.
   const committedAnswer = me?.answers.find(a => a.questionIndex === currentQIndex)
@@ -1291,7 +1289,7 @@ export function DuelArena({
             {/* ========================================================= */}
             {/* 2. CENTRO: PAINEL DA PERGUNTA (O CENTRO DO DUELO)         */}
             {/* ========================================================= */}
-            <MatchPresenter categorySlug={currentQuestion?.category||'portugal'} className={matchStyles.stageSpace} roundKey={duel.id+':'+currentQIndex} round={currentQIndex} questionId={currentQuestion ? String(currentQuestion.id) : undefined} prompt={cleanQuestionPrompt(currentQuestion?.question || '')} moment={roundState==='idle'?'question':roundState} blocked={luna.blocked || luna.pending || isSurrenderModalOpen || Boolean(selectedPreviewAid)}/>
+            
             <div className={cn(matchStyles.duelPrompt,"w-full flex flex-col items-center justify-center relative")}>
               <div data-feedback={roundState} className={cn(matchStyles.duelQuestion, "w-full min-h-[110px] sm:min-h-[140px] md:min-h-[160px] p-4 sm:p-7 flex flex-col justify-center items-center text-center")}>
                 <StudioFrame/>
