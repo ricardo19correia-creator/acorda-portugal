@@ -1613,7 +1613,6 @@ export function QuizScreen({
               </button>
             )}
           </footer>
-          <p className={matchStyles.beta}>Beta público · Em desenvolvimento</p>
         </div>
 
         {luna.chooser && <CallChooser stocks={luna.stocks} pending={luna.pending} dialCancelable={luna.dialCancelable} openingId={luna.openingId} error={luna.error} onClose={luna.dismiss} onSelect={(id,live,withMicrophone)=>void luna.start(id,live,withMicrophone)}/>}
