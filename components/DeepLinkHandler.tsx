@@ -3,7 +3,7 @@ import { withExclusiveLogin } from '@/lib/session-manager'
 
 import { useEffect, useState } from 'react'
 import { GoogleAuthProvider, signInWithCredential } from 'firebase/auth'
-import { openNativeCredential, finishNativeAuth } from '@/lib/native-auth-handoff'
+import { openNativeCredential, finishNativeAuth, hasPendingNativeAuth } from '@/lib/native-auth-handoff'
 import { sanitizeRedirectUrl } from '@/lib/auth-helpers'
 import { auth } from '@/lib/firebase'
 import { useRouter } from 'next/navigation'
@@ -19,7 +19,7 @@ export default function DeepLinkHandler() {
     let removeListener: (() => void) | undefined
     let disposed = false
 
-    const processDeepLinkUrl = async (urlStr: string | null | undefined) => {
+    const processDeepLinkUrl = async (urlStr: string | null | undefined, replay = false) => {
       if (!urlStr) return
       let state = ''
       let ownsAttempt = false
@@ -30,6 +30,7 @@ export default function DeepLinkHandler() {
         state = parsed.searchParams.get('state') || ''
         const payload = parsed.searchParams.get('payload') || ''
         if (!state || !payload || (processingStates.has(state) || completedStates.has(state))) return
+        if (replay && !hasPendingNativeAuth(state)) return
         processingStates.add(state)
         ownsAttempt = true
         setAuthError(null)
@@ -73,7 +74,7 @@ export default function DeepLinkHandler() {
         if (disposed) { void urlHandle.remove(); return }
         try {
           const launchUrlData = await App.getLaunchUrl()
-          if (launchUrlData?.url) void processDeepLinkUrl(launchUrlData.url)
+          if (launchUrlData?.url) void processDeepLinkUrl(launchUrlData.url, true)
         } catch {
           console.warn('[DEEP LINK] Não foi possível obter o URL inicial.')
         }
@@ -82,7 +83,7 @@ export default function DeepLinkHandler() {
         const resumeHandle = await App.addListener('appStateChange', ({ isActive }) => {
           if (!isActive || disposed || processingStates.size) return
           void App.getLaunchUrl().then(result => {
-            if (result?.url) void processDeepLinkUrl(result.url)
+            if (result?.url) void processDeepLinkUrl(result.url, true)
           }).catch(() => {})
         })
         if (disposed) { void urlHandle.remove(); void resumeHandle.remove(); return }
