@@ -3,7 +3,7 @@
 import { PRESENCE_SESSION_ENDED } from '@/lib/presence-core'
 import { auth } from '@/lib/firebase'
 import { sessionConfirmationRemaining } from '@/lib/session-recovery'
-import { GoogleAuthProvider, reauthenticateWithCredential, type AuthCredential, type User, type UserCredential } from 'firebase/auth'
+import { GoogleAuthProvider, reauthenticateWithCredential, signInWithCredential, type OAuthCredential, type AuthCredential, type User, type UserCredential } from 'firebase/auth'
 
 export const ACTIVE_SESSION_STORAGE_KEY = 'ap_active_session_id'
 export const LEGACY_SESSION_STORAGE_KEY = 'active_session_id'
@@ -251,7 +251,7 @@ async function requestSession(user: User, action: 'claim' | 'restore' | 'status'
 }
 
 /** Login initiation is registered BEFORE Firebase emits onAuthStateChanged. */
-export async function withExclusiveLogin<T extends UserCredential>(login: () => Promise<T>, googleCredential?: AuthCredential): Promise<T> {
+export async function withExclusiveLogin(login: () => Promise<UserCredential>, googleCredential?: AuthCredential): Promise<UserCredential> {
   if (interactiveLogin) throw new Error('Já existe um início de sessão em curso.')
   let done!: () => void
   const flight = new Promise<void>(resolve => { done = resolve })
@@ -260,8 +260,7 @@ export async function withExclusiveLogin<T extends UserCredential>(login: () => 
   sessionGeneration++
   try {
     const credential = await login()
-    await registerGoogleUserSession(credential, googleCredential)
-    return credential
+    return await registerGoogleUserSession(credential, googleCredential)
   } finally {
     if (interactiveLogin === flight) interactiveLogin = null
     done()
@@ -297,18 +296,41 @@ export async function registerUserSession(user: User): Promise<string> {
 // otherwise collide with an earlier lease issued in the same second. Never
 // relax the server's monotonic auth_time or recover a displaced device using
 // a stale Firebase token: reauthenticate with the actual Google credential.
-export async function registerGoogleUserSession(result: UserCredential, suppliedCredential?: AuthCredential): Promise<string> {
-  try { return await registerUserSession(result.user) } catch (error) {
+export async function registerGoogleUserSession(result: UserCredential, suppliedCredential?: AuthCredential): Promise<UserCredential> {
+  try { await registerUserSession(result.user); return result } catch (error) {
     if ((error as {code?: string})?.code !== 'SESSION_CLAIM_CONFLICT') throw error
     const google = suppliedCredential || GoogleAuthProvider.credentialFromResult(result)
     if (!google || google.providerId !== 'google.com' || auth.currentUser?.uid !== result.user.uid) throw error
+    // Only the server can determine whether a previous founder migration is
+    // eligible for verified Google provider recovery. Ordinary players never
+    // change their identity or moderation state through this endpoint.
+    const googleIdToken=(google as OAuthCredential).idToken
+    if (googleIdToken) {
+      let recovery: Response | undefined
+      try {
+        recovery=await fetch('/api/session/founder-recovery',{
+          method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await result.user.getIdToken()},
+          body:JSON.stringify({googleIdToken}),cache:'no-store',signal:AbortSignal.timeout(30000),
+        })
+      } catch { /* ordinary conflict handling remains available */ }
+      if(recovery?.ok){
+        const repaired=await recovery.json()
+        if(repaired.ok&&typeof repaired.targetUid==='string'&&auth.currentUser?.uid===result.user.uid){
+          const canonical=await signInWithCredential(auth,google)
+          if(canonical.user.uid!==repaired.targetUid)throw error
+          await registerUserSession(canonical.user)
+          return canonical
+        }
+      }
+    }
     await new Promise(resolve => setTimeout(resolve, 1100))
     const current = auth.currentUser
     if (!current || current.uid !== result.user.uid) throw error
     const fresh = await reauthenticateWithCredential(current, google)
     if (fresh.user.uid !== result.user.uid || auth.currentUser?.uid !== result.user.uid) throw error
     await fresh.user.getIdToken(true)
-    return registerUserSession(fresh.user)
+    await registerUserSession(fresh.user)
+    return fresh
   }
 }
 
