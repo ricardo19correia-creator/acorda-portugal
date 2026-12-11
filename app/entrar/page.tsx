@@ -6,11 +6,9 @@ import { Suspense, useState, useEffect, type ReactNode, type InputHTMLAttributes
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
-  createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  updateProfile,
 } from 'firebase/auth'
-import { ArrowRight, User, LockKeyhole, Mail, MapPin, CheckCircle2, AlertCircle, ShieldCheck, Loader2, Gift, Building2, Eye, EyeOff, ChevronDown } from 'lucide-react'
+import { ArrowRight, LockKeyhole, Mail, CheckCircle2, AlertCircle, ShieldCheck, Loader2, Gift, Eye, EyeOff } from 'lucide-react'
 import { auth } from '@/lib/firebase'
 import { requestPasswordRecovery, PASSWORD_RECOVERY_MESSAGE } from '@/lib/password-recovery'
 import { useAuth } from '@/components/auth-provider'
@@ -21,9 +19,7 @@ import {
   getPostLoginRedirectTarget,
   sanitizeRedirectUrl,
   mapAuthErrorMessage,
-  createNewUserDocument,
 } from '@/lib/auth'
-import { PORTUGAL_DISTRICTS, getDistrictCities, isValidCityForDistrict } from '@/data/districts'
 import { ArenaAccessArt } from '@/components/auth-wall-modal'
 import styles from '@/components/auth-premium.module.css'
 
@@ -54,12 +50,8 @@ export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'lo
   const [mode, setMode] = useState<'login' | 'register' | 'reset'>(initialMode)
 
   // Form fields
-  const [name, setName] = useState('')
-  const [district, setDistrict] = useState<string>('')
-  const [city, setCity] = useState<string>('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
 
   // State
   const [loading, setLoading] = useState(false)
@@ -105,74 +97,6 @@ export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'lo
     try {
       await withExclusiveLogin(() => signInWithEmailAndPassword(auth, cleanEmail, cleanPassword))
       // O useEffect acima irá verificar se precisa de onboarding ou redirecionar
-    } catch (err: any) {
-      setError(mapAuthErrorMessage(err))
-      setLoading(false)
-    }
-  }
-
-  // Create Account
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError(null)
-    setSuccessMessage(null)
-
-    const cleanName = typeof name === 'string' ? name.trim() : ''
-    const cleanEmail = typeof email === 'string' ? email.trim() : ''
-    const cleanPassword = typeof password === 'string' ? password : ''
-    const cleanConfirmPassword = typeof confirmPassword === 'string' ? confirmPassword : ''
-    const cleanDistrict = typeof district === 'string' ? district.trim() : ''
-    const cleanCity = typeof city === 'string' ? city.trim() : ''
-
-    if (!cleanName) {
-      setError('Por favor, escolhe um nome ou nickname.')
-      return
-    }
-    if (!cleanDistrict) {
-      setError('Por favor, escolhe obrigatoriamente o teu Distrito de representação.')
-      return
-    }
-    if (!cleanCity) {
-      setError('Por favor, escolhe obrigatoriamente a tua Cidade de representação.')
-      return
-    }
-    if (!isValidCityForDistrict(cleanDistrict, cleanCity)) {
-      setError('A cidade selecionada não pertence ao distrito escolhido.')
-      return
-    }
-    if (!cleanEmail || !cleanPassword) {
-      setError('Por favor, preenche o email e a palavra-passe.')
-      return
-    }
-    if (!EMAIL_REGEX.test(cleanEmail)) {
-      setError('Por favor, introduz um endereço de email válido.')
-      return
-    }
-    if (cleanPassword.length < 6) {
-      setError('A palavra-passe deve conter pelo menos 6 caracteres.')
-      return
-    }
-    if (cleanPassword !== cleanConfirmPassword) {
-      setError('As palavras-passe não coincidem.')
-      return
-    }
-
-    if (!auth) {
-      setError('Serviço de autenticação temporariamente indisponível.')
-      return
-    }
-
-    setLoading(true)
-    try {
-      await withExclusiveLogin(async () => {
-        const credential = await createUserWithEmailAndPassword(auth, cleanEmail, cleanPassword)
-        await updateProfile(credential.user, { displayName: cleanName })
-        await createNewUserDocument(credential.user, cleanDistrict, cleanCity, cleanName)
-        return credential
-      })
-
-      const destination = getPostLoginRedirectTarget(redirectTarget)
-      router.push(destination)
     } catch (err: any) {
       setError(mapAuthErrorMessage(err))
       setLoading(false)
@@ -240,7 +164,8 @@ export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'lo
             </div>
             {mode==='register'&&<div className={styles.reward}><Gift size={19}/><span><b>OFERTA DE ENTRADA</b><small>50 moedas + avatar oficial</small></span></div>}
             <GoogleAuthButton text={mode==='register'?'Criar conta com Google':'Continuar com Google'} redirectTarget={redirectTarget} onError={setError} className={styles.google}/>
-            <div className={styles.divider}><span>ou com email</span></div>
+            {mode==='login'&&<div className={styles.divider}><span>ou com email (contas existentes)</span></div>}
+            {mode==='register'&&<p className={styles.terms}>O registo é exclusivo através do Google. Após autenticação, escolhe o teu distrito e município de representação.</p>}
           </>}
           {error&&<div className={styles.alert} role="alert"><AlertCircle size={18}/><span>{error}</span></div>}
           {successMessage&&<div className={styles.success} role="status"><CheckCircle2 size={18}/><span>{successMessage}</span></div>}
@@ -248,20 +173,6 @@ export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'lo
             <Field label="Email" id="login-email" icon={<Mail size={18}/>} type="email" autoComplete="email" inputMode="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="teu.email@exemplo.pt"/>
             <PasswordField label="Palavra-passe" id="login-password" help={<button className={styles.textButton} type="button" disabled={loading} onClick={()=>changeMode('reset')}>Esqueceste-te?</button>} autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="A tua palavra-passe"/>
             <FormSubmit loading={loading} loadingText="A autenticar…">Entrar no jogo</FormSubmit>
-          </form>}
-          {mode==='register'&&<form className={styles.form} onSubmit={handleRegister}>
-            <div className={styles.formSection}><span>01</span> PERFIL DE JOGADOR</div>
-            <Field label="Nome de jogador" id="register-name" icon={<User size={18}/>} type="text" autoComplete="nickname" required value={name} onChange={e=>setName(e.target.value)} placeholder="Ex.: Viriato_PT"/>
-            <div className={styles.twoFields}>
-              <div className={styles.field}><label htmlFor="register-district">Distrito / arquipélago <span>*</span></label><div className={styles.inputWrap}><MapPin size={18}/><select id="register-district" required value={district} onChange={e=>{const next=e.target.value;setDistrict(next);setCity(getDistrictCities(next)[0]||next)}}><option value="" disabled>Escolher distrito</option>{PORTUGAL_DISTRICTS.map(d=><option key={d} value={d}>{d}</option>)}</select><ChevronDown size={16} className={styles.chevron}/></div></div>
-              <div className={styles.field}><label htmlFor="register-city">Cidade / município <span>*</span></label><div className={styles.inputWrap}><Building2 size={18}/><select id="register-city" required disabled={!district} value={city} onChange={e=>setCity(e.target.value)}><option value="" disabled>{district?'Escolher município':'Escolhe o distrito'}</option>{district&&getDistrictCities(district).map(c=><option key={c} value={c}>{c}</option>)}</select><ChevronDown size={16} className={styles.chevron}/></div></div>
-            </div>
-            <p className={styles.territoryNote}><MapPin size={16}/> O distrito e município ficam permanentemente associados à tua conta para os rankings e desafios territoriais.</p>
-            <div className={styles.formSection}><span>02</span> CREDENCIAIS DE ACESSO</div>
-            <Field label="Email" id="register-email" icon={<Mail size={18}/>} type="email" autoComplete="email" inputMode="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="teu.email@exemplo.pt"/>
-            <PasswordField label="Palavra-passe" id="register-password" autoComplete="new-password" minLength={6} required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Mínimo 6 caracteres"/>
-            <PasswordField label="Confirmar palavra-passe" id="register-confirm" autoComplete="new-password" minLength={6} required value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Repete a palavra-passe"/>
-            <FormSubmit loading={loading} loadingText="A criar conta…">Criar conta e começar</FormSubmit>
           </form>}
           {mode==='reset'&&<form className={styles.form} onSubmit={handleResetPassword}>
             <Field label="Email da conta" id="reset-email" icon={<Mail size={18}/>} type="email" inputMode="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="teu.email@exemplo.pt"/>
