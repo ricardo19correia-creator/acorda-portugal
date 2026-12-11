@@ -13,9 +13,9 @@ export type CallContact = typeof contacts[number]
 export const CALL_CONTACTS: readonly CallContact[] = contacts
 export const getCallContact = (id:unknown) => CALL_CONTACTS.find(contact => contact.id === id)
 export const isCallContact = (id:unknown) => Boolean(getCallContact(id))
-// Voice archive only: do not sell or initiate a synthetic Ventura call.
-// Preserve all existing inventory during the staged rollout.
-export const isCallAvailable = (_id:unknown): boolean => false
+// Enable only the explicitly labelled unofficial game simulation.
+// Other contacts remain locked; preserve all existing inventory.
+export const isCallAvailable = (id:unknown): boolean => id === 'AID_019'
 export const CALL_COMING_SOON = 'Em construção · Brevemente'
 export const callPortrait = (contact:CallContact) => contact.portrait
 export const isFounderContact = (contact:CallContact) => contact.id === FOUNDER_AID_ID
