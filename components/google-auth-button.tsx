@@ -1,14 +1,8 @@
 'use client'
 import { beginNativeAuth } from '@/lib/native-auth-handoff'
-import { withExclusiveLogin } from '@/lib/session-manager'
 
 import React, { useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { signInWithPopup } from 'firebase/auth'
-import { auth } from '@/lib/firebase'
 import {
-  getGoogleAuthProvider,
-  getPostLoginRedirectTarget,
   setPostLoginRedirectTarget,
   sanitizeRedirectUrl,
   mapAuthErrorMessage,
@@ -27,7 +21,6 @@ export default function GoogleAuthButton({
   onError,
   className,
 }: GoogleAuthButtonProps) {
-  const router = useRouter()
   const [loading, setLoading] = useState(false)
 
   const handleGoogleClick = async () => {
@@ -59,36 +52,20 @@ export default function GoogleAuthButton({
       } catch (browserErr: any) {
         console.error('[GOOGLE-AUTH] Erro ao abrir browser no Android:', browserErr)
         setLoading(false)
-        if (browserErr?.message && !browserErr.message.includes('cancel')) {
-          const errorMsg = mapAuthErrorMessage(browserErr)
-          if (onError) onError(errorMsg)
-        }
+        onError?.(mapAuthErrorMessage({ code: browserErr?.code, message: browserErr?.message }))
         return
       }
     }
 
-    // 2. Fluxo Web Standard (Desktop e Mobile Web no Chrome / Safari / Firefox)
+    // Web uses the same dedicated callback, so registration and sign-in
+    // are not dependent on popup permissions or an invisible modal.
     try {
-      if (!auth) {
-        throw new Error('Firebase Auth não está inicializado.')
-      }
-
       setPostLoginRedirectTarget(safeTarget)
-      const provider = getGoogleAuthProvider()
-
-      console.log('[AUTH] A iniciar login Google com signInWithPopup...')
-      const userCred = await withExclusiveLogin(() => signInWithPopup(auth, provider))
-
-      console.log('[AUTH] Login Google efetuado com sucesso:', userCred.user.uid)
-      const destination = getPostLoginRedirectTarget(safeTarget)
-      router.push(destination)
-    } catch (error: any) {
-      console.warn('[AUTH] Erro durante autenticação Google:', error?.code, error?.message)
+      const params = new URLSearchParams({ target: safeTarget, auto: 'true', web: '1' })
+      window.location.assign('/auth/callback?' + params.toString())
+    } catch (error) {
       setLoading(false)
-      if (error?.code !== 'auth/popup-closed-by-user' && error?.code !== 'auth/cancelled-popup-request') {
-        const errorMsg = mapAuthErrorMessage(error)
-        if (onError) onError(errorMsg)
-      }
+      onError?.(mapAuthErrorMessage(error))
     }
   }
 
