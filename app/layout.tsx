@@ -262,9 +262,10 @@ html.ap-arena-match #mobile-bottom-dock {
       frameId = media.requestVideoFrameCallback(function() { frameId = null; revealFrame(); });
     }
   });
-  // Older Android WebViews do not implement requestVideoFrameCallback.
+  // Some Android WebViews delay frame callbacks while the element is hidden.
+  // Advancing playback with current decoded data is an independent fallback.
   media.addEventListener('timeupdate', function() {
-    if (typeof media.requestVideoFrameCallback !== 'function' && media.currentTime > 0 && !media.paused && media.readyState >= 2) revealFrame();
+    if (media.currentTime > 0 && !media.paused && media.readyState >= 2 && media.videoWidth > 0) revealFrame();
   });
   media.addEventListener('waiting', function() {
     if (started && !finished) {
