@@ -405,30 +405,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     currentUidRef.current = currentUser.uid
     const userDocRef = doc(db, 'users', currentUser.uid)
 
-    // A successful server-verified session belongs to this UID, not to an old
-    // deleted account that previously used the device. Retain UID tombstones.
+    // The server already checked the authoritative deletion and suspension
+    // records. A stale browser flag must never override that decision.
     try {
-      if (localStorage.getItem('account_deleted_' + currentUser.uid) !== 'true') {
-        localStorage.removeItem('account_deleted')
-        sessionStorage.removeItem('account_deleted')
-      }
+      localStorage.removeItem('account_deleted_' + currentUser.uid)
+      localStorage.removeItem('account_deleted')
+      sessionStorage.removeItem('account_deleted')
+      sessionStorage.removeItem('account_deleted_' + currentUser.uid)
     } catch {}
-    // Se a conta estiver marcada como eliminada localmente, abortar imediatamente e desautenticar
-    if (typeof window !== 'undefined' && (
-      localStorage.getItem('account_deleted') === 'true' ||
-      sessionStorage.getItem('account_deleted') === 'true' ||
-      localStorage.getItem(`account_deleted_${currentUser.uid}`) === 'true'
-    )) {
-      console.log('[AUTH] Conta marcada como eliminada. Ignorando subscrição e terminando sessão.')
-      setProfile(null)
-      setUser(null)
-      setProfileLoading(false)
-      setAuthStatus('AUTH_UNAUTHENTICATED')
-      try {
-        signOut(auth)
-      } catch {}
-      return
-    }
 
     // Hidratação instantânea da cache se ainda não houver perfil
     setProfile((prev) => {
@@ -459,8 +443,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
             if (!docSnap.metadata.fromCache && typeof data.exclusiveSessionId === 'string' &&
                 data.exclusiveSessionId !== getVerifiedSessionId(currentUser.uid)) {
-              invalidateExclusiveSession(currentUser.uid)
-              return
+              // A profile marker is a hint, not proof of revocation. Verify
+              // the private lease before signing out a legitimate player.
+              const confirmed = await checkUserSession(currentUser)
+              if (currentUidRef.current !== currentUser.uid || auth.currentUser?.uid !== currentUser.uid) return
+              if (confirmed === 'conflict') {
+                invalidateExclusiveSession(currentUser.uid)
+                return
+              }
+              if (confirmed !== 'active') return
             }
 
             const coinsVal = extractUserCoins(data)
