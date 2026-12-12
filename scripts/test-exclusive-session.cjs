@@ -21,7 +21,6 @@ db.runTransaction=fn=>{
    get:async ref=>snap(ref.path),
    set:(ref,value,options)=>writes.push(()=>data.set(ref.path,options?.merge?{...data.get(ref.path),...value}:value)),
    update:(ref,value)=>writes.push(()=>data.set(ref.path,{...data.get(ref.path),...value})),
-   delete:ref=>writes.push(()=>data.delete(ref.path)),
   })
   for(const write of writes)write()
   return result
@@ -123,25 +122,5 @@ async function call(token,cookie,action,recovery){const response=await POST(requ
  assert.equal((await call('device-a',recoveredCookie,'restore')).status,409)
  assert.equal(data.get('users/alice').xp,267400);assert.equal(data.get('users/alice').coins,42)
  assert.equal((await call('device-c',c.cookie.split(';')[0],'status')).status,200)
- // New registrations and genuine deletion/ban boundaries.
- identities['new-google']={uid:'new-player',authTime:now,anonymous:false,emailVerified:true,firebase:{sign_in_provider:'google.com'}}
- assert.equal((await call('new-google',null,'claim','d'.repeat(64))).status,200)
- identities['old-reset']={uid:'reset-player',authTime:now,anonymous:false,emailVerified:true,firebase:{sign_in_provider:'google.com'}}
- data.set('users/reset-player',{xp:123,coins:77})
- data.set('deleted_accounts/reset-player',{uid:'reset-player',status:'DELETED',reason:'launch-reset',deletedAt:{toMillis:()=> (now-3600)*1000}})
- assert.equal((await call('old-reset',null,'restore')).status,409)
- assert.equal((await call('old-reset',null,'claim','e'.repeat(64))).status,200)
- assert.equal(data.has('deleted_accounts/reset-player'),false)
- assert.equal(data.get('users/reset-player').xp,123)
- identities['merged']={uid:'merged-player',authTime:now,anonymous:false,emailVerified:true,firebase:{sign_in_provider:'google.com'}}
- data.set('users/merged-player',{suspended:true})
- data.set('deleted_accounts/merged-player',{uid:'merged-player',status:'MERGED'})
- data.set('playerSessions/merged-player',{isActive:false,adminBlocked:true})
- assert.equal((await call('merged',null,'claim')).status,409)
- assert.equal(data.has('deleted_accounts/merged-player'),true)
- identities['permanent']={uid:'deleted-player',authTime:now,anonymous:false,emailVerified:true,firebase:{sign_in_provider:'google.com'}}
- data.set('deleted_accounts/deleted-player',{uid:'deleted-player',status:'DELETED'})
- assert.equal((await call('permanent',null,'claim')).status,409)
- console.log('PASS: new Google account, legacy reset recovery, preserved profile, merged and permanent deletion safeguards')
  console.log('PASS: login, migration, same-device restore, transfer, old-device refusal, logout tombstone, account isolation, XP/coins preserved, presence expiry, offline ordering, logout/handoff invalidation and legacy ghosts rejected')
 })().catch(err=>{console.error(err);process.exitCode=1})

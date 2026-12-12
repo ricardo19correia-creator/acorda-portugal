@@ -2,9 +2,11 @@ import { withExclusiveLogin, releaseUserSession } from '@/lib/session-manager'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
+  createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut,
   User,
+  updateProfile,
 } from 'firebase/auth'
 import { auth, db } from '@/lib/firebase'
 import { requestPasswordRecovery, PASSWORD_RECOVERY_MESSAGE } from '@/lib/password-recovery'
@@ -328,6 +330,62 @@ export function ProfilePanel({
 
   const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+  const handleCreateAccount = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setError(null)
+    setMessage(null)
+
+    const name = typeof form.name === 'string' ? form.name.trim() : ''
+    const email = typeof form.email === 'string' ? form.email.trim() : ''
+    const password = typeof form.password === 'string' ? form.password : ''
+    const confirmPassword = typeof form.confirmPassword === 'string' ? form.confirmPassword : ''
+
+    if (!name) {
+      setError('O nome é obrigatório.')
+      return
+    }
+
+    if (!email) {
+      setError('O email é obrigatório.')
+      return
+    }
+
+    if (!EMAIL_REGEX.test(email)) {
+      setError('O email introduzido não tem um formato válido.')
+      return
+    }
+
+    if (password.length < 6) {
+      setError('A palavra-passe deve ter pelo menos 6 caracteres.')
+      return
+    }
+
+    if (password !== confirmPassword) {
+      setError('As palavras-passe não coincidem.')
+      return
+    }
+
+    if (!auth) {
+      setError('Serviço de autenticação indisponível.')
+      return
+    }
+
+    try {
+      setLoading(true)
+      await withExclusiveLogin(async () => {
+        const credential = await createUserWithEmailAndPassword(auth, email, password)
+        await updateProfile(credential.user, { displayName: name })
+        return credential
+      })
+      setMessage('Conta criada com sucesso. Bem-vindo!')
+      onAuthChangeRef.current?.()
+    } catch (err: any) {
+      setError(mapAuthError(err, 'signup'))
+    } finally {
+      setLoading(false)
+    }
+  }
+
   const handleGoogleSignIn = async () => {
     setError(null)
     setMessage(null)
@@ -531,13 +589,13 @@ export function ProfilePanel({
         <span>Continuar com Google</span>
       </button>
 
-      {/* Legacy account access */}
-      {mode === 'signin' && <div className="relative my-5 flex items-center justify-center">
+      {/* Divider */}
+      <div className="relative my-5 flex items-center justify-center">
         <div className="w-full border-t border-white/10" />
         <span className="absolute bg-card px-3 text-[0.65rem] font-bold uppercase tracking-wider text-muted-foreground">
-          ou com email (contas existentes)
+          ou com email
         </span>
-      </div>}
+      </div>
 
       {/* Sign In Form */}
       {mode === 'signin' && (
@@ -585,7 +643,60 @@ export function ProfilePanel({
         </form>
       )}
 
-      {mode === 'signup' && <p className="mt-4 text-center text-xs text-muted-foreground">O registo é exclusivo através do Google. Depois de entrares, escolhe o teu território de representação.</p>}
+      {/* Sign Up Form */}
+      {mode === 'signup' && (
+        <form className="space-y-3.5" onSubmit={handleCreateAccount}>
+          <label className="block space-y-1.5 text-left text-xs font-bold text-muted-foreground">
+            <span>Nome Completo</span>
+            <input
+              type="text"
+              required
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              className="w-full rounded-2xl border border-white/10 bg-background/80 px-4 py-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 placeholder:text-muted-foreground/40"
+              placeholder="O teu nome"
+            />
+          </label>
+
+          <label className="block space-y-1.5 text-left text-xs font-bold text-muted-foreground">
+            <span>Email</span>
+            <input
+              type="email"
+              required
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              className="w-full rounded-2xl border border-white/10 bg-background/80 px-4 py-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 placeholder:text-muted-foreground/40"
+              placeholder="email@exemplo.com"
+            />
+          </label>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="block space-y-1.5 text-left text-xs font-bold text-muted-foreground">
+              <span>Palavra-passe</span>
+              <input
+                type="password"
+                required
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+                className="w-full rounded-2xl border border-white/10 bg-background/80 px-4 py-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 placeholder:text-muted-foreground/40"
+                placeholder="Mín. 6 caracteres"
+              />
+            </label>
+            <label className="block space-y-1.5 text-left text-xs font-bold text-muted-foreground">
+              <span>Confirmar</span>
+              <input
+                type="password"
+                required
+                value={form.confirmPassword}
+                onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
+                className="w-full rounded-2xl border border-white/10 bg-background/80 px-4 py-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 placeholder:text-muted-foreground/40"
+                placeholder="Repetir"
+              />
+            </label>
+          </div>
+
+        </form>
+      )}
 
       {/* Notifications & Error feedback */}
       {(error || message || profileError) && (

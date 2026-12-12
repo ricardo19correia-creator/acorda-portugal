@@ -1,14 +1,17 @@
 'use client'
 import { beginNativeAuth } from '@/lib/native-auth-handoff'
+import { withExclusiveLogin } from '@/lib/session-manager'
 
 import React, { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { signInWithPopup } from 'firebase/auth'
+import { auth } from '@/lib/firebase'
 import {
+  getGoogleAuthProvider,
+  getPostLoginRedirectTarget,
   setPostLoginRedirectTarget,
   sanitizeRedirectUrl,
   mapAuthErrorMessage,
-  signInWithGoogle,
-  getPostLoginRedirectTarget,
 } from '@/lib/auth'
 
 interface GoogleAuthButtonProps {
@@ -56,27 +59,36 @@ export default function GoogleAuthButton({
       } catch (browserErr: any) {
         console.error('[GOOGLE-AUTH] Erro ao abrir browser no Android:', browserErr)
         setLoading(false)
-        onError?.(mapAuthErrorMessage({ code: browserErr?.code, message: browserErr?.message }))
+        if (browserErr?.message && !browserErr.message.includes('cancel')) {
+          const errorMsg = mapAuthErrorMessage(browserErr)
+          if (onError) onError(errorMsg)
+        }
         return
       }
     }
 
-    // Start the popup synchronously from the player's click. This avoids
-    // browsers losing redirect state or silently returning a null result.
-    // The full-page OAuth callback remains available when popups are blocked.
+    // 2. Fluxo Web Standard (Desktop e Mobile Web no Chrome / Safari / Firefox)
     try {
-      setPostLoginRedirectTarget(safeTarget)
-      await signInWithGoogle()
-      router.replace(getPostLoginRedirectTarget(safeTarget))
-    } catch (error) {
-      const code = (error as {code?: string})?.code
-      if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
-        const params = new URLSearchParams({ target: safeTarget, auto: 'true', web: '1' })
-        window.location.assign('/auth/callback?' + params.toString())
-        return
+      if (!auth) {
+        throw new Error('Firebase Auth não está inicializado.')
       }
+
+      setPostLoginRedirectTarget(safeTarget)
+      const provider = getGoogleAuthProvider()
+
+      console.log('[AUTH] A iniciar login Google com signInWithPopup...')
+      const userCred = await withExclusiveLogin(() => signInWithPopup(auth, provider))
+
+      console.log('[AUTH] Login Google efetuado com sucesso:', userCred.user.uid)
+      const destination = getPostLoginRedirectTarget(safeTarget)
+      router.push(destination)
+    } catch (error: any) {
+      console.warn('[AUTH] Erro durante autenticação Google:', error?.code, error?.message)
       setLoading(false)
-      onError?.(mapAuthErrorMessage(error))
+      if (error?.code !== 'auth/popup-closed-by-user' && error?.code !== 'auth/cancelled-popup-request') {
+        const errorMsg = mapAuthErrorMessage(error)
+        if (onError) onError(errorMsg)
+      }
     }
   }
 

@@ -3,7 +3,7 @@
 import { PRESENCE_SESSION_ENDED } from '@/lib/presence-core'
 import { auth } from '@/lib/firebase'
 import { sessionConfirmationRemaining } from '@/lib/session-recovery'
-import { GoogleAuthProvider, reauthenticateWithCredential, signInWithCredential, type OAuthCredential, type AuthCredential, type User, type UserCredential } from 'firebase/auth'
+import type { User, UserCredential } from 'firebase/auth'
 
 export const ACTIVE_SESSION_STORAGE_KEY = 'ap_active_session_id'
 export const LEGACY_SESSION_STORAGE_KEY = 'active_session_id'
@@ -28,14 +28,12 @@ let sessionTerminatedInMemory = false
 let verifiedSession: { uid: string; id: string; confirmedAt: number } | null = null
 let statusFlight: { uid:string; id:string; promise:Promise<SessionResult> } | null = null
 let interactiveLogin: Promise<void> | null = null
-let sessionGeneration = 0
 
 export function isSessionTerminated(): boolean {
   return sessionTerminatedInMemory
 }
 
 export function markSessionTerminated(): void {
-  sessionGeneration++
   sessionTerminatedInMemory = true
   forgetVerifiedSession()
 }
@@ -209,7 +207,6 @@ function beforeAbort<T>(promise:Promise<T>,signal:AbortSignal):Promise<T> {
   })
 }
 async function requestSession(user: User, action: 'claim' | 'restore' | 'status' | 'logout'): Promise<SessionResult> {
-  const generation = sessionGeneration
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 12000)
   try {
@@ -223,7 +220,6 @@ async function requestSession(user: User, action: 'claim' | 'restore' | 'status'
         body:JSON.stringify({action,deviceId:getOrCreateDeviceId(),...getDeviceInfo(),...((action==='claim'||action==='restore')?{recovery:deviceRecovery(user.uid)}:{})}),
         signal:controller.signal,
       })
-      if (generation !== sessionGeneration) return 'unavailable'
       if (auth.currentUser?.uid !== user.uid) return 'conflict'
       // A server-confirmed handoff is immediate. A 401 can be an expired ID
       // token: refresh once rather than log a legitimate player out.
@@ -232,7 +228,6 @@ async function requestSession(user: User, action: 'claim' | 'restore' | 'status'
       if(result.status===401)return 'conflict'
       if(!result.ok)return 'unavailable'
       const data=await beforeAbort(result.json(),controller.signal)
-      if(generation!==sessionGeneration)return 'unavailable'
       if(auth.currentUser?.uid!==user.uid)return 'conflict'
       if(action==='logout')return data.ok&&data.closed?'active':'conflict'
       if(!data.ok||typeof data.sessionId!=='string')return 'unavailable'
@@ -243,7 +238,6 @@ async function requestSession(user: User, action: 'claim' | 'restore' | 'status'
     }
     return 'unavailable'
   } catch (error) {
-    if (generation !== sessionGeneration) return 'unavailable'
     const code=(error as {code?:string})?.code
     if(code&&['auth/user-disabled','auth/user-token-expired','auth/invalid-user-token','auth/user-not-found'].includes(code))return 'conflict'
     return 'unavailable'
@@ -251,16 +245,15 @@ async function requestSession(user: User, action: 'claim' | 'restore' | 'status'
 }
 
 /** Login initiation is registered BEFORE Firebase emits onAuthStateChanged. */
-export async function withExclusiveLogin(login: () => Promise<UserCredential>, googleCredential?: AuthCredential): Promise<UserCredential> {
+export async function withExclusiveLogin<T extends UserCredential>(login: () => Promise<T>): Promise<T> {
   if (interactiveLogin) throw new Error('Já existe um início de sessão em curso.')
   let done!: () => void
   const flight = new Promise<void>(resolve => { done = resolve })
   interactiveLogin = flight
-  // Invalidate in-flight checks from the preceding login before OAuth changes identity.
-  sessionGeneration++
   try {
     const credential = await login()
-    return await registerGoogleUserSession(credential, googleCredential)
+    await registerUserSession(credential.user)
+    return credential
   } finally {
     if (interactiveLogin === flight) interactiveLogin = null
     done()
@@ -269,70 +262,10 @@ export async function withExclusiveLogin(login: () => Promise<UserCredential>, g
 
 export async function registerUserSession(user: User): Promise<string> {
   if (user.isAnonymous) return ''
-  sessionGeneration++
   resetSessionTerminated()
-  const generation = sessionGeneration
-  let result = await requestSession(user, 'claim')
-  // An HTTP timeout may happen after the transaction committed. Retrying
-  // with the same device recovery credential safely retrieves that lease.
-  for (const delay of [400, 1000]) {
-    if (result !== 'unavailable' || generation !== sessionGeneration || auth.currentUser?.uid !== user.uid) break
-    await new Promise(resolve => setTimeout(resolve, delay))
-    if (generation !== sessionGeneration || auth.currentUser?.uid !== user.uid) break
-    result = await requestSession(user, 'claim')
-  }
-  if (result !== 'active') throw Object.assign(new Error(result === 'conflict' ? 'Inicia sessão novamente para confirmar este dispositivo.' : 'Não foi possível ativar a sessão. Verifica a ligação.'), {code:result === 'conflict' ? 'SESSION_CLAIM_CONFLICT' : 'SESSION_CLAIM_UNAVAILABLE'})
-  // A fresh, server-approved claim supersedes stale local deletion flags.
-  // The server checks the authoritative deletion record before issuing a lease.
-  try {
-    localStorage.removeItem('account_deleted_' + user.uid)
-    localStorage.removeItem('account_deleted')
-    sessionStorage.removeItem('account_deleted')
-  } catch {}
+  const result = await requestSession(user, 'claim')
+  if (result !== 'active') throw new Error(result === 'conflict' ? 'Inicia sessão novamente para confirmar este dispositivo.' : 'Não foi possível ativar a sessão. Verifica a ligação.')
   return getVerifiedSessionId(user.uid) || ''
-}
-
-// Firebase auth_time has one-second precision. A fresh Google login may
-// otherwise collide with an earlier lease issued in the same second. Never
-// relax the server's monotonic auth_time or recover a displaced device using
-// a stale Firebase token: reauthenticate with the actual Google credential.
-export async function registerGoogleUserSession(result: UserCredential, suppliedCredential?: AuthCredential): Promise<UserCredential> {
-  try { await registerUserSession(result.user); return result } catch (error) {
-    if ((error as {code?: string})?.code !== 'SESSION_CLAIM_CONFLICT') throw error
-    const google = suppliedCredential || GoogleAuthProvider.credentialFromResult(result)
-    if (!google || google.providerId !== 'google.com' || auth.currentUser?.uid !== result.user.uid) throw error
-    // Only the server can determine whether a previous founder migration is
-    // eligible for verified Google provider recovery. Ordinary players never
-    // change their identity or moderation state through this endpoint.
-    const googleIdToken=(google as OAuthCredential).idToken
-    const googleAccessToken=(google as OAuthCredential).accessToken
-    if (googleIdToken || googleAccessToken) {
-      let recovery: Response | undefined
-      try {
-        recovery=await fetch('/api/session/founder-recovery',{
-          method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await result.user.getIdToken()},
-          body:JSON.stringify({googleIdToken,googleAccessToken}),cache:'no-store',signal:AbortSignal.timeout(30000),
-        })
-      } catch { /* ordinary conflict handling remains available */ }
-      if(recovery?.ok){
-        const repaired=await recovery.json()
-        if(repaired.ok&&typeof repaired.targetUid==='string'&&auth.currentUser?.uid===result.user.uid){
-          const canonical=await signInWithCredential(auth,google)
-          if(canonical.user.uid!==repaired.targetUid)throw error
-          await registerUserSession(canonical.user)
-          return canonical
-        }
-      }
-    }
-    await new Promise(resolve => setTimeout(resolve, 1100))
-    const current = auth.currentUser
-    if (!current || current.uid !== result.user.uid) throw error
-    const fresh = await reauthenticateWithCredential(current, google)
-    if (fresh.user.uid !== result.user.uid || auth.currentUser?.uid !== result.user.uid) throw error
-    await fresh.user.getIdToken(true)
-    await registerUserSession(fresh.user)
-    return fresh
-  }
 }
 
 export async function restoreUserSession(user: User): Promise<SessionResult> {
@@ -342,43 +275,26 @@ export async function restoreUserSession(user: User): Promise<SessionResult> {
   // immediately duplicate that request or put a verified session into recovery.
   if (sessionConfirmationRemaining(getSessionConfirmedAt(user.uid)) > 0) return 'active'
   resetSessionTerminated()
-  const generation = sessionGeneration
   const result = await requestSession(user, 'restore')
-  if (interactiveLogin) await interactiveLogin
-  if (auth.currentUser?.uid !== user.uid || isSessionTerminated()) return 'conflict'
-  if (sessionConfirmationRemaining(getSessionConfirmedAt(user.uid)) > 0) return 'active'
-  if (generation !== sessionGeneration) return 'unavailable'
   if (result !== 'conflict') return result
   await new Promise(resolve => setTimeout(resolve, 350))
-  if (interactiveLogin) await interactiveLogin
   if (auth.currentUser?.uid !== user.uid || isSessionTerminated()) return 'conflict'
-  if (sessionConfirmationRemaining(getSessionConfirmedAt(user.uid)) > 0) return 'active'
-  if (generation !== sessionGeneration) return 'unavailable'
   return requestSession(user, 'restore')
 }
 
 export async function checkUserSession(user: User): Promise<SessionResult> {
-  if (interactiveLogin) {
-    await interactiveLogin
-    if (sessionConfirmationRemaining(getSessionConfirmedAt(user.uid)) > 0) return 'active'
-    return 'unavailable'
-  }
   if (!isVerifiedSession(user.uid)) return 'conflict'
-  const generation = sessionGeneration
   const id=getVerifiedSessionId(user.uid)!
   if(statusFlight?.uid===user.uid&&statusFlight.id===id)return statusFlight.promise
   // If a WebView lost its cookie while suspended, recover the SAME lease.
   // A displaced device's recovery secret will no longer match on the server.
   const promise = requestSession(user,'status').then(result =>
-    generation !== sessionGeneration ? 'unavailable' :
     result === 'conflict' && deviceRecovery(user.uid, false) && !isSessionTerminated()
       ? requestSession(user,'restore') : result)
   const flight={uid:user.uid,id,promise}
   statusFlight=flight
-  try {
-    const result = await flight.promise
-    return generation === sessionGeneration ? result : 'unavailable'
-  } finally { if(statusFlight===flight)statusFlight=null }
+  try{return await flight.promise}
+  finally{if(statusFlight===flight)statusFlight=null}
 }
 
 export async function releaseUserSession(user: User): Promise<boolean> {

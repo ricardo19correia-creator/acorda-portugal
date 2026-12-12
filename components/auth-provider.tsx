@@ -457,14 +457,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (docSnap.exists()) {
             const data = docSnap.data()
 
-            if (!docSnap.metadata.fromCache && !docSnap.metadata.hasPendingWrites && typeof data.exclusiveSessionId === 'string' &&
+            if (!docSnap.metadata.fromCache && typeof data.exclusiveSessionId === 'string' &&
                 data.exclusiveSessionId !== getVerifiedSessionId(currentUser.uid)) {
-              // Public profile markers are not authoritative credentials. A
-              // delayed snapshot can still contain the previous lease.
-              // Ask the private session service before revoking this device.
-              void checkUserSession(currentUser).then(result => {
-                if (result === 'conflict' && auth.currentUser?.uid === currentUser.uid) invalidateExclusiveSession(currentUser.uid)
-              })
+              invalidateExclusiveSession(currentUser.uid)
+              return
             }
 
             const coinsVal = extractUserCoins(data)
@@ -697,20 +693,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               return
             }
 
-            // A Google identity may have been created during an interrupted signup.
-            // Account age is not proof of deletion. The server lease and the
-            // Firestore transaction below must both authorize initial creation.
-            if (!isVerifiedSession(currentUser.uid) || auth.currentUser?.uid !== currentUser.uid) return
-            const retryInitialProfile = () => {
-              if (currentUidRef.current !== currentUser.uid || !isVerifiedSession(currentUser.uid)) return
-              setProfileError('Não foi possível carregar o perfil. A tentar novamente…')
-              setAuthStatus('FIRESTORE_TEMPORARY_ERROR')
-              if (firestoreRetryTimerRef.current) clearTimeout(firestoreRetryTimerRef.current)
-              firestoreRetryTimerRef.current = setTimeout(() => {
-                if (currentUidRef.current === currentUser.uid && isVerifiedSession(currentUser.uid)) subscribeToUserProfile(currentUser)
-              }, 3000)
+            // 3. Confirmar se a conta está registada em deleted_accounts (tombstone)
+            try {
+              const { getDoc, doc } = await import('firebase/firestore')
+              const tombSnap = await getDoc(doc(db, 'deleted_accounts', currentUser.uid))
+              if (tombSnap.exists()) {
+                console.log('[AUTH] Conta registada no índice deleted_accounts. Encerrando sessão imediatamente.')
+                if (typeof window !== 'undefined') {
+                  localStorage.setItem('account_deleted', 'true')
+                  sessionStorage.setItem('account_deleted', 'true')
+                  localStorage.setItem(`account_deleted_${currentUser.uid}`, 'true')
+                }
+                setProfile(null)
+                setUser(null)
+                setProfileLoading(false)
+                try {
+                  const { signOut } = await import('firebase/auth')
+                  await signOut(auth)
+                } catch {}
+                return
+              }
+            } catch {}
+
+            // 4. Confirmar ativamente no servidor Firestore se o utilizador existe antes de criar qualquer default
+            try {
+              const serverCheck = await getDocFromServer(userDocRef)
+              if (serverCheck.exists()) {
+                console.warn('[AUTH] Documento do utilizador já existe no servidor! Abortando criação default.')
+                return
+              }
+            } catch (checkErr) {
+              console.warn('[AUTH] Verificação no servidor falhou, adiando criação para evitar sobrescrita acidental:', checkErr)
+              return
             }
 
+            // 5. Se a conta não é recém-criada (< 3 minutos), trata-se de conta apagada ou sem permissão.
+            // NUNCA criar documento default para contas antigas que não tenham documento no Firestore!
+            const accountCreationTime = currentUser.metadata.creationTime ? new Date(currentUser.metadata.creationTime).getTime() : 0
+            const isBrandNewAccount = accountCreationTime > 0 && (Date.now() - accountCreationTime < 180_000)
+            if (!isBrandNewAccount) {
+              console.warn('[AUTH] Conta antiga sem documento no Firestore. Abortando recriação fantasma e encerrando sessão.')
+              setProfile(null)
+              setUser(null)
+              setProfileLoading(false)
+              try {
+                const { signOut } = await import('firebase/auth')
+                await signOut(auth)
+              } catch {}
+              return
+            }
+
+            // Novo Utilizador Legítimo (< 3 min) — Criar documento com defaults e merge seguro
             const fallbackName = currentUser.displayName || currentUser.email?.split('@')[0] || 'Jogador'
             const fallbackAvatar = DEFAULT_AVATAR.image
             const fallbackAvatarId = STARTER_AVATAR_ID
@@ -770,13 +803,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const publicProfileRef = doc(db, 'publicProfiles', currentUser.uid)
             try {
               const created = await runTransaction(db, async tx => {
-                const [current, pub, deleted] = await Promise.all([tx.get(userDocRef), tx.get(publicProfileRef), tx.get(doc(db, 'deleted_accounts', currentUser.uid))])
-                if (current.exists()) return 'exists' as const
-                if (deleted.exists()) return 'deleted' as const
-                // An existing public profile can signal missing private data.
-                // Do not silently replace such an account with zero progress.
-                if (pub.exists()) return 'missing-private' as const
-                if (auth.currentUser?.uid !== currentUser.uid || !isVerifiedSession(currentUser.uid)) return 'stale' as const
+                const [current, pub] = await Promise.all([tx.get(userDocRef), tx.get(publicProfileRef)])
+                if (current.exists()) return false
                 tx.set(userDocRef, defaultProfileData)
                 if (!pub.exists()) tx.set(publicProfileRef, {
                 uid: currentUser.uid,
@@ -796,25 +824,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 equippedFrame: 'default',
                 updatedAt: serverTimestamp(),
               })
-                return 'created' as const
+                return true
               })
-              if (auth.currentUser?.uid !== currentUser.uid || !isVerifiedSession(currentUser.uid) || currentUidRef.current !== currentUser.uid) return
-              if (created === 'deleted') {
-                try { localStorage.setItem('account_deleted_' + currentUser.uid, 'true') } catch {}
-                invalidateExclusiveSession(currentUser.uid)
-                return
-              }
-              if (created === 'missing-private') {
-                setProfileError('O perfil privado está indisponível. Contacta o suporte para recuperar os teus dados.')
-                setProfileLoading(false)
-                setAuthStatus('FIRESTORE_TEMPORARY_ERROR')
-                return
-              }
-              if (created === 'exists') { retryInitialProfile(); return }
-              if (created !== 'created') return
+              if (!created || auth.currentUser?.uid !== currentUser.uid) return
             } catch (createErr) {
               console.warn('[AUTH] Não foi possível criar o perfil inicial:', createErr)
-              retryInitialProfile()
               return
             }
 

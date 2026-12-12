@@ -3,9 +3,10 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
-import { ShieldCheck, Trophy, Swords, ChartNoAxesColumnIncreasing, X, LockKeyhole } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { ArrowDownRight, ArrowRight, ShieldCheck, Trophy, Swords, ChartNoAxesColumnIncreasing, X, LockKeyhole } from 'lucide-react'
 import GoogleAuthButton from '@/components/google-auth-button'
-import { sanitizeRedirectUrl } from '@/lib/auth'
+import { setPostLoginRedirectTarget, sanitizeRedirectUrl } from '@/lib/auth'
 import styles from './auth-premium.module.css'
 
 interface AuthWallModalProps {
@@ -39,7 +40,7 @@ function AuthBenefits() {
   </div>
 }
 
-function AccessContent({title,description,subtitle,safeTarget,fullView=false}:{title:string;description:string;subtitle:string;safeTarget:string;fullView?:boolean}) {
+function AccessContent({title,description,subtitle,safeTarget,onLogin,fullView=false}:{title:string;description:string;subtitle:string;safeTarget:string;onLogin?:()=>void;fullView?:boolean}) {
   const [error,setError]=useState('')
   const Heading=fullView?'h1':'h2'
   return <div className={styles.wallContent}>
@@ -51,9 +52,9 @@ function AccessContent({title,description,subtitle,safeTarget,fullView=false}:{t
     {error && <p className={styles.alert} role="alert">{error}</p>}
     <div className={styles.actions}>
       <GoogleAuthButton text="Continuar com o Google" redirectTarget={safeTarget} onError={setError} className={styles.google}/>
-
+      {onLogin?<button type="button" className={styles.primary} onClick={onLogin}>Iniciar sessão com email <ArrowRight size={19}/></button>:<Link href={'/entrar?redirect='+encodeURIComponent(safeTarget)} onClick={()=>setPostLoginRedirectTarget(safeTarget)} className={styles.primary}>Iniciar sessão com email <ArrowRight size={19}/></Link>}
     </div>
-    <p className={styles.registerPrompt}>A tua conta é criada automaticamente no primeiro acesso Google.</p>
+    <p className={styles.registerPrompt}>Ainda não tens conta? <Link href={'/entrar?mode=register&redirect='+encodeURIComponent(safeTarget)} onClick={()=>setPostLoginRedirectTarget(safeTarget)}>Cria a tua conta <ArrowDownRight size={13}/></Link></p>
     {fullView&&<Link href="/" className={styles.backLink}>Voltar à página inicial</Link>}
   </div>
 }
@@ -63,6 +64,7 @@ const defaultDescription='A tua conta dá-te acesso ao Desafio Nacional. Compete
 const defaultSubtitle='Inicia sessão para guardar o teu progresso e entrar no jogo.'
 
 export function AuthWallModal({isOpen,onClose,targetUrl='/jogar',title=defaultTitle,description=defaultDescription,subtitle=defaultSubtitle}:AuthWallModalProps) {
+  const router=useRouter()
   const safeTarget=sanitizeRedirectUrl(targetUrl,'/jogar')
   const dialog=useRef<HTMLDivElement>(null)
   const closeRef=useRef(onClose)
@@ -92,7 +94,7 @@ export function AuthWallModal({isOpen,onClose,targetUrl='/jogar',title=defaultTi
     <div ref={dialog} className={styles.wall} role="dialog" aria-modal="true" aria-labelledby="auth-access-title" tabIndex={-1} data-auth-wall="premium-v1">
       <ArenaAccessArt compact/>
       {onClose&&<button type="button" aria-label="Fechar" className={styles.close} onClick={onClose}><X size={21}/></button>}
-      <AccessContent title={title} description={description} subtitle={subtitle} safeTarget={safeTarget}/>
+      <AccessContent title={title} description={description} subtitle={subtitle} safeTarget={safeTarget} onLogin={()=>{setPostLoginRedirectTarget(safeTarget);onClose?.();router.push('/entrar?redirect='+encodeURIComponent(safeTarget))}}/>
     </div>
   </div>,document.body)
 }

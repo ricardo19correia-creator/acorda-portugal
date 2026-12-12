@@ -8,7 +8,5 @@ scripts/*
 !scripts/test-royale.mjs
 !scripts/test-presenter-cast.cjs
 !scripts/test-title-art.cjs
-!scripts/test-exclusive-session.cjs
-!scripts/test-founder-google-proof.cjs
 *.log
 public/downloads/*.apk

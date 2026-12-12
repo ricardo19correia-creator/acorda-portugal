@@ -16,10 +16,7 @@ export async function POST(request: Request) {
     const data = await request.json().catch(()=>({}))
     if (!['claim','restore','status','logout'].includes(data.action)) return NextResponse.json({ok:false,code:'INVALID_ACTION'}, {status:400,headers})
     const identity = await verifyStrictPlayerIdentity(token)
-    if (!identity || identity.anonymous) {
-      console.warn('[SESSION] identity rejected', data.action)
-      return NextResponse.json({ok:false,code:'AUTH_REQUIRED'}, {status:401,headers})
-    }
+    if (!identity || identity.anonymous) return NextResponse.json({ok:false,code:'AUTH_REQUIRED'}, {status:401,headers})
     stage = 'lease'
     const secret = cookieSecret(request)
     if (data.action === 'logout') {
@@ -30,18 +27,13 @@ export async function POST(request: Request) {
       return response
     }
     const result = await openPlayerSession(identity, secret, data.action, data)
-    if (!result) {
-      // Do not log player identifiers, tokens, cookies or recovery credentials.
-      console.warn('[SESSION] lease rejected', data.action, {cookiePresent: Boolean(secret)})
-      return NextResponse.json({ok:false,code:'SESSION_REPLACED',error:'Não foi possível confirmar a sessão deste dispositivo. Inicia sessão novamente.'}, {status:409,headers})
-    }
+    if (!result) return NextResponse.json({ok:false,code:'SESSION_REPLACED',error:'Esta conta está ligada noutro dispositivo. Inicia sessão novamente para a utilizares aqui.'}, {status:409,headers})
     // A verified, active session retries the one-time launch credit after profile creation.
     try { await grantLaunchOwnerCredit(identity) } catch { console.warn('[SESSION] Launch credit temporarily unavailable') }
     const response = NextResponse.json({ok:true,sessionId:result.sessionId}, {headers})
     // Renew the persistent cookie on a validated restore, not on page close.
     // Never emit a cookie for a failed or displaced device.
     if (result.secret || (data.action === 'restore' && secret)) response.cookies.set(SESSION_COOKIE, result.secret || secret, cookieOptions)
-    if (data.action === 'claim') console.info('[SESSION] claim accepted')
     return response
   } catch {
     // Safe diagnosis: no credentials, player IDs, cookies or provider bodies.
