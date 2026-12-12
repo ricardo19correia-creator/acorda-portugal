@@ -305,12 +305,13 @@ export async function registerGoogleUserSession(result: UserCredential, supplied
     // eligible for verified Google provider recovery. Ordinary players never
     // change their identity or moderation state through this endpoint.
     const googleIdToken=(google as OAuthCredential).idToken
-    if (googleIdToken) {
+    const googleAccessToken=(google as OAuthCredential).accessToken
+    if (googleIdToken || googleAccessToken) {
       let recovery: Response | undefined
       try {
         recovery=await fetch('/api/session/founder-recovery',{
           method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await result.user.getIdToken()},
-          body:JSON.stringify({googleIdToken}),cache:'no-store',signal:AbortSignal.timeout(30000),
+          body:JSON.stringify({googleIdToken,googleAccessToken}),cache:'no-store',signal:AbortSignal.timeout(30000),
         })
       } catch { /* ordinary conflict handling remains available */ }
       if(recovery?.ok){

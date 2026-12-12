@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { getAdminApp, getAdminCredentials, getAdminFirestore } from '@/lib/firebase-admin'
 import { verifyStrictPlayerIdentity } from '@/lib/personal-avatar-auth'
 import { bearerToken } from '@/lib/exclusive-session'
-import { FOUNDER_EMAIL, verifyGoogleOwnerProof } from '@/lib/founder-google-proof'
+import { FOUNDER_EMAIL, verifyGoogleOwnerProof, verifyGoogleOwnerAccess } from '@/lib/founder-google-proof'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -32,17 +32,22 @@ export async function POST(request:Request) {
     const db=getAdminFirestore()
     const opRef=db.collection('launchOperations').doc(MIGRATION)
     const op=(await opRef.get()).data()
-    if(op?.status!=='complete'||op.sourceUid!==identity.uid||typeof op.targetUid!=='string'||!/^[\w-]{1,128}$/.test(op.targetUid)||op.targetUid===identity.uid)return deny(404)
+    if(op?.status!=='complete'||op.sourceUid!==identity.uid||typeof op.targetUid!=='string'||!/^[\w-]{1,128}$/.test(op.targetUid)||op.targetUid===identity.uid){console.info('[AUTH REPAIR] not an archived founder source');return deny(404)}
     const sourceUid=identity.uid,targetUid=op.targetUid
     stage='google_proof'
     const body=await request.json().catch(()=>({}))
-    const sub=await verifyGoogleOwnerProof(body.googleIdToken)
-    if(!sub)return deny()
-    const providerHash=createHash('sha256').update(sub).digest('hex')
-    stage='admin_lookup'
     if(getAdminCredentials().projectId!=='desafio-nacional-5fe71')return deny()
     const access=await getAdminApp().options.credential.getAccessToken()
     if(typeof access?.access_token!=='string')throw new Error('ADMIN_CREDENTIAL_UNAVAILABLE')
+    // Resolve the project's real Google OAuth client from its own configuration,
+    // not placeholder IDs from the Android build. Never log the response.
+    const config=await fetch('https://identitytoolkit.googleapis.com/admin/v2/projects/desafio-nacional-5fe71/defaultSupportedIdpConfigs/google.com',{headers:{Authorization:'Bearer '+access.access_token},cache:'no-store',signal:AbortSignal.timeout(5000)})
+    const providerConfig=config.ok?await config.json():null
+    const audiences=providerConfig?.enabled===true&&typeof providerConfig.clientId==='string'?[providerConfig.clientId]:[]
+    const sub=await verifyGoogleOwnerProof(body.googleIdToken,audiences)||await verifyGoogleOwnerAccess(body.googleAccessToken,audiences)
+    if(!sub){console.warn('[AUTH REPAIR] verified Google proof unavailable',{configured:audiences.length>0,hasIdToken:typeof body.googleIdToken==='string',hasAccessToken:typeof body.googleAccessToken==='string'});return deny()}
+    const providerHash=createHash('sha256').update(sub).digest('hex')
+    stage='admin_lookup'
     const admin=async(action:'lookup'|'update',data:Record<string,unknown>)=>{
       const response=await fetch('https://identitytoolkit.googleapis.com/v1/projects/desafio-nacional-5fe71/accounts:'+action,{
         method:'POST',headers:{Authorization:'Bearer '+access.access_token,'Content-Type':'application/json'},
@@ -59,7 +64,7 @@ export async function POST(request:Request) {
     if(!Array.isArray(users))return deny()
     const source=users.find((u:any)=>u.localId===sourceUid),target=users.find((u:any)=>u.localId===targetUid)
     if(!source||source.disabled===true||!target||target.disabled===true||target.emailVerified!==true||norm(target.email)!==FOUNDER_EMAIL||(source.emailVerified===true&&norm(source.email)!==FOUNDER_EMAIL))return deny()
-    if(google(source)&&subjectOf(google(source))!==sub)return deny()
+    if(google(source)&&subjectOf(google(source))!==sub){console.warn('[AUTH REPAIR] archived Google subject mismatch');return deny()}
     if(google(target)&&subjectOf(google(target))!==sub)return deny()
     const binding=async()=>{
       const rows=(await admin('lookup',{federatedUserId:[{providerId:'google.com',rawId:sub}]})).users||[]

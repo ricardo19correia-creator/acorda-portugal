@@ -2,6 +2,7 @@
 import { beginNativeAuth } from '@/lib/native-auth-handoff'
 
 import React, { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import {
   setPostLoginRedirectTarget,
   sanitizeRedirectUrl,
@@ -23,6 +24,7 @@ export default function GoogleAuthButton({
   onError,
   className,
 }: GoogleAuthButtonProps) {
+  const router = useRouter()
   const [loading, setLoading] = useState(false)
 
   const handleGoogleClick = async () => {
@@ -65,7 +67,7 @@ export default function GoogleAuthButton({
     try {
       setPostLoginRedirectTarget(safeTarget)
       await signInWithGoogle()
-      window.location.replace(getPostLoginRedirectTarget(safeTarget))
+      router.replace(getPostLoginRedirectTarget(safeTarget))
     } catch (error) {
       const code = (error as {code?: string})?.code
       if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
