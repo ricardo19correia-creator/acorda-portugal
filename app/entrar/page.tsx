@@ -63,7 +63,7 @@ export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'lo
 
   // State
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(searchParams.get('session') === 'changed' ? 'A tua conta foi ligada noutro dispositivo. Por segurança, esta sessão foi terminada.' : null)
+  const [error, setError] = useState<string | null>(searchParams.get('session') === 'changed' ? 'Não foi possível confirmar a sessão deste dispositivo. Inicia sessão novamente.' : null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
 
   // Hook que processa retorno do redirecionamento do Google de forma resiliente

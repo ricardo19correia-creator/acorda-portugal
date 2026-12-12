@@ -31,7 +31,7 @@ export default function DeepLinkHandler() {
         ownsAttempt = true
         const { credential, target } = await openNativeCredential(state, payload)
         const google = GoogleAuthProvider.credential(credential.idToken, credential.accessToken)
-        await withExclusiveLogin(() => signInWithCredential(auth, google))
+        await withExclusiveLogin(() => signInWithCredential(auth, google), google)
         finishNativeAuth(state)
         try {
           const { Browser } = await import('@capacitor/browser')

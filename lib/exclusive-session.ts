@@ -42,6 +42,13 @@ export function ownsRecovery(record: SessionRecord | null, recovery: unknown, au
     validRecovery(record.recoveryHash) &&
     timingSafeEqual(Buffer.from(record.recoveryHash, 'hex'), Buffer.from(secretHash(recovery), 'hex'))
 }
+// Only the one-off prelaunch cleanup marker is eligible for recovery.
+// A real account deletion, ban, stale login or silent restore must never remove it.
+export function canRecoverLaunchReset(marker: any, identity: VerifiedPlayerIdentity, action: 'claim' | 'restore' | 'status', now: number): boolean {
+  if (marker?.reason !== 'launch-reset' || marker.status !== 'DELETED' || marker.uid !== identity.uid || action !== 'claim' || identity.anonymous || identity.emailVerified !== true || identity.firebase?.sign_in_provider !== 'google.com') return false
+  const deletedMs = typeof marker.deletedAt?.toMillis === 'function' ? marker.deletedAt.toMillis() : NaN
+  return Number.isFinite(deletedMs) && deletedMs > 0 && Number.isSafeInteger(identity.authTime) && identity.authTime <= now + 60 && now - identity.authTime <= MAX_LOGIN_AGE_SECONDS && identity.authTime > Math.floor(deletedMs / 1000)
+}
 type SessionDevice = {deviceId?: unknown; platform?: unknown; deviceInfo?: unknown; recovery?: unknown}
 type SessionDecision = { status: 'reuse' | 'create' | 'conflict' }
 export function decideSession(record: SessionRecord | null, secret: string, action: 'claim' | 'restore' | 'status', authTime: number, now: number): SessionDecision {
@@ -75,8 +82,8 @@ export async function verifyPlayerSession(request: Request, suppliedToken?: stri
     const identity = await verifyStrictPlayerIdentity(token)
     if (!identity || identity.anonymous) return null
     const db = getAdminFirestore()
-    const [snap,profile] = await Promise.all([db.collection(SESSION_COLLECTION).doc(identity.uid).get(),db.collection('users').doc(identity.uid).get()])
-    if(snap.data()?.adminBlocked===true||profile.data()?.banned===true||profile.data()?.suspended===true)return null
+    const [snap,profile,deleted] = await Promise.all([db.collection(SESSION_COLLECTION).doc(identity.uid).get(),db.collection('users').doc(identity.uid).get(),db.collection('deleted_accounts').doc(identity.uid).get()])
+    if(deleted.exists||snap.data()?.adminBlocked===true||profile.data()?.banned===true||profile.data()?.suspended===true)return null
     return ownsSession(snap.exists ? snap.data() as SessionRecord : null, secret) ? identity : null
   } catch { return null }
 }
@@ -98,8 +105,8 @@ export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret
   // A read-only heartbeat needs neither a transaction nor a commit. Always
   // check the private, authoritative lease; never trust a public ID or cache.
   if (action === 'status') {
-    const [current,profile] = await Promise.all([ref.get(),userRef.get()])
-    if(current.data()?.adminBlocked===true||profile.data()?.banned===true||profile.data()?.suspended===true)return null
+    const [current,profile,deleted] = await Promise.all([ref.get(),userRef.get(),db.collection('deleted_accounts').doc(identity.uid).get()])
+    if(deleted.exists||current.data()?.adminBlocked===true||profile.data()?.banned===true||profile.data()?.suspended===true)return null
     const existing = current.exists ? current.data() as SessionRecord : null
     return ownsSession(existing, secret) ? {sessionId:existing!.sessionId,secret:null} : null
   }
@@ -111,13 +118,32 @@ export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret
     // A cold WebView may keep Firebase and local storage but lose its cookie.
     // Only the active lease's independently enrolled secret + matching verified
     // Firebase authentication can recover it; never trust deviceId or sessionId.
-    const recover = action === 'restore' && decision.status === 'conflict' && ownsRecovery(existing, device.recovery, identity.authTime)
-    if (decision.status === 'conflict' && !recover) return null
+    const recover = decision.status === 'conflict' && ownsRecovery(existing, device.recovery, identity.authTime)
+    if (decision.status === 'conflict' && !recover) {
+      const now = Math.floor(Date.now()/1000)
+      const reason = action === 'restore' ? 'missing_session_proof' : !Number.isSafeInteger(identity.authTime) || identity.authTime > now + 60 ? 'invalid_auth_time' : now - identity.authTime > MAX_LOGIN_AGE_SECONDS ? 'authentication_not_recent' : existing && identity.authTime <= existing.authTime ? 'authentication_not_newer_than_lease' : 'session_conflict'
+      console.warn('[SESSION] decision rejected:', action, reason)
+      return null
+    }
     const [user, deleted] = await Promise.all([tx.get(userRef), tx.get(deletedRef)])
-    if (deleted.exists || existing?.adminBlocked===true || user.data()?.banned===true || user.data()?.suspended===true) return null
+    if (existing?.adminBlocked===true || user.data()?.banned===true || user.data()?.suspended===true) {
+      console.warn('[SESSION] decision rejected:', action, 'account_blocked')
+      return null
+    }
+    if (deleted.exists) {
+      if (!user.exists || !canRecoverLaunchReset(deleted.data(), identity, action, Math.floor(Date.now()/1000))) {
+        console.warn('[SESSION] decision rejected:', action, deleted.data()?.reason === 'launch-reset' ? 'launch_reset_not_eligible' : 'account_deleted_permanent')
+        return null
+      }
+      // Remove only the obsolete launch-reset marker, in the same transaction
+      // as the verified session claim. Never modify existing profile progress.
+      tx.delete(deletedRef)
+      console.info('[SESSION] obsolete launch-reset marker recovered')
+    }
     if (recover) {
       const replacement = randomBytes(32).toString('hex')
       tx.update(ref, {secretHash:secretHash(replacement)})
+      if (user.exists && user.data()?.exclusiveSessionId !== existing!.sessionId) tx.set(userRef, publicMarker(existing!), {merge:true})
       return {sessionId:existing!.sessionId,secret:replacement}
     }
     if (decision.status === 'reuse') {
