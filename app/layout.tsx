@@ -189,7 +189,11 @@ html.ap-launch-intro, html.ap-launch-intro body { background:#000 !important; ov
 #ap-launch-screen { display:none; position:fixed; inset:0; z-index:2147483647; background:#000; overflow:hidden; }
 html.ap-launch-intro #ap-launch-screen { display:block; }
 html.ap-launch-intro body > :not(#ap-launch-screen) { visibility:hidden !important; }
-#ap-launch-video { width:100%; height:100%; object-fit:contain; background:#000; display:block; }
+#ap-launch-video { width:100%; height:100%; object-fit:contain; background:#000; display:block; visibility:hidden; pointer-events:none; }
+html.ap-launch-intro[data-ap-launch-playing="1"] #ap-launch-video { visibility:visible; }
+#ap-launch-video::-webkit-media-controls { display:none !important; }
+#ap-launch-video::-webkit-media-controls-start-playback-button { display:none !important; -webkit-appearance:none; }
+#ap-launch-video::-webkit-media-controls-overlay-play-button { display:none !important; -webkit-appearance:none; }
 html.ap-arena-match,
 html.ap-arena-match body {
   overflow: hidden !important;
@@ -221,7 +225,7 @@ html.ap-arena-match #mobile-bottom-dock {
       <body className="relative min-h-screen bg-[#050706] text-zinc-100 antialiased overflow-x-hidden">
         {/* Start the film with the initial HTML, without waiting for React hydration. */}
         <div id="ap-launch-screen" aria-label="Inviktus Studio">
-          <video id="ap-launch-video" suppressHydrationWarning playsInline preload="auto" disablePictureInPicture aria-label="Inviktus Studio — abertura oficial" />
+          <video id="ap-launch-video" suppressHydrationWarning muted playsInline preload="auto" disablePictureInPicture disableRemotePlayback aria-label="Inviktus Studio — abertura oficial" />
         </div>
         <script dangerouslySetInnerHTML={{ __html: `
 (function() {
@@ -229,28 +233,38 @@ html.ap-arena-match #mobile-bottom-dock {
   if (!root.classList.contains('ap-launch-intro')) return;
   var media = document.getElementById('ap-launch-video');
   if (!media) { root.classList.remove('ap-launch-intro'); return; }
-  var finished = false, started = false, startTimer, stallTimer, maxTimer;
+  var finished = false, started = false, startTimer, stallTimer, maxTimer, frameId;
   function finish() {
     if (finished) return;
     finished = true;
     clearTimeout(startTimer); clearTimeout(stallTimer); clearTimeout(maxTimer);
-    media.pause();
+    if (frameId != null && typeof media.cancelVideoFrameCallback === 'function') media.cancelVideoFrameCallback(frameId);
     root.classList.remove('ap-launch-intro', 'ap-launch-exit');
     delete root.dataset.apLaunchPlaying;
+    media.pause();
     window.removeEventListener('pageshow', pageShow);
   }
   function pageShow(event) { if (event.persisted) finish(); }
+  function revealFrame() {
+    if (finished || started) return;
+    if (!root.classList.contains('ap-launch-intro')) { finish(); return; }
+    started = true;
+    root.dataset.apLaunchPlaying = '1';
+    clearTimeout(startTimer);
+    maxTimer = setTimeout(finish, 9000);
+  }
   media.addEventListener('ended', finish, { once:true });
   media.addEventListener('error', finish, { once:true });
   media.addEventListener('playing', function() {
     if (finished) return;
     clearTimeout(stallTimer);
-    if (!started) {
-      started = true;
-      root.dataset.apLaunchPlaying = '1';
-      clearTimeout(startTimer);
-      maxTimer = setTimeout(finish, 9000);
+    if (!started && frameId == null && typeof media.requestVideoFrameCallback === 'function') {
+      frameId = media.requestVideoFrameCallback(function() { frameId = null; revealFrame(); });
     }
+  });
+  // Older Android WebViews do not implement requestVideoFrameCallback.
+  media.addEventListener('timeupdate', function() {
+    if (typeof media.requestVideoFrameCallback !== 'function' && media.currentTime > 0 && !media.paused && media.readyState >= 2) revealFrame();
   });
   media.addEventListener('waiting', function() {
     if (started && !finished) {
@@ -259,18 +273,18 @@ html.ap-arena-match #mobile-bottom-dock {
     }
   });
   window.addEventListener('pageshow', pageShow);
+  // Set both the HTML/default and live muted state BEFORE assigning src or calling play.
+  // Android may reject sound autoplay and expose a native play overlay otherwise.
+  media.defaultMuted = true;
+  media.muted = true;
+  media.playsInline = true;
+  media.controls = false;
   startTimer = setTimeout(finish, 2000);
-  media.src = '/videos/inviktus-studio-cinematic-3d.mp4';
-  function tryMuted() {
-    if (finished) return;
-    media.muted = true;
-    var retry = media.play();
-    if (retry && retry.catch) retry.catch(finish);
-  }
   try {
+    media.src = '/videos/inviktus-studio-cinematic-3d.mp4';
     var playback = media.play();
-    if (playback && playback.catch) playback.catch(tryMuted);
-  } catch(e) { tryMuted(); }
+    if (playback && playback.catch) playback.catch(finish);
+  } catch(e) { finish(); }
 })();
         ` }} />
         {/* 0 → IMAGEM DE FUNDO GLOBAL OFICIAL (IMEDIATO, PERSISTENTE E EM Z-INDEX: 0) */}
