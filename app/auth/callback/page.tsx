@@ -42,7 +42,7 @@ function AuthCallbackContent() {
       if (!credential?.idToken && !credential?.accessToken) throw new Error('A Google não devolveu a credencial. Tenta novamente.')
       const payload = await encryptNativeCredential(nativeState, publicKey, {
         idToken: credential.idToken || null,
-        accessToken: credential.idToken ? null : credential.accessToken || null,
+        accessToken: credential.accessToken || null,
       })
       const deepLink = `acordaportugal://auth-callback?${new URLSearchParams({ type: 'encrypted_google', state: nativeState, payload })}`
       setUserEmail(userCred.user.email)
