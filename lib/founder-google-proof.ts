@@ -79,3 +79,19 @@ export async function verifyGoogleOwnerAccess(token: unknown, configuredClients:
   console.info('[AUTH PROOF] access identity lacks verified owner email or subject')
   return null
 }
+
+/** Call only AFTER server-side Firebase token validation, for the exact archived
+ * source UID. Require corroborating current Auth record and signed token claims.
+ * Never infer verified ownership from a profile, UID alone, or client input. */
+export function verifiedFirebaseGoogleOwnerSubject(identity: any, claims: any, source: any, now: number): string | null {
+  const norm=(value:unknown)=>typeof value==='string'?value.trim().toLowerCase():''
+  if(!identity||identity.anonymous||identity.firebase?.sign_in_provider!=='google.com'||identity.emailVerified!==true||norm(identity.email)!==FOUNDER_EMAIL||
+     !Number.isSafeInteger(identity.authTime)||identity.authTime>now+60||now-identity.authTime>300||
+     claims?.sub!==identity.uid||claims.auth_time!==identity.authTime||claims.firebase?.sign_in_provider!=='google.com'||claims.email_verified!==true||norm(claims.email)!==FOUNDER_EMAIL||
+     source?.localId!==identity.uid||source.disabled===true||source.emailVerified!==true||norm(source.email)!==FOUNDER_EMAIL) return null
+  const providers=Array.isArray(source.providerUserInfo)?source.providerUserInfo.filter((p:any)=>p.providerId==='google.com'):[]
+  if(providers.length!==1||norm(providers[0].email)!==FOUNDER_EMAIL)return null
+  const subject=providers[0].rawId||providers[0].federatedId
+  const signed=claims.firebase?.identities?.['google.com']
+  return typeof subject==='string'&&/^\d{1,128}$/.test(subject)&&Array.isArray(signed)&&signed.length===1&&signed[0]===subject?subject:null
+}

@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { getAdminApp, getAdminCredentials, getAdminFirestore } from '@/lib/firebase-admin'
 import { verifyStrictPlayerIdentity } from '@/lib/personal-avatar-auth'
 import { bearerToken } from '@/lib/exclusive-session'
-import { FOUNDER_EMAIL, verifyGoogleOwnerProof, verifyGoogleOwnerAccess } from '@/lib/founder-google-proof'
+import { FOUNDER_EMAIL, verifyGoogleOwnerProof, verifyGoogleOwnerAccess, verifiedFirebaseGoogleOwnerSubject } from '@/lib/founder-google-proof'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -39,14 +39,6 @@ export async function POST(request:Request) {
     if(getAdminCredentials().projectId!=='desafio-nacional-5fe71')return deny()
     const access=await getAdminApp().options.credential.getAccessToken()
     if(typeof access?.access_token!=='string')throw new Error('ADMIN_CREDENTIAL_UNAVAILABLE')
-    // Resolve the project's real Google OAuth client from its own configuration,
-    // not placeholder IDs from the Android build. Never log the response.
-    const config=await fetch('https://identitytoolkit.googleapis.com/admin/v2/projects/desafio-nacional-5fe71/defaultSupportedIdpConfigs/google.com',{headers:{Authorization:'Bearer '+access.access_token},cache:'no-store',signal:AbortSignal.timeout(5000)})
-    const providerConfig=config.ok?await config.json():null
-    const audiences=providerConfig?.enabled===true&&typeof providerConfig.clientId==='string'?[providerConfig.clientId]:[]
-    const sub=await verifyGoogleOwnerProof(body.googleIdToken,audiences)||await verifyGoogleOwnerAccess(body.googleAccessToken,audiences)
-    if(!sub){console.warn('[AUTH REPAIR] verified Google proof unavailable',{configured:audiences.length>0,hasIdToken:typeof body.googleIdToken==='string',hasAccessToken:typeof body.googleAccessToken==='string'});return deny()}
-    const providerHash=createHash('sha256').update(sub).digest('hex')
     stage='admin_lookup'
     const admin=async(action:'lookup'|'update',data:Record<string,unknown>)=>{
       const response=await fetch('https://identitytoolkit.googleapis.com/v1/projects/desafio-nacional-5fe71/accounts:'+action,{
@@ -64,6 +56,21 @@ export async function POST(request:Request) {
     if(!Array.isArray(users))return deny()
     const source=users.find((u:any)=>u.localId===sourceUid),target=users.find((u:any)=>u.localId===targetUid)
     if(!source||source.disabled===true||!target||target.disabled===true||target.emailVerified!==true||norm(target.email)!==FOUNDER_EMAIL||(source.emailVerified===true&&norm(source.email)!==FOUNDER_EMAIL))return deny()
+    // The Firebase bearer has already been validated by Google's accounts:lookup.
+    // Bind its fresh Google sign-in to the exact live provider subject and the
+    // verified owner email. This does not trust a client-supplied identity.
+    const claims=JSON.parse(Buffer.from(token.split('.')[1],'base64url').toString('utf8'))
+    let sub=verifiedFirebaseGoogleOwnerSubject(identity,claims,source,now)
+    if(!sub){
+      stage='google_proof'
+      const config=await fetch('https://identitytoolkit.googleapis.com/admin/v2/projects/desafio-nacional-5fe71/defaultSupportedIdpConfigs/google.com',{headers:{Authorization:'Bearer '+access.access_token},cache:'no-store',signal:AbortSignal.timeout(5000)})
+      const providerConfig=config.ok?await config.json():null
+      const audiences=providerConfig?.enabled===true&&typeof providerConfig.clientId==='string'?[providerConfig.clientId]:[]
+      sub=await verifyGoogleOwnerProof(body.googleIdToken,audiences).catch(()=>null)||await verifyGoogleOwnerAccess(body.googleAccessToken,audiences).catch(()=>null)
+    }
+    if(!sub){console.warn('[AUTH REPAIR] verified owner identity unavailable');return deny()}
+    const providerHash=createHash('sha256').update(sub).digest('hex')
+    stage='admin_lookup'
     if(google(source)&&subjectOf(google(source))!==sub){console.warn('[AUTH REPAIR] archived Google subject mismatch');return deny()}
     if(google(target)&&subjectOf(google(target))!==sub)return deny()
     const binding=async()=>{

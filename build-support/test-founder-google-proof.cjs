@@ -34,3 +34,19 @@ async function testAccess(){
  }finally{global.fetch=original}
 }
 testAccess().catch(e=>{console.error(e);process.exitCode=1})
+
+const {verifiedFirebaseGoogleOwnerSubject}=m.exports
+const firebaseIdentity={uid:'archived-source',anonymous:false,authTime:now-5,email:FOUNDER_EMAIL,emailVerified:true,firebase:{sign_in_provider:'google.com'}}
+const signedFirebase={sub:firebaseIdentity.uid,auth_time:firebaseIdentity.authTime,email:FOUNDER_EMAIL,email_verified:true,firebase:{sign_in_provider:'google.com',identities:{'google.com':[good.sub]}}}
+const authRecord={localId:firebaseIdentity.uid,email:FOUNDER_EMAIL,emailVerified:true,providerUserInfo:[{providerId:'google.com',rawId:good.sub,email:FOUNDER_EMAIL}]}
+assert.equal(verifiedFirebaseGoogleOwnerSubject(firebaseIdentity,signedFirebase,authRecord,now),good.sub)
+for(const [i,c,s,t] of [
+ [{...firebaseIdentity,emailVerified:false},signedFirebase,authRecord,now],
+ [firebaseIdentity,{...signedFirebase,email_verified:false},authRecord,now],
+ [firebaseIdentity,{...signedFirebase,sub:'other'},authRecord,now],
+ [firebaseIdentity,{...signedFirebase,firebase:{...signedFirebase.firebase,identities:{'google.com':['999']}}},authRecord,now],
+ [firebaseIdentity,signedFirebase,{...authRecord,disabled:true},now],
+ [firebaseIdentity,signedFirebase,{...authRecord,providerUserInfo:[{providerId:'google.com',rawId:good.sub,email:'other@example.com'}]},now],
+ [firebaseIdentity,signedFirebase,authRecord,now+301],
+])assert.equal(verifiedFirebaseGoogleOwnerSubject(i,c,s,t),null)
+console.log('PASS: fresh verified Firebase Google identity, exact owner email and provider subject; rejects mismatches and stale login')
