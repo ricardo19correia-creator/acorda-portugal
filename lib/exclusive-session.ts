@@ -131,7 +131,7 @@ export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret
       return null
     }
     if (deleted.exists) {
-      if (!canRecoverLaunchReset(deleted.data(), identity, action, Math.floor(Date.now()/1000))) {
+      if (!user.exists || !canRecoverLaunchReset(deleted.data(), identity, action, Math.floor(Date.now()/1000))) {
         console.warn('[SESSION] decision rejected:', action, deleted.data()?.reason === 'launch-reset' ? 'launch_reset_not_eligible' : 'account_deleted_permanent')
         return null
       }
