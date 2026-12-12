@@ -143,21 +143,19 @@ export default function RootLayout({
   } catch(e) {}
 })();
 
-// The approved Inviktus film is the only branded cold-start screen.
+// Cold start: the film owns the screen until its actual end.
 (function() {
   try {
-    if (location.pathname === '/' && !location.search && !location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var params = new URLSearchParams(location.search);
+    var nativeApp = /Android.*; wv\\b/i.test(navigator.userAgent) || !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    var home = location.pathname === '/' && !location.hash && Array.from(params.keys()).every(function(key) { return key === 'ap_build'; });
+    if (home && (nativeApp || !matchMedia('(prefers-reduced-motion: reduce)').matches)) {
       var root = document.documentElement;
       root.classList.add('ap-launch-intro');
-      // Bound the delay even if the body or JavaScript chunks arrive late.
+      // Only recover from a missing controller; never time-cut a playing film.
       window.setTimeout(function() {
-        if (!root.dataset.apLaunchPlaying) root.classList.remove('ap-launch-intro', 'ap-launch-exit');
-      }, 2500);
-      window.setTimeout(function() {
-        root.classList.remove('ap-launch-intro', 'ap-launch-exit');
-        var video = document.getElementById('ap-launch-video');
-        if (video) video.pause();
-      }, 11000);
+        if (!root.dataset.apLaunchController) root.classList.remove('ap-launch-intro');
+      }, 20000);
     }
   } catch(e) {}
 })();
@@ -189,8 +187,14 @@ html.ap-launch-intro, html.ap-launch-intro body { background:#000 !important; ov
 #ap-launch-screen { display:none; position:fixed; inset:0; z-index:2147483647; background:#000; overflow:hidden; }
 html.ap-launch-intro #ap-launch-screen { display:block; }
 html.ap-launch-intro body > :not(#ap-launch-screen) { visibility:hidden !important; }
-#ap-launch-video { width:100%; height:100%; object-fit:contain; background:#000; display:block; visibility:hidden; pointer-events:none; }
-html.ap-launch-intro[data-ap-launch-playing="1"] #ap-launch-video { visibility:visible; }
+#ap-launch-video, #ap-launch-poster, #ap-launch-motion { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; pointer-events:none; }
+#ap-launch-video { opacity:0.01; display:block; }
+#ap-launch-poster { opacity:1; }
+html.ap-launch-intro[data-ap-launch-playing="1"] #ap-launch-video { opacity:1; }
+html.ap-launch-intro[data-ap-launch-playing="1"] #ap-launch-poster,
+html.ap-launch-intro[data-ap-launch-playing="fallback"] #ap-launch-poster { opacity:0; }
+#ap-launch-motion { opacity:0; }
+html.ap-launch-intro[data-ap-launch-playing="fallback"] #ap-launch-motion { opacity:1; }
 #ap-launch-video::-webkit-media-controls { display:none !important; }
 #ap-launch-video::-webkit-media-controls-start-playback-button { display:none !important; -webkit-appearance:none; }
 #ap-launch-video::-webkit-media-controls-overlay-play-button { display:none !important; -webkit-appearance:none; }
@@ -225,7 +229,9 @@ html.ap-arena-match #mobile-bottom-dock {
       <body className="relative min-h-screen bg-[#050706] text-zinc-100 antialiased overflow-x-hidden">
         {/* Start the film with the initial HTML, without waiting for React hydration. */}
         <div id="ap-launch-screen" aria-label="Inviktus Studio">
-          <video id="ap-launch-video" suppressHydrationWarning muted playsInline preload="auto" disablePictureInPicture disableRemotePlayback aria-label="Inviktus Studio — abertura oficial" />
+          <video id="ap-launch-video" suppressHydrationWarning autoPlay muted playsInline preload="auto" disablePictureInPicture disableRemotePlayback aria-label="Inviktus Studio — abertura oficial" />
+          <img id="ap-launch-poster" src="/videos/inviktus-frame-v3.jpg" alt="" aria-hidden="true" />
+          <img id="ap-launch-motion" suppressHydrationWarning alt="" aria-hidden="true" />
         </div>
         <script dangerouslySetInnerHTML={{ __html: `
 (function() {
@@ -233,59 +239,92 @@ html.ap-arena-match #mobile-bottom-dock {
   if (!root.classList.contains('ap-launch-intro')) return;
   var media = document.getElementById('ap-launch-video');
   if (!media) { root.classList.remove('ap-launch-intro'); return; }
-  var finished = false, started = false, startTimer, stallTimer, maxTimer, frameId;
+  root.dataset.apLaunchController = '1';
+  var motion = document.getElementById('ap-launch-motion');
+  var finished = false, started = false, fallback = false, watchdog, fallbackTimer, loadTimer, objectUrl, aborter;
   function finish() {
     if (finished) return;
     finished = true;
-    clearTimeout(startTimer); clearTimeout(stallTimer); clearTimeout(maxTimer);
-    if (frameId != null && typeof media.cancelVideoFrameCallback === 'function') media.cancelVideoFrameCallback(frameId);
+    clearTimeout(watchdog); clearTimeout(fallbackTimer); clearTimeout(loadTimer);
+    if (aborter) aborter.abort();
     root.classList.remove('ap-launch-intro', 'ap-launch-exit');
     delete root.dataset.apLaunchPlaying;
     media.pause();
-    window.removeEventListener('pageshow', pageShow);
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    document.removeEventListener('visibilitychange', resume);
   }
-  function pageShow(event) { if (event.persisted) finish(); }
-  function revealFrame() {
-    if (finished || started) return;
-    if (!root.classList.contains('ap-launch-intro')) { finish(); return; }
-    started = true;
-    root.dataset.apLaunchPlaying = '1';
-    clearTimeout(startTimer);
-    maxTimer = setTimeout(finish, 9000);
+  function armWatchdog(ms) {
+    clearTimeout(watchdog);
+    if (!finished && !fallback && !document.hidden) watchdog = setTimeout(useMotion, ms);
   }
-  media.addEventListener('ended', finish, { once:true });
-  media.addEventListener('error', finish, { once:true });
-  media.addEventListener('playing', function() {
-    if (finished) return;
-    clearTimeout(stallTimer);
-    if (!started && frameId == null && typeof media.requestVideoFrameCallback === 'function') {
-      frameId = media.requestVideoFrameCallback(function() { frameId = null; revealFrame(); });
+  function showVideo() {
+    if (finished || fallback || media.paused || media.readyState < 2 || !media.videoWidth) return;
+    if (!started) {
+      started = true;
+      root.dataset.apLaunchPlaying = '1';
     }
-  });
-  // Some Android WebViews delay frame callbacks while the element is hidden.
-  // Advancing playback with current decoded data is an independent fallback.
+    armWatchdog(6000);
+  }
+  function useMotion() {
+    if (finished || fallback) return;
+    fallback = true;
+    clearTimeout(watchdog);
+    media.pause();
+    delete root.dataset.apLaunchPlaying;
+    if (!motion) { finish(); return; }
+    // Buffer the complete independent animated film before displaying it.
+    // No video decoder, user gesture or autoplay policy is involved.
+    aborter = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    loadTimer = setTimeout(finish, 20000);
+    fetch('/videos/inviktus-motion-v3.webp', aborter ? { signal:aborter.signal } : {}).then(function(response) {
+      if (!response.ok) throw new Error('Inviktus fallback unavailable');
+      return response.blob();
+    }).then(function(blob) {
+      if (finished) return;
+      objectUrl = URL.createObjectURL(blob);
+      motion.onload = function() {
+        if (finished) return;
+        clearTimeout(loadTimer);
+        root.dataset.apLaunchPlaying = 'fallback';
+        // All 8 seconds of the original motion; no looping.
+        fallbackTimer = setTimeout(finish, 8000);
+      };
+      motion.onerror = finish;
+      motion.src = objectUrl;
+    }).catch(finish);
+  }
+  function play() {
+    if (finished || fallback || document.hidden) return;
+    armWatchdog(7000);
+    try {
+      var result = media.play();
+      if (result && result.catch) result.catch(useMotion);
+    } catch(e) { useMotion(); }
+  }
+  function resume() {
+    if (finished || fallback) return;
+    if (document.hidden) { clearTimeout(watchdog); return; }
+    if (media.ended) { finish(); return; }
+    play();
+  }
+  media.addEventListener('ended', function() { if (!fallback) finish(); });
+  media.addEventListener('error', useMotion, { once:true });
+  media.addEventListener('playing', showVideo);
   media.addEventListener('timeupdate', function() {
-    if (media.currentTime > 0 && !media.paused && media.readyState >= 2 && media.videoWidth > 0) revealFrame();
+    if (media.currentTime > 0) showVideo();
   });
-  media.addEventListener('waiting', function() {
-    if (started && !finished) {
-      clearTimeout(stallTimer);
-      stallTimer = setTimeout(finish, 900);
-    }
-  });
-  window.addEventListener('pageshow', pageShow);
-  // Set both the HTML/default and live muted state BEFORE assigning src or calling play.
-  // Android may reject sound autoplay and expose a native play overlay otherwise.
+  media.addEventListener('waiting', function() { armWatchdog(6000); });
+  media.addEventListener('stalled', function() { armWatchdog(6000); });
+  document.addEventListener('visibilitychange', resume);
   media.defaultMuted = true;
   media.muted = true;
   media.playsInline = true;
   media.controls = false;
-  startTimer = setTimeout(finish, 2000);
-  try {
-    media.src = '/videos/inviktus-studio-cinematic-3d.mp4';
-    var playback = media.play();
-    if (playback && playback.catch) playback.catch(finish);
-  } catch(e) { finish(); }
+  media.autoplay = true;
+  // Android uses the no-audio, 720p constrained-baseline H.264 encode.
+  // Keep the approved original at full quality for other platforms.
+  media.src = /Android/i.test(navigator.userAgent) ? '/videos/inviktus-android-v3.mp4' : '/videos/inviktus-studio-cinematic-3d.mp4';
+  play();
 })();
         ` }} />
         {/* 0 → IMAGEM DE FUNDO GLOBAL OFICIAL (IMEDIATO, PERSISTENTE E EM Z-INDEX: 0) */}
