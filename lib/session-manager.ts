@@ -3,7 +3,7 @@
 import { PRESENCE_SESSION_ENDED } from '@/lib/presence-core'
 import { auth } from '@/lib/firebase'
 import { sessionConfirmationRemaining } from '@/lib/session-recovery'
-import { GoogleAuthProvider, reauthenticateWithCredential, type AuthCredential, type User, type UserCredential } from 'firebase/auth'
+import { GoogleAuthProvider, reauthenticateWithCredential, signInWithCredential, type OAuthCredential, type AuthCredential, type User, type UserCredential } from 'firebase/auth'
 
 export const ACTIVE_SESSION_STORAGE_KEY = 'ap_active_session_id'
 export const LEGACY_SESSION_STORAGE_KEY = 'active_session_id'
@@ -301,6 +301,29 @@ export async function registerGoogleUserSession(result: UserCredential, supplied
     if ((error as {code?: string})?.code !== 'SESSION_CLAIM_CONFLICT') throw error
     const google = suppliedCredential || GoogleAuthProvider.credentialFromResult(result)
     if (!google || google.providerId !== 'google.com' || auth.currentUser?.uid !== result.user.uid) throw error
+    // Only the server can determine whether a previous founder migration is
+    // eligible for verified Google provider recovery. Ordinary players never
+    // change their identity or moderation state through this endpoint.
+    const googleIdToken=(google as OAuthCredential).idToken
+    const googleAccessToken=(google as OAuthCredential).accessToken
+    if (googleIdToken || googleAccessToken) {
+      let recovery: Response | undefined
+      try {
+        recovery=await fetch('/api/session/founder-recovery',{
+          method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await result.user.getIdToken()},
+          body:JSON.stringify({googleIdToken,googleAccessToken}),cache:'no-store',signal:AbortSignal.timeout(30000),
+        })
+      } catch { /* ordinary conflict handling remains available */ }
+      if(recovery?.ok){
+        const repaired=await recovery.json()
+        if(repaired.ok&&typeof repaired.targetUid==='string'&&auth.currentUser?.uid===result.user.uid){
+          const canonical=await signInWithCredential(auth,google)
+          if(canonical.user.uid!==repaired.targetUid)throw error
+          await registerUserSession(canonical.user)
+          return canonical
+        }
+      }
+    }
     await new Promise(resolve => setTimeout(resolve, 1100))
     const current = auth.currentUser
     if (!current || current.uid !== result.user.uid) throw error
