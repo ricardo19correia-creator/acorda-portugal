@@ -45,6 +45,8 @@ export function sanitizeRedirectUrl(target: unknown, fallback = '/jogar'): strin
  */
 export function getGoogleAuthProvider(): GoogleAuthProvider {
   const provider = new GoogleAuthProvider()
+  provider.addScope('email')
+  provider.addScope('profile')
   provider.setCustomParameters({ prompt: 'select_account' })
   return provider
 }

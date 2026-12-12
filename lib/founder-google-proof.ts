@@ -39,22 +39,43 @@ export async function verifyGoogleOwnerProof(token: unknown, configuredClients: 
   } catch { return null }
 }
 
-// Access-token fallback is only for a freshly authenticated Firebase Google
-// identity, subsequently checked against the exact Google provider subject.
-// Google must confirm both the configured OAuth client and verified email.
+// Google tokeninfo is called directly by the server, never trusted from the client.
+// Accept both documented OpenID and older Google response field names.
+export function verifiedGoogleOwnerSubject(claims: any): string | null {
+  const subject = claims?.sub || claims?.user_id || claims?.id
+  const verified = claims?.email_verified === true || claims?.email_verified === 'true' || claims?.verified_email === true
+  return verified && typeof claims?.email === 'string' && claims.email.trim().toLowerCase() === FOUNDER_EMAIL &&
+    typeof subject === 'string' && /^\d{1,128}$/.test(subject) ? subject : null
+}
+export function trustedGoogleAccessMetadata(meta: any, allowed: string[]): boolean {
+  const aud = meta?.aud || meta?.audience || meta?.issued_to || meta?.azp
+  if (typeof aud !== 'string' || !allowed.includes(aud) || !Number.isFinite(Number(meta?.expires_in)) || Number(meta.expires_in) <= 0) return false
+  if (meta.azp && !allowed.includes(meta.azp)) return false
+  if (meta.issued_to && !allowed.includes(meta.issued_to)) return false
+  return true
+}
+// Require a valid access token for a configured OAuth client and independently
+// verified owner email. The calling route also checks the exact archived
+// Google subject and migration records before changing any provider binding.
 export async function verifyGoogleOwnerAccess(token: unknown, configuredClients: string[]): Promise<string | null> {
   if(typeof token!=='string'||token.length>8192||!/^[-\w.]+$/.test(token))return null
   const allowed=[...clients,...configuredClients]
   if(!allowed.length)return null
   const info=await fetch('https://oauth2.googleapis.com/tokeninfo?'+new URLSearchParams({access_token:token}),{cache:'no-store',signal:AbortSignal.timeout(5000)})
-  if(!info.ok)return null
+  if(!info.ok){console.info('[AUTH PROOF] access metadata unavailable',info.status);return null}
   const meta=await info.json()
-  const aud=meta.aud||meta.audience||meta.issued_to
-  if(typeof aud!=='string'||!allowed.includes(aud)||Number(meta.expires_in)<=0||!Number.isFinite(Number(meta.expires_in)))return null
-  const user=await fetch('https://openidconnect.googleapis.com/v1/userinfo',{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(5000)})
-  if(!user.ok)return null
-  const claims=await user.json()
-  if(claims.email_verified!==true||typeof claims.email!=='string'||claims.email.trim().toLowerCase()!==FOUNDER_EMAIL||typeof claims.sub!=='string'||!/^\d{1,128}$/.test(claims.sub))return null
-  if((meta.sub||meta.user_id)&& (meta.sub||meta.user_id)!==claims.sub)return null
-  return claims.sub
+  if(!trustedGoogleAccessMetadata(meta,allowed)){console.info('[AUTH PROOF] access audience or lifetime rejected');return null}
+  const expected=meta.sub||meta.user_id
+  const direct=verifiedGoogleOwnerSubject(meta)
+  if(direct&&(!expected||expected===direct))return direct
+  // Legacy Google OAuth credentials may expose verified_email via v2 rather
+  // than the OIDC userinfo endpoint. Both responses come from Google directly.
+  for(const endpoint of ['https://openidconnect.googleapis.com/v1/userinfo','https://www.googleapis.com/oauth2/v2/userinfo']){
+    const user=await fetch(endpoint,{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(5000)})
+    if(!user.ok)continue
+    const subject=verifiedGoogleOwnerSubject(await user.json())
+    if(subject&&(!expected||expected===subject))return subject
+  }
+  console.info('[AUTH PROOF] access identity lacks verified owner email or subject')
+  return null
 }
