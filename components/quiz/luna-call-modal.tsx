@@ -14,7 +14,7 @@ import { beginLiveCapture } from '@/lib/luna-listen'
 export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=>void|Promise<void>}) {
   const contact=getCallContact(session.contactId)||getCallContact(LUNA_AID_ID)!
   const politicalAid=contact.id==='AID_019'
-  const autoRecordedHint=!session.live&&politicalAid
+  const autoQuestionHint=politicalAid
   const live=Boolean(session.live), voiceInput=Boolean(session.microphone), maxTurns=session.maxTurns||LUNA_MAX_TURNS
   const [muted,setMuted]=useState(false),[voiceActive,setVoiceActive]=useState(false),[heard,setHeard]=useState(''),[captureReady,setCaptureReady]=useState(false)
   const listenAllowed=useRef(false), speakingNow=useRef(false), captureStop=useRef<(()=>void)|null>(null), autoSend=useRef<(audio:string)=>void>(()=>{})
@@ -74,10 +74,10 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
     window.addEventListener('keydown',onKey)
     const previous=document.body.style.overflow;document.body.style.overflow='hidden'
     const stopRing=getGamePreference('sfx')?playCallTone('ring'):()=>{}
-    const ring=setTimeout(()=>{if(!alive.current||closed.current||endingNow.current)return;stopRing();if(getGamePreference('sfx'))playCallTone('connect');setRinging(false);spokenText.current=session.greetingText||contact.greeting;setReply(spokenText.current);void say('hello',session.greetingAudio,false,()=>{if(autoRecordedHint&&!autoHint.current&&!closed.current&&!endingNow.current){autoHint.current=true;requestHint.current()}})},live?920:1150)
+    const ring=setTimeout(()=>{if(!alive.current||closed.current||endingNow.current)return;stopRing();if(getGamePreference('sfx'))playCallTone('connect');setRinging(false);spokenText.current=session.greetingText||contact.greeting;setReply(spokenText.current);void say('hello',session.greetingAudio,false,()=>{if(autoQuestionHint&&!autoHint.current&&!closed.current&&!endingNow.current&&session.expiresAt-Date.now()>3000){autoHint.current=true;requestHint.current()}})},live?920:1150)
     const tick=setInterval(()=>{const n=Math.max(0,Math.ceil((session.expiresAt-Date.now())/1000));setSeconds(n);if(n===0)finalize();else if(n<=3&&!working.current&&!speakingNow.current&&!playerSpeaking.current&&!endingNow.current)close()},150)
     return ()=>{alive.current=false;clearInterval(tick);clearTimeout(ring);stopRing();controller.current?.abort();if(endingTimer.current)clearTimeout(endingTimer.current);stopLunaAudio();window.removeEventListener('keydown',onKey);document.body.style.overflow=previous;focusBefore.current?.focus()}
-  },[session.expiresAt,say,close,finalize,contact.greeting,session.greetingAudio,session.greetingText,live,autoRecordedHint])
+  },[session.expiresAt,say,close,finalize,contact.greeting,session.greetingAudio,session.greetingText,live,autoQuestionHint])
   listenAllowed.current=live&&captureReady&&!muted&&!ringing&&!busy&&!speaking&&!audioError&&!closing&&!endingNow.current&&turns>0&&seconds>3
   useEffect(()=>{
     if(!live||!session.microphone)return
