@@ -190,7 +190,9 @@ class GooglePlayBillingService {
       const { PURCHASE_TYPE } = await import('@capgo/native-purchases')
 
       // Obfuscated Account Token para segurança e antifraude (UID do jogador)
-      const appAccountToken = userId ? userId.substring(0, 64) : undefined
+      if (!userId) throw new Error('Inicia sessão antes de comprar.')
+      const accountDigest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(userId))
+      const appAccountToken = Array.from(new Uint8Array(accountDigest), byte => byte.toString(16).padStart(2, '0')).join('')
 
       // 2. Inicia o diálogo nativo da Google Play
       const purchaseResult = await this.nativePurchasesPlugin.purchaseProduct({

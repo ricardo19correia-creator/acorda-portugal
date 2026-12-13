@@ -59,16 +59,90 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Client writes are limited to explicitly approved profile fields. Economic
+    // values, moderation flags, statistics, receipts and entitlements are server-owned.
+    function starterAvatars() {
+      return ['avatar_01','avatar_02','avatar_03','avatar_04','avatar_05','avatar_06','avatar_07','avatar_08'];
+    }
+    function validNewPlayer(data, uid) {
+      return data.keys().hasOnly(['uid','displayName','name','email','photoURL','avatar','avatarId','equippedAvatar',
+        'district','districtLocked','level','xp','coins','acordas','euros','moedas','title','equippedTitle',
+        'equippedTitleId','equippedFrame','unlockedFrames','unlockedAvatars','unlockedAchievements',
+        'claimedAchievements','badges','inventory','equipped','consumables','createdAt','updatedAt'])
+        && data.uid == uid && data.get('email','') == request.auth.token.get('email','')
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && initialXpIsZero(data)
+        && data.coins == 50 && data.acordas == 50 && data.euros == 50 && data.moedas == 50
+        && data.district == '' && data.districtLocked == false
+        && data.inventory == {'avatars':starterAvatars(),'arenas':['arena_1'],'titles':['tit_novico'],
+          'taunts':['pack_basico'],'frames':['default'],'utilities':{'fiftyFifty':0,'freezeTime':0,'publicVote':0}}
+        && data.consumables == {'help5050':0,'freezeTime':0,'publicVote':0}
+        && data.unlockedAvatars == starterAvatars() && data.unlockedFrames == ['default']
+        && data.unlockedAchievements == [] && data.claimedAchievements == {} && data.badges == ['novico']
+        && data.avatarId == 'avatar_01' && data.equippedAvatar == 'avatar_01'
+        && data.equippedTitleId == 'tit_novico' && data.equippedFrame == 'default'
+        && data.equipped.get('avatarId','') == 'avatar_01'
+        && data.equipped.get('titleId','') == 'tit_novico'
+        && data.equipped.get('arena','') == 'arena_1'
+        && data.equipped.get('frameId','') == 'default';
+    }
+    function safeProfileUpdate() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        'displayName','name','username','photoURL','avatar','avatarId','equippedAvatar',
+        'district','city','representedDistrict','representedCity','districtLocked','cityLocked',
+        'updatedAt','lastLoginAt','lastSeen','preferences','settings','language',
+        'equipped','equippedTitleId','equippedTitle','title','equippedFrame','frame','frameId',
+        'equipped_game_theme','arena','arenaId','equipped_arena','equippedEmotes','equippedTaunts'
+      ])
+      && (!resource.data.get('districtLocked',false) || (
+        request.resource.data.get('districtLocked',false) == true
+        && request.resource.data.get('district','') == resource.data.get('district','')
+        && request.resource.data.get('representedDistrict','') == resource.data.get('representedDistrict','')))
+      && (!resource.data.get('cityLocked',false) || (
+        request.resource.data.get('cityLocked',false) == true
+        && request.resource.data.get('city','') == resource.data.get('city','')
+        && request.resource.data.get('representedCity','') == resource.data.get('representedCity','')));
+    }
+    function duelMember(data) {
+      return isAuthenticated() && (
+        request.auth.uid in data.get('playerUids',[])
+        || data.get('playerA',{}).get('uid','') == request.auth.uid
+        || (data.get('playerB',null) != null && data.playerB.get('uid','') == request.auth.uid));
+    }
+    function duelJoin() {
+      return isAuthenticated() && resource.data.status == 'waiting'
+        && resource.data.get('playerB',null) == null
+        && resource.data.playerA.uid != request.auth.uid
+        && request.resource.data.playerB.uid == request.auth.uid
+        && request.resource.data.playerUids == [resource.data.playerA.uid,request.auth.uid]
+        && request.resource.data.status == 'matched'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'playerA','playerB','playerUids','status','roundIndex','startedAt'])
+        && request.resource.data.playerA.diff(resource.data.playerA).affectedKeys().hasOnly([
+          'questionStartedAt','questionDeadline']);
+    }
+    function existingDuelUpdate() {
+      return duelMember(resource.data)
+        && request.resource.data.playerA.uid == resource.data.playerA.uid
+        && request.resource.data.get('playerUids',[]) == resource.data.get('playerUids',[])
+        && (resource.data.get('playerB',null) == null
+          ? request.resource.data.get('playerB',null) == null
+          : request.resource.data.get('playerB',null) != null
+            && request.resource.data.playerB.uid == resource.data.playerB.uid)
+        && request.resource.data.get('questions',[]) == resource.data.get('questions',[])
+        && request.resource.data.get('rewardsClaimed',{}) == resource.data.get('rewardsClaimed',{});
+    }
+
     // Coleção de Utilizadores (Perfis, moedas, inventário e estatísticas)
     match /users/{userId} {
       // Private account, wallet and identity; rankings use publicProfiles.
       allow read: if isOwner(userId) || isAdmin();
-      allow create: if isAuthenticated() && (isAdmin() || (isOwner(userId) && initialXpIsZero(request.resource.data))) && !exists(/databases/$(database)/documents/deleted_accounts/$(userId));
+      allow create: if isAuthenticated() && (isAdmin() || (isOwner(userId) && validNewPlayer(request.resource.data,userId))) && !exists(/databases/$(database)/documents/deleted_accounts/$(userId));
       allow update: if isAuthenticated() && !exists(/databases/$(database)/documents/deleted_accounts/$(userId)) && (
-        (isOwner(userId) && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['vipEntitlements', 'dailyVault', 'exclusiveSessionId'])) && xpUnchanged()) ||
+        (isOwner(userId) && safeProfileUpdate()) ||
         isAdmin()
       );
-      allow delete: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin(); // User deletion uses the authenticated backend.
 
       // Subcoleção de Entitlements VIP Canónicos (Leitura exclusiva do dono; escrita restrita a Admin/Servidor)
       match /entitlements/{entitlementId} {
@@ -77,11 +151,13 @@ service cloud.firestore {
       }
 
       match /completedGames/{gameId} {
-        allow read, write: if isOwner(userId) || isAdmin();
+        allow read: if isOwner(userId) || isAdmin();
+        allow write: if isAdmin();
       }
 
       match /transactions/{txId} {
-        allow read, write: if isOwner(userId) || isAdmin();
+        allow read: if isOwner(userId) || isAdmin();
+        allow write: if isAdmin();
       }
 
       match /match_rewards/{matchId} {
@@ -90,15 +166,18 @@ service cloud.firestore {
       }
 
       match /walletTransactions/{txId} {
-        allow read, write: if isOwner(userId) || isAdmin();
+        allow read: if isOwner(userId) || isAdmin();
+        allow write: if isAdmin();
       }
 
       match /aid_inventory/{aidId} {
-        allow read, write: if isOwner(userId) || isAdmin();
+        allow read: if isOwner(userId) || isAdmin();
+        allow write: if isAdmin();
       }
 
       match /activeSession/{docId} {
-        allow read, write: if isOwner(userId) || isAdmin();
+        allow read: if isOwner(userId) || isAdmin();
+        allow write: if isAdmin();
       }
 
       match /xp_transactions/{txId} {
@@ -123,15 +202,14 @@ service cloud.firestore {
 
     // Registo de transações globais (Append-only)
     match /transactions/{txId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated();
-      allow update, delete: if isAdmin();
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.get('userId','') == request.auth.uid);
+      allow write: if isAdmin();
     }
 
     // Registo oficial de compras Google Play Billing (Escrita exclusiva do Servidor/Admin; Leitura apenas do comprador)
     match /googlePlayPurchases/{purchaseDocId} {
-      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow write: if isAdmin();
+      // Raw store tokens are server-only. Players use the authenticated history API.
+      allow read, write: if false;
     }
 
     // Registo oficial de aberturas do Cofre Diário (Escrita exclusiva do Servidor/Admin; Leitura apenas do dono)
@@ -162,8 +240,8 @@ service cloud.firestore {
 
     // Registo Canónico de Contas Eliminadas Definitivamente (Tombstone)
     match /deleted_accounts/{deletedId} {
-      allow read: if true;
-      allow write: if isAdmin();
+      allow get: if isOwner(deletedId) || isAdmin();
+      allow list, write: if isAdmin();
     }
 
     // Coleção legada desativada (Acesso exclusivo de administração para higienização)
@@ -173,24 +251,38 @@ service cloud.firestore {
 
     // Fila de Matchmaking 1v1 (Acesso exclusivo a utilizadores autenticados)
     match /duelQueue/{ticketId} {
-      allow read, write: if isAuthenticated();
+      allow read: if isAuthenticated();
+      allow write: if isOwner(ticketId) || isAdmin();
     }
 
     // Salas e Arenas de Duelo 1v1 em tempo real (Acesso exclusivo a utilizadores autenticados)
     match /duels/{duelId} {
-      allow read, write: if isAuthenticated();
+      // Casual legacy rooms only. Ranked competition is server-only.
+      allow read: if isAdmin() || (isAuthenticated() && (resource.data.status == 'waiting' || duelMember(resource.data)));
+      allow create: if isAdmin() || (duelMember(request.resource.data)
+        && request.resource.data.get('rewardsClaimed',{}) == {}
+        && ((request.resource.data.status == 'waiting'
+          && request.resource.data.playerA.uid == request.auth.uid
+          && request.resource.data.get('playerB',null) == null
+          && request.resource.data.playerUids == [request.auth.uid])
+          || (request.resource.data.status == 'matched'
+            && request.resource.data.playerA.uid != request.resource.data.playerB.uid
+            && request.resource.data.playerUids == [request.resource.data.playerA.uid,request.resource.data.playerB.uid])));
+      allow update: if isAdmin() || duelJoin() || existingDuelUpdate();
+      allow delete: if isAdmin() || (isAuthenticated() && resource.data.status == 'waiting'
+        && resource.data.playerA.uid == request.auth.uid);
 
       match /reactions/{reactionId} {
-        allow read, write: if isAuthenticated();
+        allow read, write: if isAdmin() || duelMember(get(/databases/$(database)/documents/duels/$(duelId)).data);
       }
     }
 
     // Salas de Jogo e Reações alternativas (compatibilidade retroativa)
     match /gameRooms/{roomId} {
-      allow read, write: if isAuthenticated();
+      allow read, write: if isAdmin();
 
       match /reactions/{reactionId} {
-        allow read, write: if isAuthenticated();
+        allow read, write: if isAdmin();
       }
     }
 
@@ -227,18 +319,14 @@ service cloud.firestore {
 
     // Reportes de Perguntas e Suporte
     match /reports/{reportId} {
-      allow read: if isAuthenticated();
-      allow create: if true;
-      allow update, delete: if isAdmin();
+      // The validated feedback endpoint handles reports, including guests.
+      allow read, write: if isAdmin();
     }
 
     // Sistema Oficial de Feedback dos Utilizadores
     match /feedback/{feedbackId} {
       allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isAuthenticated() && 
-                    request.resource.data.userId == request.auth.uid &&
-                    request.resource.data.status == 'NEW' &&
-                    request.resource.data.priority == 'MEDIUM';
+      allow create: if isAdmin();
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }
@@ -258,9 +346,8 @@ service cloud.firestore {
     }
 
     match /creatorReports/{reportId} {
-      allow read: if isAuthenticated();
-      allow create: if true;
-      allow update, delete: if isAdmin();
+      // The validated feedback endpoint handles reports, including guests.
+      allow read, write: if isAdmin();
     }
 
     // Retired community: preserve historical data for authorised administrators only.

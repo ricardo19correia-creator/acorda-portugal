@@ -76,6 +76,9 @@ export async function POST(req: NextRequest) {
     const cleanProductId = productId.trim()
     const cleanToken = purchaseToken.trim()
     const cleanPackageName = (packageName && typeof packageName === 'string') ? packageName.trim() : GOOGLE_PLAY_PACKAGE_NAME
+    if (cleanPackageName !== GOOGLE_PLAY_PACKAGE_NAME || cleanToken.length > 4096 || cleanProductId.length > 200) {
+      return NextResponse.json({success:false,error:{code:'INVALID_PAYLOAD',message:'Compra inválida.'}},{status:400})
+    }
     const masked = maskToken(cleanToken)
 
     logGooglePlayEvent('GOOGLE_PLAY_PURCHASE_RECEIVED', {
@@ -111,6 +114,10 @@ export async function POST(req: NextRequest) {
 
     const existingCheck = await purchaseRef.get().catch(() => null)
     if (existingCheck && existingCheck.exists && existingCheck.data()?.processed === true) {
+      const prior = existingCheck.data()
+      if (prior?.userId !== userId || prior?.productId !== cleanProductId || prior?.packageName !== cleanPackageName) {
+        return NextResponse.json({success:false,error:{code:'PURCHASE_ACCOUNT_MISMATCH',message:'Compra não associada a esta conta.'}},{status:403})
+      }
       logGooglePlayEvent('GOOGLE_PLAY_PURCHASE_ALREADY_PROCESSED', {
         userId,
         productId: cleanProductId,
@@ -179,6 +186,17 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    // The verified Google response, not the request body, binds the purchase to the player.
+    const accountId = googleResult.rawResponse?.obfuscatedExternalAccountId
+    const expectedAccountId = createHash('sha256').update(userId).digest('hex')
+    const legacyAccountId = userId.substring(0,64)
+    if (accountId !== expectedAccountId && accountId !== legacyAccountId) {
+      return NextResponse.json({success:false,error:{code:'PURCHASE_ACCOUNT_MISMATCH',message:'Compra não associada a esta conta.'}},{status:403})
+    }
+    if (googleResult.consumptionState !== 0 || googleResult.quantity !== 1) {
+      return NextResponse.json({success:false,error:{code:'PURCHASE_STATE_INVALID',message:'Estado da compra inválido para entrega.'}},{status:409})
+    }
+
     logGooglePlayEvent('GOOGLE_PLAY_PURCHASE_VALIDATED', {
       userId,
       productId: cleanProductId,
@@ -198,7 +216,8 @@ export async function POST(req: NextRequest) {
       // 6.1. Verificação Estrita de Idempotência dentro da Transação
       const pDoc = await transaction.get(purchaseRef)
       if (pDoc.exists && pDoc.data()?.processed === true) {
-        finalNewBalance = -1 // Sinalizador de que já estava processada
+        const prior = pDoc.data()
+        finalNewBalance = prior?.userId === userId && prior?.productId === cleanProductId && prior?.packageName === cleanPackageName ? -1 : -2
         return
       }
 
@@ -244,6 +263,9 @@ export async function POST(req: NextRequest) {
       })
     })
 
+    if (finalNewBalance === -2) {
+      return NextResponse.json({success:false,error:{code:'PURCHASE_ACCOUNT_MISMATCH',message:'Compra não associada a esta conta.'}},{status:403})
+    }
     // Se a transação determinou que já havia sido processada por concorrência
     if (finalNewBalance === -1) {
       logGooglePlayEvent('GOOGLE_PLAY_PURCHASE_ALREADY_PROCESSED', {
@@ -295,7 +317,7 @@ export async function POST(req: NextRequest) {
       message: `Compra concluída com sucesso! +${acordasToGrant.toLocaleString('pt-PT')} Acordas adicionadas.`,
     })
   } catch (err: any) {
-    console.error('[GOOGLE_PLAY_VERIFY_ENDPOINT_EXCEPTION]', err)
+    console.error('[GOOGLE_PLAY_VERIFY_ENDPOINT_EXCEPTION]', 'Falha ao verificar compra')
     return NextResponse.json(
       {
         success: false,

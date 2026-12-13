@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  poweredByHeader: false,
   outputFileTracingIncludes: {
     '/api/luna/call': ['./presenter-runtime/neural/**/*'],
   },
@@ -23,6 +24,15 @@ const nextConfig = {
   },
   async headers() {
     return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+        ],
+      },
       {
         source: '/assets/presenter/vasco-studio-v1.webp',
         headers: [{ key: 'Cache-Control', value: 'no-cache, max-age=0, must-revalidate' }],
