@@ -1,3 +1,4 @@
+import { securityRateLimit, guestRateSubject } from '@/lib/security-rate-limit'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextResponse } from 'next/server'
 import { verifyFirebaseIdToken, getAdminFirestore } from '@/lib/firebase-admin'
@@ -8,26 +9,6 @@ export const dynamic = 'force-dynamic'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-// In-memory rate limiting para prevenir spam no endpoint
-const rateLimitMap = new Map<string, { count: number; resetAt: number }>()
-
-function isRateLimited(identifier: string, limit = 5, windowMs = 600000): boolean {
-  const now = Date.now()
-  const entry = rateLimitMap.get(identifier)
-
-  if (!entry || entry.resetAt <= now) {
-    rateLimitMap.set(identifier, { count: 1, resetAt: now + windowMs })
-    return false
-  }
-
-  if (entry.count >= limit) {
-    return true
-  }
-
-  entry.count += 1
-  return false
-}
-
 function sanitizeText(text: string): string {
   if (!text || typeof text !== 'string') return ''
   return text.replace(/<[^>]*>?/gm, '').trim()
@@ -35,20 +16,8 @@ function sanitizeText(text: string): string {
 
 export async function POST(req: Request) {
   try {
-    const clientIp =
-      req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-      req.headers.get('x-real-ip') ||
-      'unknown-client'
-
-    if (isRateLimited(clientIp, 6, 600000)) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Demasiados pedidos num curto intervalo. Por favor, aguarda alguns minutos antes de submeter outro feedback.',
-        },
-        { status: 429 }
-      )
-    }
+    const ipLimit = await securityRateLimit('feedback-ip', guestRateSubject(req), 12, 600)
+    if (ipLimit) return ipLimit
 
     // 1. Identificar utilizador (autenticado ou convidado)
     const authHeader = req.headers.get('authorization') || ''
@@ -70,6 +39,10 @@ export async function POST(req: Request) {
       }
     }
 
+    if (verifiedUid) {
+      const userLimit = await securityRateLimit('feedback-user', verifiedUid, 6, 600)
+      if (userLimit) return userLimit
+    }
     // 2. Extração e validação do payload
     const body = await req.json().catch(() => ({}))
     const metadata = body.metadata || {}

@@ -2,7 +2,7 @@ import { CALL_CONTACTS, callIdentity } from './luna'
 // Sistema oficial de economia dos € Acorda (Moeda Virtual) do Acorda Portugal
 // Esta moeda é 100% virtual, para uso exclusivo dentro do jogo, sem qualquer valor monetário real.
 
-import { db } from '@/lib/firebase'
+import { db, auth } from '@/lib/firebase'
 import {
   collection,
   doc,
@@ -463,127 +463,18 @@ export async function buyShopItem(userId: string, itemId: string): Promise<Purch
     return { success: false, message: 'Inicia sessão para efetuar compras na loja.' }
   }
 
-  const item = SHOP_CATALOG.find((i) => i.id === itemId)
-  if (!item) {
-    return { success: false, message: 'Produto não encontrado no catálogo.' }
-  }
-
   try {
-    const userRef = doc(db, 'users', userId)
-    const result = await runTransaction(db, async (transaction) => {
-      const userDoc = await transaction.get(userRef)
-      if (!userDoc.exists()) {
-        throw new Error('Conta de utilizador não encontrada.')
-      }
-
-      const userData = userDoc.data()
-
-      const currentBalance = typeof userData.euros === 'number' ? userData.euros : (userData.coins || 0)
-      const currentInventory: Record<string, number> = userData.inventory || {}
-      const todayStr = new Date().toISOString().slice(0, 10)
-      const dailyPurchasesMap = (userData.dailyPurchases && userData.dailyPurchases[todayStr]) ? { ...userData.dailyPurchases[todayStr] } : {}
-
-      // 1. Verificar se já possui o item se for permanente
-      if (item.type === 'permanent' && (currentInventory[itemId] || 0) > 0) {
-        throw new Error('Já possuis este cosmético permanente no teu inventário.')
-      }
-
-      // 2. Verificar regras de consumíveis / ajudas (Anti-Pay-to-Win)
-      const consumableRule = getConsumableRule(itemId) || (item.type === 'consumable' ? getConsumableRule(item.id) : undefined)
-      if (consumableRule) {
-        const currentStock = currentInventory[consumableRule.canonicalId] || 0
-        const quantityToAdd = consumableRule.quantityGranted || 1
-
-        // Validação de Max Owned (limite máximo de stock acumulado)
-        if (currentStock + quantityToAdd > consumableRule.maxOwned) {
-          throw new Error(`Atingiste o stock máximo de «${consumableRule.name}» (${consumableRule.maxOwned} un.). Usa as que possuis antes de comprar mais.`)
-        }
-
-        // Validação de Limite Diário de Compras
-        const boughtToday = dailyPurchasesMap[consumableRule.canonicalId] || 0
-        if (boughtToday >= consumableRule.dailyLimit) {
-          throw new Error(`Atingiste o limite diário de compras para «${consumableRule.name}» (${consumableRule.dailyLimit}/dia). Volta amanhã!`)
-        }
-      }
-
-      // 3. Verificar saldo suficiente
-      if (currentBalance < item.price) {
-        throw new Error(`Não tens € Acorda suficientes. Necessitas de €${item.price.toLocaleString('pt-PT')}, mas o teu saldo é de €${currentBalance.toLocaleString('pt-PT')}.`)
-      }
-
-      const newBalance = currentBalance - item.price
-      const updatedInventory = { ...currentInventory }
-      const updatePayload: Record<string, any> = {
-        euros: newBalance,
-        coins: newBalance,
-        updatedAt: serverTimestamp(),
-      }
-
-      // 4. Atribuição de itens e atualização de inventário
-      if (itemId === 'pack_iniciado') {
-        updatedInventory['consumable_50_50'] = (updatedInventory['consumable_50_50'] || 0) + 1
-        updatedInventory['consumable_pista'] = (updatedInventory['consumable_pista'] || 0) + 1
-        updatePayload['consumables.help5050'] = updatedInventory['consumable_50_50']
-      } else if (itemId === 'pack_mestre') {
-        updatedInventory['consumable_50_50'] = (updatedInventory['consumable_50_50'] || 0) + 2
-        updatedInventory['consumable_congelar_tempo'] = (updatedInventory['consumable_congelar_tempo'] || 0) + 1
-        updatedInventory['consumable_protecao_streak'] = (updatedInventory['consumable_protecao_streak'] || 0) + 1
-        updatePayload['consumables.help5050'] = updatedInventory['consumable_50_50']
-        updatePayload['consumables.freezeTime'] = updatedInventory['consumable_congelar_tempo']
-      } else if (consumableRule) {
-        const currentStock = updatedInventory[consumableRule.canonicalId] || 0
-        const newStock = currentStock + (consumableRule.quantityGranted || 1)
-        updatedInventory[consumableRule.canonicalId] = newStock
-        consumableRule.aliases.forEach(alias => {
-          updatedInventory[alias] = newStock
-        })
-
-        if (consumableRule.consumableType === 'help5050') {
-          updatePayload['consumables.help5050'] = newStock
-        } else if (consumableRule.consumableType === 'freezeTime') {
-          updatePayload['consumables.freezeTime'] = newStock
-        } else if (consumableRule.consumableType === 'publicVote') {
-          updatePayload['consumables.publicVote'] = newStock
-        }
-
-        // Incrementar compras do dia
-        dailyPurchasesMap[consumableRule.canonicalId] = (dailyPurchasesMap[consumableRule.canonicalId] || 0) + 1
-        updatePayload[`dailyPurchases.${todayStr}`] = dailyPurchasesMap
-      } else {
-        updatedInventory[itemId] = (updatedInventory[itemId] || 0) + 1
-      }
-
-      updatePayload.inventory = updatedInventory
-
-      // 5. Executar update atómico
-      transaction.update(userRef, updatePayload)
-
-      // 6. Registar transação financeira imutável
-      const txRef = doc(collection(db, 'users', userId, 'transactions'))
-      transaction.set(txRef, {
-        id: txRef.id,
-        userId,
-        type: 'spend',
-        amount: -item.price,
-        reason: `Compra na Loja: ${item.name}`,
-        itemId: item.id,
-        createdAt: serverTimestamp(),
-      })
-
-      return { newBalance, inventory: updatedInventory }
-    })
-
-    return {
-      success: true,
-      message: `Compraste «${item.name}» com sucesso por €${item.price.toLocaleString('pt-PT')}!`,
-      newBalance: result.newBalance,
-      inventory: result.inventory,
-    }
-  } catch (err: any) {
-    return {
-      success: false,
-      message: err?.message || 'Ocorreu um erro ao processar a compra.',
-    }
+    const user = auth.currentUser
+    if (!user || user.uid !== userId) throw new Error('Sessão inválida.')
+    const token = await user.getIdToken()
+    if (auth.currentUser?.uid !== userId) throw new Error('Sessão alterada.')
+    const response = await fetch('/api/shop/purchase',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+      body:JSON.stringify({productId:itemId,idempotencyKey:crypto.randomUUID()}),cache:'no-store'})
+    const result = await response.json()
+    if (!response.ok || !result.success) return {success:false,message:result.error?.message || result.message || 'Compra não confirmada.'}
+    return {success:true,message:result.message || 'Compra concluída.',newBalance:result.newBalance,inventory:result.inventory}
+  } catch {
+    return {success:false,message:'Não foi possível confirmar a compra.'}
   }
 }
 
@@ -797,258 +688,17 @@ export async function useConsumablePowerUp(
     return { success: false, remainingCount: 0, message: 'Inicia sessão para usar ajudas.' }
   }
 
-  // Utilizador com Conta Registada (Transação Atómica no Firestore)
   try {
-    const userRef = doc(db, 'users', userId)
-    const result = await runTransaction(db, async (transaction) => {
-      const userDoc = await transaction.get(userRef)
-      if (!userDoc.exists()) throw new Error('Utilizador não encontrado.')
-
-      const data = userDoc.data() || {}
-
-      const inventory: Record<string, any> = data.inventory || {}
-      const consumables: Record<string, any> = data.consumables || {}
-      const powerUps: Record<string, any> = data.powerUps || {}
-      const utilities: Record<string, any> = inventory.utilities || {}
-
-      let currentCount = 0
-      let canonicalId = powerUpId
-
-      if (
-        powerUpId === 'AID_002' ||
-        powerUpId === 'aid_50_50' ||
-        powerUpId === 'consumable_50_50' ||
-        powerUpId === 'ajuda_5050' ||
-        powerUpId === 'help5050' ||
-        powerUpId === '5050'
-      ) {
-        canonicalId = 'AID_002'
-        // Priorizar campo canónico powerUps / consumables / utilities
-        if (typeof powerUps.fiftyFifty === 'number') {
-          currentCount = powerUps.fiftyFifty
-        } else if (typeof powerUps.help5050 === 'number') {
-          currentCount = powerUps.help5050
-        } else if (typeof powerUps['5050'] === 'number') {
-          currentCount = powerUps['5050']
-        } else if (typeof consumables.help5050 === 'number') {
-          currentCount = consumables.help5050
-        } else if (typeof consumables.fiftyFifty === 'number') {
-          currentCount = consumables.fiftyFifty
-        } else if (typeof utilities.fiftyFifty === 'number') {
-          currentCount = utilities.fiftyFifty
-        } else if (typeof inventory['AID_002'] === 'number') {
-          currentCount = inventory['AID_002']
-        } else {
-          currentCount = Math.max(
-            Number(inventory['aid_50_50']) || 0,
-            Number(inventory['consumable_50_50']) || 0,
-            Number(inventory['help5050']) || 0,
-            Number(inventory['ajuda_5050']) || 0,
-            0
-          )
-        }
-      } else if (
-        powerUpId === 'AID_003' ||
-        powerUpId === 'aid_public_vote' ||
-        powerUpId === 'HELP_005' ||
-        powerUpId === 'consumable_public_vote' ||
-        powerUpId === 'ajuda_publico' ||
-        powerUpId === 'publicVote'
-      ) {
-        canonicalId = 'AID_003'
-        if (typeof powerUps.publicVote === 'number') {
-          currentCount = powerUps.publicVote
-        } else if (typeof powerUps.publico === 'number') {
-          currentCount = powerUps.publico
-        } else if (typeof consumables.publicVote === 'number') {
-          currentCount = consumables.publicVote
-        } else if (typeof utilities.publicVote === 'number') {
-          currentCount = utilities.publicVote
-        } else if (typeof inventory['AID_003'] === 'number') {
-          currentCount = inventory['AID_003']
-        } else {
-          currentCount = Math.max(
-            Number(inventory['aid_public_vote']) || 0,
-            Number(inventory['HELP_005']) || 0,
-            Number(inventory['consumable_public_vote']) || 0,
-            Number(inventory['publicVote']) || 0,
-            Number(inventory['ajuda_publico']) || 0,
-            0
-          )
-        }
-      } else if (
-        powerUpId === 'AID_004' ||
-        powerUpId === 'aid_freeze_time' ||
-        powerUpId === 'consumable_congelar_tempo' ||
-        powerUpId === 'ajuda_congelar' ||
-        powerUpId === 'freezeTime' ||
-        powerUpId === 'freeze'
-      ) {
-        canonicalId = 'AID_004'
-        if (typeof powerUps.freezeTime === 'number') {
-          currentCount = powerUps.freezeTime
-        } else if (typeof powerUps.freeze === 'number') {
-          currentCount = powerUps.freeze
-        } else if (typeof powerUps.congelar === 'number') {
-          currentCount = powerUps.congelar
-        } else if (typeof consumables.freezeTime === 'number') {
-          currentCount = consumables.freezeTime
-        } else if (typeof utilities.freezeTime === 'number') {
-          currentCount = utilities.freezeTime
-        } else if (typeof inventory['AID_004'] === 'number') {
-          currentCount = inventory['AID_004']
-        } else {
-          currentCount = Math.max(
-            Number(inventory['aid_freeze_time']) || 0,
-            Number(inventory['consumable_congelar_tempo']) || 0,
-            Number(inventory['freezeTime']) || 0,
-            Number(inventory['ajuda_congelar']) || 0,
-            0
-          )
-        }
-      } else if (
-        powerUpId === 'AID_001' ||
-        powerUpId === 'aid_hint' ||
-        powerUpId === 'consumable_pista' ||
-        powerUpId === 'pista_historica' ||
-        powerUpId === 'ajuda_pista' ||
-        powerUpId === 'hint'
-      ) {
-        canonicalId = 'AID_001'
-        if (typeof powerUps.hints === 'number') {
-          currentCount = powerUps.hints
-        } else if (typeof powerUps.hint === 'number') {
-          currentCount = powerUps.hint
-        } else if (typeof powerUps.dica === 'number') {
-          currentCount = powerUps.dica
-        } else if (typeof powerUps.pista === 'number') {
-          currentCount = powerUps.pista
-        } else if (typeof consumables.hints === 'number') {
-          currentCount = consumables.hints
-        } else if (typeof utilities.hints === 'number') {
-          currentCount = utilities.hints
-        } else if (typeof inventory['AID_001'] === 'number') {
-          currentCount = inventory['AID_001']
-        } else {
-          currentCount = Math.max(
-            Number(inventory['aid_hint']) || 0,
-            Number(inventory['consumable_pista']) || 0,
-            Number(inventory['pista_historica']) || 0,
-            Number(inventory['ajuda_pista']) || 0,
-            0
-          )
-        }
-      } else if (
-        powerUpId === 'AID_008' ||
-        powerUpId === 'aid_streak_protection' ||
-        powerUpId === 'consumable_protecao_streak'
-      ) {
-        canonicalId = 'AID_008'
-        if (typeof consumables.streakProtection === 'number') {
-          currentCount = consumables.streakProtection
-        } else if (typeof utilities.streakProtection === 'number') {
-          currentCount = utilities.streakProtection
-        } else {
-          currentCount = Math.max(
-            Number(inventory['AID_008']) || 0,
-            Number(inventory['aid_streak_protection']) || 0,
-            Number(inventory['consumable_protecao_streak']) || 0,
-            0
-          )
-        }
-      } else {
-        currentCount = Number(inventory[powerUpId]) || 0
-      }
-
-      if (currentCount <= 0) {
-        throw new Error('Não tens este power-up disponível no inventário.')
-      }
-
-      const newCount = Math.max(0, currentCount - 1)
-
-      // Payload atómico com dot-notation estrito (NUNCA incluir { inventory: ... } completo para evitar colisão de propriedades)
-      const updatePayload: Record<string, any> = {
-        updatedAt: serverTimestamp(),
-      }
-
-      if (canonicalId === 'AID_002') {
-        updatePayload['powerUps.fiftyFifty'] = newCount
-        updatePayload['consumables.help5050'] = newCount
-        updatePayload['consumables.fiftyFifty'] = newCount
-        updatePayload['inventory.utilities.fiftyFifty'] = newCount
-        updatePayload['inventory.AID_002'] = newCount
-        updatePayload['inventory.aid_50_50'] = newCount
-        updatePayload['inventory.consumable_50_50'] = newCount
-        updatePayload['inventory.help5050'] = newCount
-        updatePayload['inventory.ajuda_5050'] = newCount
-      } else if (canonicalId === 'AID_003') {
-        updatePayload['powerUps.publicVote'] = newCount
-        updatePayload['powerUps.publico'] = newCount
-        updatePayload['consumables.publicVote'] = newCount
-        updatePayload['consumables.publico'] = newCount
-        updatePayload['inventory.utilities.publicVote'] = newCount
-        updatePayload['inventory.AID_003'] = newCount
-        updatePayload['inventory.aid_public_vote'] = newCount
-        updatePayload['inventory.consumable_public_vote'] = newCount
-        updatePayload['inventory.HELP_005'] = newCount
-        updatePayload['inventory.publicVote'] = newCount
-        updatePayload['inventory.ajuda_publico'] = newCount
-      } else if (canonicalId === 'AID_004') {
-        updatePayload['powerUps.freezeTime'] = newCount
-        updatePayload['powerUps.freeze'] = newCount
-        updatePayload['powerUps.congelar'] = newCount
-        updatePayload['consumables.freezeTime'] = newCount
-        updatePayload['inventory.utilities.freezeTime'] = newCount
-        updatePayload['inventory.AID_004'] = newCount
-        updatePayload['inventory.aid_freeze_time'] = newCount
-        updatePayload['inventory.consumable_congelar_tempo'] = newCount
-        updatePayload['inventory.freezeTime'] = newCount
-        updatePayload['inventory.ajuda_congelar'] = newCount
-      } else if (canonicalId === 'AID_001') {
-        updatePayload['powerUps.hints'] = newCount
-        updatePayload['powerUps.hint'] = newCount
-        updatePayload['powerUps.dica'] = newCount
-        updatePayload['powerUps.pista'] = newCount
-        updatePayload['consumables.hints'] = newCount
-        updatePayload['consumables.hint'] = newCount
-        updatePayload['consumables.dica'] = newCount
-        updatePayload['inventory.utilities.hints'] = newCount
-        updatePayload['inventory.AID_001'] = newCount
-        updatePayload['inventory.aid_hint'] = newCount
-        updatePayload['inventory.consumable_pista'] = newCount
-        updatePayload['inventory.pista_historica'] = newCount
-        updatePayload['inventory.ajuda_pista'] = newCount
-        updatePayload['inventory.hint'] = newCount
-      } else if (canonicalId === 'AID_008') {
-        updatePayload['consumables.streakProtection'] = newCount
-        updatePayload['inventory.utilities.streakProtection'] = newCount
-        updatePayload['inventory.AID_008'] = newCount
-        updatePayload['inventory.aid_streak_protection'] = newCount
-        updatePayload['inventory.consumable_protecao_streak'] = newCount
-      } else {
-        updatePayload[`inventory.${powerUpId}`] = newCount
-      }
-
-      transaction.update(userRef, updatePayload)
-
-      // Atualizar também na subcoleção aid_inventory pelo ID canónico
-      const aidDocRef = doc(db, 'users', userId, 'aid_inventory', canonicalId)
-      transaction.set(aidDocRef, {
-        userId,
-        aidId: canonicalId,
-        quantity: newCount,
-        count: newCount,
-        stock: newCount,
-        updatedAt: serverTimestamp(),
-      }, { merge: true })
-
-      return { remainingCount: newCount }
-    })
-
-    return { success: true, remainingCount: result.remainingCount }
-  } catch (err: any) {
-    console.error('[useConsumablePowerUp] Erro transacional:', err)
-    return { success: false, remainingCount: 0, message: err?.message || 'Erro ao usar power-up.' }
+    const user = auth.currentUser
+    if (!user || user.uid !== userId) throw new Error('Sessão inválida.')
+    const token = await user.getIdToken()
+    if (auth.currentUser?.uid !== userId) throw new Error('Sessão alterada.')
+    const res = await fetch('/api/shop/aid/consume',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+      body:JSON.stringify({aidId:powerUpId,gameMode:'solo'}),cache:'no-store'})
+    const data = await res.json()
+    if (!res.ok || !data.success) return {success:false,remainingCount:0,message:data.error || 'Ajuda não confirmada.'}
+    return {success:true,remainingCount:Number(data.remainingStock || 0)}
+  } catch {
+    return {success:false,remainingCount:0,message:'Não foi possível confirmar a utilização da ajuda.'}
   }
 }
-

@@ -275,7 +275,7 @@ export async function verifyGooglePlayPurchaseToken(params: {
     logGooglePlayEvent('GOOGLE_PLAY_PURCHASE_FAILED', {
       productId,
       maskedToken: masked,
-      error: errorBody?.message || err?.message || 'Falha na comunicação com Google Play API',
+      error: 'Falha na comunicação com Google Play API',
       httpStatus: status,
     })
 
@@ -288,7 +288,7 @@ export async function verifyGooglePlayPurchaseToken(params: {
       purchaseTimeMillis: 0,
       quantity: 0,
       errorCode: status === 404 ? 'PURCHASE_NOT_FOUND' : 'GOOGLE_API_EXCEPTION',
-      errorMessage: errorBody?.message || err?.message || 'Erro ao validar token na Google Play Developer API.',
+      errorMessage: 'Erro ao validar token na Google Play Developer API.',
     }
   }
 }
@@ -333,7 +333,7 @@ export async function consumeGooglePlayPurchase(params: {
       error: isOk ? undefined : `HTTP ${response.status}`,
     }
   } catch (err: any) {
-    console.warn('[GOOGLE_PLAY_CONSUME_WARN]', err?.response?.data || err?.message)
+    console.warn('[GOOGLE_PLAY_CONSUME_WARN]', 'Falha ao consumir compra', err?.response?.status)
     // Mesmo que o endpoint retorne já consumido, a concessão já foi concluída
     return {
       success: false,

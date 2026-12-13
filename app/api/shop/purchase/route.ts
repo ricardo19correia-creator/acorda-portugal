@@ -1,3 +1,4 @@
+import { securityRateLimit } from '@/lib/security-rate-limit'
 import { createHash } from 'node:crypto'
 import { LUNA_INVENTORY, isCallContact, isCallAvailable, readCallStock, callStockUpdate } from '@/lib/luna'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
@@ -303,6 +304,8 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    const limited = await securityRateLimit('shop-purchase', userId, 30, 60)
+    if (limited) return limited
     safeLogPurchaseStep('AUTH_SUCCESS', { requestId, userId })
 
     // 2. Normalização do Identificador do Produto (aceitar productId e itemId)

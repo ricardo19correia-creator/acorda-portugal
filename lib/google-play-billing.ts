@@ -199,6 +199,7 @@ class GooglePlayBillingService {
         productIdentifier: productId,
         productType: PURCHASE_TYPE.INAPP,
         quantity: 1,
+        autoAcknowledgePurchases: false,
         appAccountToken,
       })
 

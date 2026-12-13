@@ -1,3 +1,4 @@
+import { securityRateLimit } from '@/lib/security-rate-limit'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminFirestore, getAdminAuth } from '@/lib/firebase-admin'
@@ -59,6 +60,9 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    const limited = await securityRateLimit('play-purchase', userId, 20, 60)
+    if (limited) return limited
+
     // 2. Validação estrita do payload
     if (!productId || typeof productId !== 'string' || !purchaseToken || typeof purchaseToken !== 'string') {
       return NextResponse.json(
@@ -111,11 +115,23 @@ export async function POST(req: NextRequest) {
     const db = getAdminFirestore()
     const purchaseDocId = getPurchaseDocId(cleanToken)
     const purchaseRef = db.collection('googlePlayPurchases').doc(purchaseDocId)
+    // Reconcile consumption only after a committed entitlement; retry safely.
+    const finalizeConsumption = async () => {
+      if (product.type !== 'CONSUMABLE') return true
+      const saved = await purchaseRef.get()
+      if (!saved.exists || saved.data()?.revoked) return false
+      if (saved.data()?.consumed === true) return true
+      const checked = await verifyGooglePlayPurchaseToken({packageName:cleanPackageName,productId:cleanProductId,purchaseToken:cleanToken})
+      if (!checked.valid) return false
+      const consumed = checked.consumptionState === 1 || (await consumeGooglePlayPurchase({packageName:cleanPackageName,productId:cleanProductId,purchaseToken:cleanToken})).success
+      if (consumed) await purchaseRef.update({consumed:true,consumedAt:FieldValue.serverTimestamp()})
+      return consumed
+    }
 
     const existingCheck = await purchaseRef.get().catch(() => null)
     if (existingCheck && existingCheck.exists && existingCheck.data()?.processed === true) {
       const prior = existingCheck.data()
-      if (prior?.userId !== userId || prior?.productId !== cleanProductId || prior?.packageName !== cleanPackageName) {
+      if (prior?.revoked || prior?.userId !== userId || prior?.productId !== cleanProductId || prior?.packageName !== cleanPackageName) {
         return NextResponse.json({success:false,error:{code:'PURCHASE_ACCOUNT_MISMATCH',message:'Compra não associada a esta conta.'}},{status:403})
       }
       logGooglePlayEvent('GOOGLE_PLAY_PURCHASE_ALREADY_PROCESSED', {
@@ -125,6 +141,7 @@ export async function POST(req: NextRequest) {
         orderId: existingCheck.data()?.orderId,
       })
 
+      const consumptionPending = !(await finalizeConsumption().catch(()=>false))
       // Ler saldo atual do utilizador para devolver na resposta
       const userDoc = await db.collection('users').doc(userId).get().catch(() => null)
       const currentBalance = userDoc?.exists ? extractUserCoins(userDoc.data()) : 0
@@ -132,6 +149,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         success: true,
         alreadyProcessed: true,
+        consumptionPending,
         productId: cleanProductId,
         orderId: existingCheck.data()?.orderId || null,
         acordasGranted: 0,
@@ -217,13 +235,14 @@ export async function POST(req: NextRequest) {
       const pDoc = await transaction.get(purchaseRef)
       if (pDoc.exists && pDoc.data()?.processed === true) {
         const prior = pDoc.data()
-        finalNewBalance = prior?.userId === userId && prior?.productId === cleanProductId && prior?.packageName === cleanPackageName ? -1 : -2
+        finalNewBalance = !prior?.revoked && prior?.userId === userId && prior?.productId === cleanProductId && prior?.packageName === cleanPackageName ? -1 : -2
         return
       }
 
       // 6.2. Leitura do perfil do utilizador
       const uDoc = await transaction.get(userRef)
-      const uData = uDoc.exists ? uDoc.data() : {}
+      if (!uDoc.exists) throw new Error('USER_NOT_FOUND')
+      const uData = uDoc.data() || {}
       const previousBalance = extractUserCoins(uData)
 
       finalNewBalance = previousBalance + acordasToGrant
@@ -243,6 +262,7 @@ export async function POST(req: NextRequest) {
         quantity: googleResult.quantity || 1,
         purchaseState: googleResult.purchaseState,
         processed: true,
+        consumed: false,
         acordasGranted: acordasToGrant,
         priceEur: product.referencePriceEur,
         createdAt: FieldValue.serverTimestamp(),
@@ -275,10 +295,12 @@ export async function POST(req: NextRequest) {
       })
       const userDoc = await userRef.get().catch(() => null)
       const curBalance = userDoc?.exists ? extractUserCoins(userDoc.data()) : 0
+      const consumptionPending = !(await finalizeConsumption().catch(()=>false))
 
       return NextResponse.json({
         success: true,
         alreadyProcessed: true,
+        consumptionPending,
         productId: cleanProductId,
         orderId: googleResult.orderId,
         acordasGranted: 0,
@@ -287,15 +309,8 @@ export async function POST(req: NextRequest) {
       })
     }
 
-    // 7. Consumo do produto consumível na Google Play Store
-    // Conforme as boas práticas, consome DEPOIS da concessão no Firestore
-    if (product.type === 'CONSUMABLE') {
-      await consumeGooglePlayPurchase({
-        packageName: cleanPackageName,
-        productId: cleanProductId,
-        purchaseToken: cleanToken,
-      })
-    }
+    // Consume only after granting; if Google is unavailable, the next restore/retry reconciles the receipt.
+    const consumptionPending = !(await finalizeConsumption().catch(()=>false))
 
     logGooglePlayEvent('GOOGLE_PLAY_PURCHASE_GRANTED', {
       userId,
@@ -312,6 +327,7 @@ export async function POST(req: NextRequest) {
       productId: cleanProductId,
       productName: product.name,
       orderId: googleResult.orderId,
+      consumptionPending,
       acordasGranted: acordasToGrant,
       newBalance: finalNewBalance,
       message: `Compra concluída com sucesso! +${acordasToGrant.toLocaleString('pt-PT')} Acordas adicionadas.`,
