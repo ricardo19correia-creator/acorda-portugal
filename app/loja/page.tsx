@@ -122,7 +122,7 @@ const AVATAR_SHOP_ITEMS: ShopItem[] = avatarShopList.map((av) => ({
   avatarCategoryLabel: av.categoryTitle,
   rarity: av.rarity,
   description: av.description,
-  price: av.price !== null ? (av.price === 0 ? 'GRÁTIS' : `${av.price.toLocaleString('pt-PT')} Moedas`) : 'POR MÉRITO',
+  price: av.price !== null ? (av.price === 0 ? 'GRÁTIS' : `${av.price.toLocaleString('pt-PT')} Acordas`) : 'POR MÉRITO',
   priceValue: av.price ?? 0,
   isExclusive: av.isExclusive,
   unlockCondition: av.unlockCondition,
@@ -141,7 +141,7 @@ const TITLE_SHOP_ITEMS: ShopItem[] = TITLE_SHOP_CATALOG.map((t) => ({
   avatarCategoryLabel: t.categoryTitle,
   rarity: t.rarity,
   description: t.requirement ? `Desbloqueio: ${t.requirement}` : `Título oficial exibido no teu perfil, duelos e rankings.`,
-  price: t.price !== null ? (t.price === 0 ? 'GRÁTIS' : `${t.price.toLocaleString('pt-PT')} Moedas`) : 'POR MÉRITO',
+  price: t.price !== null ? (t.price === 0 ? 'GRÁTIS' : `${t.price.toLocaleString('pt-PT')} Acordas`) : 'POR MÉRITO',
   priceValue: t.price ?? 0,
   isExclusive: t.price === null,
   unlockCondition: t.requirement,
@@ -159,7 +159,7 @@ const ARENA_SHOP_ITEMS: ShopItem[] = shopArenas.map((a) => ({
   rarity: a.rarity,
   description: a.description,
   meaning: a.meaning,
-  price: a.price !== null ? (a.price === 0 ? 'GRÁTIS' : `${a.price.toLocaleString('pt-PT')} Moedas`) : 'POR MÉRITO',
+  price: a.price !== null ? (a.price === 0 ? 'GRÁTIS' : `${a.price.toLocaleString('pt-PT')} Acordas`) : 'POR MÉRITO',
   priceValue: a.price ?? 0,
   isExclusive: a.price === null,
   unlockCondition: a.unlockCondition,
@@ -184,7 +184,7 @@ const TAUNT_SHOP_ITEMS: ShopItem[] = OFFICIAL_EMOTES.map((e) => ({
   categoryKey: e.category,
   rarity: e.rarity as any,
   description: `Reação oficial para duelos multiplayer 1v1 (${e.category}).`,
-  price: e.price === 0 ? 'GRÁTIS' : `${e.price.toLocaleString('pt-PT')} Moedas`,
+  price: e.price === 0 ? 'GRÁTIS' : `${e.price.toLocaleString('pt-PT')} Acordas`,
   priceValue: e.price,
   badge: e.rarity,
   badgeColor: getEmoteRarityBadge(e.rarity),
@@ -223,7 +223,7 @@ const FRAME_SHOP_ITEMS: ShopItem[] = ANIMATED_FRAMES.map((f) => ({
   story: f.story,
   accentColor: f.accentColor,
   secondaryColor: f.secondaryColor,
-  price: f.isExclusive ? 'POR MÉRITO' : `${f.price.toLocaleString('pt-PT')} Moedas`,
+  price: f.isExclusive ? 'POR MÉRITO' : `${f.price.toLocaleString('pt-PT')} Acordas`,
   priceValue: f.price,
   isExclusive: f.isExclusive,
   unlockCondition: f.isExclusive ? f.description : undefined,
@@ -237,7 +237,7 @@ const OTHER_SHOP_ITEMS: ShopItem[] = AID_SHOP_ITEMS.map((aid) => ({
   name: aid.name,
   category: 'ajudas',
   description: aid.description,
-  price: `${aid.priceCoins?.toLocaleString('pt-PT')} ${isCallContact(aid.id) ? 'Açordas' : 'Moedas'}`,
+  price: `${aid.priceCoins?.toLocaleString('pt-PT')} Acordas`,
   priceValue: aid.priceCoins || 0,
   image: aid.asset || '',
   badge: aid.badgeText || 'Ajuda',
@@ -946,7 +946,7 @@ function LojaContent() {
       }
 
       if (userBalance < item.priceValue) {
-        showToast(`Saldo insuficiente. Precisas de ${item.priceValue.toLocaleString('pt-PT')} Moedas e tens ${userBalance.toLocaleString('pt-PT')} Moedas.`, 'error')
+        showToast(`Saldo insuficiente. Precisas de ${item.priceValue.toLocaleString('pt-PT')} Acordas e tens ${userBalance.toLocaleString('pt-PT')} Acordas.`, 'error')
         return
       }
 
@@ -1178,7 +1178,7 @@ function LojaContent() {
       }
 
       if (item.priceValue > 0 && userBalance < item.priceValue) {
-        showToast('Saldo de Moedas insuficiente!', 'error')
+        showToast('Saldo de Acordas insuficiente!', 'error')
         return
       }
 
@@ -1432,11 +1432,11 @@ function LojaContent() {
     return <article className={storeStyles.aidCard} data-aid={item.id} key={item.id}>
       <div className={storeStyles.aidTop}><span>{qty} utilizações · Ajuda de jogo</span><GoalButton id={item.id} name={item.name} selected={goalId===item.id} onSelect={selectGoal}/></div>
       <div className={storeStyles.aidMain}><div className={storeStyles.aidArt}><img src={item.image} alt="" width={560} height={560} loading="lazy"/></div><div><h3>{aidNames[item.id] || item.name}</h3><p>{aidBenefits[item.id] || item.description}</p><small>{signedIn ? 'No inventário: '+stock+' / '+cap : 'Utilizável durante as partidas'}</small></div></div>
-      <div className={storeStyles.aidBottom}><div><b><Coins size={15}/>{formatAcordas(item.priceValue)} <small>Açordas</small></b><small>{signedIn ? used+' / '+limit+' compras nas últimas 24h' : 'Preço do pack completo'}</small></div><button type="button" disabled={disabled} onClick={()=>signedIn?void handleAction(item):router.push('/entrar')}>{!signedIn?'Iniciar sessão':buyingAid===item.id?'A comprar…':!walletLoaded?'A carregar…':full?'Sem espaço':limitReached?'Limite de compras':!enough?'Saldo insuficiente':'Comprar pack'}{signedIn&&!disabled&&<ChevronRight size={14}/>}</button></div>
+      <div className={storeStyles.aidBottom}><div><b><Coins size={15}/>{formatAcordas(item.priceValue)} <small>Acordas</small></b><small>{formatAcordas(item.priceValue / qty)+' Acordas por uso'+(signedIn ? ' · '+used+'/'+limit+' compras/24h' : '')}</small></div><button type="button" disabled={disabled} onClick={()=>signedIn?void handleAction(item):router.push('/entrar')}>{!signedIn?'Iniciar sessão':buyingAid===item.id?'A comprar…':!walletLoaded?'A carregar…':full?'Sem espaço':limitReached?'Limite de compras':!enough?'Saldo insuficiente':'Comprar pack'}{signedIn&&!disabled&&<ChevronRight size={14}/>}</button></div>
     </article>
   })}</div>
   const featuredArena = ARENA_SHOP_ITEMS.find(item=>item.id==='arena_solarpunk_lisboa') || ARENA_SHOP_ITEMS.find(eligibleGoal)
-  const featuredFounder = OTHER_SHOP_ITEMS.find(item=>item.id==='AID_009')
+  const featuredAvatar = AVATAR_SHOP_ITEMS.filter(item=>eligibleGoal(item)&&Boolean(item.image)&&!isItemUnlocked(item)).sort((a,b)=>b.priceValue-a.priceValue)[0] || AVATAR_SHOP_ITEMS.filter(item=>eligibleGoal(item)&&Boolean(item.image)).sort((a,b)=>b.priceValue-a.priceValue)[0]
   const categoryCopy: Partial<Record<StoreTab,{title:string;description:string}>> = {
     todos:{title:'Catálogo completo',description:'Encontra o próximo item e filtra pelo que procuras.'},
     avatars:{title:'Avatares',description:'Escolhe a identidade com que te apresentas nas partidas.'},
@@ -1447,7 +1447,7 @@ function LojaContent() {
   }
 
   return (
-    <div className={storeStyles.shopPage} data-store-design="lusitano-reference-v4">
+    <div className={storeStyles.shopPage} data-store-design="prestige-v5">
       <div className={storeStyles.shell}>
         {/* Feedback for shop actions, separate from the shared HUD. */}
         {feedbackMessage && <div role="status" aria-live="polite" className={storeStyles.feedback} data-type={feedbackMessage.type}>
@@ -1752,17 +1752,17 @@ function LojaContent() {
         {activeTab === 'comprar_acordas' ? (
           <div className="w-full max-w-6xl flex flex-col items-center animate-fade-in">
             <div className="w-full">
-              <StoreSectionTitle title="Açordas" description="Moeda virtual do jogo. Também podes ganhar Açordas gratuitamente a jogar e completar missões."/>
-              <div className={storeStyles.billingStatus}><ShieldCheck size={19}/><div><b>{isNativeAndroidPlatform?'Compras pela Google Play':'Disponível na aplicação Android'}</b><p>{isNativeAndroidPlatform?'Os valores apresentados vêm do catálogo da Google Play.':'Os preços na versão Web são de referência. Os pagamentos são feitos na aplicação.'}</p></div><button type="button" onClick={handleRestorePurchases} disabled={isRestoring}><RotateCw className={isRestoring?'animate-spin':''} size={15}/>{isRestoring?'A restaurar…':'Restaurar'}</button></div>
+              <StoreSectionTitle eyebrow="MOEDA VIRTUAL" title="Recarregar Acordas" description="Compra apenas o que precisares. Também podes ganhar Acordas gratuitamente nas partidas, missões e cofre diário."/>
+              <div className={storeStyles.billingStatus}><ShieldCheck size={19}/><div><b>{isNativeAndroidPlatform?'Compras pela Google Play':'Disponível na aplicação Android'}</b><p>{isNativeAndroidPlatform?'Confirma o preço final na Google Play.':'Preços indicativos na Web. Compra disponível na aplicação Android.'}</p></div><button type="button" onClick={handleRestorePurchases} disabled={isRestoring}><RotateCw className={isRestoring?'animate-spin':''} size={15}/>{isRestoring?'A restaurar…':'Restaurar'}</button></div>
               <div className={storeStyles.coinGrid}>
-                {billingProducts.map(prod => <article key={prod.productId} className={storeStyles.coinCard}>
+                {billingProducts.map(prod => <article key={prod.productId} className={storeStyles.coinCard} data-pack={prod.productId}>
                   <div className={storeStyles.coinArt}>
                     {ACORDAS_CHEST_IMAGES[prod.productId] ? <img src={ACORDAS_CHEST_IMAGES[prod.productId]} alt="" loading="lazy" width={512} height={512}/> : <Coins size={48}/>}
                   </div>
                   <div className={storeStyles.coinCopy}>
-                    <h3>{formatAcordas(prod.acordas)} <span>Açordas</span></h3>
-                    <p>{prod.name}{prod.subtitle ? ' · '+prod.subtitle : ''}</p>
-                    <button type="button" onClick={()=>handleBuyCoinPack(prod)} disabled={Boolean(isPurchasingId)}>{isPurchasingId===prod.productId?<><Loader2 size={16} className="animate-spin"/> A processar…</>:<>Comprar <b>{prod.priceString}</b><ChevronRight size={16}/></>}</button>
+                    <h3>{formatAcordas(prod.acordas)} <span>Acordas</span></h3>
+                    <p>{prod.subtitle || 'Pacote de moeda virtual'}</p>
+                    <button type="button" onClick={()=>handleBuyCoinPack(prod)} disabled={Boolean(isPurchasingId)}>{isPurchasingId===prod.productId?<><Loader2 size={16} className="animate-spin"/> A processar…</>:<><b>{prod.priceString}</b><ChevronRight size={16}/></>}</button>
                   </div>
                 </article>)}
               </div>
@@ -1775,22 +1775,26 @@ function LojaContent() {
                 <span>Pagamento Oficial Google Play Store</span>
               </div>
               <p>
-                As moedas virtuais Acordas não têm valor monetário no mundo real e são de uso exclusivo dentro da aplicação Acorda Portugal. A entrega de produtos digitais no Android é validada de forma criptográfica através da API oficial Android Publisher v3.
+                As Acordas são moeda virtual de uso exclusivo no jogo, sem valor monetário real. Confirma sempre o preço e a quantidade antes de comprar.
               </p>
             </div>
           </div>
         ) : activeTab === 'destaques' ? (
           <section aria-label="Destaques da loja">
-            <StoreHero navigate={navigateShop}/>
+            <StoreHero navigate={navigateShop} image={featuredArena ? getArenaPresentation(featuredArena.image || featuredArena.shopImage).stage : undefined}/>
+            <StoreSectionTitle eyebrow="IDENTIDADE & PRESTÍGIO" title="Peças de destaque" description="Personaliza a tua presença no jogo com artigos permanentes." onMore={()=>navigateShop('todos')} moreLabel="Ver coleção"/>
+            <div className={storeStyles.featureGrid}>
+              {featuredArena && <FeaturedCollection item={featuredArena} eyebrow={featuredArena.rarity || "Arena"} description="Experimenta a arena antes de a adquirir." image={getArenaPresentation(featuredArena.image || featuredArena.shopImage).stage} onOpen={()=>openProduct(featuredArena)} selected={goalId===featuredArena.id} onSelect={selectGoal}/>}
+              {featuredAvatar && <FeaturedCollection item={featuredAvatar} eyebrow={featuredAvatar.rarity || "Avatar"} description="Uma identidade para o teu perfil e as tuas partidas." onOpen={()=>openProduct(featuredAvatar)} selected={goalId===featuredAvatar.id} onSelect={selectGoal}/>}
+            </div>
+            <div className={storeStyles.prestigeLinks}>
+              <button type="button" onClick={()=>navigateShop('molduras')}><Sparkles size={24}/><span><b>Molduras vivas</b><small>Experimenta os efeitos no teu avatar</small></span><ChevronRight size={17}/></button>
+              <button type="button" onClick={()=>navigateShop('titulos')}><Trophy size={24}/><span><b>Títulos e mérito</b><small>Distingue-te no perfil e ranking</small></span><ChevronRight size={17}/></button>
+            </div>
             <StoreGoal item={selectedGoal} balance={userBalance} ready={walletLoaded} signedIn={signedIn} owned={Boolean(selectedGoal && isItemUnlocked(selectedGoal))}
               onOpen={()=>selectedGoal&&openProduct(selectedGoal)} onClear={()=>selectedGoal&&selectGoal(selectedGoal.id)} onBrowse={()=>navigateShop('todos')}/>
-            <StoreSectionTitle eyebrow="UTILIDADE EM JOGO" title="Prepara a tua partida" description={signedIn?"As ajudas com menos unidades no teu inventário aparecem primeiro.":"Packs úteis no modo clássico e nos duelos 1v1."} onMore={()=>navigateShop('ajudas')}/>
+            <StoreSectionTitle eyebrow="ARSENAL" title="Prepara a tua partida" description="Ajudas consumíveis para o modo clássico e duelos 1v1." onMore={()=>navigateShop('ajudas')}/>
             {aidCards}
-            <StoreSectionTitle eyebrow="COLEÇÕES ESPECIAIS" title="O próximo desbloqueio" description="Escolhe algo que queiras conquistar, sem pressa." onMore={()=>navigateShop('todos')} moreLabel="Explorar"/>
-            <div className={storeStyles.featureGrid}>
-              {featuredArena && <FeaturedCollection item={featuredArena} eyebrow="Arena de jogo" description="Personaliza o palco das tuas partidas." image={getArenaPresentation(featuredArena.image || featuredArena.shopImage).stage} onOpen={()=>openProduct(featuredArena)} selected={goalId===featuredArena.id} onSelect={selectGoal}/>}
-              {featuredFounder && <FeaturedCollection item={featuredFounder} eyebrow="Linha Nacional" description="Contacto premium: todos os temas. Uma compra, uma chamada." onOpen={()=>openProduct(featuredFounder)} selected={goalId===featuredFounder.id} onSelect={selectGoal}/>}
-            </div>
             <div className={storeStyles.earnBar}><Trophy size={22}/><div><b>Conquista em jogo</b><p>Joga partidas, completa missões diárias e recolhe recompensas no cofre.</p></div><Link href="/jogar?tab=missoes">Missões diárias <ChevronRight size={15}/></Link><Link href="/cofre">Cofre <ChevronRight size={15}/></Link></div>
           </section>
         ) : activeTab === 'contactos' ? (
@@ -2024,7 +2028,7 @@ function LojaContent() {
                               <div className="flex flex-col">
                                 <div className="flex items-center gap-1 font-mono text-sm font-black text-amber-400">
                                   {item.priceValue > 0 && <Coins className="w-3.5 h-3.5 text-amber-400 shrink-0" />}
-                                  <span>{item.priceValue > 0 ? formatAcordas(item.priceValue)+' Açordas' : item.price}</span>
+                                  <span>{item.priceValue > 0 ? formatAcordas(item.priceValue)+' Acordas' : item.price}</span>
                                 </div>
                                 <span className="text-[11px] font-bold text-slate-400 mt-0.5">
                                   Tens: <strong className={isStockFull ? 'text-amber-400 font-black' : 'text-cyan-400'}>{aidStock}</strong>{!isCallContact(item.id) && <> / {maxLimit}</>}
@@ -2059,7 +2063,7 @@ function LojaContent() {
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1 font-mono text-sm font-black text-amber-400">
                             {item.priceValue > 0 && <Coins className="w-3.5 h-3.5 text-amber-400 shrink-0" />}
-                            <span>{item.priceValue > 0 ? formatAcordas(item.priceValue)+' Açordas' : item.price}</span>
+                            <span>{item.priceValue > 0 ? formatAcordas(item.priceValue)+' Acordas' : item.price}</span>
                           </div>
 
                           <button
