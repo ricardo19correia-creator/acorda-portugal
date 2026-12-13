@@ -216,3 +216,62 @@
 .catalogGrid[data-view=molduras] .cardFooter button{white-space:normal;word-break:normal;overflow-wrap:normal}
 @media(min-width:640px){.catalogGrid[data-view=molduras] .frameStage{aspect-ratio:1.14}}
 @media(max-width:350px){.catalogGrid[data-view=molduras] .cardFooter>div>div:last-child>div{font-size:9px}}
+
+/* Prestige V5: cohesive storefront, compact primary navigation, item-first hierarchy. */
+.shopPage[data-store-design="prestige-v5"]{--gold:#edcd8c;--mint:#89eaca;--muted:#a9bfbb;background:radial-gradient(ellipse at 85% 0%,#15524755,transparent 380px),linear-gradient(180deg,#071d20,#071115 70%,#102524);color:#f5f8f2;padding:12px clamp(10px,3vw,26px) 25px}
+.shopPage .storeHeader{min-height:0;justify-content:space-between;text-align:left;gap:14px;padding:12px 4px 14px;margin-bottom:8px;background:none;border:0;border-bottom:1px solid #ad8b494d;overflow:visible}
+.shopPage .storeHeader::before{display:none}
+.shopPage .storeHeader>div{width:auto;flex:1}
+.shopPage .storeHeader .kicker{justify-content:flex-start;font-family:inherit;color:#c8b787;letter-spacing:.13em;font-size:9px}
+.shopPage .storeHeader h1{font-family:inherit;letter-spacing:-.05em;font-size:clamp(31px,8vw,48px);font-weight:900;text-transform:none;color:#fff4db;text-shadow:0 2px 6px #0007;margin:4px 0}
+.shopPage .storeHeader p{max-width:none;margin:0;color:#afc6c1;font-size:11px;letter-spacing:0;text-shadow:none}
+.shopPage .storeHeader .wallet{position:static;max-width:43%;flex:none;min-height:46px;padding:7px 9px;border-radius:10px;border:1px solid #be9b5b88;background:linear-gradient(145deg,#29352b,#0d1b20);box-shadow:inset 0 1px 0 #f6dba420}
+.shopPage .wallet small{font-size:9px;color:#c2b79a}.shopPage .wallet b{font-size:13px;color:#f4d8a1;letter-spacing:0}
+.shopPage .navigation{border:1px solid #467e7350;background:#081619;gap:5px;border-radius:12px;padding:5px;margin-bottom:12px}
+.shopPage .navigation button{display:flex;flex-direction:column;min-height:58px;gap:5px;border-radius:8px;border:1px solid transparent;background:#13292a;color:#c1d2cb;padding:7px 3px;box-shadow:none}
+.shopPage .navigation button svg{width:21px;height:21px;color:#d4c08f}.shopPage .navigation button span{font-size:10px}
+.shopPage .navigation button[data-selected=true]{border:1px solid #e6c785;background:linear-gradient(160deg,#3b4e36,#16443d);color:#fff3ce;box-shadow:inset 0 -2px 0 #e8bd70,0 3px 8px #0006}
+.shopPage .navigation button[data-selected=true] svg{color:#ffe0a2}
+.shopPage .secondaryNav{justify-content:flex-start;margin:0 0 8px;gap:6px;flex-wrap:wrap}
+.shopPage .secondaryNav button{background:#10282a;border-color:#45796b77;border-radius:7px;color:#bcd1cc;font-size:11px;min-height:33px;padding:6px 9px}
+.shopPage .secondaryNav button[aria-pressed=true]{color:#fff2c7;border-color:#d8b677;background:#314333}
+.shopPage .hero{position:relative;min-height:220px;border-radius:14px;background:radial-gradient(ellipse at 75% 50%,#406d4d,#0b2428 64%);border:1px solid #ccaf70;box-shadow:0 8px 24px #0007;isolation:isolate;margin:3px 0 18px}
+.prestigeHeroImage{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 50%;z-index:0;opacity:.85}
+.shopPage .hero::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,#051619fa 0%,#071b1aef 34%,#071c1c44 78%),linear-gradient(0deg,#05141690,transparent 70%)}
+.shopPage .heroCopy{z-index:2;max-width:70%;padding:20px 14px}
+.shopPage .heroLabel{color:#f5d992;font-size:9px;white-space:normal;line-height:1.3}
+.shopPage .heroCopy h2{color:#f9fff4;font-size:clamp(31px,8vw,60px);text-shadow:0 2px 4px #000;margin:10px 0;font-weight:950;letter-spacing:-.05em}
+.shopPage .heroCopy h2 em{color:#ffdc93}.shopPage .heroCopy p{font-size:12px;color:#d2e3db;line-height:1.45;margin-bottom:13px}
+.shopPage .heroCopy button,.shopPage .cardFooter button,.shopPage .aidBottom button,.shopPage .featureBody button,.shopPage .coinCopy button,.shopPage .goalActions>button,.shopPage .goalActions>a:not(.secondaryLink){background:linear-gradient(180deg,#f6dfaa,#d5ae63);border:1px solid #ffe4a9;color:#241d12;box-shadow:inset 0 1px 0 #fff2ce,0 3px 8px #0005;border-radius:8px;font-weight:850;font-family:inherit;min-height:39px}
+.shopPage .sectionTitle{margin:18px 0 10px}.shopPage .sectionTitle h2,.shopPage .goalHeader h2,.shopPage .featureBody h3,.shopPage .catalogCard h3,.shopPage .coinCopy h3,.shopPage .aidMain h3{font-family:inherit;font-weight:850;color:#f8eed7;letter-spacing:-.025em;text-shadow:none}
+.shopPage .sectionTitle p{color:#b4c9c4;font-size:12px}.shopPage .sectionTitle button{background:#16322e;border-color:#4b8975;color:#c8f2db}
+.shopPage .featuredCard,.shopPage .goal,.shopPage .aidCard,.shopPage .coinCard,.shopPage .billingStatus,.shopPage .earnBar{border:1px solid #769c8166;background:linear-gradient(150deg,#173630,#08191e);border-radius:12px;box-shadow:0 4px 14px #0006,inset 0 1px 0 #ddf5d31a}
+.shopPage .featuredCard{border-color:#d6b97588}
+.shopPage .featureArt{aspect-ratio:1.15;background:#0d2525}.shopPage .featureArt img{width:100%;height:100%;object-fit:cover}.shopPage .featureArt>span{font-size:10px;color:#fff1c8;background:#10221deb;border:1px solid #e6c78b88}
+.shopPage .featureBody{padding:10px}.shopPage .featureBody h3{font-size:clamp(14px,4vw,20px);line-height:1.15}.shopPage .featureBody p{font-size:11px;color:#c1d0ca}
+.shopPage .featureBody>div{flex-wrap:wrap;gap:7px}.shopPage .featureBody>div>b{color:#f7d88e;font-size:14px}.shopPage .featureBody>div>b small{font-size:9px}.shopPage .featureBody button{min-height:33px;padding:5px 9px}
+.prestigeLinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 14px}
+.prestigeLinks button{display:flex;align-items:center;text-align:left;gap:7px;min-height:66px;padding:9px 7px;background:linear-gradient(145deg,#1d3831,#0c2123);border:1px solid #bca76a77;color:#f4d797;border-radius:10px;cursor:pointer}
+.prestigeLinks button>svg{flex:none}.prestigeLinks button>svg:last-child{width:13px}
+.prestigeLinks button span{min-width:0;flex:1;display:grid;gap:3px}.prestigeLinks b{font-size:11px;color:#f7f0dd;line-height:1.2}.prestigeLinks small{font-size:10px;line-height:1.2;color:#b6cbc1}
+.shopPage .catalogCard{border-color:color-mix(in srgb,var(--relic,#8fcbb6) 42%,#23463e);background:radial-gradient(ellipse at 50% 20%,var(--relic-shadow,#183b37),transparent 64%),linear-gradient(160deg,#112c2e,#08151a);border-radius:12px;box-shadow:0 6px 14px #0006}
+.shopPage .catalogCard h3{font-size:clamp(14px,3.8vw,20px)}.shopPage .catalogCard p{font-size:11px;color:#bacdc7}
+.shopPage .catalogCard::after,.shopPage .featuredCard::after,.shopPage .coinCard::after,.shopPage .aidCard::after{opacity:.22}
+.shopPage .cardFooter [class*="font-mono"]{color:#f9d78c}
+.shopPage .coinGrid{gap:9px}
+.shopPage .coinCard{border-color:#b89a606b}
+.shopPage .coinArt{aspect-ratio:1.38;background:radial-gradient(ellipse at 50% 55%,#a27b373d,#102327 75%);padding:4px}
+.shopPage .coinArt img{max-height:160px;object-fit:contain}
+.shopPage .coinCopy{padding:10px;gap:3px;text-align:center}.shopPage .coinCopy h3{font-size:clamp(20px,5.3vw,29px);font-variant-numeric:tabular-nums;color:#ffe1a0;line-height:1.12}
+.shopPage .coinCopy h3 span{display:block;color:#cadad0;font-size:11px;letter-spacing:.04em}
+.shopPage .coinCopy p{margin:2px 0 6px;color:#a6bbb4;font-size:10px}
+.shopPage .coinCopy button{justify-content:center;min-height:39px;font-size:17px}
+.shopPage .coinCard[data-pack="acordas_15000"]{grid-column:span 2;display:grid;grid-template-columns:1fr 1fr;border-color:#e0bf79;background:radial-gradient(ellipse at 20% 50%,#88633344,transparent 70%),#10282a}
+.shopPage .coinCard[data-pack="acordas_15000"] .coinArt{aspect-ratio:1.35}
+.shopPage .coinCard[data-pack="acordas_15000"] .coinCopy{justify-content:center}
+.shopPage .billingStatus{gap:8px;flex-wrap:nowrap;padding:9px 10px;margin-bottom:12px;box-shadow:none}
+.shopPage .billingStatus>div{min-width:0;flex:1}.shopPage .billingStatus b{font-size:11px}.shopPage .billingStatus p{font-size:10px;line-height:1.3;margin:3px 0 0}.shopPage .billingStatus>svg{flex:none}.shopPage .billingStatus button{font-size:10px;white-space:nowrap;flex:none;padding:6px}
+.shopPage .cardFooter button:disabled,.shopPage .aidBottom button:disabled,.shopPage .coinCopy button:disabled{background:#243637;border-color:#5f7771;color:#c6d6d0;box-shadow:none}
+@media(min-width:640px){.shopPage .navigation button{min-height:65px}.shopPage .hero{min-height:275px}.shopPage .heroCopy{padding:28px}.shopPage .heroCopy p{font-size:14px}.shopPage .featureArt{aspect-ratio:1.5}.shopPage .coinGrid{grid-template-columns:repeat(5,minmax(0,1fr))}.shopPage .coinCard[data-pack="acordas_15000"]{grid-column:auto;display:flex}.shopPage .coinCard[data-pack="acordas_15000"] .coinArt{aspect-ratio:1.38}.prestigeLinks button{padding:14px}.prestigeLinks b{font-size:14px}.prestigeLinks small{font-size:11px}}
+@media(max-width:350px){.prestigeLinks{grid-template-columns:1fr}.shopPage .navigation button span{font-size:9px}.shopPage .heroCopy{max-width:77%}.shopPage .billingStatus{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.shopPage .hero img,.shopPage .frameStage::before{animation:none}}
