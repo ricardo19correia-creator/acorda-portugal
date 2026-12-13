@@ -9,10 +9,8 @@
  */
 
 import { AID_ARTWORK } from '@/lib/aid-artwork'
-import { checkUserSession, isVerifiedSession } from '@/lib/session-manager'
-import { useConsumablePowerUp } from '@/lib/economy'
+import { isVerifiedSession } from '@/lib/session-manager'
 import { calculate5050Eliminated, simulatePublicVote, generateQuestionClue } from '@/lib/powerup-helpers'
-import { extendDuelPlayerDeadline } from '@/lib/duel'
 import { auth } from '@/lib/firebase'
 
 export type AidType = '5050' | 'publicVote' | 'freeze' | 'hint'

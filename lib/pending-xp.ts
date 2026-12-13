@@ -34,6 +34,10 @@ function submit(item: PendingReward): Promise<any> {
       try { localStorage.removeItem(key) } catch {}
       return data
     }
+    if (response.status === 409 && data.code === 'REPEATED_QUIZ_RECEIPT') {
+      try { localStorage.removeItem(key) } catch {}
+      throw new Error(data.error || 'Esta partida já foi recompensada.')
+    }
     if (!response.ok || data.success !== true) throw new Error(data.error || data.message || 'Recompensa por sincronizar.')
     try { localStorage.removeItem(key) } catch {}
     return data

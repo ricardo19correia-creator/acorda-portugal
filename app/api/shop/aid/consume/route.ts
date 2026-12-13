@@ -237,14 +237,7 @@ export async function POST(req: NextRequest) {
 
       const currentStock = Math.max(subcollStock, legacyStock)
 
-      if (currentStock <= 0) {
-        if (gameMode === 'solo') {
-          return {
-            aidId: aidRule.id,
-            name: aidRule.name,
-            remainingStock: 0,
-          }
-        }
+      if (!Number.isSafeInteger(currentStock) || currentStock <= 0) {
         throw new Error(`Sem stock disponível de «${aidRule.name}». Adquire unidades na Loja para utilizares.`)
       }
 

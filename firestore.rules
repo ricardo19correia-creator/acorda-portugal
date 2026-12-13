@@ -54,6 +54,9 @@ service cloud.firestore {
     match /competitionClubs/{document=**} { allow read, write: if false; }
     match /competitionMemberships/{document=**} { allow read, write: if false; }
 
+    // Rate counters and replay receipts are server-owned (implicit deny for all clients).
+    match /securityRateLimits/{document=**} { allow read, write: if false; }
+
     // Private exclusive-session credentials are accessible only to Firebase Admin.
     match /playerSessions/{uid} {
       allow read, write: if false;
@@ -103,6 +106,21 @@ service cloud.firestore {
         && request.resource.data.get('city','') == resource.data.get('city','')
         && request.resource.data.get('representedCity','') == resource.data.get('representedCity','')));
     }
+    function publicProfileFields() {
+      return ['uid','displayName','name','username','photoURL','avatar','avatarId','equippedAvatar',
+        'equipped.avatar','equipped.avatarId','equipped','district','city','representedDistrict','representedCity',
+        'xp','level','title','equippedTitle','equippedTitleId','equippedFrame','frame','frameId',
+        'arena','arenaId','equipped_arena','equipped_game_theme','updatedAt'];
+    }
+    function publicLocationMatches(uid) {
+      let user = getAfter(/databases/$(database)/documents/users/$(uid)).data;
+      let profile = request.resource.data;
+      let district = user.get('district','');
+      return (!profile.keys().hasAny(['district']) || profile.district == district || (district == '' && profile.district == 'Portugal'))
+        && (!profile.keys().hasAny(['representedDistrict']) || profile.representedDistrict == user.get('representedDistrict',district))
+        && (!profile.keys().hasAny(['city']) || profile.city == user.get('city',''))
+        && (!profile.keys().hasAny(['representedCity']) || profile.representedCity == user.get('representedCity',user.get('city','')));
+    }
     function duelMember(data) {
       return isAuthenticated() && (
         request.auth.uid in data.get('playerUids',[])
@@ -116,6 +134,12 @@ service cloud.firestore {
         && request.resource.data.playerB.uid == request.auth.uid
         && request.resource.data.playerUids == [resource.data.playerA.uid,request.auth.uid]
         && request.resource.data.status == 'matched'
+        && request.resource.data.roundIndex == 0
+        && request.resource.data.playerB.score == 0
+        && request.resource.data.playerB.correctCount == 0
+        && request.resource.data.playerB.answers == []
+        && request.resource.data.playerB.finished == false
+        && request.resource.data.playerB.currentQuestionIndex == 0
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'playerA','playerB','playerUids','status','roundIndex','startedAt'])
         && request.resource.data.playerA.diff(resource.data.playerA).affectedKeys().hasOnly([
@@ -221,8 +245,11 @@ service cloud.firestore {
     // Perfis públicos para Rankings Nacionais e Disputa Distrital
     match /publicProfiles/{profileId} {
       allow read: if true;
-      allow create: if isAuthenticated() && (isAdmin() || (isOwner(profileId) && canonicalPublicXp(profileId))) && !exists(/databases/$(database)/documents/deleted_accounts/$(profileId));
-      allow update: if isAuthenticated() && (isAdmin() || (isOwner(profileId) && (xpUnchanged() || canonicalPublicXp(profileId)))) && !exists(/databases/$(database)/documents/deleted_accounts/$(profileId));
+      allow create: if isAuthenticated() && (isAdmin() || (isOwner(profileId) && request.resource.data.keys().hasOnly(publicProfileFields())
+        && request.resource.data.get('uid',profileId) == profileId && canonicalPublicXp(profileId) && publicLocationMatches(profileId))) && !exists(/databases/$(database)/documents/deleted_accounts/$(profileId));
+      allow update: if isAuthenticated() && (isAdmin() || (isOwner(profileId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(publicProfileFields())
+        && request.resource.data.get('uid',profileId) == profileId && (xpUnchanged() || canonicalPublicXp(profileId))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['district','city','representedDistrict','representedCity']) || publicLocationMatches(profileId)))) && !exists(/databases/$(database)/documents/deleted_accounts/$(profileId));
       allow delete: if isOwner(profileId) || isAdmin();
     }
 

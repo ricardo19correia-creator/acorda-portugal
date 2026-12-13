@@ -17,7 +17,7 @@ export async function securityRateLimit(scope: string, subject: string, limit: n
     : createHash('sha256').update(scope + ':' + subject).digest('hex')
   const db = getAdminFirestore()
   const ref = db.collection('securityRateLimits').doc(key)
-  const allowed = await db.runTransaction(async tx => {
+  const allowed = await db.runTransaction(async (tx: import('firebase-admin/firestore').Transaction) => {
     const snap = await tx.get(ref)
     const previous = snap.data()
     const count = previous?.bucket === bucket && Number.isSafeInteger(previous?.count) ? previous.count : 0

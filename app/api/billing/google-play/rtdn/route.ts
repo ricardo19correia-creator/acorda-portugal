@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
 
     // A verified refund can reverse only the original grant, once. Never go below zero.
     // The unrecovered portion is recorded for manual review (no automatic ban or debt collection).
-    await db.runTransaction(async tx => {
+    await db.runTransaction(async (tx: import('firebase-admin/firestore').Transaction) => {
       const current = await tx.get(ref)
       const saved = current.data()
       if (!saved?.processed || saved.revoked || saved.productId !== sku || saved.packageName !== GOOGLE_PLAY_PACKAGE_NAME) return

@@ -472,7 +472,7 @@ export async function buyShopItem(userId: string, itemId: string): Promise<Purch
       body:JSON.stringify({productId:itemId,idempotencyKey:crypto.randomUUID()}),cache:'no-store'})
     const result = await response.json()
     if (!response.ok || !result.success) return {success:false,message:result.error?.message || result.message || 'Compra não confirmada.'}
-    return {success:true,message:result.message || 'Compra concluída.',newBalance:result.newBalance,inventory:result.inventory}
+    return {success:true,message:result.message || 'Compra concluída.',newBalance:result.remainingCoins ?? result.newBalance,inventory:result.inventory}
   } catch {
     return {success:false,message:'Não foi possível confirmar a compra.'}
   }
@@ -598,61 +598,18 @@ export async function processMatchEurosReward({
   bestStreak?: number
   difficulty?: string | number | null
 }): Promise<{ eurosAwarded: number; newBalance: number }> {
-  const totalEuros = calculateMatchCoinReward({
-    correctCount,
-    totalQuestions,
-    bestStreak,
-    difficulty,
-  })
-
-  const userRef = doc(db, 'users', userId)
-  const matchHistoryRef = doc(db, 'users', userId, 'match_rewards', matchId)
-
-  const result = await runTransaction(db, async (transaction) => {
-    // Verificar se este matchId já recebeu recompensa
-    const matchSnap = await transaction.get(matchHistoryRef)
-    if (matchSnap.exists()) {
-      const userSnap = await transaction.get(userRef)
-      return { eurosAwarded: 0, newBalance: userSnap.data()?.euros || 0 }
-    }
-
-    const userSnap = await transaction.get(userRef)
-    const userData = userSnap.data() || {}
-
-    const currentEuros = typeof userData.euros === 'number' ? userData.euros : 0
-    const newBalance = currentEuros + totalEuros
-
-    // Marcar matchId como processado
-    transaction.set(matchHistoryRef, {
-      matchId,
-      euros: totalEuros,
-      processedAt: serverTimestamp(),
-    })
-
-    // Atualizar saldo
-    transaction.update(userRef, {
-      euros: newBalance,
-      coins: newBalance,
-      updatedAt: serverTimestamp(),
-    })
-
-    // Registar no histórico de transações
-    const txRef = doc(collection(db, 'users', userId, 'transactions'))
-    transaction.set(txRef, {
-      id: txRef.id,
-      userId,
-      type: 'earn',
-      amount: totalEuros,
-      reason: `Recompensa de Partida (${correctCount}/${totalQuestions} certas)`,
-      matchId,
-      createdAt: serverTimestamp(),
-    })
-
-    return { eurosAwarded: totalEuros, newBalance }
-  })
-
-  return result
+  // Legacy consumers may display a receipt, but only the authoritative match API
+  // can award a reward. Never trust a client-supplied count or score.
+  if (!auth.currentUser || auth.currentUser.uid !== userId) throw new Error('Sessão inválida.')
+  const [receipt, player] = await Promise.all([
+    getDoc(doc(db,'users',userId,'match_rewards',matchId)),
+    getDoc(doc(db,'users',userId)),
+  ])
+  if (!receipt.exists()) throw new Error('A recompensa ainda não foi confirmada pelo servidor.')
+  const data = player.data() || {}
+  return {eurosAwarded:0,newBalance:Number(data.acordas ?? data.coins ?? data.euros ?? 0)}
 }
+
 
 export type ConsumablePowerUpId =
   | 'aid_50_50'

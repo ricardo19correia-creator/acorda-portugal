@@ -243,7 +243,7 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      if (Number(replaySnap.data()?.awardedAt || 0) > Date.now() - 15*60*1000) throw new Error('REPEATED_QUIZ_RECEIPT')
+      if (Number(replaySnap.data()?.awardedAt || 0) > Date.now() - 24*60*60*1000) throw new Error('REPEATED_QUIZ_RECEIPT')
       transaction.set(replayRef,{awardedAt:Date.now(),expiresAt:new Date(Date.now()+24*60*60*1000)})
       const userUpdatePayload: Record<string, any> = {
         uid: userId,
@@ -436,7 +436,8 @@ export async function POST(request: NextRequest) {
       data: result,
     })
   } catch (error: any) {
-    console.error('[API QUIZ COMPLETE ERROR]', error)
-    return NextResponse.json({ error: error.message || 'Erro ao processar resultado do quiz.' }, { status: 500 })
+    if (error?.message === 'REPEATED_QUIZ_RECEIPT') return NextResponse.json({success:false,code:'REPEATED_QUIZ_RECEIPT',error:'Esta sequência de perguntas já foi recompensada.'},{status:409})
+    console.error('[API QUIZ COMPLETE ERROR]', 'Falha ao confirmar resultado')
+    return NextResponse.json({ error: 'Erro ao processar resultado do quiz.' }, { status: 500 })
   }
 }
