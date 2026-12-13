@@ -1,8 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowDownUp, ArrowRight, Bookmark, Check, ChevronRight, Coins, Compass, Crown, Gamepad2, Grid2X2, Headphones, Layers, MessageSquare, PhoneCall, Search, Sparkles, Target, Trophy, User, X, Zap } from 'lucide-react'
-import { AID_ARTWORK } from '@/lib/aid-artwork'
+import { ArrowDownUp, ArrowRight, Bookmark, ChevronRight, Coins, Compass, Crown, Gamepad2, Grid2X2, Headphones, Layers, MessageSquare, PhoneCall, Search, Sparkles, Target, Trophy, User, X, Zap } from 'lucide-react'
 import styles from './storefront.module.css'
 
 export const STORE_TABS = [
@@ -15,7 +14,7 @@ export const STORE_TABS = [
   { id: 'titulos', label: 'Títulos', icon: Trophy },
   { id: 'taunts', label: 'Reações 1v1', icon: MessageSquare },
   { id: 'todos', label: 'Catálogo', icon: Grid2X2 },
-  { id: 'comprar_acordas', label: 'Açordas', icon: Coins },
+  { id: 'comprar_acordas', label: 'Acordas', icon: Coins },
 ] as const
 export type StoreTab = typeof STORE_TABS[number]['id']
 export const isStoreTab = (value: string | null): value is StoreTab => STORE_TABS.some(tab => tab.id === value)
@@ -38,29 +37,39 @@ export function storeGoalProgress(price: number, balance: number) {
   const safeBalance = Math.max(0, Number.isFinite(balance) ? balance : 0)
   return { missing: Math.max(0, safePrice - safeBalance), percent: safePrice ? Math.min(100, Math.floor(100 * safeBalance / safePrice)) : 100 }
 }
-export function StoreHeader({ tab, navigate, signedIn, authResolved, loading, balance }: {
+export function StoreHeader({ tab, navigate, signedIn, authResolved }: {
   tab: StoreTab; navigate: (tab: StoreTab) => void; signedIn: boolean; authResolved: boolean; loading: boolean; balance: number
 }) {
+  const collectionTabs = ['arenas','avatars','molduras','titulos','taunts','todos'] as const
+  const isCollection = collectionTabs.some(id=>id===tab)
+  const isAid = tab==='ajudas'||tab==='contactos'
+  const groups = [
+    {id:'destaques' as const,label:'Montra',icon:Compass,active:tab==='destaques'},
+    {id:'todos' as const,label:'Coleções',icon:Crown,active:isCollection},
+    {id:'ajudas' as const,label:'Arsenal',icon:Zap,active:isAid},
+    {id:'comprar_acordas' as const,label:'Acordas',icon:Coins,active:tab==='comprar_acordas'},
+  ]
   return <>
     <header className={styles.storeHeader}>
-      <div><span className={styles.kicker}><span/> ACORDA PORTUGAL</span><h1>Loja <span>nacional</span></h1><p>{tab==='molduras'?'MOLDURAS DE AVATAR · Coleciona e mostra o teu conhecimento com estilo.':`${STORE_TABS.find(t=>t.id===tab)?.label || 'Coleção nacional'} · Prepara-te para a próxima vitória.`}</p></div>
-      {signedIn ? <button className={styles.wallet} onClick={() => navigate('comprar_acordas')} type="button" aria-label="Ver pacotes de Açordas"><Coins size={19}/><span><small>O teu saldo</small><b>{loading ? '…' : formatAcordas(balance)}</b></span><ChevronRight size={17}/></button>
-        : <Link className={styles.wallet} href="/entrar"><User size={18}/><span><small>Conta</small><b>{authResolved ? 'Entrar' : 'A verificar…'}</b></span></Link>}
+      <div><span className={styles.kicker}><span/> ACORDA PORTUGAL</span><h1>Loja</h1><p>O teu estilo. As tuas conquistas.</p></div>
+      {signedIn ? <Link className={styles.wallet} href="/perfil?tab=inventario"><Layers size={20}/><span><small>O teu inventário</small><b>Coleção</b></span><ChevronRight size={16}/></Link>
+        : <Link className={styles.wallet} href="/entrar"><User size={18}/><span><small>Conta</small><b>{authResolved?'Entrar':'A verificar…'}</b></span></Link>}
     </header>
     <nav className={styles.navigation} aria-label="Secções da loja">
-      {STORE_TABS.slice(0,8).map(({id,label,icon:Icon}) => <button key={id} type="button" data-selected={tab===id} aria-current={tab===id?'page':undefined} onClick={()=>navigate(id)}><Icon aria-hidden="true" size={20}/><span>{label}</span></button>)}
+      {groups.map(({id,label,icon:Icon,active})=><button key={id} type="button" data-selected={active} aria-current={active?'page':undefined} onClick={()=>navigate(id)}><Icon aria-hidden="true" size={21}/><span>{label}</span></button>)}
     </nav>
-    <div className={styles.secondaryNav}><button type="button" aria-pressed={tab==='todos'} onClick={()=>navigate('todos')}><Grid2X2 size={15}/> Catálogo completo {tab==='todos'&&<Check size={14}/>}</button><Link href="/perfil?tab=inventario" aria-label="A minha coleção"><Layers size={15}/> Coleção <ChevronRight size={14}/></Link><button type="button" aria-pressed={tab==='comprar_acordas'} onClick={()=>navigate('comprar_acordas')}><Coins size={15}/> Açordas <ChevronRight size={14}/></button></div>
+    {isCollection&&<nav className={styles.secondaryNav} aria-label="Tipos de colecionáveis">{STORE_TABS.filter(t=>collectionTabs.some(id=>id===t.id)).map(({id,label,icon:Icon})=><button type="button" key={id} aria-pressed={tab===id} onClick={()=>navigate(id)}><Icon size={15}/>{id==='todos'?'Todos':label}</button>)}</nav>}
+    {isAid&&<nav className={styles.secondaryNav} aria-label="Ajudas de jogo"><button type="button" aria-pressed={tab==='ajudas'} onClick={()=>navigate('ajudas')}><Zap size={15}/> Ajudas</button><button type="button" aria-pressed={tab==='contactos'} onClick={()=>navigate('contactos')}><Headphones size={15}/> Linha Nacional</button></nav>}
   </>
 }
 
 export function StoreSectionTitle({ eyebrow, title, description, onMore, moreLabel = 'Ver todos' }: { eyebrow?: string; title: string; description?: string; onMore?: () => void; moreLabel?: string }) {
   return <div className={styles.sectionTitle}><div>{eyebrow&&<span className={styles.kicker}>{eyebrow}</span>}<h2>{title}</h2>{description&&<p>{description}</p>}</div>{onMore&&<button type="button" onClick={onMore}>{moreLabel}<ArrowRight size={15}/></button>}</div>
 }
-export function StoreHero({ navigate }: { navigate: (tab: StoreTab) => void }) {
-  return <section className={styles.hero} aria-label="Prepara a tua próxima partida">
-    <div className={styles.heroCopy}><span className={styles.heroLabel}><Zap size={14}/> EQUIPAMENTO DE JOGO</span><h2>O teu<br/><em>arsenal.</em></h2><p>Três ajudas. Mais opções quando cada resposta conta.</p><button type="button" onClick={()=>navigate('ajudas')}>Preparar partida <ArrowRight size={17}/></button></div>
-    <div className={styles.heroArt} aria-hidden="true"><div className={styles.orbit}/><div className={styles.plate}/><img className={styles.relicLeft} src={AID_ARTWORK.AID_003} alt=""/><img className={styles.relicRight} src={AID_ARTWORK.AID_004} alt=""/><img className={styles.relicMain} src={AID_ARTWORK.AID_002} alt=""/><div className={styles.heroSpark}/></div>
+export function StoreHero({ navigate, image }: { navigate: (tab: StoreTab) => void; image?: string }) {
+  return <section className={styles.hero} aria-label="Coleção de prestígio">
+    {image&&<img className={styles.prestigeHeroImage} src={image} alt="" decoding="async"/>}
+    <div className={styles.heroCopy}><span className={styles.heroLabel}><Crown size={15}/> COLEÇÃO DE PRESTÍGIO</span><h2>Deixa a tua<br/><em>marca.</em></h2><p>Arenas, molduras vivas e identidades que podes conquistar e exibir.</p><button type="button" onClick={()=>navigate('todos')}>Explorar coleções <ArrowRight size={17}/></button></div>
   </section>
 }
 
@@ -73,16 +82,16 @@ export function StoreGoal({ item, balance, ready, owned, signedIn, onOpen, onCle
   return <section className={styles.goal} aria-label="O teu objetivo de compra">
     <div className={styles.goalHeader}><div className={styles.goalIcon}><Target size={23}/></div><div><span className={styles.kicker}>A TUA PRÓXIMA CONQUISTA</span><h2>O teu objetivo</h2></div>{item&&<button type="button" className={styles.clearGoal} onClick={onClear} aria-label="Remover objetivo"><X size={18}/></button>}</div>
     {item&&progress ? <>
-      <div className={styles.goalItem}>{item.image&&<img src={item.image} alt="" loading="lazy"/>}<div><b>{item.name}</b><small>{formatAcordas(item.priceValue)} Açordas</small></div><button type="button" onClick={onOpen} aria-label="Ver item"><ChevronRight size={19}/></button></div>
-      {ready ? <><div className={styles.goalStatus}><span>{owned?'Já faz parte da tua coleção':progress.missing===0?'Saldo suficiente':`Faltam ${formatAcordas(progress.missing)} Açordas`}</span><b>{owned?100:progress.percent}%</b></div><div className={styles.progress} role="progressbar" aria-label="Progresso do objetivo" aria-valuenow={owned?100:progress.percent} aria-valuemin={0} aria-valuemax={100}><i style={{width:`${owned?100:progress.percent}%`}}/></div></>:<p className={styles.goalDescription}>A carregar o saldo da tua conta…</p>}
+      <div className={styles.goalItem}>{item.image&&<img src={item.image} alt="" loading="lazy"/>}<div><b>{item.name}</b><small>{formatAcordas(item.priceValue)} Acordas</small></div><button type="button" onClick={onOpen} aria-label="Ver item"><ChevronRight size={19}/></button></div>
+      {ready ? <><div className={styles.goalStatus}><span>{owned?'Já faz parte da tua coleção':progress.missing===0?'Saldo suficiente':`Faltam ${formatAcordas(progress.missing)} Acordas`}</span><b>{owned?100:progress.percent}%</b></div><div className={styles.progress} role="progressbar" aria-label="Progresso do objetivo" aria-valuenow={owned?100:progress.percent} aria-valuemin={0} aria-valuemax={100}><i style={{width:`${owned?100:progress.percent}%`}}/></div></>:<p className={styles.goalDescription}>A carregar o saldo da tua conta…</p>}
       <div className={styles.goalActions}>{owned ? <button type="button" onClick={onClear}>Escolher outro objetivo <ArrowRight size={15}/></button> : ready&&progress.missing===0 ? <button type="button" onClick={onBuy??onOpen}>{onBuy?'Ver compra':'Ver objetivo'} <ArrowRight size={15}/></button> : <Link href="/jogar">Jogar e ganhar <ArrowRight size={15}/></Link>}<Link className={styles.secondaryLink} href="/cofre">Cofre diário</Link></div>
-    </> : <><p className={styles.goalDescription}>{signedIn?'Marca um item com o símbolo de favorito e acompanha quanto falta para o poderes adquirir.':'Explora o catálogo. Inicia sessão para guardares o teu próximo objetivo.'}</p><div className={styles.goalActions}><button type="button" onClick={onBrowse}>Escolher objetivo <ArrowRight size={15}/></button><Link className={styles.secondaryLink} href="/jogar">Ganhar Açordas</Link></div></>}
+    </> : <><p className={styles.goalDescription}>{signedIn?'Marca um item com o símbolo de favorito e acompanha quanto falta para o poderes adquirir.':'Explora o catálogo. Inicia sessão para guardares o teu próximo objetivo.'}</p><div className={styles.goalActions}><button type="button" onClick={onBrowse}>Escolher objetivo <ArrowRight size={15}/></button><Link className={styles.secondaryLink} href="/jogar">Ganhar Acordas</Link></div></>}
     <small className={styles.goalNote}>Preferência guardada neste dispositivo · só moeda virtual</small>
   </section>
 }
 
 export function FeaturedCollection({ item, eyebrow, description, onOpen, selected, onSelect, image }: { item: StoreGoalItem; eyebrow: string; description: string; onOpen: () => void; selected: boolean; onSelect: (id:string)=>void; image?: string }) {
-  return <article className={styles.featuredCard}><div className={styles.featureArt}><img src={image||item.image} alt="" loading="lazy"/><div className={styles.featureGradient}/><span>{eyebrow}</span><GoalButton id={item.id} name={item.name} selected={selected} onSelect={onSelect}/></div><div className={styles.featureBody}><h3>{item.name}</h3><p>{description}</p><div><b><Coins size={15}/>{formatAcordas(item.priceValue)} <small>Açordas</small></b><button type="button" onClick={onOpen}>Ver <ChevronRight size={16}/></button></div></div></article>
+  return <article className={styles.featuredCard}><div className={styles.featureArt}><img src={image||item.image} alt="" loading="lazy"/><div className={styles.featureGradient}/><span>{eyebrow}</span><GoalButton id={item.id} name={item.name} selected={selected} onSelect={onSelect}/></div><div className={styles.featureBody}><h3>{item.name}</h3><p>{description}</p><div><b><Coins size={15}/>{formatAcordas(item.priceValue)} <small>Acordas</small></b><button type="button" onClick={onOpen}>Ver <ChevronRight size={16}/></button></div></div></article>
 }
 /** The phone is a gameplay aid; the contact catalogue is only its purchase flow. */
 export function CallAidShortcut({ contactCount, fromPrice, ownedCalls }: {
@@ -94,7 +103,7 @@ export function CallAidShortcut({ contactCount, fromPrice, ownedCalls }: {
       <span className={styles.callAidLabel}>Linha Nacional · {contactCount} contactos</span>
       <h3>Ajuda do telefone</h3>
       <p>Liga a uma personagem IA para te ajudar com a pergunta.</p>
-      <small>A partir de <b>{formatAcordas(fromPrice)} Açordas</b>{ownedCalls !== undefined && <> · {formatAcordas(ownedCalls)} {ownedCalls === 1 ? 'chamada disponível' : 'chamadas disponíveis'}</>}</small>
+      <small>A partir de <b>{formatAcordas(fromPrice)} Acordas</b>{ownedCalls !== undefined && <> · {formatAcordas(ownedCalls)} {ownedCalls === 1 ? 'chamada disponível' : 'chamadas disponíveis'}</>}</small>
     </div>
     <span className={styles.callAidAction}><span>Escolher contacto</span><ChevronRight size={19}/></span>
   </Link>
