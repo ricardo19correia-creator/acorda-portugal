@@ -149,7 +149,7 @@ export default function RootLayout({
     var params = new URLSearchParams(location.search);
     var nativeApp = /Android.*; wv\\b/i.test(navigator.userAgent) || !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
     var home = location.pathname === '/' && !location.hash && Array.from(params.keys()).every(function(key) { return key === 'ap_build'; });
-    if (home && (nativeApp || !matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+    if (home && navigator.userAgent.indexOf('InviktusNativeIntro/1') === -1 && (nativeApp || !matchMedia('(prefers-reduced-motion: reduce)').matches)) {
       var root = document.documentElement;
       root.classList.add('ap-launch-intro');
       // Start downloading the short Android film before the body, game assets,
@@ -161,7 +161,7 @@ export default function RootLayout({
             if (controller) controller.abort();
             resolve(null);
           }, 3000);
-          fetch('/videos/inviktus-android-v3.mp4', controller ? { signal:controller.signal, cache:'force-cache' } : { cache:'force-cache' })
+          fetch('/videos/inviktus-android-v4.mp4', controller ? { signal:controller.signal, cache:'force-cache' } : { cache:'force-cache' })
             .then(function(response) {
               if (!response.ok || response.status !== 200) throw new Error('Intro unavailable');
               return response.blob();
@@ -252,9 +252,9 @@ html.ap-arena-match #mobile-bottom-dock {
       </head>
       <body className="relative min-h-screen bg-[#050706] text-zinc-100 antialiased overflow-x-hidden">
         {/* Start the film with the initial HTML, without waiting for React hydration. */}
-        <div id="ap-launch-screen" aria-label="Inviktus Studio">
-          <video id="ap-launch-video" suppressHydrationWarning muted playsInline preload="auto" disablePictureInPicture disableRemotePlayback aria-label="Inviktus Studio — abertura oficial" />
-          <img id="ap-launch-poster" src="/videos/inviktus-frame-v3.jpg" fetchPriority="high" alt="" aria-hidden="true" />
+        <div id="ap-launch-screen" aria-label="Inviktus Studios">
+          <video id="ap-launch-video" suppressHydrationWarning muted playsInline preload="auto" disablePictureInPicture disableRemotePlayback aria-label="Inviktus Studios — abertura oficial" />
+          <img id="ap-launch-poster" src="/videos/inviktus-frame-v4.jpg" fetchPriority="high" alt="" aria-hidden="true" />
           <img id="ap-launch-motion" suppressHydrationWarning alt="" aria-hidden="true" />
         </div>
         <script dangerouslySetInnerHTML={{ __html: `
@@ -302,7 +302,7 @@ html.ap-arena-match #mobile-bottom-dock {
     // No video decoder, user gesture or autoplay policy is involved.
     aborter = typeof AbortController !== 'undefined' ? new AbortController() : null;
     loadTimer = setTimeout(finish, 20000);
-    fetch('/videos/inviktus-motion-v3.webp', aborter ? { signal:aborter.signal } : {}).then(function(response) {
+    fetch('/videos/inviktus-motion-v4.webp', aborter ? { signal:aborter.signal } : {}).then(function(response) {
       if (!response.ok) throw new Error('Inviktus fallback unavailable');
       return response.blob();
     }).then(function(blob) {
@@ -359,7 +359,7 @@ html.ap-arena-match #mobile-bottom-dock {
     if (blob) {
       try { videoObjectUrl = URL.createObjectURL(blob); } catch(e) {}
     }
-    media.src = videoObjectUrl || (/Android/i.test(navigator.userAgent) ? '/videos/inviktus-android-v3.mp4' : '/videos/inviktus-studio-cinematic-3d.mp4');
+    media.src = videoObjectUrl || (/Android/i.test(navigator.userAgent) ? '/videos/inviktus-android-v4.mp4' : '/videos/inviktus-studios-origem-v4.mp4');
     sourceReady = true;
     play();
   }
