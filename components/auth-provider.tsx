@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
-import { doc, setDoc, onSnapshot, serverTimestamp, getDoc, getDocFromServer, runTransaction } from 'firebase/firestore'
+import { doc, writeBatch, onSnapshot, serverTimestamp, getDoc, getDocFromServer, runTransaction } from 'firebase/firestore'
 import { auth, db } from '@/lib/firebase'
 import { clearForeignAccountCache } from '@/lib/wallet-session'
 import { retryPendingXp } from '@/lib/pending-xp'
@@ -1295,31 +1295,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
                 setIsSubmittingDistrict(true)
                 try {
-                  await setDoc(
-                    doc(db, 'users', user.uid),
-                    {
-                      district: dist,
-                      city: city,
-                      representedDistrict: dist,
-                      representedCity: city,
-                      districtLocked: true,
-                      cityLocked: true,
-                      updatedAt: serverTimestamp(),
-                    },
-                    { merge: true }
-                  )
-
-                  await setDoc(
-                    doc(db, 'publicProfiles', user.uid),
-                    {
-                      district: dist,
-                      city: city,
-                      representedDistrict: dist,
-                      representedCity: city,
-                      updatedAt: serverTimestamp(),
-                    },
-                    { merge: true }
-                  )
+                  // Commit the chosen territory to both documents or neither.
+                  // A failed public write must not leave the private profile locked.
+                  const batch = writeBatch(db)
+                  const territory = {
+                    district: dist, city,
+                    representedDistrict: dist, representedCity: city,
+                    updatedAt: serverTimestamp(),
+                  }
+                  batch.set(doc(db, 'users', user.uid), {
+                    ...territory, districtLocked: true, cityLocked: true,
+                  }, { merge: true })
+                  batch.set(doc(db, 'publicProfiles', user.uid), territory, { merge: true })
+                  await batch.commit()
 
                   if (typeof window !== 'undefined') {
                     localStorage.setItem('user_district', dist)
