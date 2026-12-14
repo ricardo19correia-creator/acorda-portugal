@@ -1,0 +1,47 @@
+'use client'
+import React,{useEffect,useState} from 'react'
+import {useAuth} from '@/components/auth-provider'
+import {SiteHeader} from '@/components/site-header'
+import Link from 'next/link'
+type Question={id:string;category:string;title:string;criteria:string;source:string;closesAt:number;resolvesBy:number;outcome:boolean|null;evidence:string|null;aiProbability:number|null;aiRationale:string|null}
+type Board={state:string;questions:Question[];predictions:{questionId:string;probability:number}[];scored:{questionId:string;points:number}[];average:number|null;aiAverage:number|null;now:number}
+export default function FuturoPreview(){
+ const {user,authResolved}=useAuth()
+ const [data,setData]=useState<Board|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[values,setValues]=useState<Record<string,number>>({})
+ async function request(body?:Record<string,unknown>){
+   if(!user)return
+   setBusy(true);setError('')
+   try{
+     const token=await user.getIdToken()
+     const res=await fetch('/api/futuro',{method:body?'POST':'GET',cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})})
+     const result=await res.json()
+     if(!res.ok)throw new Error(result.error||'Erro na ligação.')
+     setData(result.state==='preview'?result:null)
+   }catch(e){setError(e instanceof Error?e.message:'Erro na ligação.')}finally{setBusy(false)}
+ }
+ useEffect(()=>{setData(null);setValues({});if(user)void request()},[user])
+ const button='rounded-xl border border-cyan-400/40 bg-cyan-950 px-4 py-2 text-sm font-bold text-cyan-100 disabled:opacity-40'
+ const field='w-full rounded-lg border border-slate-600 bg-slate-950 p-2 text-sm text-white'
+ return <div className="relative min-h-screen text-white"><SiteHeader/><main className="mx-auto max-w-4xl space-y-5 px-4 pb-28 pt-6">
+ <Link href="/eventos" className="text-sm text-cyan-300">← Eventos oficiais</Link>
+ <header className="rounded-3xl border border-cyan-400/30 bg-slate-950 p-6"><p className="text-xs tracking-widest text-cyan-300">FUTURO · LABORATÓRIO PRIVADO</p><h1 className="mt-2 text-4xl font-black">Humanidade vs IA</h1><p className="mt-2 text-slate-300">Ambiente de testes separado. Sem pagamentos, XP, acordas ou classificação pública.</p></header>
+ {error&&<p role="alert" className="rounded-lg bg-red-950 p-3 text-red-100">{error}</p>}
+ {!data?<p className="rounded-xl bg-slate-900 p-5">{!authResolved||busy?'A verificar autorização…':'Evento em construção. Estreia brevemente.'}</p>:<>
+ <div className="grid grid-cols-2 gap-3">{[['Precisão pessoal',data.average],['Referência IA',data.aiAverage]].map(([label,v])=><div key={String(label)} className="rounded-xl border border-slate-700 bg-slate-900 p-4"><p className="text-xs text-slate-400">{label}</p><strong className="text-2xl">{v===null?'—':String(v)+' / 100'}</strong></div>)}</div>
+ <div className="flex flex-wrap gap-2"><button disabled={busy} className={button} onClick={()=>void request({action:'seed'})}>Criar exemplos de teste</button><button disabled={busy} className={button} onClick={()=>void request()}>Atualizar</button></div>
+ <details className="rounded-xl border border-slate-700 bg-slate-900 p-4"><summary className="cursor-pointer font-bold">Criar questão</summary><form className="mt-4 space-y-3" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void request({action:'create',category:f.get('category'),title:f.get('title'),criteria:f.get('criteria'),source:f.get('source'),closesAt:Date.parse(String(f.get('closesAt'))),resolvesBy:Date.parse(String(f.get('resolvesBy')))})}}>
+ <select name="category" className={field}>{['Economia','Futebol','Ciência','Tecnologia','Sociedade','Ambiente'].map(c=><option key={c}>{c}</option>)}</select>
+ <input name="title" required placeholder="Pergunta com resposta Sim/Não" className={field}/><textarea name="criteria" required placeholder="Critério objetivo de resolução" className={field}/><input name="source" required type="url" placeholder="Fonte oficial HTTPS" className={field}/>
+ <label className="block text-xs">Fecho das previsões<input name="closesAt" required type="datetime-local" className={field}/></label><label className="block text-xs">Prazo de resolução<input name="resolvesBy" required type="datetime-local" className={field}/></label><button className={button} disabled={busy}>Criar</button></form></details>
+ {data.questions.map(q=>{const previous=data.predictions.find(p=>p.questionId===q.id);const probability=values[q.id]??previous?.probability??50;const points=data.scored.find(p=>p.questionId===q.id)?.points;const open=q.outcome===null&&data.now<q.closesAt;return <article key={q.id} className="rounded-2xl border border-cyan-400/20 bg-slate-950 p-5 space-y-3">
+ <p className="text-xs font-bold tracking-widest text-cyan-300">{q.category} · {q.id.startsWith('demo-')?'SIMULAÇÃO · ':''}{open?'ABERTO':q.outcome===null?'FECHADO':'RESOLVIDO'}</p><h2 className="text-xl font-bold">{q.title}</h2><p className="text-sm text-slate-300">{q.criteria}</p><a href={q.source} target="_blank" rel="noreferrer" className="text-xs text-cyan-300 underline">Fonte de referência</a><p className="text-xs text-slate-400">Fecho: {new Date(q.closesAt).toLocaleString('pt-PT')} · Resolução até: {new Date(q.resolvesBy).toLocaleDateString('pt-PT')}</p>
+ {open&&<><div className="flex justify-between font-bold"><span>Sim {probability}%</span><span>Não {100-probability}%</span></div><input aria-label="Probabilidade de Sim" type="range" min="0" max="100" step="1" value={probability} onChange={e=>setValues(v=>({...v,[q.id]:Number(e.target.value)}))} className="w-full accent-cyan-400"/><button className={button} disabled={busy} onClick={()=>void request({action:'predict',questionId:q.id,probability})}>Guardar previsão</button>{previous&&<p className="text-xs text-emerald-300">Guardada: {previous.probability}%</p>}</>}
+ <p className="text-sm">Referência IA: {q.aiProbability===null?'Ainda não registada':q.aiProbability+'%'}{q.aiRationale?' · '+q.aiRationale:''}</p>
+ {open&&<details><summary className="cursor-pointer text-xs text-cyan-300">Registar referência IA documentada (manual)</summary><form className="space-y-2 mt-2" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void request({action:'baseline',questionId:q.id,probability:Number(f.get('probability')),rationale:f.get('rationale'),source:f.get('source')})}}><input name="probability" type="number" min="0" max="100" required placeholder="Probabilidade" className={field}/><textarea name="rationale" required placeholder="Justificação" className={field}/><input type="url" name="source" required placeholder="Fonte HTTPS" className={field}/><button className={button} disabled={busy}>Guardar referência</button></form></details>}
+ {open&&q.id.startsWith('demo-')&&<button className={button} disabled={busy} onClick={()=>void request({action:'close_demo',questionId:q.id})}>Encerrar simulação</button>}
+ {!open&&q.outcome===null&&<form className="space-y-2" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void request({action:'resolve',questionId:q.id,outcome:f.get('outcome')==='yes',evidence:f.get('evidence')})}}><select name="outcome" className={field}><option value="yes">Sim</option><option value="no">Não</option></select><input name="evidence" required type="url" className={field} placeholder="Fonte HTTPS do resultado"/><button className={button} disabled={busy}>Validar resultado</button></form>}
+ {q.outcome!==null&&<p className="text-emerald-300">Resultado: {q.outcome?'Sim':'Não'} · Pontuação: {points??'—'}{q.evidence&&<a href={q.evidence} target="_blank" rel="noreferrer" className="ml-2 underline">Evidência</a>}</p>}
+ </article>})}
+ </>}
+ </main></div>
+}
