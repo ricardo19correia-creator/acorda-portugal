@@ -60,7 +60,7 @@ export async function GET(req:Request){
     // Retain every private profile for moderation/recovery, but distinguish
     // ranking eligibility from the administrative account status.
     const registrations=await lookupRegistrations(players.map(p=>p.uid)).catch(()=>null)
-    const deleted=players.length?await db.getAll(...players.map(p=>db.collection('deleted_accounts').doc(p.uid))):[]
+    const deleted:{exists:boolean;id:string}[]=players.length?await db.getAll(...players.map(p=>db.collection('deleted_accounts').doc(p.uid))):[]
     const deletedIds=new Set(deleted.filter(d=>d.exists).map(d=>d.id))
     const withRankingStatus=players.map(p=>{
       if(deletedIds.has(p.uid))return {...p,rankingStatus:'excluded',rankingReason:'Conta eliminada'}
