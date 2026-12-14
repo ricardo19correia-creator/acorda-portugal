@@ -100,24 +100,16 @@ export async function readArenaRanking(db: Firestore, get: (query: Query) => Pro
     readRegisteredAuthUsers().catch(() => null),
   ])
   const deletedIds = deleted.map(doc => doc.id)
-  const deletedSet = new Set(deletedIds)
-  const knownIds = new Set([...publicProfiles, ...users].map(doc => doc.id))
+  // Authentication alone does not establish a playable account. Only a
+  // persisted private player profile may enter public rankings. A verified
+  // first session provisions it atomically; zero XP is valid and needs no game.
+  const privateIds = new Set(users.map(doc => doc.id))
   const candidates = mergeArenaRanking(publicProfiles, users, deletedIds)
+    .filter(player => privateIds.has(player.uid))
   let registered: RankingPlayer[]
   if (authUsers) {
     registered = candidates.filter(p => authUsers.has(p.uid))
-    for (const [uid, account] of authUsers) {
-      if (knownIds.has(uid) || deletedSet.has(uid) || !isArenaHuman(uid, {})) continue
-      // Only public-safe fields. No email, wallet, invented location or Auth photo.
-      const displayName = (account.displayName || '').trim().slice(0, 100) || 'Jogador'
-      const suffix = createHash('sha256').update(uid).digest('hex').slice(0,6).toUpperCase()
-      registered.push(mapDocToRankingPlayer(uid, {
-        displayName: displayName + ' · ' + suffix, xp: 0, district: '', city: '', isNewWeekly: true,
-      }))
-    }
   } else {
-    // Preserve the verified existing ranking if account enumeration is unavailable.
-    // Mark it partial rather than falsely reporting a complete player list.
     const registrations = await lookupRegistrations(candidates.map(p => p.uid))
     registered = candidates.filter(p => isRegistered(registrations.get(p.uid)))
   }
