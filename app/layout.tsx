@@ -209,9 +209,13 @@ html.ap-launch-intro, html.ap-launch-intro body { background:#000 !important; ov
 #ap-launch-screen { display:none; position:fixed; inset:0; z-index:2147483647; background:#000; overflow:hidden; }
 html.ap-launch-intro #ap-launch-screen { display:block; }
 html.ap-launch-intro body > :not(#ap-launch-screen) { visibility:hidden !important; }
-#ap-launch-video, #ap-launch-poster, #ap-launch-motion { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; pointer-events:none; }
+#ap-launch-screen { background:radial-gradient(ellipse at center,#101525 0%,#03050a 58%,#000 100%); }
+#ap-launch-ambient, #ap-launch-ambient-motion { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.65; filter:blur(36px); transform:scale(1.12); pointer-events:none; }
+#ap-launch-ambient-motion { opacity:0; }
+html.ap-launch-intro[data-ap-launch-playing="fallback"] #ap-launch-ambient-motion { opacity:.65; }
+#ap-launch-video, #ap-launch-poster, #ap-launch-motion { position:absolute; left:50%; top:50%; width:min(100vw,100vh); height:min(100vw,100vh); width:min(100vw,100dvh); height:min(100vw,100dvh); transform:translate(-50%,-50%); object-fit:contain; pointer-events:none; }
 #ap-launch-video { opacity:1; display:block; }
-#ap-launch-poster { opacity:1; z-index:1; background:#000; }
+#ap-launch-poster { opacity:1; z-index:1; }
 html.ap-launch-intro #global-background-container *,
 html.ap-launch-intro #app-main-layout * { animation-play-state:paused !important; }
 html.ap-launch-intro[data-ap-launch-playing="1"] #ap-launch-video { opacity:1; }
@@ -253,6 +257,8 @@ html.ap-arena-match #mobile-bottom-dock {
       <body className="relative min-h-screen bg-[#050706] text-zinc-100 antialiased overflow-x-hidden">
         {/* Start the film with the initial HTML, without waiting for React hydration. */}
         <div id="ap-launch-screen" aria-label="Inviktus Studios">
+          <canvas id="ap-launch-ambient" width={8} height={8} aria-hidden="true" />
+          <img id="ap-launch-ambient-motion" suppressHydrationWarning alt="" aria-hidden="true" />
           <video id="ap-launch-video" suppressHydrationWarning muted playsInline preload="auto" disablePictureInPicture disableRemotePlayback aria-label="Inviktus Studios — abertura oficial" />
           <img id="ap-launch-poster" src="/videos/inviktus-frame-v4.jpg" fetchPriority="high" alt="" aria-hidden="true" />
           <img id="ap-launch-motion" suppressHydrationWarning alt="" aria-hidden="true" />
@@ -265,6 +271,15 @@ html.ap-arena-match #mobile-bottom-dock {
   if (!media) { root.classList.remove('ap-launch-intro'); return; }
   root.dataset.apLaunchController = '1';
   var motion = document.getElementById('ap-launch-motion');
+  var ambient = document.getElementById('ap-launch-ambient');
+  var ambientMotion = document.getElementById('ap-launch-ambient-motion');
+  var ambientContext = ambient && ambient.getContext('2d');
+  function sampleAmbient() {
+    if (!ambientContext || !media.videoWidth || media.readyState < 2) return;
+    try {
+      ambientContext.drawImage(media, 0, 0, 8, 8);
+    } catch(e) { /* The original foreground video remains available. */ }
+  }
   var finished = false, started = false, fallback = false, sourceReady = false, watchdog, fallbackTimer, loadTimer, objectUrl, videoObjectUrl, aborter, frameId;
   function finish() {
     if (finished) return;
@@ -274,6 +289,7 @@ html.ap-arena-match #mobile-bottom-dock {
     root.classList.remove('ap-launch-intro', 'ap-launch-exit');
     delete root.dataset.apLaunchPlaying;
     media.pause();
+    if (ambientMotion) ambientMotion.removeAttribute('src');
     if (objectUrl) URL.revokeObjectURL(objectUrl);
     if (videoObjectUrl) URL.revokeObjectURL(videoObjectUrl);
     if (frameId != null && typeof media.cancelVideoFrameCallback === "function") media.cancelVideoFrameCallback(frameId);
@@ -285,6 +301,7 @@ html.ap-arena-match #mobile-bottom-dock {
   }
   function showVideo() {
     if (finished || fallback || media.paused || media.readyState < 2 || !media.videoWidth) return;
+    sampleAmbient();
     if (!started) {
       started = true;
       root.dataset.apLaunchPlaying = '1';
@@ -311,6 +328,7 @@ html.ap-arena-match #mobile-bottom-dock {
       motion.onload = function() {
         if (finished) return;
         clearTimeout(loadTimer);
+        if (ambientMotion) ambientMotion.src = objectUrl;
         root.dataset.apLaunchPlaying = 'fallback';
         // All 8 seconds of the original motion; no looping.
         fallbackTimer = setTimeout(finish, 8000);
