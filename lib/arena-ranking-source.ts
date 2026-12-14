@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto'
-import { lookupRegistrations, isRegistered } from '@/lib/account-registration'
-import { getAdminApp } from '@/lib/firebase-admin'
-import { getAuth, type UserRecord } from 'firebase-admin/auth'
+import { lookupRegistrations, isRegistered, registrationOf } from '@/lib/account-registration'
+import { getAdminApp, getAdminCredentials } from '@/lib/firebase-admin'
 import { FieldPath } from 'firebase-admin/firestore'
 import { districtFor,normalName } from '@/lib/competition-core'
 import type { Firestore, Query, QuerySnapshot } from 'firebase-admin/firestore'
@@ -55,17 +54,40 @@ async function readAllDocs(query: Query, get: (query: Query) => Promise<QuerySna
 // Auth can already contain a genuine player even if an interrupted onboarding
 // has not yet written either Firestore profile. Never invent XP or a district.
 async function readRegisteredAuthUsers() {
-  const auth = getAuth(getAdminApp())
-  const records = new Map<string, UserRecord>()
+  // Use the official REST API, as lookupRegistrations does. Importing
+  // firebase-admin/auth eagerly breaks this route on the production Node runtime
+  // when its CommonJS dependency tries to require ESM-only jose.
+  const credential = getAdminApp().options.credential
+  if (!credential) throw new Error('Auth credentials unavailable')
+  const { access_token } = await credential.getAccessToken()
+  const { projectId } = getAdminCredentials()
+  const records = new Map<string, { displayName: string }>()
+  const seenTokens = new Set<string>()
   let token: string | undefined
   do {
-    const page = await auth.listUsers(1000, token)
-    for (const user of page.users) {
-      if (!user.disabled && user.email && user.providerData.some(p => p.providerId === 'google.com' || p.providerId === 'password')) {
-        records.set(user.uid, user)
+    const url = new URL('https://identitytoolkit.googleapis.com/v1/projects/' + encodeURIComponent(projectId) + '/accounts:batchGet')
+    url.searchParams.set('maxResults', '1000')
+    url.searchParams.set('fields', 'nextPageToken,users(localId,displayName,email,disabled,providerUserInfo(providerId))')
+    if (token) url.searchParams.set('nextPageToken', token)
+    const response = await fetch(url, {
+      headers: { Authorization: 'Bearer ' + access_token },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10000),
+    })
+    if (!response.ok) throw new Error('Firebase account enumeration unavailable')
+    const body = await response.json()
+    if (!body || (body.users !== undefined && !Array.isArray(body.users)) ||
+      (body.nextPageToken !== undefined && typeof body.nextPageToken !== 'string')) {
+      throw new Error('Invalid Firebase account enumeration response')
+    }
+    for (const user of body.users || []) {
+      if (typeof user?.localId === 'string' && user.localId && isRegistered(registrationOf(user))) {
+        records.set(user.localId, { displayName: typeof user.displayName === 'string' ? user.displayName : '' })
       }
     }
-    token = page.pageToken
+    token = body.nextPageToken || undefined
+    if (token && seenTokens.has(token)) throw new Error('Repeated Firebase pagination token')
+    if (token) seenTokens.add(token)
   } while (token)
   return records
 }
