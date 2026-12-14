@@ -15,6 +15,154 @@ const demo = [
   ['Sociedade','Portugal terá mais de 11 milhões de residentes em 2035?','Estimativa oficial do INE de população residente a 31/12/2035.','https://www.ine.pt/','2036-12-31'],
   ['Ambiente','2027 será mais quente globalmente do que 2026?','Comparação da média anual global segundo o relatório anual Copernicus ERA5.','https://climate.copernicus.eu/','2028-03-31'],
 ]
+// Unscheduled editorial proposals, never eligible for live play or rewards.
+const edition = {
+  "id": "edition-001",
+  "title": "O mundo em 2027",
+  "status": "draft",
+  "launchAt": null,
+  "participationEnabled": false,
+  "cadences": [
+    {
+      "label": "Semanal",
+      "horizon": "7 dias",
+      "questions": 15
+    },
+    {
+      "label": "Mensal",
+      "horizon": "30 dias",
+      "questions": 50
+    },
+    {
+      "label": "Anual",
+      "horizon": "12 meses",
+      "questions": 100
+    },
+    {
+      "label": "Lendário",
+      "horizon": "5 a 10 anos",
+      "questions": 10
+    }
+  ],
+  "questions": [
+    {
+      "id": "2027-01",
+      "category": "Economia",
+      "title": "Quanto crescerá o PIB real português em 2027?",
+      "options": [
+        "Menos de 1%",
+        "1% a menos de 1,5%",
+        "1,5% a menos de 2,5%",
+        "2,5% ou mais"
+      ],
+      "criteria": "Variação anual do PIB em volume, primeira estimativa anual publicada pelo INE em 2028.",
+      "source": "https://www.ine.pt/",
+      "reviewBy": "2028-06-30",
+      "hypothesis": 2
+    },
+    {
+      "id": "2027-02",
+      "category": "Economia",
+      "title": "Qual será a inflação média anual harmonizada em Portugal em 2027?",
+      "options": [
+        "Menos de 1%",
+        "1% a menos de 2%",
+        "2% a menos de 4%",
+        "4% ou mais"
+      ],
+      "criteria": "Variação média anual do IHPC de Portugal em 2027, Eurostat.",
+      "source": "https://ec.europa.eu/eurostat/",
+      "reviewBy": "2028-06-30",
+      "hypothesis": 2
+    },
+    {
+      "id": "2027-03",
+      "category": "Futebol",
+      "title": "De que país será o clube vencedor da Liga dos Campeões 2026/27?",
+      "options": [
+        "Espanha",
+        "Inglaterra",
+        "Alemanha",
+        "Outro país"
+      ],
+      "criteria": "País da associação nacional do vencedor oficial da UEFA Champions League masculina 2026/27. Se cancelada, anular.",
+      "source": "https://www.uefa.com/uefachampionsleague/",
+      "reviewBy": "2027-07-31",
+      "hypothesis": null
+    },
+    {
+      "id": "2027-04",
+      "category": "Ciência",
+      "title": "Quando será lançada a missão tripulada Artemis III da NASA?",
+      "options": [
+        "Primeiro semestre de 2027",
+        "Segundo semestre de 2027",
+        "Durante 2028",
+        "Depois de 2028 ou sem lançamento até 31/12/2028"
+      ],
+      "criteria": "Data UTC do lançamento tripulado designado Artemis III pela NASA; se não ocorrer até 31/12/2028, opção D.",
+      "source": "https://www.nasa.gov/artemis/",
+      "reviewBy": "2029-01-31",
+      "hypothesis": null
+    },
+    {
+      "id": "2027-05",
+      "category": "Tecnologia",
+      "title": "Qual será a quota mundial de carros elétricos nas vendas de carros novos em 2027?",
+      "options": [
+        "Menos de 20%",
+        "20% a menos de 30%",
+        "30% a menos de 40%",
+        "40% ou mais"
+      ],
+      "criteria": "Quota mundial anual de vendas de carros elétricos (BEV e PHEV) no Global EV Outlook da AIE referente a 2027.",
+      "source": "https://www.iea.org/topics/electric-vehicles",
+      "reviewBy": "2028-12-31",
+      "hypothesis": 2
+    },
+    {
+      "id": "2027-06",
+      "category": "Tecnologia",
+      "title": "As regras europeias de IA de alto risco do Anexo III aplicar-se-ão até ao fim de 2027?",
+      "options": [
+        "Sim",
+        "Não"
+      ],
+      "criteria": "Data de aplicação das obrigações de alto risco do Anexo III no texto legal consolidado e vinculativo em 31/12/2027.",
+      "source": "https://eur-lex.europa.eu/",
+      "reviewBy": "2028-01-31",
+      "hypothesis": 0
+    },
+    {
+      "id": "2027-07",
+      "category": "Ambiente",
+      "title": "A temperatura média global de 2027 ultrapassará 1,5 °C acima dos níveis pré-industriais?",
+      "options": [
+        "Sim",
+        "Não"
+      ],
+      "criteria": "Anomalia anual global ERA5 do Copernicus relativamente a 1850–1900; estritamente superior a 1,5 °C.",
+      "source": "https://climate.copernicus.eu/",
+      "reviewBy": "2028-03-31",
+      "hypothesis": null
+    },
+    {
+      "id": "2027-08",
+      "category": "Sociedade",
+      "title": "Qual será o salário mínimo bruto mensal em Portugal continental em janeiro de 2028?",
+      "options": [
+        "Menos de 1.000 €",
+        "1.000 € a menos de 1.020 €",
+        "Exatamente 1.020 €",
+        "Mais de 1.020 €"
+      ],
+      "criteria": "RMMG legal em vigor em Portugal continental em 1/1/2028, Diário da República.",
+      "source": "https://diariodarepublica.pt/",
+      "reviewBy": "2028-02-29",
+      "hypothesis": 2
+    }
+  ]
+} as const
 function root(db: Firestore) { return db.collection('futurePrivatePreview').doc(FUTURO_ID) }
 function clean(q: QueryDocumentSnapshot) {
   const d=q.data()
@@ -26,13 +174,13 @@ function validUrl(v: unknown): v is string {
 }
 async function board(db: Firestore,uid:string) {
   const r=root(db)
-  const [qs,ps]=await Promise.all([r.collection('questions').get(),r.collection('predictions').where('uid','==',uid).get()])
+  const [qs,ps,draftSnap]=await Promise.all([r.collection('questions').get(),r.collection('predictions').where('uid','==',uid).get(),r.collection('editionDrafts').doc(uid).get()])
   const predictions=ps.docs.map(p=>({questionId:p.data().questionId as string,probability:p.data().probability as number}))
   const questions=qs.docs.map(clean).sort((a,b)=>a.closesAt-b.closesAt)
   const scored=predictions.flatMap(p=>{const q=questions.find(x=>x.id===p.questionId);return q&&typeof q.outcome==='boolean'?[{...p,points:futurePoints(p.probability,q.outcome)}]:[]})
   const aiScores=questions.filter(q=>typeof q.outcome==='boolean'&&validProbability(q.aiProbability)).map(q=>futurePoints(q.aiProbability,q.outcome))
   const mean=(values:number[])=>values.length?Math.round(values.reduce((a,b)=>a+b,0)/values.length*100)/100:null
-  return {state:'preview',questions,predictions,scored,average:mean(scored.map(s=>s.points)),aiAverage:mean(aiScores),now:Date.now()}
+  return {state:'preview',edition:{...edition,choices:draftSnap.data()?.choices || {}},questions,predictions,scored,average:mean(scored.map(s=>s.points)),aiAverage:mean(aiScores),now:Date.now()}
 }
 export async function GET(req: Request) {
   if(!req.headers.get('authorization'))return reply({state:'coming_soon'})
@@ -47,7 +195,15 @@ export async function POST(req: Request) {
   try {
     const body=await req.json()
     const uid=auth.verifiedUid,db:Firestore=getAdminFirestore(),r=root(db)
-    if(body.action==='seed'){
+    if(body.action==='draft_choice'){
+      const q=edition.questions.find(q=>q.id===body.questionId)
+      if(!q||!Number.isInteger(body.choice)||body.choice<0||body.choice>=q.options.length)return reply({error:'Escolha inválida.'},400)
+      const ref=r.collection('editionDrafts').doc(uid)
+      await db.runTransaction(async(tx:Transaction)=>{
+        const snap=await tx.get(ref)
+        tx.set(ref,{choices:{...(snap.data()?.choices||{}),[q.id]:body.choice},updatedAt:Date.now()},{merge:true})
+      })
+    } else if(body.action==='seed'){
       await db.runTransaction(async(tx:Transaction)=>{
         const refs=demo.map((_,i)=>r.collection('questions').doc('demo-'+(i+1)))
         const snaps=await Promise.all(refs.map(ref=>tx.get(ref)))
