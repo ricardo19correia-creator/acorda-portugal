@@ -302,6 +302,7 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
                           <div className="flex flex-col min-w-0">
                             <button type="button" onClick={()=>openDossier(p)} className="font-bold text-emerald-300 underline text-left truncate">{p.displayName || 'Jogador'}</button>
                             <span className="text-[10px] text-slate-400 font-mono">@{p.username || p.uid?.slice(0, 8)}</span>
+                            {p.rankingStatus&&<span className={cn("text-[10px] leading-tight",p.rankingStatus==='eligible'?'text-emerald-300':'text-amber-300')} title={p.rankingReason}>{p.rankingStatus==='eligible'?'Ranking: elegível':p.rankingStatus==='unknown'?'Ranking: por verificar':p.rankingStatus==='unverified'?'Ranking: registo por confirmar':'Ranking: não elegível'}</span>}
                           </div>
                         </div>
                       </td>
