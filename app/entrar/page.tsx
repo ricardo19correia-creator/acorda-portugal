@@ -63,7 +63,7 @@ export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'lo
 
   // State
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(searchParams.get('session') === 'changed' ? 'Não foi possível confirmar a sessão deste dispositivo. Inicia sessão novamente.' : null)
+  const [error, setError] = useState<string | null>(searchParams.get('auth') === 'android' ? 'Não foi possível concluir o início de sessão na app. Tenta novamente.' : searchParams.get('session') === 'changed' ? 'Não foi possível confirmar a sessão deste dispositivo. Inicia sessão novamente.' : null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
 
   // Hook que processa retorno do redirecionamento do Google de forma resiliente
@@ -71,8 +71,8 @@ export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'lo
 
   // Redirecionar apenas quando o utilizador estiver autenticado E já tiver distrito confirmado
   useEffect(() => {
-    if (authResolved && user && profile && !needsDistrictSelection) {
-      const destination = getPostLoginRedirectTarget(redirectTarget)
+    if (authResolved && user && profile) {
+      const destination = needsDistrictSelection ? '/jogar' : getPostLoginRedirectTarget(redirectTarget)
       router.push(destination)
     }
   }, [user, profile, authResolved, needsDistrictSelection, redirectTarget, router])
@@ -167,9 +167,11 @@ export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'lo
       await withExclusiveLogin(async () => {
         const credential = await createUserWithEmailAndPassword(auth, cleanEmail, cleanPassword)
         await updateProfile(credential.user, { displayName: cleanName })
-        await createNewUserDocument(credential.user, cleanDistrict, cleanCity, cleanName)
         return credential
       })
+      const registeredUser = auth.currentUser
+      if (!registeredUser) throw new Error('Não foi possível confirmar a nova conta.')
+      await createNewUserDocument(registeredUser, cleanDistrict, cleanCity, cleanName)
 
       const destination = getPostLoginRedirectTarget(redirectTarget)
       router.push(destination)

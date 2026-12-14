@@ -131,7 +131,31 @@ async function call(token,cookie,action,recovery){const response=await POST(requ
  assert.equal((await call('device-c',c.cookie.split(';')[0],'status')).status,200)
  // New registrations and genuine deletion/ban boundaries.
  identities['new-google']={uid:'new-player',authTime:now,anonymous:false,emailVerified:true,firebase:{sign_in_provider:'google.com'}}
- assert.equal((await call('new-google',null,'claim','d'.repeat(64))).status,200)
+ const newGoogle = await call('new-google',null,'claim','d'.repeat(64))
+ assert.equal(newGoogle.status,200)
+ assert.equal(data.get('users/new-player').uid,'new-player')
+ assert.equal(data.get('users/new-player').xp,0)
+ assert.equal(data.get('users/new-player').exclusiveSessionId,newGoogle.body.sessionId)
+ assert.equal(data.get('publicProfiles/new-player').xp,0)
+ assert.equal(data.get('users/new-player').districtLocked,false)
+ data.set('users/new-player',{...data.get('users/new-player'),xp:300,coins:99})
+ assert.equal((await call('new-google',newGoogle.cookie.split(';')[0],'restore','d'.repeat(64))).status,200)
+ assert.equal(data.get('users/new-player').xp,300)
+ assert.equal(data.get('users/new-player').coins,99)
+ // Previously interrupted registration: existing verified lease but no profile.
+ identities['incomplete']={uid:'incomplete-player',authTime:now,anonymous:false,emailVerified:true,firebase:{sign_in_provider:'password'}}
+ const incomplete = await call('incomplete',null,'claim','f'.repeat(64))
+ assert.equal(incomplete.status,200)
+ data.delete('users/incomplete-player')
+ data.delete('publicProfiles/incomplete-player')
+ assert.equal((await call('incomplete',incomplete.cookie.split(';')[0],'restore','f'.repeat(64))).status,200)
+ assert.equal(data.get('users/incomplete-player').xp,0)
+ // A public profile with prior progress must never be replaced with defaults.
+ identities['orphan']={uid:'orphan-player',authTime:now,anonymous:false,emailVerified:true,firebase:{sign_in_provider:'google.com'}}
+ data.set('publicProfiles/orphan-player',{xp:800})
+ assert.equal((await call('orphan',null,'claim')).status,503)
+ assert.equal(data.get('publicProfiles/orphan-player').xp,800)
+ assert.equal(data.has('users/orphan-player'),false)
  identities['old-reset']={uid:'reset-player',authTime:now,anonymous:false,emailVerified:true,firebase:{sign_in_provider:'google.com'}}
  data.set('users/reset-player',{xp:123,coins:77})
  data.set('deleted_accounts/reset-player',{uid:'reset-player',status:'DELETED',reason:'launch-reset',deletedAt:{toMillis:()=> (now-3600)*1000}})

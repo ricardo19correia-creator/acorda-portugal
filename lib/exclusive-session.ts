@@ -2,6 +2,9 @@ import { VERIFIED_PRESENCE_COLLECTION } from '@/lib/presence-core'
 /** Server-only exclusive account lease. The public session ID is NOT a credential. */
 import { randomBytes, createHash, timingSafeEqual } from 'node:crypto'
 import { getAdminFirestore } from '@/lib/firebase-admin'
+import { FieldValue } from 'firebase-admin/firestore'
+import { DEFAULT_AVATAR, STARTER_AVATAR_ID, FREE_AVATAR_IDS } from '@/lib/avatars'
+import { ECONOMY_CONFIG } from '@/src/data/economy'
 import { verifyStrictPlayerIdentity, type VerifiedPlayerIdentity } from '@/lib/personal-avatar-auth'
 
 export const SESSION_COOKIE = '__Host-ap-session'
@@ -97,6 +100,43 @@ function publicMarker(record: SessionRecord, active = true) {
   }
 }
 
+/** Provision only a genuinely missing player, inside the verified lease transaction.
+ * Existing private/public profiles and deletion records are never reset.
+ */
+function initialPlayerDocuments(identity: VerifiedPlayerIdentity, record: SessionRecord) {
+  const name = (identity.name || identity.email?.split('@')[0] || 'Jogador').trim().slice(0, 100) || 'Jogador'
+  const avatar = DEFAULT_AVATAR.image
+  const avatarId = STARTER_AVATAR_ID
+  const titleId = 'tit_novico'
+  const titleName = 'Noviço da Nação'
+  const coins = ECONOMY_CONFIG.INITIAL_BONUS_COINS
+  const stamp = FieldValue.serverTimestamp()
+  const common = {
+    uid: identity.uid, displayName: name, name, photoURL: avatar, avatar, avatarId,
+    equippedAvatar: avatarId, district: '', city: '', level: 1, xp: 0,
+    title: titleName, equippedTitle: titleName, equippedTitleId: titleId,
+    equippedFrame: 'default', updatedAt: stamp,
+  }
+  return {
+    private: {
+      ...common, email: identity.email || '', districtLocked: false, cityLocked: false,
+      representedDistrict: '', representedCity: '',
+      coins, acordas: coins, euros: coins, moedas: coins,
+      streak: 0, gamesPlayed: 0, wins: 0, losses: 0, draws: 0, questionsAnswered: 0,
+      correctAnswers: 0, incorrectAnswers: 0, totalQuestions: 0, bestStreak: 0,
+      unlockedFrames: ['default'], unlockedAvatars: [...FREE_AVATAR_IDS],
+      unlockedAchievements: [], claimedAchievements: {}, badges: ['novico'],
+      inventory: {avatars: [...FREE_AVATAR_IDS], arenas: ['arena_1'], titles: [titleId],
+        taunts: ['pack_basico'], frames: ['default'],
+        utilities: {fiftyFifty: 0, freezeTime: 0, publicVote: 0, hints: 0}},
+      equipped: {avatar, avatarId, title: titleId, titleId, titleName, arena: 'arena_1', frameId: 'default'},
+      consumables: {help5050: 0, freezeTime: 0, publicVote: 0, hints: 0},
+      createdAt: stamp, ...publicMarker(record),
+    },
+    public: {...common, district: 'Portugal', equipped: {avatar, avatarId, frameId: 'default', titleId, titleName}},
+  }
+}
+
 /** All claim/restore races serialize on a single private document, never on a client flag. */
 export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret: string, action: 'claim' | 'restore' | 'status', device: SessionDevice) {
   const db = getAdminFirestore()
@@ -126,6 +166,20 @@ export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret
       return null
     }
     const [user, deleted] = await Promise.all([tx.get(userRef), tx.get(deletedRef)])
+    const publicRef = db.collection('publicProfiles').doc(identity.uid)
+    // An existing public profile without its private counterpart may contain
+    // prior progress: do not recreate or overwrite it as a new account.
+    const orphanPublic = !user.exists && !deleted.exists ? await tx.get(publicRef) : null
+    if (orphanPublic?.exists) {
+      console.warn('[SESSION] Missing private profile with existing public history')
+      throw new Error('PROFILE_RECOVERY_REQUIRED')
+    }
+    const provision = (record: SessionRecord) => {
+      if (user.exists) return
+      const initial = initialPlayerDocuments(identity, record)
+      tx.set(userRef, initial.private)
+      tx.set(publicRef, initial.public)
+    }
     if (existing?.adminBlocked===true || user.data()?.banned===true || user.data()?.suspended===true) {
       console.warn('[SESSION] decision rejected:', action, 'account_blocked')
       return null
@@ -142,6 +196,7 @@ export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret
     }
     if (recover) {
       const replacement = randomBytes(32).toString('hex')
+      provision(existing!)
       tx.update(ref, {secretHash:secretHash(replacement)})
       if (user.exists && user.data()?.exclusiveSessionId !== existing!.sessionId) tx.set(userRef, publicMarker(existing!), {merge:true})
       return {sessionId:existing!.sessionId,secret:replacement}
@@ -149,6 +204,7 @@ export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret
     if (decision.status === 'reuse') {
       // Explicit sign-in on the existing browser does not evict its other tabs.
       const record = existing!
+      provision(record)
       const patch: Partial<SessionRecord> = {}
       if (identity.authTime > record.authTime) patch.authTime = identity.authTime
       // Enroll existing sessions during a successful cookie-authenticated restore.
@@ -160,6 +216,7 @@ export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret
     }
 
     const created = createSessionRecord(identity, device)
+    provision(created.record)
     tx.set(ref, created.record)
     if (user.exists) tx.set(userRef, { ...publicMarker(created.record), lastLoginAt: new Date().toISOString() }, {merge:true})
     // Old-device presence is no longer valid. The new session will heartbeat.

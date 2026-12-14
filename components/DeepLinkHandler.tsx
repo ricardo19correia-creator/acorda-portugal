@@ -41,6 +41,10 @@ export default function DeepLinkHandler() {
       } catch {
         // Never log deep-link contents or OAuth credentials.
         console.warn('[AUTH] Não foi possível confirmar o início de sessão Android.')
+        if (ownsAttempt && !disposed) {
+          try { const { Browser } = await import('@capacitor/browser'); await Browser.close() } catch {}
+          router.replace('/entrar?auth=android')
+        }
       } finally {
         if (ownsAttempt) processingStates.delete(state)
       }
