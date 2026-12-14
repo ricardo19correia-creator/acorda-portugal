@@ -7,7 +7,6 @@ import {
   ShieldAlert,
   ShieldCheck,
   Ban,
-  Coins,
   Edit3,
   RefreshCw,
   Trophy,
@@ -40,7 +39,8 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
   const [selectedPlayer, setSelectedPlayer] = useState<any | null>(null)
   const [actionModalType, setActionModalType] = useState<'ban' | 'suspend' | 'coins' | 'edit' | 'disconnect' | null>(null)
   const [modalReason, setModalReason] = useState('')
-  const [coinAmount, setCoinAmount] = useState<number>(100)
+  const [coinAmount, setCoinAmount] = useState<number>(0)
+  const [coinMode, setCoinMode] = useState<'credit' | 'debit'>('credit')
   const [editLevel, setEditLevel] = useState<number>(1)
   const [editXp, setEditXp] = useState<number>(0)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -87,8 +87,20 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
     loadPlayers()
   }
 
+  const coinBalance = Number(selectedPlayer?.coins ?? 0)
+  const coinDelta = coinMode === 'credit' ? coinAmount : -coinAmount
+  const validCoinAmount = Number.isSafeInteger(coinAmount) && coinAmount > 0 && coinAmount <= 1000000000 && Number.isSafeInteger(coinBalance + coinDelta) && coinBalance + coinDelta >= 0
+  const openCoinAction = (player: any, mode: 'credit' | 'debit') => {
+    setSelectedPlayer(player)
+    setCoinMode(mode)
+    setCoinAmount(0)
+    setModalReason('')
+    setActionModalType('coins')
+  }
+
   const handleExecuteAction = async () => {
-    if (!selectedPlayer || !actionModalType) return
+    if (!selectedPlayer || !actionModalType || isSubmitting) return
+    if (actionModalType === 'coins' && (!validCoinAmount || !modalReason.trim())) return
     setIsSubmitting(true)
 
     try {
@@ -109,8 +121,8 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
         payload.data.reason = modalReason || 'Suspensão preventiva temporária.'
       } else if (actionModalType === 'coins') {
         payload.action = 'adjust_coins'
-        payload.data.amount = coinAmount
-        payload.data.reason = modalReason || 'Ajuste administrativo'
+        payload.data.amount = coinDelta
+        payload.data.reason = modalReason.trim()
       } else if (actionModalType === 'edit') {
         payload.action = 'update_stats'
         payload.data.xp = editXp
@@ -339,18 +351,8 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
                           <button type="button" onClick={()=>openDossier(p)} className="p-1.5 rounded-lg border border-emerald-500/30 text-emerald-300" title="Ficha do jogador">Ficha</button>
                           <button type="button" onClick={()=>{setSelectedPlayer(p);setModalReason('');setActionModalType('disconnect')}} className="p-1.5 rounded-lg border border-white/10" title="Desligar sessão">Sair</button>
                           {!isBanned&&!isSuspended&&<button type="button" onClick={()=>{setSelectedPlayer(p);setModalReason('');setActionModalType('suspend')}} className="p-1.5 rounded-lg border border-amber-500/30 text-amber-300" title="Suspender conta">Susp.</button>}
-                          {/* Ajustar Moedas */}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedPlayer(p)
-                              setActionModalType('coins')
-                            }}
-                            className="p-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 transition-all cursor-pointer"
-                            title="Ajustar Moedas"
-                          >
-                            <Coins className="h-3.5 w-3.5" />
-                          </button>
+                          <button type="button" onClick={()=>openCoinAction(p,'credit')} className="whitespace-nowrap px-2 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 font-bold">+ Acordas</button>
+                          <button type="button" onClick={()=>openCoinAction(p,'debit')} className="whitespace-nowrap px-2 py-1.5 rounded-lg border border-red-500/40 bg-red-500/10 text-red-300 font-bold">− Acordas</button>
 
                           {/* Editar Stats */}
                           <button
@@ -419,18 +421,19 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
       {/* Modal de Ação Administrativa */}
       {actionModalType && selectedPlayer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-150">
-          <div className="w-full max-w-md rounded-3xl border border-white/15 bg-slate-900 p-6 shadow-2xl space-y-4">
+          <div className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-3xl border border-white/15 bg-slate-900 p-4 sm:p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h3 className="font-display text-sm font-black uppercase tracking-wider text-white">
                 {actionModalType === 'ban' && '🚫 Banir Jogador'}
                 {actionModalType === 'suspend' && '⏳ Suspender Jogador'}
-                {actionModalType === 'coins' && '💰 Ajustar Saldo (€ Acorda)'}
+                {actionModalType === 'coins' && (coinMode === 'credit' ? 'Adicionar acordas' : 'Retirar acordas')}
                 {actionModalType === 'edit' && 'Editar XP e distrito'}
                 {actionModalType === 'disconnect' && 'Encerrar sessão ativa'}
               </h3>
               <button
                 type="button"
                 onClick={() => setActionModalType(null)}
+                disabled={isSubmitting}
                 className="text-slate-400 hover:text-white"
               >
                 <X className="h-5 w-5" />
@@ -446,14 +449,23 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
               </p>
 
               {actionModalType === 'coins' && (
-                <div className="space-y-2">
-                  <label className="font-bold text-slate-400">Quantidade de Moedas (positivo para somar, negativo para subtrair):</label>
-                  <input
-                    type="number"
-                    value={coinAmount}
-                    onChange={(e) => setCoinAmount(Number(e.target.value))}
-                    className="w-full rounded-xl border border-white/15 bg-slate-950 p-2.5 text-xs text-white font-mono"
-                  />
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-2">
+                    <button type="button" disabled={isSubmitting} aria-pressed={coinMode==='credit'} onClick={()=>{setCoinMode('credit');setCoinAmount(0);setModalReason('')}} className={cn('rounded-xl border p-3 font-bold',coinMode==='credit'?'border-emerald-400 bg-emerald-500/20 text-emerald-300':'border-white/10 text-slate-300')}>+ Adicionar</button>
+                    <button type="button" disabled={isSubmitting} aria-pressed={coinMode==='debit'} onClick={()=>{setCoinMode('debit');setCoinAmount(0);setModalReason('')}} className={cn('rounded-xl border p-3 font-bold',coinMode==='debit'?'border-red-400 bg-red-500/20 text-red-300':'border-white/10 text-slate-300')}>− Retirar</button>
+                  </div>
+                  <div className="rounded-xl border border-white/10 bg-slate-950 p-3 space-y-2">
+                    <div className="flex justify-between gap-2"><span>Saldo atual (última consulta)</span><b className="text-amber-300">{coinBalance.toLocaleString('pt-PT')} acordas</b></div>
+                    <div className="flex justify-between gap-2"><span>Saldo previsto</span><b className={coinMode==='debit'?'text-red-300':'text-emerald-300'}>{validCoinAmount?(coinBalance+coinDelta).toLocaleString('pt-PT'):'—'} acordas</b></div>
+                  </div>
+                  <label htmlFor="admin-coin-amount" className="font-bold text-slate-400">Quantidade de acordas a {coinMode==='credit'?'adicionar':'retirar'}</label>
+                  <input id="admin-coin-amount" type="number" inputMode="numeric" min={1} max={coinMode==='debit'?Math.min(coinBalance,1000000000):1000000000} step={1} disabled={isSubmitting} value={coinAmount || ''} placeholder="0" onChange={e=>setCoinAmount(Number(e.target.value))} className="w-full rounded-xl border border-white/15 bg-slate-950 p-3 text-base text-white font-mono" />
+                  <div className="flex flex-wrap gap-2">
+                    {[1000,10000,100000,1000000].map(n=><button key={n} type="button" disabled={isSubmitting||(coinMode==='debit'&&n>coinBalance)} onClick={()=>setCoinAmount(n)} className="rounded-lg border border-white/10 px-2 py-2 text-slate-200 disabled:opacity-30">{n.toLocaleString('pt-PT')}</button>)}
+                    {coinMode==='debit'&&<button type="button" disabled={isSubmitting||coinBalance<=0||coinBalance>1000000000} onClick={()=>setCoinAmount(coinBalance)} className="rounded-lg border border-red-500/30 px-2 py-2 text-red-300 disabled:opacity-30">Retirar tudo (saldo consultado)</button>}
+                  </div>
+                  {coinAmount!==0&&!validCoinAmount&&<p role="alert" className="text-red-300">{coinMode==='debit'&&coinAmount>coinBalance?'Saldo insuficiente.':'Indica uma quantidade inteira válida (até 1 000 000 000).'}</p>}
+                  <p className="text-slate-400">O servidor confirma o saldo real antes de executar a operação. O motivo é obrigatório.</p>
                 </div>
               )}
 
@@ -481,7 +493,9 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
                     type="text"
                     value={modalReason}
                     onChange={(e) => setModalReason(e.target.value)}
-                    placeholder="Ex: Fraude de pontuação, comportamento tóxico, recompensa de evento..."
+                    placeholder={actionModalType==='coins'?'Ex.: recompensa de evento ou correção de saldo':'Ex.: violação das regras da comunidade'}
+                    maxLength={300}
+                    disabled={isSubmitting}
                     className="w-full rounded-xl border border-white/15 bg-slate-950 p-2.5 text-xs text-white"
                   />
                 </div>
@@ -492,6 +506,7 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
               <button
                 type="button"
                 onClick={() => setActionModalType(null)}
+                disabled={isSubmitting}
                 className="px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:bg-white/5"
               >
                 Cancelar
@@ -499,10 +514,10 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
               <button
                 type="button"
                 onClick={handleExecuteAction}
-                disabled={isSubmitting}
-                className="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black uppercase tracking-wider disabled:opacity-50"
+                disabled={isSubmitting || (actionModalType==='coins' && (!validCoinAmount || !modalReason.trim()))}
+                className={cn('px-5 py-2 rounded-xl text-xs font-black uppercase tracking-wider disabled:opacity-50',actionModalType==='coins'&&coinMode==='debit'?'bg-red-600 hover:bg-red-500 text-white':'bg-emerald-500 hover:bg-emerald-400 text-slate-950')}
               >
-                {isSubmitting ? 'A processar...' : 'Confirmar'}
+                {isSubmitting ? 'A processar...' : actionModalType==='coins' ? (coinMode==='credit'?'Confirmar adição':'Confirmar retirada') : 'Confirmar'}
               </button>
             </div>
           </div>
