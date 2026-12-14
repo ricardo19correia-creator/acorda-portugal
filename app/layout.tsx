@@ -214,6 +214,7 @@ html.ap-launch-intro body > :not(#ap-launch-screen) { visibility:hidden !importa
 #ap-launch-ambient-motion { opacity:0; }
 html.ap-launch-intro[data-ap-launch-playing="fallback"] #ap-launch-ambient-motion { opacity:.65; }
 #ap-launch-video, #ap-launch-poster, #ap-launch-motion { position:absolute; left:50%; top:50%; width:min(100vw,100vh); height:min(100vw,100vh); width:min(100vw,100dvh); height:min(100vw,100dvh); transform:translate(-50%,-50%); object-fit:contain; pointer-events:none; }
+@media (max-aspect-ratio: 20/29) { #ap-launch-video, #ap-launch-poster, #ap-launch-motion { transform:translate(-50%,-50%) scale(1.22); } }
 #ap-launch-video { opacity:1; display:block; }
 #ap-launch-poster { opacity:1; z-index:1; }
 html.ap-launch-intro #global-background-container *,
