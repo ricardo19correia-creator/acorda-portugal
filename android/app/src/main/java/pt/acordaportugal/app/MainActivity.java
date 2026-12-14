@@ -1,22 +1,42 @@
 package pt.acordaportugal.app;
 
 import android.content.Intent;
+import android.content.Context;
+import android.content.res.AssetFileDescriptor;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.SurfaceTexture;
 import android.graphics.drawable.ColorDrawable;
-import android.net.Uri;
+import android.media.MediaPlayer;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.Gravity;
+import android.view.Surface;
+import android.view.TextureView;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-import android.widget.VideoView;
 import androidx.core.splashscreen.SplashScreen;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     private FrameLayout opening;
-    private VideoView film;
+    private TextureView film;
+    private AmbientBackdrop backdrop;
+    private MediaPlayer player;
+    private Surface surface;
     private boolean resumed;
     private boolean prepared;
+    private int videoWidth = 1, videoHeight = 1;
+    private int restoreBars;
+    private long lastSample;
     private final Runnable recover = () -> finishOpening();
 
     @Override
@@ -39,50 +59,146 @@ public class MainActivity extends BridgeActivity {
         opening = new FrameLayout(this);
         opening.setBackgroundColor(Color.BLACK);
         opening.setClickable(true);
-        film = new VideoView(this);
-        FrameLayout.LayoutParams center = new FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER);
-        opening.addView(film, center);
+        backdrop = new AmbientBackdrop(this);
+        opening.addView(backdrop, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        film = new TextureView(this);
+        opening.addView(film, new FrameLayout.LayoutParams(1, 1, Gravity.CENTER));
+        opening.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> fitFilm());
+        film.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
+            @Override public void onSurfaceTextureAvailable(SurfaceTexture texture, int w, int h) {
+                if (opening == null) return;
+                try {
+                    surface = new Surface(texture);
+                    player = new MediaPlayer();
+                    player.setSurface(surface);
+                    try (AssetFileDescriptor asset = getResources().openRawResourceFd(R.raw.inviktus_opening)) {
+                        player.setDataSource(asset.getFileDescriptor(), asset.getStartOffset(), asset.getLength());
+                    }
+                    player.setOnVideoSizeChangedListener((mp, width, height) -> {
+                        if (mp != player || width <= 0 || height <= 0) return;
+                        videoWidth = width; videoHeight = height; fitFilm();
+                    });
+                    player.setOnPreparedListener(mp -> {
+                        if (mp != player || opening == null) return;
+                        prepared = true;
+                        mp.setLooping(false);
+                        if (mp.getVideoWidth() > 0 && mp.getVideoHeight() > 0) {
+                            videoWidth = mp.getVideoWidth(); videoHeight = mp.getVideoHeight(); fitFilm();
+                        }
+                        if (resumed) mp.start();
+                    });
+                    player.setOnCompletionListener(mp -> { if (mp == player) finishOpening(); });
+                    player.setOnErrorListener((mp, what, extra) -> {
+                        if (mp == player) finishOpening();
+                        return true;
+                    });
+                    player.prepareAsync();
+                } catch (Exception error) { finishOpening(); }
+            }
+            @Override public void onSurfaceTextureSizeChanged(SurfaceTexture texture, int w, int h) {}
+            @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture texture) {
+                if (opening != null) finishOpening();
+                return true;
+            }
+            @Override public void onSurfaceTextureUpdated(SurfaceTexture texture) {
+                // One decoder only. Reuse a tiny blurred sample as a full-bleed
+                // extension of the actual film, never crop or stretch the title.
+                long now = SystemClock.uptimeMillis();
+                if (backdrop != null && film != null && now - lastSample >= 100) {
+                    lastSample = now;
+                    backdrop.sample(film);
+                }
+            }
+        });
+        WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(getWindow().getDecorView());
+        restoreBars = 0;
+        if (insets == null || insets.isVisible(WindowInsetsCompat.Type.statusBars()))
+            restoreBars |= WindowInsetsCompat.Type.statusBars();
+        if (insets == null || insets.isVisible(WindowInsetsCompat.Type.navigationBars()))
+            restoreBars |= WindowInsetsCompat.Type.navigationBars();
+        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        controller.hide(WindowInsetsCompat.Type.systemBars());
         addContentView(opening, new ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        film.setOnPreparedListener(player -> {
-            prepared = true;
-            player.setLooping(false);
-            if (resumed) film.start();
-        });
-        film.setOnCompletionListener(player -> finishOpening());
-        film.setOnErrorListener((player, what, extra) -> { finishOpening(); return true; });
-        film.setVideoURI(Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.inviktus_opening));
         opening.postDelayed(recover, 18000);
+    }
+
+    private void fitFilm() {
+        if (opening == null || film == null) return;
+        int w = opening.getWidth(), h = opening.getHeight();
+        if (w <= 0 || h <= 0) return;
+        double scale = Math.min((double) w / videoWidth, (double) h / videoHeight);
+        int width = Math.max(1, (int) Math.round(videoWidth * scale));
+        int height = Math.max(1, (int) Math.round(videoHeight * scale));
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) film.getLayoutParams();
+        if (params.width != width || params.height != height) {
+            params.width = width; params.height = height;
+            film.setLayoutParams(params);
+        }
     }
 
     private void finishOpening() {
         if (opening == null) return;
-        opening.removeCallbacks(recover);
-        if (film != null) { film.stopPlayback(); film = null; }
-        if (opening.getParent() instanceof ViewGroup) {
-            ((ViewGroup) opening.getParent()).removeView(opening);
+        FrameLayout old = opening;
+        opening = null; // prevent re-entry from surface teardown
+        old.removeCallbacks(recover);
+        prepared = false;
+        MediaPlayer oldPlayer = player;
+        player = null;
+        if (oldPlayer != null) oldPlayer.release();
+        if (surface != null) { surface.release(); surface = null; }
+        film = null;
+        backdrop = null;
+        if (old.getParent() instanceof ViewGroup) ((ViewGroup) old.getParent()).removeView(old);
+        if (restoreBars != 0) {
+            WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).show(restoreBars);
         }
-        opening = null;
     }
 
     @Override public void onResume() {
         super.onResume();
         resumed = true;
         if (opening != null) {
+            WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())
+                .hide(WindowInsetsCompat.Type.systemBars());
             opening.removeCallbacks(recover);
             opening.postDelayed(recover, 18000);
-            if (prepared && film != null) film.start();
+            if (prepared && player != null) player.start();
         }
     }
     @Override public void onPause() {
         resumed = false;
         if (opening != null) opening.removeCallbacks(recover);
-        if (prepared && film != null) film.pause();
+        if (prepared && player != null) player.pause();
         super.onPause();
     }
     @Override public void onDestroy() {
         finishOpening();
         super.onDestroy();
+    }
+
+    private static final class AmbientBackdrop extends View {
+        private final Bitmap pixels = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888);
+        private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+        private final RectF bounds = new RectF();
+        private boolean ready;
+        AmbientBackdrop(Context context) { super(context); }
+        void sample(TextureView texture) {
+            try {
+                if (texture.isAvailable() && texture.getBitmap(pixels) != null) {
+                    ready = true; invalidate();
+                }
+            } catch (RuntimeException ignored) { /* Keep the last valid background. */ }
+        }
+        @Override protected void onDraw(Canvas canvas) {
+            canvas.drawColor(Color.BLACK);
+            if (!ready) return;
+            float w = getWidth(), h = getHeight(), size = Math.max(w, h);
+            bounds.set((w-size)/2, (h-size)/2, (w+size)/2, (h+size)/2);
+            paint.setAlpha(180);
+            canvas.drawBitmap(pixels, null, bounds, paint);
+            canvas.drawColor(0x35030812);
+        }
     }
 }
