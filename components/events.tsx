@@ -8,6 +8,7 @@ import { PlayerAvatar } from '@/components/player-avatar'
 import { COROA_EVENT, COROA_EVENT_ID, getEventCountdown, getEventStatus, getEventStatusLabel, type EventParticipant, type OfficialEventConfig, type EventClosureSnapshot } from '@/lib/events-service'
 import { safeRandomUUID } from '@/lib/utils'
 import styles from './events/crown-event.module.css'
+import { FuturoTeaser } from './events/futuro-teaser'
 
 type EventData = {
   success: boolean; event: OfficialEventConfig; ranking: EventParticipant[]; userProgress: EventParticipant | null
@@ -76,6 +77,7 @@ export function Events() {
       <div><p className={styles.eyebrow}><Flag size={14}/> EVENTOS OFICIAIS</p><h1>O palco dos campeões</h1></div>
       <span className={styles.season}>TEMPORADA <b>01</b></span>
     </header>
+    <FuturoTeaser />
     <section className={styles.hero} aria-label="Coroa de Portugal">
       <div className={styles.heroArt}/><div className={styles.heroAura}/>
       <div className={styles.heroCopy}>
