@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { verifyAdminRequest } from '@/lib/admin-auth'
 import { getAdminFirestore } from '@/lib/firebase-admin'
-import { lookupRegistrations } from '@/lib/account-registration'
+import { lookupRegistrations, isRegistered } from '@/lib/account-registration'
+import { isArenaHuman } from '@/lib/arena-ranking-source'
 import { FieldPath } from 'firebase-admin/firestore'
 import { adminPlayer,adminGame,adminTransaction,adminDate,validAdminUid,mutateAdminPlayer,AdminControlError } from '@/lib/admin-player-control'
 import { VERIFIED_PRESENCE_COLLECTION,filterActiveRealPlayers } from '@/lib/presence-core'
@@ -37,6 +38,7 @@ export async function GET(req:Request){
     const limit=Math.min(100,Math.max(10,Math.floor(Number(params.get('limit'))||50)))
     let cursor=params.get('cursor')||'',more=true
     const players:any[]=[]
+    const humanEligibility=new Map<string,boolean>()
     // Scan bounded pages with an exact cursor; never silently truncate a search to the first 100 profiles.
     for(let i=0;i<10&&players.length<limit&&more;i++){
       let q=db.collection('users').orderBy(FieldPath.documentId()).limit(100)
@@ -50,11 +52,25 @@ export async function GET(req:Request){
         if(search&&![p.displayName,p.username,p.email,p.uid].some(v=>v.toLocaleLowerCase('pt-PT').includes(search)))continue
         if(district!=='all'&&p.district!==district)continue
         if(status!=='all'&&p.accountStatus!==status)continue
+        humanEligibility.set(d.id,isArenaHuman(d.id,d.data()))
         players.push(p)
         if(players.length===limit){more=true;break}
       }
     }
-    return json({success:true,players,totalCount:players.length,nextCursor:more&&cursor?cursor:null})
+    // Retain every private profile for moderation/recovery, but distinguish
+    // ranking eligibility from the administrative account status.
+    const registrations=await lookupRegistrations(players.map(p=>p.uid)).catch(()=>null)
+    const deleted=players.length?await db.getAll(...players.map(p=>db.collection('deleted_accounts').doc(p.uid))):[]
+    const deletedIds=new Set(deleted.filter(d=>d.exists).map(d=>d.id))
+    const withRankingStatus=players.map(p=>{
+      if(deletedIds.has(p.uid))return {...p,rankingStatus:'excluded',rankingReason:'Conta eliminada'}
+      if(!humanEligibility.get(p.uid))return {...p,rankingStatus:'excluded',rankingReason:'Perfil não elegível'}
+      if(!registrations)return {...p,rankingStatus:'unknown',rankingReason:'Verificação temporariamente indisponível'}
+      const registration=registrations.get(p.uid)
+      if(!isRegistered(registration))return {...p,rankingStatus:'unverified',rankingReason:registration?.status==='disabled'?'Autenticação desativada':'Registo Firebase não confirmado'}
+      return {...p,rankingStatus:'eligible',rankingReason:'Perfil e registo confirmados'}
+    })
+    return json({success:true,players:withRankingStatus,totalCount:players.length,nextCursor:more&&cursor?cursor:null})
   }catch{ return json({error:'Não foi possível consultar os jogadores.'},503) }
 }
 export async function POST(req:Request){

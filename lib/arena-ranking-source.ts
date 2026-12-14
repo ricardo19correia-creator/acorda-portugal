@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto'
-import { lookupRegistrations, isRegistered, registrationOf } from '@/lib/account-registration'
-import { getAdminApp, getAdminCredentials } from '@/lib/firebase-admin'
+import { lookupRegistrations, isRegistered } from '@/lib/account-registration'
 import { FieldPath } from 'firebase-admin/firestore'
 import { districtFor,normalName } from '@/lib/competition-core'
 import type { Firestore, Query, QuerySnapshot } from 'firebase-admin/firestore'
@@ -17,20 +16,19 @@ export const isArenaHuman = (uid: string, data: Record<string, any>) =>
 export function mergeArenaRanking(publicDocs: ArenaDoc[], userDocs: ArenaDoc[], deletedIds: string[]): RankingPlayer[] {
   const deleted = new Set(deletedIds)
   const players = new Map<string, RankingPlayer>()
-  for (const doc of publicDocs) {
-    const data = doc.data()
-    if (!deleted.has(doc.id) && isArenaHuman(doc.id, data)) players.set(doc.id, mapDocToRankingPlayer(doc.id, { ...data, email: undefined }))
-  }
+  const publicById = new Map(publicDocs.map(doc => [doc.id, doc.data()]))
+  // A real player must have a private profile. Public mirrors and Auth-only
+  // accounts cannot manufacture a ranking entry or claim a podium position.
   for (const doc of userDocs) {
     const data = doc.data()
-    if (deleted.has(doc.id) || !isArenaHuman(doc.id, data)) { players.delete(doc.id); continue }
-    const previous = players.get(doc.id)
-    if (previous) {
-      const xp = extractUserXp(data)
-      players.set(doc.id, { ...previous, xp, level: calculateLevelProgress(xp).currentLevel.level, district: districtFor(data.district || data.region || previous.district), region: districtFor(data.district || data.region || previous.district) })
-    } else {
-      players.set(doc.id, mapDocToRankingPlayer(doc.id, { ...data, email: undefined }))
-    }
+    if (deleted.has(doc.id) || !isArenaHuman(doc.id, data)) continue
+    const mirror = publicById.get(doc.id) || {}
+    const xp = extractUserXp(data)
+    const player = mapDocToRankingPlayer(doc.id, {
+      ...mirror, ...data, email: undefined,
+      district: data.district || data.region || mirror.district || mirror.region || '',
+    })
+    players.set(doc.id, { ...player, xp, level: calculateLevelProgress(xp).currentLevel.level })
   }
   const clean=[...players.values()].map(p=>({...p,district:districtFor(p.district),region:districtFor(p.district)}))
   const names=new Map<string,number>()
@@ -51,76 +49,18 @@ async function readAllDocs(query: Query, get: (query: Query) => Promise<QuerySna
   }
 }
 
-// Auth can already contain a genuine player even if an interrupted onboarding
-// has not yet written either Firestore profile. Never invent XP or a district.
-async function readRegisteredAuthUsers() {
-  // Use the official REST API, as lookupRegistrations does. Importing
-  // firebase-admin/auth eagerly breaks this route on the production Node runtime
-  // when its CommonJS dependency tries to require ESM-only jose.
-  const credential = getAdminApp().options.credential
-  if (!credential) throw new Error('Auth credentials unavailable')
-  const { access_token } = await credential.getAccessToken()
-  const { projectId } = getAdminCredentials()
-  const records = new Map<string, { displayName: string }>()
-  const seenTokens = new Set<string>()
-  let token: string | undefined
-  do {
-    const url = new URL('https://identitytoolkit.googleapis.com/v1/projects/' + encodeURIComponent(projectId) + '/accounts:batchGet')
-    url.searchParams.set('maxResults', '1000')
-    url.searchParams.set('fields', 'nextPageToken,users(localId,displayName,email,disabled,providerUserInfo(providerId))')
-    if (token) url.searchParams.set('nextPageToken', token)
-    const response = await fetch(url, {
-      headers: { Authorization: 'Bearer ' + access_token },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(10000),
-    })
-    if (!response.ok) throw new Error('Firebase account enumeration unavailable')
-    const body = await response.json()
-    if (!body || (body.users !== undefined && !Array.isArray(body.users)) ||
-      (body.nextPageToken !== undefined && typeof body.nextPageToken !== 'string')) {
-      throw new Error('Invalid Firebase account enumeration response')
-    }
-    for (const user of body.users || []) {
-      if (typeof user?.localId === 'string' && user.localId && isRegistered(registrationOf(user))) {
-        records.set(user.localId, { displayName: typeof user.displayName === 'string' ? user.displayName : '' })
-      }
-    }
-    token = body.nextPageToken || undefined
-    if (token && seenTokens.has(token)) throw new Error('Repeated Firebase pagination token')
-    if (token) seenTokens.add(token)
-  } while (token)
-  return records
-}
-
 export async function readArenaRanking(db: Firestore, get: (query: Query) => Promise<QuerySnapshot> = query => query.get()) {
-  const [publicProfiles, users, deleted, authUsers] = await Promise.all([
+  const [publicProfiles, users, deleted] = await Promise.all([
     readAllDocs(db.collection('publicProfiles'), get),
     readAllDocs(db.collection('users'), get),
     readAllDocs(db.collection('deleted_accounts'), get),
-    readRegisteredAuthUsers().catch(() => null),
   ])
-  const deletedIds = deleted.map(doc => doc.id)
-  const deletedSet = new Set(deletedIds)
-  const knownIds = new Set([...publicProfiles, ...users].map(doc => doc.id))
-  const candidates = mergeArenaRanking(publicProfiles, users, deletedIds)
-  let registered: RankingPlayer[]
-  if (authUsers) {
-    registered = candidates.filter(p => authUsers.has(p.uid))
-    for (const [uid, account] of authUsers) {
-      if (knownIds.has(uid) || deletedSet.has(uid) || !isArenaHuman(uid, {})) continue
-      // Only public-safe fields. No email, wallet, invented location or Auth photo.
-      const displayName = (account.displayName || '').trim().slice(0, 100) || 'Jogador'
-      const suffix = createHash('sha256').update(uid).digest('hex').slice(0,6).toUpperCase()
-      registered.push(mapDocToRankingPlayer(uid, {
-        displayName: displayName + ' · ' + suffix, xp: 0, district: '', city: '', isNewWeekly: true,
-      }))
-    }
-  } else {
-    // Preserve the verified existing ranking if account enumeration is unavailable.
-    // Mark it partial rather than falsely reporting a complete player list.
-    const registrations = await lookupRegistrations(candidates.map(p => p.uid))
-    registered = candidates.filter(p => isRegistered(registrations.get(p.uid)))
-  }
+  const candidates = mergeArenaRanking(publicProfiles, users, deleted.map(doc => doc.id))
+  // Check these exact UIDs with Firebase, rather than relying on enumeration
+  // of unrelated Auth accounts. A failed verification must not publish
+  // an invented or silently incomplete championship.
+  const registrations = await lookupRegistrations(candidates.map(p => p.uid))
+  const registered = candidates.filter(p => isRegistered(registrations.get(p.uid)))
   // Fetch exact server-only competition documents; missing document means no official ranked games.
   const official = new Map<string, Record<string, any>>()
   for (let i = 0; i < registered.length; i += 100) {
@@ -130,6 +70,6 @@ export async function readArenaRanking(db: Firestore, get: (query: Query) => Pro
   }
   return {
     players: registered.map(p => ({ ...p, ...officialCompetitiveStats(official.get(p.uid)) })),
-    partial: !authUsers,
+    partial: false,
   }
 }
