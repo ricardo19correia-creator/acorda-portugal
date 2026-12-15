@@ -440,6 +440,7 @@ function PerfilContent() {
 
     try {
       if (auth.currentUser.uid !== user?.uid || !auth.currentUser.email) throw new Error('Email da conta indisponível. Volta a entrar.')
+      auth.languageCode = 'pt-PT'
       await sendEmailVerification(auth.currentUser)
       setVerificationSentMessage('Email de verificação enviado! Verifica a tua caixa de correio.')
     } catch (err: any) {

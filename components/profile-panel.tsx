@@ -9,7 +9,7 @@ import {
   updateProfile,
 } from 'firebase/auth'
 import { auth, db } from '@/lib/firebase'
-import { requestPasswordRecovery, PASSWORD_RECOVERY_MESSAGE } from '@/lib/password-recovery'
+import { requestPasswordRecovery, PASSWORD_RECOVERY_MESSAGE, sendRegistrationVerification } from '@/lib/password-recovery'
 import { useAuth } from '@/components/auth-provider'
 import { doc, getDoc, getDocFromServer, setDoc } from 'firebase/firestore'
 import { PlayerCard, type UserProfile } from './player-card'
@@ -377,7 +377,9 @@ export function ProfilePanel({
         await updateProfile(credential.user, { displayName: name })
         return credential
       })
-      setMessage('Conta criada com sucesso. Bem-vindo!')
+      const registeredUser = auth.currentUser
+      const sent = registeredUser ? await sendRegistrationVerification(auth, registeredUser) : false
+      setMessage(sent ? 'Conta criada! Confirma o email na tua caixa de correio.' : 'Conta criada! Podes reenviar a confirmação nas definições do perfil.')
       onAuthChangeRef.current?.()
     } catch (err: any) {
       setError(mapAuthError(err, 'signup'))

@@ -12,7 +12,7 @@ import {
 } from 'firebase/auth'
 import { ArrowRight, User, LockKeyhole, Mail, MapPin, CheckCircle2, AlertCircle, ShieldCheck, Loader2, Gift, Building2, Eye, EyeOff, ChevronDown } from 'lucide-react'
 import { auth } from '@/lib/firebase'
-import { requestPasswordRecovery, PASSWORD_RECOVERY_MESSAGE } from '@/lib/password-recovery'
+import { requestPasswordRecovery, PASSWORD_RECOVERY_MESSAGE, sendRegistrationVerification } from '@/lib/password-recovery'
 import { useAuth } from '@/components/auth-provider'
 import { GlobalBackButton } from '@/components/navigation/GlobalBackButton'
 import GoogleAuthButton from '@/components/google-auth-button'
@@ -174,6 +174,7 @@ export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'lo
       const registeredUser = auth.currentUser
       if (!registeredUser) throw new Error('Não foi possível confirmar a nova conta.')
       await createNewUserDocument(registeredUser, cleanDistrict, cleanCity, cleanName)
+      await sendRegistrationVerification(auth, registeredUser)
 
       const destination = getPostLoginRedirectTarget(redirectTarget)
       router.push(destination)
@@ -265,6 +266,7 @@ export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'lo
             <Field label="Email" id="register-email" icon={<Mail size={18}/>} type="email" autoComplete="email" inputMode="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="teu.email@exemplo.pt"/>
             <PasswordField label="Palavra-passe" id="register-password" autoComplete="new-password" minLength={6} required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Mínimo 6 caracteres"/>
             <PasswordField label="Confirmar palavra-passe" id="register-confirm" autoComplete="new-password" minLength={6} required value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Repete a palavra-passe"/>
+            <p className={styles.territoryNote}><Mail size={16}/> Receberás um email de confirmação. Podes jogar imediatamente e confirmar ou reenviar o email nas definições do perfil.</p>
             <FormSubmit loading={loading} loadingText="A criar conta…">Criar conta e começar</FormSubmit>
           </form>}
           {mode==='reset'&&<form className={styles.form} onSubmit={handleResetPassword}>
