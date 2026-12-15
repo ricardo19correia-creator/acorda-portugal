@@ -1,7 +1,7 @@
 import type { Firestore, Transaction } from 'firebase-admin/firestore'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
-import { getAdminAuth, getAdminFirestore } from '@/lib/firebase-admin'
+import { getAdminFirestore } from '@/lib/firebase-admin'
 import { FieldValue } from 'firebase-admin/firestore'
 import { xpProgress } from '@/lib/xp-integrity'
 
@@ -22,8 +22,24 @@ export async function POST(request: NextRequest) {
       if (data.xp !== progress.xp || data.level !== progress.level || data.stats?.totalXp !== progress.xp) {
         tx.update(source,{...progress,'stats.totalXp':progress.xp,updatedAt:FieldValue.serverTimestamp()})
       }
-      if (!p.exists || p.get('xp') !== progress.xp || p.get('level') !== progress.level) {
-        tx.set(mirror,{uid:user.uid,...progress,displayName:data.displayName||data.name||'Jogador',district:data.district||'Portugal',updatedAt:FieldValue.serverTimestamp()},{merge:true})
+      // Repair the public projection even when XP has not changed. Only
+      // explicitly public fields leave the canonical private account.
+      const text=(...values:unknown[])=>values.find(v=>typeof v==='string'&&v.trim()) as string|undefined
+      const count=(...values:unknown[])=>values.find(v=>typeof v==='number'&&Number.isFinite(v)&&v>=0) as number|undefined
+      const projection={
+        uid:user.uid,...progress,
+        displayName:text(data.displayName,data.name,data.username)||'Jogador',
+        district:text(data.district,data.region,data.representedDistrict)||'',
+        city:text(data.city,data.representedCity)||'',
+        gamesPlayed:count(data.gamesPlayed,data.stats?.totalGames)||0,
+        streak:count(data.streak)||0,
+        ...(text(data.photoURL,data.avatar)?{photoURL:text(data.photoURL,data.avatar)}:{}),
+        ...(text(data.equippedFrame,data.equipped?.frameId)?{equippedFrame:text(data.equippedFrame,data.equipped?.frameId)}:{}),
+        ...(text(data.equippedTitle,data.title)?{equippedTitle:text(data.equippedTitle,data.title)}:{}),
+        ...(text(data.equippedTitleId,data.equipped?.titleId)?{equippedTitleId:text(data.equippedTitleId,data.equipped?.titleId)}:{}),
+      }
+      if (!p.exists || Object.entries(projection).some(([key,value])=>p.get(key)!==value)) {
+        tx.set(mirror,{...projection,updatedAt:FieldValue.serverTimestamp()},{merge:true})
       }
       return progress
     })

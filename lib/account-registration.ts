@@ -1,16 +1,20 @@
-import { getAdminApp, getAdminCredentials } from '@/lib/firebase-admin'
+import { getAdminApp, getAdminCredentials, getAdminFirestore } from '@/lib/firebase-admin'
 export type Registration = {status:'google'|'password'|'both'|'missing'|'unsupported'|'disabled';email:string|null;verified:boolean;providers:string[];createdAt:string|null;lastSignIn:string|null}
 const date=(v:unknown)=>{const n=Number(v);return Number.isFinite(n)&&n>0?new Date(n).toISOString():null}
-export function registrationOf(record?:any):Registration{
+export function registrationOf(record?:any, verifiedProvider?:unknown):Registration{
   if(!record)return {status:'missing',email:null,verified:false,providers:[],createdAt:null,lastSignIn:null}
   const providers:string[]=Array.isArray(record.providerUserInfo)?record.providerUserInfo.map((p:any)=>p.providerId).filter((p:unknown)=>typeof p==='string'):[]
-  const google=providers.includes('google.com')
+  // A server-verified session can resolve missing provider metadata, but never
+  // override an explicit unsupported provider, missing Auth record or disabled account.
+  const noProviderMetadata=providers.length===0
+  const google=providers.includes('google.com') || (noProviderMetadata && verifiedProvider==='google.com')
+  if(google&&!providers.includes('google.com'))providers.push('google.com')
   // Password accounts can be returned without a password entry in providerUserInfo.
   // Use only Identity Toolkit's server-side password metadata, never a Firestore
   // profile/email supplied by a client. Do not admit unrelated federated accounts.
   const passwordUpdatedAt=Number(record.passwordUpdatedAt)
   const password=providers.includes('password') ||
-    (providers.length===0 && Number.isFinite(passwordUpdatedAt) && passwordUpdatedAt>0)
+    (noProviderMetadata && ((Number.isFinite(passwordUpdatedAt) && passwordUpdatedAt>0) || verifiedProvider==='password'))
   if(password&&!providers.includes('password'))providers.push('password')
   const email=typeof record.email==='string'&&record.email?record.email:null
   return {status:record.disabled?'disabled':!email?'unsupported':google&&password?'both':google?'google':password?'password':'unsupported',email,verified:record.emailVerified===true,providers,createdAt:date(record.createdAt),lastSignIn:date(record.lastLoginAt)}
@@ -35,7 +39,19 @@ export async function lookupRegistrations(ids:string[]):Promise<Map<string,Regis
     const body=await response.json()
     if(body.users!==undefined&&!Array.isArray(body.users))throw new Error('Invalid Firebase response')
     const records=new Map<string,any>((body.users||[]).map((u:any)=>[u.localId,u]))
-    for(const uid of localId)map.set(uid,registrationOf(records.get(uid)))
+    await Promise.all(localId.map(async uid=>{
+      const record=records.get(uid)
+      let registration=registrationOf(record)
+      // The exact Auth lookup must establish that the UID still exists and has
+      // an email. Only a private, server-written verified provider can fill
+      // an omitted provider field; client profile data is never proof.
+      if(registration.status==='unsupported' && registration.email && registration.providers.length===0){
+        const lease=await getAdminFirestore().collection('playerSessions').doc(uid).get()
+        const proof=lease.data()
+        if(lease.exists && proof?.adminBlocked!==true)registration=registrationOf(record,proof?.verifiedProvider)
+      }
+      map.set(uid,registration)
+    }))
   }))
   return map
 }

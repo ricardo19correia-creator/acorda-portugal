@@ -18,6 +18,7 @@ export type SessionRecord = {
   authTime: number
   isActive: boolean
   adminBlocked?: boolean
+  verifiedProvider?: 'password' | 'google.com'
   createdAt: number
   deviceId: string
   platform: string
@@ -63,11 +64,16 @@ export function decideSession(record: SessionRecord | null, secret: string, acti
   return { status: 'create' }
 }
 
+function verifiedProvider(identity: VerifiedPlayerIdentity): SessionRecord['verifiedProvider'] {
+  const provider=identity.firebase?.sign_in_provider
+  return provider==='password'||provider==='google.com'?provider:undefined
+}
 export function createSessionRecord(identity: VerifiedPlayerIdentity, device: SessionDevice, now = Date.now()) {
   const secret = randomBytes(32).toString('hex')
   const record: SessionRecord = {
     sessionId: randomBytes(18).toString('hex'), secretHash: secretHash(secret), authTime: identity.authTime,
     isActive: true, createdAt: now,
+    ...(verifiedProvider(identity) ? {verifiedProvider:verifiedProvider(identity)} : {}),
     ...(validRecovery(device.recovery) ? {recoveryHash:secretHash(device.recovery)} : {}),
     deviceId: typeof device.deviceId === 'string' ? device.deviceId.slice(0,128) : '',
     platform: ['android_apk','mobile_web','desktop_web'].includes(String(device.platform)) ? String(device.platform) : 'desktop_web',
@@ -133,7 +139,7 @@ function initialPlayerDocuments(identity: VerifiedPlayerIdentity, record: Sessio
       consumables: {help5050: 0, freezeTime: 0, publicVote: 0, hints: 0},
       createdAt: stamp, ...publicMarker(record),
     },
-    public: {...common, district: 'Portugal', equipped: {avatar, avatarId, frameId: 'default', titleId, titleName}},
+    public: {...common, equipped: {avatar, avatarId, frameId: 'default', titleId, titleName}},
   }
 }
 
@@ -197,7 +203,7 @@ export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret
     if (recover) {
       const replacement = randomBytes(32).toString('hex')
       provision(existing!)
-      tx.update(ref, {secretHash:secretHash(replacement)})
+      tx.update(ref, {secretHash:secretHash(replacement), ...(verifiedProvider(identity)?{verifiedProvider:verifiedProvider(identity)}:{})})
       if (user.exists && user.data()?.exclusiveSessionId !== existing!.sessionId) tx.set(userRef, publicMarker(existing!), {merge:true})
       return {sessionId:existing!.sessionId,secret:replacement}
     }
@@ -206,6 +212,8 @@ export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret
       const record = existing!
       provision(record)
       const patch: Partial<SessionRecord> = {}
+      const provider=verifiedProvider(identity)
+      if(provider && record.verifiedProvider!==provider)patch.verifiedProvider=provider
       if (identity.authTime > record.authTime) patch.authTime = identity.authTime
       // Enroll existing sessions during a successful cookie-authenticated restore.
       // An explicit new login may replace the recovery key; passive tabs cannot.

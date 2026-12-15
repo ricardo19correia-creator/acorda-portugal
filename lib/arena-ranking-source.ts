@@ -5,8 +5,6 @@ import { FieldPath } from 'firebase-admin/firestore'
 import { districtFor,normalName } from '@/lib/competition-core'
 import type { Firestore, Query, QuerySnapshot } from 'firebase-admin/firestore'
 import { mapDocToRankingPlayer, officialCompetitiveStats, type RankingPlayer } from '@/lib/rankings'
-import { extractUserXp } from '@/lib/economy-helpers'
-import { calculateLevelProgress } from '@/lib/progression'
 
 type ArenaDoc = { id: string; data: () => Record<string, any> }
 export const isArenaHuman = (uid: string, data: Record<string, any>) =>
@@ -24,13 +22,10 @@ export function mergeArenaRanking(publicDocs: ArenaDoc[], userDocs: ArenaDoc[], 
   for (const doc of userDocs) {
     const data = doc.data()
     if (deleted.has(doc.id) || !isArenaHuman(doc.id, data)) { players.delete(doc.id); continue }
-    const previous = players.get(doc.id)
-    if (previous) {
-      const xp = extractUserXp(data)
-      players.set(doc.id, { ...previous, xp, level: calculateLevelProgress(xp).currentLevel.level, district: districtFor(data.district || data.region || previous.district), region: districtFor(data.district || data.region || previous.district) })
-    } else {
-      players.set(doc.id, mapDocToRankingPlayer(doc.id, { ...data, email: undefined }))
-    }
+    // The private UID record is canonical for every field, not just XP.
+    // A stale public mirror must never override the real player's identity,
+    // city, cosmetics or match statistics.
+    players.set(doc.id, mapDocToRankingPlayer(doc.id, { ...data, email: undefined }))
   }
   const clean=[...players.values()].map(p=>({...p,district:districtFor(p.district),region:districtFor(p.district)}))
   const names=new Map<string,number>()
