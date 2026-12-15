@@ -213,7 +213,7 @@ html.ap-launch-intro body > :not(#ap-launch-screen) { visibility:hidden !importa
 #ap-launch-ambient, #ap-launch-ambient-motion { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.65; filter:blur(36px); transform:scale(1.12); pointer-events:none; }
 #ap-launch-ambient-motion { opacity:0; }
 html.ap-launch-intro[data-ap-launch-playing="fallback"] #ap-launch-ambient-motion { opacity:.65; }
-#ap-launch-video, #ap-launch-poster, #ap-launch-motion { position:absolute; inset:0; width:100%; height:100%; max-width:none; max-height:none; object-fit:cover; object-position:50% 50%; pointer-events:none; }
+#ap-launch-video, #ap-launch-poster, #ap-launch-motion { position:absolute; inset:0; width:100%; height:100%; max-width:none; max-height:none; object-fit:contain; object-position:50% 50%; pointer-events:none; }
 #ap-launch-video { opacity:1; display:block; }
 #ap-launch-poster { opacity:1; z-index:1; }
 html.ap-launch-intro #global-background-container *,
