@@ -128,13 +128,12 @@ public class MainActivity extends BridgeActivity {
         if (opening == null || film == null) return;
         int w = opening.getWidth(), h = opening.getHeight();
         if (w <= 0 || h <= 0) return;
-        double scale = Math.min((double) w / videoWidth, (double) h / videoHeight);
+        double scale = Math.max((double) w / videoWidth, (double) h / videoHeight);
         int width = Math.max(1, (int) Math.round(videoWidth * scale));
         int height = Math.max(1, (int) Math.round(videoHeight * scale));
-        // Modest portrait-only zoom; the centered artwork remains in the safe area.
-        float zoom = h >= w * 1.45f ? 1.22f : 1f;
-        film.setScaleX(zoom);
-        film.setScaleY(zoom);
+        // Center-crop to fill the window without stretching the original film.
+        film.setScaleX(1f);
+        film.setScaleY(1f);
         FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) film.getLayoutParams();
         if (params.width != width || params.height != height) {
             params.width = width; params.height = height;
