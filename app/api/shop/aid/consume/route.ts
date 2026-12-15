@@ -91,6 +91,7 @@ export async function POST(req: NextRequest) {
       gameMode = 'solo',
       questionData,
       duelId,
+      operationId,
     } = body
 
     if (!userId) {
@@ -135,14 +136,20 @@ export async function POST(req: NextRequest) {
     const db = getAdminFirestore()
     const userRef = db.collection('users').doc(userId)
     const aidDocRef = userRef.collection('aid_inventory').doc(aidRule.id)
+    const receiptRef = typeof operationId === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(operationId) ? userRef.collection('aid_consumptions').doc(operationId) : null
 
     // 4. Execução Transacional Atómica de Consumo (Verificação de Stock + Débito)
     const consumptionResult = await db.runTransaction(async (transaction: any) => {
       const userSnap = await transaction.get(userRef)
-      if (!userSnap.exists) {
-        if (gameMode === 'solo') {
-          return { aidId: aidRule.id, name: aidRule.name, remainingStock: 0 }
+      if (receiptRef) {
+        const receipt = await transaction.get(receiptRef)
+        if (receipt.exists) {
+          const saved = receipt.data()
+          if (saved.aidId !== aidRule.id) throw new Error('Pedido de utilização inválido.')
+          return { aidId: aidRule.id, name: aidRule.name, remainingStock: Number(saved.remainingStock), replayed: true }
         }
+      }
+      if (!userSnap.exists) {
         throw new Error('Utilizador não registado no sistema.')
       }
 
@@ -237,16 +244,9 @@ export async function POST(req: NextRequest) {
         legacyStock = Number(inv[aidRule.id]) || 0
       }
 
-      const currentStock = Math.max(subcollStock, legacyStock)
+      const currentStock = aidSnap.exists ? subcollStock : legacyStock
 
       if (currentStock <= 0) {
-        if (gameMode === 'solo') {
-          return {
-            aidId: aidRule.id,
-            name: aidRule.name,
-            remainingStock: 0,
-          }
-        }
         throw new Error(`Sem stock disponível de «${aidRule.name}». Adquire unidades na Loja para utilizares.`)
       }
 
@@ -334,11 +334,13 @@ export async function POST(req: NextRequest) {
       }
 
       transaction.update(userRef, updatePayload)
+      if (receiptRef) transaction.set(receiptRef, { aidId: aidRule.id, remainingStock: newStock, createdAt: FieldValue.serverTimestamp() })
 
       return {
         aidId: aidRule.id,
         name: aidRule.name,
         remainingStock: newStock,
+        replayed: false,
       }
     })
 
@@ -346,7 +348,7 @@ export async function POST(req: NextRequest) {
     const effectData = computeServerEffect(aidRule, questionData)
 
     // Se for um duelo 1v1 e a ajuda for congelar tempo, estender o deadline de resposta no servidor
-    if ((aidRule.id === 'AID_004' || aidRule.id === 'aid_freeze_time' || aidRule.aliases?.includes('consumable_congelar_tempo')) && duelId && typeof duelId === 'string') {
+    if (!consumptionResult.replayed && (aidRule.id === 'AID_004' || aidRule.id === 'aid_freeze_time' || aidRule.aliases?.includes('consumable_congelar_tempo')) && duelId && typeof duelId === 'string') {
       try {
         const bonusSeconds = 15
         const now = Date.now()

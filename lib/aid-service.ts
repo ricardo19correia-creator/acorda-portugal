@@ -9,10 +9,8 @@
  */
 
 import { AID_ARTWORK } from '@/lib/aid-artwork'
-import { checkUserSession, isVerifiedSession } from '@/lib/session-manager'
-import { useConsumablePowerUp } from '@/lib/economy'
+import { isVerifiedSession } from '@/lib/session-manager'
 import { calculate5050Eliminated, simulatePublicVote, generateQuestionClue } from '@/lib/powerup-helpers'
-import { extendDuelPlayerDeadline } from '@/lib/duel'
 import { auth } from '@/lib/firebase'
 
 export type AidType = '5050' | 'publicVote' | 'freeze' | 'hint'
@@ -34,37 +32,37 @@ export const CANONICAL_AIDS: Record<string, AidMetadata> = {
   5050: {
     type: '5050',
     canonicalId: 'AID_002',
-    name: 'Pack x5 Ajudas 50/50',
+    name: 'Ajuda 50/50',
     shortName: '50 / 50',
     icon: '🌓',
     description: 'Elimina exatamente duas alternativas erradas, deixando a resposta correta e uma opção concorrente.',
     image: AID_ARTWORK.AID_002,
-    priceCoins: 750,
-    unitsPerPack: 5,
+    priceCoins: 50,
+    unitsPerPack: 1,
     aliases: ['aid_50_50', 'consumable_50_50', 'help5050', 'ajuda_5050'],
   },
   freeze: {
     type: 'freeze',
     canonicalId: 'AID_004',
-    name: 'Pack x3 Congelar Tempo',
+    name: 'Congelar Tempo',
     shortName: 'Congelar Tempo',
     icon: '⏳',
     description: 'Pausa o cronómetro durante 15 segundos para responderes com calma, sem consumir tempo de jogo.',
     image: AID_ARTWORK.AID_004,
-    priceCoins: 900,
-    unitsPerPack: 3,
+    priceCoins: 100,
+    unitsPerPack: 1,
     aliases: ['aid_freeze_time', 'consumable_congelar_tempo', 'freezeTime', 'ajuda_congelar'],
   },
   publicVote: {
     type: 'publicVote',
     canonicalId: 'AID_003',
-    name: 'Pack x3 Pergunta ao Público',
+    name: 'Pergunta ao Público',
     shortName: 'Pergunta ao Público',
     icon: '👥',
     description: 'Simula a votação do público com percentagens realistas e forte tendência para a opção correta.',
     image: AID_ARTWORK.AID_003,
-    priceCoins: 1500,
-    unitsPerPack: 3,
+    priceCoins: 150,
+    unitsPerPack: 1,
     aliases: ['aid_public_vote', 'consumable_public_vote', 'HELP_005', 'publicVote', 'ajuda_publico'],
   },
 }
@@ -234,6 +232,7 @@ export interface ConsumeAidParams {
     category?: string
   }
   duelId?: string
+  operationId?: string
 }
 
 export interface ConsumeAidResult {
@@ -254,6 +253,7 @@ export async function consumeGameAid({
   currentStock,
   questionData,
   duelId,
+  operationId,
 }: ConsumeAidParams): Promise<ConsumeAidResult> {
   const aidMeta = CANONICAL_AIDS[aidType]
   if (!aidMeta) {
@@ -264,7 +264,7 @@ export async function consumeGameAid({
     return {
       success: false,
       remainingStock: 0,
-      message: `Sem unidades de «${aidMeta.shortName}». Adquire um pack na Loja!`,
+      message: `Sem unidades de «${aidMeta.shortName}». Adquire uma unidade na Loja!`,
     }
   }
 
@@ -349,6 +349,7 @@ export async function consumeGameAid({
         gameMode,
         duelId,
         questionData,
+        operationId,
       }),
     })
 
@@ -371,127 +372,10 @@ export async function consumeGameAid({
       }
     }
 
-    // Never use a Firestore fallback to bypass a revoked or unverified session.
     if ([401,403,409].includes(res.status)) return invalidSession
-    if (gameMode === 'solo') {
-      if (await checkUserSession(sessionUser) !== 'active') return invalidSession
-      console.warn('[consumeGameAid] Servidor devolveu aviso em modo solo, aplicando fallback com persistência Firestore:', data.error)
-      const remainingStock = Math.max(0, currentStock - 1)
-      if (aidType === '5050') syncAidStockToLocalStorage({ stock5050: remainingStock })
-      else if (aidType === 'publicVote') syncAidStockToLocalStorage({ stockPublicVote: remainingStock })
-      else if (aidType === 'freeze') syncAidStockToLocalStorage({ stockFreeze: remainingStock })
-      else if (aidType === 'hint') syncAidStockToLocalStorage({ stockHint: remainingStock })
-
-      try {
-        const fallbackId =
-          aidType === '5050'
-            ? 'consumable_50_50'
-            : aidType === 'publicVote'
-              ? 'HELP_005'
-              : aidType === 'freeze'
-                ? 'consumable_congelar_tempo'
-                : 'consumable_pista'
-        await useConsumablePowerUp(userId, fallbackId)
-      } catch (fErr) {
-        console.warn('[consumeGameAid] Aviso ao persistir Firestore:', fErr)
-      }
-
-      return {
-        success: true,
-        remainingStock,
-        effect: computeLocalEffect(),
-        message: `«${aidMeta.shortName}» utilizada com sucesso!`,
-      }
-    }
-
-    // Se o servidor respondeu com erro explícito de stock ou utilizador no modo multiplayer
-    if (data.error && !res.ok && res.status !== 404 && res.status !== 500) {
-      return {
-        success: false,
-        remainingStock: currentStock,
-        message: data.error,
-      }
-    }
+    return { success: false, remainingStock: currentStock, message: data.error || 'Não foi possível utilizar a ajuda.' }
   } catch (apiErr) {
-    console.warn('[consumeGameAid] Servidor inacessível, a acionar fallback transacional do cliente:', apiErr)
-  }
-
-  // Contingency is allowed only with a fresh server-confirmed device.
-  if (await checkUserSession(sessionUser) !== 'active') return invalidSession
-  try {
-    const fallbackId =
-      aidType === '5050'
-        ? 'consumable_50_50'
-        : aidType === 'publicVote'
-          ? 'HELP_005'
-          : aidType === 'freeze'
-            ? 'consumable_congelar_tempo'
-            : 'consumable_pista'
-
-    const clientRes = await useConsumablePowerUp(userId, fallbackId)
-    if (clientRes.success) {
-      const remainingStock = clientRes.remainingCount
-
-      // Sincronizar cache local
-      if (aidType === '5050') syncAidStockToLocalStorage({ stock5050: remainingStock })
-      else if (aidType === 'publicVote') syncAidStockToLocalStorage({ stockPublicVote: remainingStock })
-      else if (aidType === 'freeze') syncAidStockToLocalStorage({ stockFreeze: remainingStock })
-      else if (aidType === 'hint') syncAidStockToLocalStorage({ stockHint: remainingStock })
-
-      // Sincronizar deadline no duelo caso tenha sido congelar tempo
-      if (aidType === 'freeze' && duelId) {
-        extendDuelPlayerDeadline(duelId, userId, 15000).catch((e) =>
-          console.warn('[consumeGameAid] Aviso ao estender deadline no duelo:', e)
-        )
-      }
-
-      return {
-        success: true,
-        remainingStock,
-        effect: computeLocalEffect(),
-        message: `«${aidMeta.shortName}» utilizada com sucesso!`,
-      }
-    } else {
-      if (gameMode === 'solo') {
-        const remainingStock = Math.max(0, currentStock - 1)
-        if (aidType === '5050') syncAidStockToLocalStorage({ stock5050: remainingStock })
-        else if (aidType === 'publicVote') syncAidStockToLocalStorage({ stockPublicVote: remainingStock })
-        else if (aidType === 'freeze') syncAidStockToLocalStorage({ stockFreeze: remainingStock })
-        else if (aidType === 'hint') syncAidStockToLocalStorage({ stockHint: remainingStock })
-
-        return {
-          success: true,
-          remainingStock,
-          effect: computeLocalEffect(),
-          message: `«${aidMeta.shortName}» utilizada com sucesso!`,
-        }
-      }
-      return {
-        success: false,
-        remainingStock: currentStock,
-        message: clientRes.message || 'Não foi possível utilizar a ajuda.',
-      }
-    }
-  } catch (err: any) {
-    console.error('[consumeGameAid] Erro no fallback do Firestore:', err)
-    if (gameMode === 'solo') {
-      const remainingStock = Math.max(0, currentStock - 1)
-      if (aidType === '5050') syncAidStockToLocalStorage({ stock5050: remainingStock })
-      else if (aidType === 'publicVote') syncAidStockToLocalStorage({ stockPublicVote: remainingStock })
-      else if (aidType === 'freeze') syncAidStockToLocalStorage({ stockFreeze: remainingStock })
-      else if (aidType === 'hint') syncAidStockToLocalStorage({ stockHint: remainingStock })
-
-      return {
-        success: true,
-        remainingStock,
-        effect: computeLocalEffect(),
-        message: `«${aidMeta.shortName}» utilizada com sucesso!`,
-      }
-    }
-    return {
-      success: false,
-      remainingStock: currentStock,
-      message: err?.message || 'Erro ao processar ajuda.',
-    }
+    console.warn('[consumeGameAid] Falha na confirmação do servidor:', apiErr)
+    return { success: false, remainingStock: currentStock, message: 'Não foi possível confirmar a utilização. Verifica o inventário antes de tentar novamente.' }
   }
 }

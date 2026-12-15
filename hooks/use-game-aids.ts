@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { doc, getDoc, updateDoc, setDoc, increment, onSnapshot, serverTimestamp, collection } from 'firebase/firestore'
+import { doc, getDoc, onSnapshot, collection } from 'firebase/firestore'
 import { db, auth } from '@/lib/firebase'
 import { useAuth } from '@/components/auth-provider'
 import {
@@ -65,6 +65,9 @@ export function useGameAids({
   // 3. Estado de UI & Proteção Anti-Double-Click
   const [selectedPreviewAid, setSelectedPreviewAid] = useState<AidType | null>(null)
   const [isHelpProcessing, setIsHelpProcessing] = useState(false)
+  const processingRef = useRef(false)
+  const usedAidsRef = useRef(new Set<AidType>())
+  const operationIdsRef = useRef(new Map<AidType, string>())
   const [aidToast, setAidToast] = useState<string | null>(null)
   const toastTimerRef = useRef<NodeJS.Timeout | null>(null)
 
@@ -77,9 +80,9 @@ export function useGameAids({
       const base = getUserAidStock(profile, inv)
       setStocks((prev) => ({
         ...prev,
-        stock5050: Math.max(prev.stock5050, base.stock5050),
-        stockFreeze: Math.max(prev.stockFreeze, base.stockFreeze),
-        stockPublicVote: Math.max(prev.stockPublicVote, base.stockPublicVote),
+        stock5050: base.stock5050,
+        stockFreeze: base.stockFreeze,
+        stockPublicVote: base.stockPublicVote,
         stockHint: 0,
       }))
     }
@@ -109,9 +112,9 @@ export function useGameAids({
             setStocks((prev) => {
               const updated = {
                 ...prev,
-                stock5050: Math.max(prev.stock5050, api5050),
-                stockFreeze: Math.max(prev.stockFreeze, apiFreeze),
-                stockPublicVote: Math.max(prev.stockPublicVote, apiPublic),
+                stock5050: api5050,
+                stockFreeze: apiFreeze,
+                stockPublicVote: apiPublic,
                 stockHint: 0,
               }
               syncAidStockToLocalStorage(updated)
@@ -134,9 +137,9 @@ export function useGameAids({
           const realStocks = getUserAidStock(data, data.inventory)
           setStocks((prev) => ({
             ...prev,
-            stock5050: Math.max(prev.stock5050, realStocks.stock5050),
-            stockFreeze: Math.max(prev.stockFreeze, realStocks.stockFreeze),
-            stockPublicVote: Math.max(prev.stockPublicVote, realStocks.stockPublicVote),
+            stock5050: realStocks.stock5050,
+            stockFreeze: realStocks.stockFreeze,
+            stockPublicVote: realStocks.stockPublicVote,
             stockHint: 0,
           }))
         }
@@ -251,6 +254,8 @@ export function useGameAids({
 
   // Reset de efeitos ao avançar de pergunta
   const resetQuestionAids = useCallback(() => {
+    usedAidsRef.current.clear()
+    operationIdsRef.current.clear()
     setEliminatedOptions([])
     setPublicVoteResults(null)
     setActiveClue(null)
@@ -286,7 +291,7 @@ export function useGameAids({
   // Execução Instantânea e Autoritativa da Ajuda (Com aplicação imediata no cliente + sync atómico no Firestore)
   const executeUseAid = useCallback(
     async (aidType: AidType): Promise<boolean> => {
-      if (!user?.uid || !currentQuestion || disabled || isHelpProcessing) {
+      if (!user?.uid || !currentQuestion || disabled || isHelpProcessing || processingRef.current || usedAidsRef.current.has(aidType)) {
         return false
       }
 
@@ -314,6 +319,7 @@ export function useGameAids({
 
       // Fechar modal de pré-visualização se estiver aberto
       setSelectedPreviewAid(null)
+      processingRef.current = true
       setIsHelpProcessing(true)
 
       try {
@@ -338,7 +344,22 @@ export function useGameAids({
           | 'C'
           | 'D'
 
-        const remainingStock = Math.max(0, currentStock - 1)
+        const operationId = operationIdsRef.current.get(aidType) || crypto.randomUUID()
+        operationIdsRef.current.set(aidType, operationId)
+        const result = await consumeGameAid({
+          userId: effectiveUid, aidType, gameMode, currentStock, duelId, operationId,
+          questionData: {
+            prompt: currentQuestion.question || currentQuestion.prompt || '',
+            options: normalizedOptions, correct: normalizedCorrect,
+            explanation: currentQuestion.explanation, category: currentQuestion.category,
+          },
+        })
+        if (!result.success) {
+          showAidToast(result.message || 'Não foi possível utilizar a ajuda.')
+          return false
+        }
+        usedAidsRef.current.add(aidType)
+        const remainingStock = result.remainingStock
 
         // 1. Atualizar contadores de estoque locais imediatamente no hook
         setStocks((prev) => ({
@@ -455,111 +476,13 @@ export function useGameAids({
           `💡 ${aidMeta?.shortName?.toUpperCase() || aidType} UTILIZADA — Restam ${remainingStock}`,
         )
 
-        // 5. Persistência REAL E IMEDIATA no Firestore (Documento do Utilizador + Subcoleção aid_inventory)
-        if (effectiveUid && !isGuest) {
-          const userRef = doc(db, 'users', effectiveUid)
-          const firestoreUpdates: Record<string, any> = {
-            updatedAt: serverTimestamp(),
-          }
-
-          if (aidType === '5050') {
-            firestoreUpdates['powerUps.fiftyFifty'] = remainingStock
-            firestoreUpdates['powerUps.help5050'] = remainingStock
-            firestoreUpdates['consumables.help5050'] = remainingStock
-            firestoreUpdates['consumables.fiftyFifty'] = remainingStock
-            firestoreUpdates['inventory.utilities.fiftyFifty'] = remainingStock
-            firestoreUpdates['inventory.AID_002'] = remainingStock
-            firestoreUpdates['inventory.aid_50_50'] = remainingStock
-            firestoreUpdates['inventory.consumable_50_50'] = remainingStock
-            firestoreUpdates['inventory.help5050'] = remainingStock
-            firestoreUpdates['inventory.ajuda_5050'] = remainingStock
-          } else if (aidType === 'publicVote') {
-            firestoreUpdates['powerUps.publicVote'] = remainingStock
-            firestoreUpdates['powerUps.publico'] = remainingStock
-            firestoreUpdates['consumables.publicVote'] = remainingStock
-            firestoreUpdates['consumables.publico'] = remainingStock
-            firestoreUpdates['inventory.utilities.publicVote'] = remainingStock
-            firestoreUpdates['inventory.AID_003'] = remainingStock
-            firestoreUpdates['inventory.aid_public_vote'] = remainingStock
-            firestoreUpdates['inventory.consumable_public_vote'] = remainingStock
-            firestoreUpdates['inventory.HELP_005'] = remainingStock
-            firestoreUpdates['inventory.publicVote'] = remainingStock
-            firestoreUpdates['inventory.ajuda_publico'] = remainingStock
-          } else if (aidType === 'freeze') {
-            firestoreUpdates['powerUps.freezeTime'] = remainingStock
-            firestoreUpdates['powerUps.freeze'] = remainingStock
-            firestoreUpdates['powerUps.congelar'] = remainingStock
-            firestoreUpdates['consumables.freezeTime'] = remainingStock
-            firestoreUpdates['inventory.utilities.freezeTime'] = remainingStock
-            firestoreUpdates['inventory.AID_004'] = remainingStock
-            firestoreUpdates['inventory.aid_freeze_time'] = remainingStock
-            firestoreUpdates['inventory.consumable_congelar_tempo'] = remainingStock
-            firestoreUpdates['inventory.freezeTime'] = remainingStock
-            firestoreUpdates['inventory.ajuda_congelar'] = remainingStock
-          }
-
-          updateDoc(userRef, firestoreUpdates).catch((fErr) => {
-            console.warn('[useGameAids] Aviso ao atualizar Firestore imediatamente:', fErr)
-          })
-
-          // Atualizar também na subcoleção aid_inventory pelo ID canónico
-          const aidCanonicalId = aidType === '5050' ? 'AID_002' : aidType === 'publicVote' ? 'AID_003' : 'AID_004'
-          const aidDocRef = doc(db, 'users', effectiveUid, 'aid_inventory', aidCanonicalId)
-          setDoc(
-            aidDocRef,
-            {
-              userId: effectiveUid,
-              aidId: aidCanonicalId,
-              quantity: remainingStock,
-              stock: remainingStock,
-              count: remainingStock,
-              updatedAt: serverTimestamp(),
-            },
-            { merge: true },
-          ).catch((subErr) => {
-            console.warn('[useGameAids] Aviso ao atualizar aid_inventory:', subErr)
-          })
-        }
-
-        // 6. Sincronização secundária via API/serviço unificado (extensão de duelo, logging e subcoleções)
-        if (effectiveUid) {
-          consumeGameAid({
-            userId: effectiveUid,
-            aidType,
-            gameMode,
-            currentStock,
-            questionData: {
-              prompt: currentQuestion.question || currentQuestion.prompt || '',
-              options: normalizedOptions,
-              correct: normalizedCorrect,
-              explanation: currentQuestion.explanation,
-              category: currentQuestion.category,
-            },
-            duelId,
-          })
-            .then((res) => {
-              if (res.success && typeof res.remainingStock === 'number') {
-                // Reconciliar UI caso o servidor reporte stock atualizado
-                setStocks((prev) => ({
-                  ...prev,
-                  ...(aidType === 'hint' && { stockHint: res.remainingStock, stockPista: res.remainingStock }),
-                  ...(aidType === '5050' && { stock5050: res.remainingStock }),
-                  ...(aidType === 'publicVote' && { stockPublicVote: res.remainingStock }),
-                  ...(aidType === 'freeze' && { stockFreeze: res.remainingStock }),
-                }))
-              }
-            })
-            .catch((err) => {
-              console.warn('[useGameAids] Erro na sincronização com Firestore:', err)
-            })
-        }
-
         return true
       } catch (err: any) {
         console.error('[useGameAids] Erro ao executar ajuda:', err)
         showAidToast('❌ Ocorreu um erro ao processar a ajuda.')
         return false
       } finally {
+        processingRef.current = false
         setIsHelpProcessing(false)
       }
     },

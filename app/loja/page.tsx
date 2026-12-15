@@ -1430,9 +1430,9 @@ function LojaContent() {
     const enough = userBalance >= item.priceValue
     const disabled = signedIn && (!walletLoaded || limitReached || full || !enough || buyingAid!==null)
     return <article className={storeStyles.aidCard} data-aid={item.id} key={item.id}>
-      <div className={storeStyles.aidTop}><span>{qty} utilizações · Ajuda de jogo</span><GoalButton id={item.id} name={item.name} selected={goalId===item.id} onSelect={selectGoal}/></div>
+      <div className={storeStyles.aidTop}><span>1 utilização · Ajuda de jogo</span><GoalButton id={item.id} name={item.name} selected={goalId===item.id} onSelect={selectGoal}/></div>
       <div className={storeStyles.aidMain}><div className={storeStyles.aidArt}><img src={item.image} alt="" width={560} height={560} loading="lazy"/></div><div><h3>{aidNames[item.id] || item.name}</h3><p>{aidBenefits[item.id] || item.description}</p><small>{signedIn ? 'No inventário: '+stock+' / '+cap : 'Utilizável durante as partidas'}</small></div></div>
-      <div className={storeStyles.aidBottom}><div><b><Coins size={15}/>{formatAcordas(item.priceValue)} <small>Acordas</small></b><small>{formatAcordas(item.priceValue / qty)+' Acordas por uso'+(signedIn ? ' · '+used+'/'+limit+' compras/24h' : '')}</small></div><button type="button" disabled={disabled} onClick={()=>signedIn?void handleAction(item):router.push('/entrar')}>{!signedIn?'Iniciar sessão':buyingAid===item.id?'A comprar…':!walletLoaded?'A carregar…':full?'Sem espaço':limitReached?'Limite de compras':!enough?'Saldo insuficiente':'Comprar pack'}{signedIn&&!disabled&&<ChevronRight size={14}/>}</button></div>
+      <div className={storeStyles.aidBottom}><div><b><Coins size={15}/>{formatAcordas(item.priceValue)} <small>Acordas</small></b><small>{formatAcordas(item.priceValue / qty)+' Acordas por uso'+(signedIn ? ' · '+used+'/'+limit+' compras/24h' : '')}</small></div><button type="button" disabled={disabled} onClick={()=>signedIn?void handleAction(item):router.push('/entrar')}>{!signedIn?'Iniciar sessão':buyingAid===item.id?'A comprar…':!walletLoaded?'A carregar…':full?'Sem espaço':limitReached?'Limite de compras':!enough?'Saldo insuficiente':'Comprar 1 unidade'}{signedIn&&!disabled&&<ChevronRight size={14}/>}</button></div>
     </article>
   })}</div>
   const featuredArena = ARENA_SHOP_ITEMS.find(item=>item.id==='arena_solarpunk_lisboa') || ARENA_SHOP_ITEMS.find(eligibleGoal)
@@ -1813,7 +1813,7 @@ function LojaContent() {
                 : undefined}
             />
             {aidCards}
-            <div className={storeStyles.earnBar}><Zap size={22}/><div><b>As ajudas são consumíveis</b><p>Cada pack adiciona utilizações ao inventário. Na ajuda do telefone, cada compra dá direito a uma chamada do contacto escolhido.</p></div></div>
+            <div className={storeStyles.earnBar}><Zap size={22}/><div><b>As ajudas são consumíveis</b><p>Cada compra adiciona uma utilização ao inventário. Cada utilização desconta apenas uma unidade, incluindo as chamadas.</p></div></div>
           </section>
         ) : activeTab === 'molduras' && ANIMATED_FRAMES.length === 0 ? (
           /* Aviso Profissional Molduras Vivas Em Breve */

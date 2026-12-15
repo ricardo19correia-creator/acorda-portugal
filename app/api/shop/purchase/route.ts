@@ -474,7 +474,7 @@ export async function POST(req: NextRequest) {
     auditLog.catalogPrice = itemPrice
     const isFree = item.currency === 'free' || itemPrice === 0
     const isConsumable = Boolean(item.consumable || item.type === 'aid' || item.type === 'utility')
-    const quantityToAdd = isConsumable ? (item.quantity && item.quantity > 0 ? item.quantity : 1) : 1
+    const quantityToAdd = 1
 
     // 5. Verificação de Credenciais Firebase Admin antes de iniciar transação
     const hasAdminCreds = hasAdminCredentials()
@@ -721,7 +721,7 @@ export async function POST(req: NextRequest) {
           {
             userId,
             aidId: canonicalAidId,
-            ...(isLuna ? callStockUpdate(callInventoryData,canonicalAidId,currentAidStock+quantityToAdd) : {quantity:FieldValue.increment(quantityToAdd)}),
+            ...(isLuna ? callStockUpdate(callInventoryData,canonicalAidId,currentAidStock+quantityToAdd) : {quantity:currentAidStock+quantityToAdd,stock:currentAidStock+quantityToAdd,count:currentAidStock+quantityToAdd}),
             updatedAt: FieldValue.serverTimestamp(),
           },
           { merge: true }
@@ -743,32 +743,32 @@ export async function POST(req: NextRequest) {
           { merge: true }
         )
 
-        userUpdatePayload[`inventory.${canonicalAidId}`] = isLuna ? currentAidStock + quantityToAdd : FieldValue.increment(quantityToAdd)
+        userUpdatePayload[`inventory.${canonicalAidId}`] = currentAidStock + quantityToAdd
         if (isLuna) transaction.set(userRef.collection('aid_inventory').doc(canonicalAidId), {
           userId, aidId: canonicalAidId, quantity: currentAidStock + quantityToAdd, updatedAt: FieldValue.serverTimestamp(),
         }, {merge: true})
         if (item.aliases) {
           for (const alias of item.aliases) {
-            userUpdatePayload[`inventory.${alias}`] = FieldValue.increment(quantityToAdd)
+            userUpdatePayload[`inventory.${alias}`] = currentAidStock + quantityToAdd
           }
         }
         if (canonicalAidId === 'AID_002' || item.aliases?.includes('consumable_50_50')) {
-          userUpdatePayload['consumables.help5050'] = FieldValue.increment(quantityToAdd)
-          userUpdatePayload['consumables.fiftyFifty'] = FieldValue.increment(quantityToAdd)
-          userUpdatePayload['powerUps.fiftyFifty'] = FieldValue.increment(quantityToAdd)
-          userUpdatePayload['powerUps.help5050'] = FieldValue.increment(quantityToAdd)
-          userUpdatePayload['inventory.utilities.fiftyFifty'] = FieldValue.increment(quantityToAdd)
+          userUpdatePayload['consumables.help5050'] = currentAidStock + quantityToAdd
+          userUpdatePayload['consumables.fiftyFifty'] = currentAidStock + quantityToAdd
+          userUpdatePayload['powerUps.fiftyFifty'] = currentAidStock + quantityToAdd
+          userUpdatePayload['powerUps.help5050'] = currentAidStock + quantityToAdd
+          userUpdatePayload['inventory.utilities.fiftyFifty'] = currentAidStock + quantityToAdd
         } else if (canonicalAidId === 'AID_003' || item.aliases?.includes('consumable_public_vote')) {
-          userUpdatePayload['consumables.publicVote'] = FieldValue.increment(quantityToAdd)
-          userUpdatePayload['powerUps.publicVote'] = FieldValue.increment(quantityToAdd)
-          userUpdatePayload['powerUps.publico'] = FieldValue.increment(quantityToAdd)
-          userUpdatePayload['inventory.utilities.publicVote'] = FieldValue.increment(quantityToAdd)
+          userUpdatePayload['consumables.publicVote'] = currentAidStock + quantityToAdd
+          userUpdatePayload['powerUps.publicVote'] = currentAidStock + quantityToAdd
+          userUpdatePayload['powerUps.publico'] = currentAidStock + quantityToAdd
+          userUpdatePayload['inventory.utilities.publicVote'] = currentAidStock + quantityToAdd
         } else if (canonicalAidId === 'AID_004' || item.aliases?.includes('consumable_congelar_tempo')) {
-          userUpdatePayload['consumables.freezeTime'] = FieldValue.increment(quantityToAdd)
-          userUpdatePayload['powerUps.freezeTime'] = FieldValue.increment(quantityToAdd)
-          userUpdatePayload['powerUps.freeze'] = FieldValue.increment(quantityToAdd)
-          userUpdatePayload['powerUps.congelar'] = FieldValue.increment(quantityToAdd)
-          userUpdatePayload['inventory.utilities.freezeTime'] = FieldValue.increment(quantityToAdd)
+          userUpdatePayload['consumables.freezeTime'] = currentAidStock + quantityToAdd
+          userUpdatePayload['powerUps.freezeTime'] = currentAidStock + quantityToAdd
+          userUpdatePayload['powerUps.freeze'] = currentAidStock + quantityToAdd
+          userUpdatePayload['powerUps.congelar'] = currentAidStock + quantityToAdd
+          userUpdatePayload['inventory.utilities.freezeTime'] = currentAidStock + quantityToAdd
         }
       } else {
         const typeCategory =
