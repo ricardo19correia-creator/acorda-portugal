@@ -16,6 +16,12 @@ try {
   const home = process.env.JAVA_HOME || (process.platform === 'win32' && fs.existsSync(studioJava) ? studioJava : '')
   const tool = name => home ? path.join(home, 'bin', name + (process.platform === 'win32' ? '.exe' : '')) : name
   const env = { ...process.env, ...(home ? { JAVA_HOME: home } : {}) }
+  // Package the same dedicated screen-format films as the web release.
+  execFileSync(process.execPath, [path.join(root, 'build-support', 'prepare-studio-opening.cjs')], { cwd: root, env, stdio: 'inherit' })
+  for (const format of ['portrait', 'tablet', 'landscape']) {
+    fs.copyFileSync(path.join(root, 'public', 'videos', 'inviktus-' + format + '-v5.mp4'),
+      path.join(root, 'android', 'app', 'src', 'main', 'res', 'raw', 'inviktus_' + format + '.mp4'))
+  }
   execFileSync(process.execPath, [path.join(root, 'node_modules', '@capacitor', 'cli', 'bin', 'capacitor'), 'sync', 'android'], { cwd: root, env, stdio: 'inherit' })
   fs.rmSync(aab, { force: true })
   execFileSync(tool('java'), ['-classpath', path.join(android, 'gradle', 'wrapper', 'gradle-wrapper.jar'), 'org.gradle.wrapper.GradleWrapperMain', 'bundleRelease'], { cwd: android, env, stdio: 'inherit' })
