@@ -339,6 +339,10 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-400 border border-amber-500/40">
                             Suspenso
                           </span>
+                        ) : p.registered === false ? (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-400 border border-amber-500/40" title={p.registrationStatus}>
+                            Registo incompleto
+                          </span>
                         ) : (
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                             Ativo
