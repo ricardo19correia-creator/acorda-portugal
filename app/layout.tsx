@@ -152,9 +152,11 @@ export default function RootLayout({
     if (home && navigator.userAgent.indexOf('InviktusNativeIntro/1') === -1 && (nativeApp || !matchMedia('(prefers-reduced-motion: reduce)').matches)) {
       var root = document.documentElement;
       root.classList.add('ap-launch-intro');
-      // Keep the approved square film intact; the responsive full-bleed
-      // stage extends its dark cinematic surroundings independently.
-      window.__apLaunchSource = '/videos/inviktus-android-v4.mp4';
+      // Select a single full-bleed movie. The extended edges are part of
+      // the original video composition, not a second background or mask.
+      var format = window.innerWidth <= window.innerHeight ? 'portrait' : 'landscape';
+      root.dataset.apLaunchFormat = format;
+      window.__apLaunchSource = '/videos/inviktus-' + format + '-v7.mp4';
       // Start downloading the short Android film before the body, game assets,
       // and hydration. A bounded full buffer avoids a network stall mid-intro.
       if (/Android/i.test(navigator.userAgent) && typeof fetch === 'function') {
@@ -212,22 +214,22 @@ html.ap-launch-intro, html.ap-launch-intro body { background:#000 !important; ov
 #ap-launch-screen { display:none; position:fixed; inset:0; width:100vw; height:100vh; height:100dvh; z-index:2147483647; background:#000; overflow:hidden; }
 html.ap-launch-intro #ap-launch-screen { display:block; }
 html.ap-launch-intro body > :not(#ap-launch-screen) { visibility:hidden !important; }
-#ap-launch-screen {
-  --ap-film-side: min(100vw, 100vh);
-  --ap-film-side: min(100vw, 100dvh);
-  background: radial-gradient(ellipse at 98% 0%, #38291a 0%, transparent 35%),
-              radial-gradient(ellipse at 2% 100%, #2c2014 0%, transparent 34%), #090c12;
-}
+#ap-launch-screen { background:#050609; }
 #ap-launch-ambient, #ap-launch-ambient-motion { display:none !important; }
 #ap-launch-video, #ap-launch-poster, #ap-launch-motion {
-  position:absolute; inset:auto; left:50%; top:50%;
-  width:var(--ap-film-side); height:var(--ap-film-side);
-  transform:translate(-50%,-50%); max-width:none; max-height:none;
-  object-fit:contain; object-position:50% 50%; pointer-events:none;
-  -webkit-mask-image:linear-gradient(to right,transparent,#000 8%,#000 92%,transparent),linear-gradient(to bottom,transparent,#000 8%,#000 92%,transparent);
-  -webkit-mask-composite:source-in;
-  mask-image:linear-gradient(to right,transparent,#000 8%,#000 92%,transparent),linear-gradient(to bottom,transparent,#000 8%,#000 92%,transparent);
-  mask-composite:intersect;
+  position:absolute; inset:0; width:100%; height:100%; max-width:none;
+  max-height:none; object-fit:contain; object-position:center; pointer-events:none;
+  border:0; outline:0; box-shadow:none; filter:none; mask:none; -webkit-mask:none;
+}
+@media (min-aspect-ratio:3/8) and (max-aspect-ratio:1/1) {
+  html[data-ap-launch-format="portrait"] #ap-launch-video,
+  html[data-ap-launch-format="portrait"] #ap-launch-poster,
+  html[data-ap-launch-format="portrait"] #ap-launch-motion { object-fit:cover; }
+}
+@media (min-aspect-ratio:1/1) and (max-aspect-ratio:8/3) {
+  html[data-ap-launch-format="landscape"] #ap-launch-video,
+  html[data-ap-launch-format="landscape"] #ap-launch-poster,
+  html[data-ap-launch-format="landscape"] #ap-launch-motion { object-fit:cover; }
 }
 #ap-launch-video { opacity:1; display:block; }
 #ap-launch-poster { opacity:1; z-index:1; }
@@ -275,7 +277,7 @@ html.ap-arena-match #mobile-bottom-dock {
           <canvas id="ap-launch-ambient" width={8} height={8} aria-hidden="true" />
           <img id="ap-launch-ambient-motion" suppressHydrationWarning alt="" aria-hidden="true" />
           <video id="ap-launch-video" suppressHydrationWarning muted playsInline preload="auto" disablePictureInPicture disableRemotePlayback aria-label="Inviktus Studios — abertura oficial" />
-          <img id="ap-launch-poster" src="/videos/inviktus-frame-v4.jpg" fetchPriority="high" alt="" aria-hidden="true" />
+          <img id="ap-launch-poster" suppressHydrationWarning alt="" aria-hidden="true" />
           <img id="ap-launch-motion" suppressHydrationWarning alt="" aria-hidden="true" />
         </div>
         <script dangerouslySetInnerHTML={{ __html: `
@@ -285,6 +287,9 @@ html.ap-arena-match #mobile-bottom-dock {
   var media = document.getElementById('ap-launch-video');
   if (!media) { root.classList.remove('ap-launch-intro'); return; }
   root.dataset.apLaunchController = '1';
+  var format = root.dataset.apLaunchFormat || 'portrait';
+  var poster = document.getElementById('ap-launch-poster');
+  if (poster) poster.src = '/videos/inviktus-' + format + '-frame-v7.jpg';
   var motion = document.getElementById('ap-launch-motion');
   var ambient = document.getElementById('ap-launch-ambient');
   var ambientMotion = document.getElementById('ap-launch-ambient-motion');
@@ -335,7 +340,7 @@ html.ap-arena-match #mobile-bottom-dock {
     // No video decoder, user gesture or autoplay policy is involved.
     aborter = typeof AbortController !== 'undefined' ? new AbortController() : null;
     loadTimer = setTimeout(finish, 20000);
-    fetch('/videos/inviktus-motion-v4.webp', aborter ? { signal:aborter.signal } : {}).then(function(response) {
+    fetch('/videos/inviktus-' + format + '-motion-v7.webp', aborter ? { signal:aborter.signal } : {}).then(function(response) {
       if (!response.ok) throw new Error('Inviktus fallback unavailable');
       return response.blob();
     }).then(function(blob) {
@@ -393,7 +398,7 @@ html.ap-arena-match #mobile-bottom-dock {
     if (blob) {
       try { videoObjectUrl = URL.createObjectURL(blob); } catch(e) {}
     }
-    media.src = videoObjectUrl || window.__apLaunchSource || '/videos/inviktus-android-v4.mp4';
+    media.src = videoObjectUrl || window.__apLaunchSource || '/videos/inviktus-' + format + '-v7.mp4';
     sourceReady = true;
     play();
   }

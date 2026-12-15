@@ -29,17 +29,19 @@ async function main() {
     run(['-i', source, '-vf', 'scale=720:720', '-c:v', 'libx264', '-profile:v', 'baseline', '-level', '3.1', '-pix_fmt', 'yuv420p', '-preset', 'fast', '-crf', '22', '-movflags', '+faststart', '-an', mobile])
     run(['-i', source, '-vf', 'fps=20,scale=640:640', '-an', '-c:v', 'libwebp_anim', '-quality', '76', '-loop', '1', fallback])
     run(['-ss', '0', '-i', source, '-frames:v', '1', '-vf', 'scale=720:720', poster])
-    // Extend only the OUTER edges of the original frame, not a blurred
-    // enlarged copy of the central logo. No duplicate artwork or hard inset.
-    for (const [name, w, h] of [['portrait',720,1600],['landscape',1280,720],['tablet',960,1280]]) {
+    // Compose one continuous video, extending actual frame-edge pixels.
+    // The full original square is preserved. The extra scenery alone can
+    // be cropped when fitting different screen sizes. No CSS masks or frames.
+    for (const [name, w, h] of [['portrait',720,1920],['landscape',1920,720],['tablet',720,720]]) {
       const side = Math.min(w,h)
-      // Preserve the entire square master, including all animation frames.
       const x = (w-side)/2, y = (h-side)/2
-      const filter = 'scale='+side+':'+side+',pad='+w+':'+h+':'+x+':'+y+':color=0x080b14,fillborders=left='+x+':right='+x+':top='+y+':bottom='+y+':mode=fade:color=0x080b14,format=yuv420p'
-      const dest = path.join(dir,'inviktus-'+name+'-v6.mp4')
-      run(['-i',source,'-vf',filter,'-c:v','libx264','-profile:v','baseline','-level','4.0','-preset','fast','-crf','20','-movflags','+faststart','-an',dest])
+      const filter = 'scale='+side+':'+side+',pad='+w+':'+h+':'+x+':'+y+':color=black'+(x||y?',fillborders=left='+x+':right='+x+':top='+y+':bottom='+y+':mode=smear':'')+',format=yuv420p'
+      const dest = path.join(dir,'inviktus-'+name+'-v7.mp4')
+      run(['-i',source,'-vf',filter,'-c:v','libx264','-profile:v','baseline','-level','4.1','-preset','fast','-crf','20','-movflags','+faststart','-an',dest])
       run(['-i',dest,'-f','null','-'])
-      console.log('Inviktus seamless screen composition: '+name+' '+w+'x'+h)
+      run(['-i',dest,'-vf','fps=20,scale=iw*2/3:ih*2/3','-an','-c:v','libwebp_anim','-quality','75','-loop','1',path.join(dir,'inviktus-'+name+'-motion-v7.webp')])
+      run(['-i',dest,'-frames:v','1',path.join(dir,'inviktus-'+name+'-frame-v7.jpg')])
+      console.log('Inviktus continuous video: '+name+' '+w+'x'+h)
     }
     // Validate the mobile video decodes and the non-looping fallback contains
     // the entire eight-second film, not a static placeholder.
