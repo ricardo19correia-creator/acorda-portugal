@@ -156,7 +156,7 @@ export default function RootLayout({
       // enabled when it can crop scenery, never the centered square artwork.
       var ratio = window.innerWidth / Math.max(1, window.innerHeight);
       var format = ratio < 0.75 ? 'portrait' : ratio < 1 ? 'tablet' : 'landscape';
-      window.__apLaunchSource = '/videos/inviktus-' + format + '-v5.mp4';
+      window.__apLaunchSource = '/videos/inviktus-' + format + '-v6.mp4';
       root.dataset.apLaunchFormat = format;
       // Start downloading the short Android film before the body, game assets,
       // and hydration. A bounded full buffer avoids a network stall mid-intro.
@@ -215,13 +215,13 @@ html.ap-launch-intro, html.ap-launch-intro body { background:#000 !important; ov
 #ap-launch-screen { display:none; position:fixed; inset:0; width:100vw; height:100vh; height:100dvh; z-index:2147483647; background:#000; overflow:hidden; }
 html.ap-launch-intro #ap-launch-screen { display:block; }
 html.ap-launch-intro body > :not(#ap-launch-screen) { visibility:hidden !important; }
-#ap-launch-screen { background:radial-gradient(ellipse at center,#101525 0%,#03050a 58%,#000 100%); }
-#ap-launch-ambient, #ap-launch-ambient-motion { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.65; filter:blur(36px); transform:scale(1.12); pointer-events:none; }
+#ap-launch-screen { background:#080b14; }
+#ap-launch-ambient, #ap-launch-ambient-motion { display:none !important; }
 #ap-launch-ambient-motion { opacity:0; }
 html.ap-launch-intro[data-ap-launch-playing="fallback"] #ap-launch-ambient-motion { opacity:.65; }
 #ap-launch-video, #ap-launch-poster, #ap-launch-motion { position:absolute; inset:0; width:100%; height:100%; max-width:none; max-height:none; object-fit:contain; object-position:50% 50%; pointer-events:none; }
 #ap-launch-video { opacity:1; display:block; }
-@media (min-aspect-ratio: 6/13) and (max-aspect-ratio: 3/4) { html[data-ap-launch-format="portrait"] #ap-launch-video { object-fit:cover; } }
+@media (min-aspect-ratio: 9/20) and (max-aspect-ratio: 3/4) { html[data-ap-launch-format="portrait"] #ap-launch-video { object-fit:cover; } }
 @media (min-aspect-ratio: 3/4) and (max-aspect-ratio: 1/1) { html[data-ap-launch-format="tablet"] #ap-launch-video { object-fit:cover; } }
 @media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 16/9) { html[data-ap-launch-format="landscape"] #ap-launch-video { object-fit:cover; } }
 #ap-launch-poster { opacity:1; z-index:1; }
