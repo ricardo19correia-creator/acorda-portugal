@@ -71,11 +71,13 @@ export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'lo
 
   // Redirecionar apenas quando o utilizador estiver autenticado E já tiver distrito confirmado
   useEffect(() => {
+    // Do not unmount the email registration form before its Firestore transaction commits.
+    if (mode === 'register' && (loading || error)) return
     if (authResolved && user && profile) {
       const destination = needsDistrictSelection ? '/jogar' : getPostLoginRedirectTarget(redirectTarget)
       router.push(destination)
     }
-  }, [user, profile, authResolved, needsDistrictSelection, redirectTarget, router])
+  }, [user, profile, authResolved, needsDistrictSelection, redirectTarget, router, mode, loading, error])
 
   // Email / Password Login
   const handleEmailLogin = async (e: React.FormEvent) => {

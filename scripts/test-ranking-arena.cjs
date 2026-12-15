@@ -7,15 +7,16 @@ const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.Modu
 const m = new Module('arena-data'); m._compile(compiled, 'arena-data.js')
 const {rankPlayers, searchPlayers, score, amount} = m.exports
 const players = [
-  {uid:'a',displayName:'Ana Santos',district:'Vila Real',xp:9800,accuracyRate:90,wins1v1:2,rating:1000},
-  {uid:'b',displayName:'João Costa',district:'Açores',xp:9800,accuracyRate:95,wins1v1:1,rating:1300},
-  {uid:'c',displayName:'Maria Silva',district:'Vila Real',xp:1200,accuracyRate:80,wins1v1:10,rating:1500},
-  {uid:'d',displayName:'Diogo Martins',district:'Vila Real',xp:9800,accuracyRate:90,wins1v1:2,rating:1000},
+  {uid:'a',displayName:'Ana Santos',district:'Vila Real',xp:9800,accuracyRate:90,wins1v1:2,losses1v1:0,draws1v1:0,rating:1000},
+  {uid:'b',displayName:'João Costa',district:'Açores',xp:9800,accuracyRate:95,wins1v1:1,losses1v1:0,draws1v1:0,rating:1300},
+  {uid:'c',displayName:'Maria Silva',district:'Vila Real',xp:1200,accuracyRate:80,wins1v1:10,losses1v1:0,draws1v1:0,rating:1500},
+  {uid:'d',displayName:'Diogo Martins',district:'Vila Real',xp:9800,accuracyRate:90,wins1v1:2,losses1v1:0,draws1v1:0,rating:1000},
 ]
 const national=rankPlayers(players,'nacional')
 assert.deepEqual(national.map(p=>p.uid),['b','a','d','c'])
 assert.deepEqual(national.map(p=>p.pos),[1,2,3,4])
 assert.deepEqual(rankPlayers(players,'duelos').map(p=>p.uid),['c','a','d','b'])
+assert.deepEqual(rankPlayers([{...players[0],wins1v1:0,duelsPlayed:0}],'duelos'),[])
 assert.deepEqual(rankPlayers(players,'distrito','Vila Real').map(p=>p.uid),['a','d','c'])
 assert.equal(rankPlayers(players,'distrito','Acores')[0].uid,'b')
 assert.equal(searchPlayers(national,'Joao')[0].pos,1)

@@ -64,6 +64,7 @@ export function extractUserCoins(data: any, fallback = 0): number {
     'balance',
     'virtualMoney',
     'walletBalance',
+    'acordaCoins', // Legacy fallback only: never override a canonical balance.
   ]
 
   for (const key of candidateKeys) {

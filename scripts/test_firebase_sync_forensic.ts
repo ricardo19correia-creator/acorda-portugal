@@ -122,9 +122,9 @@ runTest('Determinação determinística de nível a partir de XP', () => {
   assert.ok(levelXp >= 2, 'Nível com 10000 XP deve ser >= 2')
 })
 
-runTest('Nível explícito superior no Firestore é preservado', () => {
-  const level = extractUserLevel({ level: 15, xp: 0 })
-  assert.strictEqual(level, 15)
+runTest('Nível é derivado do XP canónico, nunca de um nível legado inconsistente', () => {
+  assert.strictEqual(extractUserLevel({ level: 15, xp: 0 }), 1)
+  assert.strictEqual(extractUserLevel({ level: 1, xp: 2500 }), 2)
 })
 
 // -------------------------------------------------------------

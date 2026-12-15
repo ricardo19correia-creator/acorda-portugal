@@ -319,7 +319,7 @@ export async function createNewUserDocument(
   _customAvatarUrl?: string
 ): Promise<void> {
   if (!user?.uid) return
-  const { doc, setDoc, serverTimestamp } = await import('firebase/firestore')
+  const { doc, serverTimestamp } = await import('firebase/firestore')
   const { db } = await import('@/lib/firebase')
   const { DEFAULT_AVATAR_URL, DEFAULT_AVATAR_ID } = await import('@/data/constants')
   const { FREE_AVATAR_IDS } = await import('@/lib/avatars')
@@ -410,93 +410,55 @@ export async function createNewUserDocument(
   }
 
   const userRef = doc(db, 'users', user.uid)
-  const { getDoc, getDocFromServer, runTransaction } = await import('firebase/firestore')
-  let existingSnap: any = null
-  try {
-    existingSnap = await getDocFromServer(userRef)
-  } catch {
-    try {
-      existingSnap = await getDoc(userRef)
-    } catch {}
+  const publicRef = doc(db, 'publicProfiles', user.uid)
+  const { runTransaction } = await import('firebase/firestore')
+  const { isValidDistrict } = await import('@/data/districts')
+  if (!isValidDistrict(canonicalDistrict) || !isValidCityForDistrict(canonicalDistrict, canonicalCity)) {
+    throw new Error('Distrito ou município inválido.')
   }
 
-  if (existingSnap && existingSnap.exists()) {
-    const existing = existingSnap.data()
-    // Documento já existe: NUNCA reiniciar xp, level, moedas ou inventário!
-    const updateData: Record<string, any> = {
+  // Read and write both profiles atomically. AuthProvider may create a starter
+  // document concurrently; retry the transaction and fill only missing identity.
+  // Never reset an existing wallet, XP, inventory or chosen territory.
+  await runTransaction(db, async tx => {
+    const [privateSnap, publicSnap] = await Promise.all([tx.get(userRef), tx.get(publicRef)])
+    const existing = privateSnap.data() || {}
+    const savedDistrict = normalizeDistrict(existing.district || '')
+    const district = savedDistrict && isValidDistrict(savedDistrict) ? savedDistrict : canonicalDistrict
+    const city = typeof existing.city === 'string' && isValidCityForDistrict(district, existing.city)
+      ? existing.city : district === canonicalDistrict ? canonicalCity : getDefaultCityForDistrict(district)
+    const displayName = existing.displayName || cleanName
+    const identity = {
+      uid: user.uid, displayName, district, city,
+      representedDistrict: district, representedCity: city,
       updatedAt: serverTimestamp(),
-      displayName: existing.displayName || cleanName,
-      name: existing.name || cleanName,
     }
-    if (!existing.district && canonicalDistrict) {
-      updateData.district = canonicalDistrict
-      updateData.representedDistrict = canonicalDistrict
-      updateData.districtLocked = true
+    const privateIdentity = {
+      ...identity, name: existing.name || displayName,
+      email: existing.email || user.email || '',
+      districtLocked: true, cityLocked: true,
     }
-    if (!existing.city && canonicalCity) {
-      updateData.city = canonicalCity
-      updateData.representedCity = canonicalCity
-      updateData.cityLocked = true
-    }
-    await setDoc(userRef, updateData, { merge: true })
+    if (privateSnap.exists()) tx.set(userRef, privateIdentity, { merge: true })
+    else tx.set(userRef, { ...initialData, ...privateIdentity })
 
-    try {
-      const publicProfileRef = doc(db, 'publicProfiles', user.uid)
-      await setDoc(
-        publicProfileRef,
-        {
-          uid: user.uid,
-          displayName: existing.displayName || cleanName,
-          district: existing.district || canonicalDistrict || 'Portugal',
-          city: existing.city || canonicalCity || '',
-          representedDistrict: existing.district || canonicalDistrict || 'Portugal',
-          representedCity: existing.city || canonicalCity || '',
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
-      )
-    } catch {}
-    return
-  }
-
-  const created = await runTransaction(db, async tx => {
-    const current = await tx.get(userRef)
-    if (current.exists()) return false
-    tx.set(userRef, initialData)
-    return true
+    if (publicSnap.exists()) {
+      tx.set(publicRef, identity, { merge: true })
+    } else {
+      tx.set(publicRef, {
+        ...identity,
+        photoURL: existing.photoURL || DEFAULT_AVATAR_URL,
+        avatar: existing.avatar || DEFAULT_AVATAR_URL,
+        avatarId: existing.avatarId || DEFAULT_AVATAR_ID,
+        equippedAvatar: existing.equippedAvatar || DEFAULT_AVATAR_ID,
+        xp: existing.xp ?? 0,
+        level: existing.level ?? 1,
+        title: existing.title || DEFAULT_STARTER_TITLE_NAME,
+        equippedTitle: existing.equippedTitle || DEFAULT_STARTER_TITLE_NAME,
+        equippedTitleId: existing.equippedTitleId || DEFAULT_STARTER_TITLE_ID,
+        equippedFrame: existing.equippedFrame || 'default',
+      })
+    }
   })
-  if (!created) return
-
-  try {
-    const publicProfileRef = doc(db, 'publicProfiles', user.uid)
-    await setDoc(
-      publicProfileRef,
-      {
-        uid: user.uid,
-        displayName: cleanName,
-        photoURL: DEFAULT_AVATAR_URL,
-        avatar: DEFAULT_AVATAR_URL,
-        avatarId: DEFAULT_AVATAR_ID,
-        equippedAvatar: DEFAULT_AVATAR_ID,
-        'equipped.avatar': DEFAULT_AVATAR_URL,
-        'equipped.avatarId': DEFAULT_AVATAR_ID,
-        district: canonicalDistrict,
-        city: canonicalCity,
-        representedDistrict: canonicalDistrict,
-        representedCity: canonicalCity,
-        level: initialLevel,
-        xp: initialXp,
-        title: DEFAULT_STARTER_TITLE_NAME,
-        equippedTitle: DEFAULT_STARTER_TITLE_NAME,
-        equippedTitleId: DEFAULT_STARTER_TITLE_ID,
-        equippedFrame: 'default',
-        updatedAt: serverTimestamp(),
-      },
-      { merge: true }
-    )
-  } catch (err) {
-    console.warn('[AUTH] Aviso ao sincronizar publicProfiles inicial:', err)
-  }
 }
 
 /**
