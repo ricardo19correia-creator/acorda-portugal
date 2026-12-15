@@ -503,7 +503,7 @@ export async function buyShopItem(userId: string, itemId: string): Promise<Purch
       }
 
       // 2. Verificar regras de consumíveis / ajudas (Anti-Pay-to-Win)
-      const consumableRule = getConsumableRule(itemId) || (item.type === 'consumable' ? getConsumableRule(item.id) : undefined)
+      const consumableRule = getConsumableRule(itemId)
       if (consumableRule) {
         const currentStock = currentInventory[consumableRule.canonicalId] || 0
         const quantityToAdd = consumableRule.quantityGranted || 1
