@@ -92,7 +92,7 @@ export async function verifyPlayerSession(request: Request, suppliedToken?: stri
     if (!identity || identity.anonymous) return null
     const db = getAdminFirestore()
     const [snap,profile,deleted] = await Promise.all([db.collection(SESSION_COLLECTION).doc(identity.uid).get(),db.collection('users').doc(identity.uid).get(),db.collection('deleted_accounts').doc(identity.uid).get()])
-    if(deleted.exists||snap.data()?.adminBlocked===true||profile.data()?.banned===true||profile.data()?.suspended===true)return null
+    if(!profile.exists||deleted.exists||snap.data()?.adminBlocked===true||profile.data()?.banned===true||profile.data()?.suspended===true)return null
     return ownsSession(snap.exists ? snap.data() as SessionRecord : null, secret) ? identity : null
   } catch { return null }
 }
@@ -152,7 +152,7 @@ export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret
   // check the private, authoritative lease; never trust a public ID or cache.
   if (action === 'status') {
     const [current,profile,deleted] = await Promise.all([ref.get(),userRef.get(),db.collection('deleted_accounts').doc(identity.uid).get()])
-    if(deleted.exists||current.data()?.adminBlocked===true||profile.data()?.banned===true||profile.data()?.suspended===true)return null
+    if(!profile.exists||deleted.exists||current.data()?.adminBlocked===true||profile.data()?.banned===true||profile.data()?.suspended===true)return null
     const existing = current.exists ? current.data() as SessionRecord : null
     return ownsSession(existing, secret) ? {sessionId:existing!.sessionId,secret:null} : null
   }

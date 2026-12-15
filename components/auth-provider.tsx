@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
-import { doc, setDoc, onSnapshot, serverTimestamp, getDoc, getDocFromServer, runTransaction } from 'firebase/firestore'
+import { doc, setDoc, onSnapshot, serverTimestamp, getDoc, getDocFromServer } from 'firebase/firestore'
 import { auth, db } from '@/lib/firebase'
 import { clearForeignAccountCache } from '@/lib/wallet-session'
 import { retryPendingXp } from '@/lib/pending-xp'
@@ -658,216 +658,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               }
             }
           } else {
-            // PROTEÇÃO CRÍTICA ANTI-RESET E ANTI-RESSURREIÇÃO:
-            // 1. Se a conta foi eliminada localmente, abortar imediatamente e desautenticar
-            const isDeletedLocally = typeof window !== 'undefined' && (
-              localStorage.getItem('account_deleted') === 'true' ||
-              sessionStorage.getItem('account_deleted') === 'true' ||
-              localStorage.getItem(`account_deleted_${currentUser.uid}`) === 'true'
-            )
-            if (isDeletedLocally) {
-              console.log('[AUTH] Conta marcada como eliminada. Ignorando criação default e encerrando sessão.')
-              setProfile(null)
-              setUser(null)
-              setProfileLoading(false)
-              try {
-                const { signOut } = await import('firebase/auth')
-                await signOut(auth)
-              } catch {}
-              return
-            }
-
-            // 2. Se docSnap veio da cache local (novo browser, aba incógnita, limpeza de cookies),
-            // NUNCA criar documento default nem sobrescrever XP! Aguardar pelo snapshot do servidor.
-            if (docSnap.metadata.fromCache) {
-              console.log('[AUTH] docSnap ausente na cache local, aguardando resposta autoritativa do servidor...')
-              return
-            }
-
-            // 3. Confirmar se a conta está registada em deleted_accounts (tombstone)
-            try {
-              const { getDoc, doc } = await import('firebase/firestore')
-              const tombSnap = await getDoc(doc(db, 'deleted_accounts', currentUser.uid))
-              if (tombSnap.exists()) {
-                console.log('[AUTH] Conta registada no índice deleted_accounts. Encerrando sessão imediatamente.')
-                if (typeof window !== 'undefined') {
-                  localStorage.setItem('account_deleted', 'true')
-                  sessionStorage.setItem('account_deleted', 'true')
-                  localStorage.setItem(`account_deleted_${currentUser.uid}`, 'true')
-                }
-                setProfile(null)
-                setUser(null)
-                setProfileLoading(false)
-                try {
-                  const { signOut } = await import('firebase/auth')
-                  await signOut(auth)
-                } catch {}
-                return
-              }
-            } catch {}
-
-            // 4. Confirmar ativamente no servidor Firestore se o utilizador existe antes de criar qualquer default
-            try {
-              const serverCheck = await getDocFromServer(userDocRef)
-              if (serverCheck.exists()) {
-                console.warn('[AUTH] Documento do utilizador já existe no servidor! Abortando criação default.')
-                return
-              }
-            } catch (checkErr) {
-              console.warn('[AUTH] Verificação no servidor falhou, adiando criação para evitar sobrescrita acidental:', checkErr)
-              return
-            }
-
-            // 5. Se a conta não é recém-criada (< 3 minutos), trata-se de conta apagada ou sem permissão.
-            // NUNCA criar documento default para contas antigas que não tenham documento no Firestore!
-            const accountCreationTime = currentUser.metadata.creationTime ? new Date(currentUser.metadata.creationTime).getTime() : 0
-            const isBrandNewAccount = accountCreationTime > 0 && (Date.now() - accountCreationTime < 180_000)
-            if (!isBrandNewAccount) {
-              console.warn('[AUTH] Conta antiga sem documento no Firestore. Abortando recriação fantasma e encerrando sessão.')
-              setProfile(null)
-              setUser(null)
-              setProfileLoading(false)
-              try {
-                const { signOut } = await import('firebase/auth')
-                await signOut(auth)
-              } catch {}
-              return
-            }
-
-            // Novo Utilizador Legítimo (< 3 min) — Criar documento com defaults e merge seguro
-            const fallbackName = currentUser.displayName || currentUser.email?.split('@')[0] || 'Jogador'
-            const fallbackAvatar = DEFAULT_AVATAR.image
-            const fallbackAvatarId = STARTER_AVATAR_ID
-
-            // Novo utilizador genuíno: NUNCA herda XP ou moedas do dispositivo
-            const initialXp = 0
-            const initialLevel = 1
-
-            const defaultProfileData = {
-              uid: currentUser.uid,
-              displayName: fallbackName,
-              name: fallbackName,
-              email: currentUser.email || '',
-              photoURL: fallbackAvatar,
-              avatar: fallbackAvatar,
-              avatarId: fallbackAvatarId,
-              equippedAvatar: fallbackAvatarId,
-              district: '',
-              districtLocked: false,
-              level: initialLevel,
-              xp: initialXp,
-              coins: ECONOMY_CONFIG.INITIAL_BONUS_COINS,
-              acordas: ECONOMY_CONFIG.INITIAL_BONUS_COINS,
-              euros: ECONOMY_CONFIG.INITIAL_BONUS_COINS,
-              moedas: ECONOMY_CONFIG.INITIAL_BONUS_COINS,
-              title: DEFAULT_STARTER_TITLE_NAME,
-              equippedTitle: DEFAULT_STARTER_TITLE_NAME,
-              equippedTitleId: DEFAULT_STARTER_TITLE_ID,
-              equippedFrame: 'default',
-              unlockedFrames: ['default'],
-              unlockedAvatars: [...FREE_AVATAR_IDS],
-              unlockedAchievements: [],
-              claimedAchievements: {},
-              badges: ['novico'],
-              inventory: {
-                avatars: [...FREE_AVATAR_IDS],
-                arenas: ['arena_1'],
-                titles: [DEFAULT_STARTER_TITLE_ID],
-                taunts: ['pack_basico'],
-                frames: ['default'],
-                utilities: { fiftyFifty: 0, freezeTime: 0, publicVote: 0 },
-              },
-              equipped: {
-                avatar: fallbackAvatar,
-                avatarId: fallbackAvatarId,
-                title: DEFAULT_STARTER_TITLE_ID,
-                titleId: DEFAULT_STARTER_TITLE_ID,
-                titleName: DEFAULT_STARTER_TITLE_NAME,
-                arena: 'arena_1',
-                frameId: 'default',
-              },
-              consumables: { help5050: 0, freezeTime: 0, publicVote: 0 },
-              createdAt: serverTimestamp(),
-              updatedAt: serverTimestamp(),
-            }
-
-            const publicProfileRef = doc(db, 'publicProfiles', currentUser.uid)
-            try {
-              const created = await runTransaction(db, async tx => {
-                const [current, pub] = await Promise.all([tx.get(userDocRef), tx.get(publicProfileRef)])
-                if (current.exists()) return false
-                tx.set(userDocRef, defaultProfileData)
-                if (!pub.exists()) tx.set(publicProfileRef, {
-                uid: currentUser.uid,
-                displayName: fallbackName,
-                photoURL: fallbackAvatar,
-                avatar: fallbackAvatar,
-                avatarId: fallbackAvatarId,
-                equippedAvatar: fallbackAvatarId,
-                'equipped.avatar': fallbackAvatar,
-                'equipped.avatarId': fallbackAvatarId,
-                district: 'Portugal',
-                level: initialLevel,
-                xp: initialXp,
-                title: DEFAULT_STARTER_TITLE_NAME,
-                equippedTitle: DEFAULT_STARTER_TITLE_NAME,
-                equippedTitleId: DEFAULT_STARTER_TITLE_ID,
-                equippedFrame: 'default',
-                updatedAt: serverTimestamp(),
-              })
-                return true
-              })
-              if (!created || auth.currentUser?.uid !== currentUser.uid) return
-            } catch (createErr) {
-              console.warn('[AUTH] Não foi possível criar o perfil inicial:', createErr)
-              return
-            }
-
-            setProfile({
-              uid: currentUser.uid,
-              displayName: fallbackName,
-              email: currentUser.email || '',
-              photoURL: fallbackAvatar,
-              district: '',
-              districtLocked: false,
-              level: initialLevel,
-              xp: initialXp,
-              coins: ECONOMY_CONFIG.INITIAL_BONUS_COINS,
-              acordas: ECONOMY_CONFIG.INITIAL_BONUS_COINS,
-              euros: ECONOMY_CONFIG.INITIAL_BONUS_COINS,
-              moedas: ECONOMY_CONFIG.INITIAL_BONUS_COINS,
-              streak: 0,
-              gamesPlayed: 0,
-              wins: 0,
-              losses: 0,
-              correctAnswers: 0,
-              incorrectAnswers: 0,
-              totalQuestions: 0,
-              bestStreak: 0,
-              unlockedAchievements: [],
-              badges: ['novico'],
-              title: DEFAULT_STARTER_TITLE_NAME,
-              equippedTitle: DEFAULT_STARTER_TITLE_NAME,
-              equippedTitleId: DEFAULT_STARTER_TITLE_ID,
-              inventory: {
-                avatars: [...FREE_AVATAR_IDS],
-                arenas: ['arena_1'],
-                titles: [DEFAULT_STARTER_TITLE_ID],
-                taunts: ['pack_basico'],
-                frames: ['default'],
-                utilities: { fiftyFifty: 0, freezeTime: 0, publicVote: 0 },
-              },
-              equipped: {
-                avatar: fallbackAvatar,
-                avatarId: fallbackAvatarId,
-                title: DEFAULT_STARTER_TITLE_ID,
-                arena: 'arena_1',
-              },
-              consumables: { help5050: 0, freezeTime: 0, publicVote: 0 },
-            } as UserProfile)
+            // The verified server session is the only profile provisioner.
+            // Never fabricate a replacement from the browser, even for a recent
+            // account. A missing server document must not expose playable defaults.
+            if (docSnap.metadata.fromCache) return
+            setProfile(null)
+            setNeedsDistrictSelection(false)
+            setProfileError('Perfil não confirmado pelo servidor. Volta a iniciar sessão para recuperar o acesso.')
             setProfileLoading(false)
-            setNeedsDistrictSelection(true)
-            setAuthStatus('AUTHENTICATED')
+            setAuthStatus('FIRESTORE_TEMPORARY_ERROR')
+
           }
         },
         (error) => {

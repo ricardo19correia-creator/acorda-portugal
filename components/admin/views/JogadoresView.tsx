@@ -154,6 +154,22 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
     }
   }
 
+  const handleDeleteOrphan = async (player: any) => {
+    if(isSubmitting || player.registrationStatus!=='missing')return
+    if(!confirm(`Eliminar definitivamente o perfil órfão de ${player.displayName || player.uid}? Esta ação elimina os dados restantes e não pode ser desfeita.`))return
+    setIsSubmitting(true)
+    try{
+      const token=await getIdToken()
+      if(!token)throw new Error('Sessão administrativa inválida.')
+      const res=await fetch('/api/admin/players',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({action:'delete_orphan',targetUid:player.uid,data:{confirmation:player.uid}})})
+      const data=await res.json()
+      if(!res.ok||!data.success)throw new Error(data.error||'Não foi possível eliminar o perfil.')
+      showToast(data.message)
+      await loadPlayers()
+    }catch(e){alert(e instanceof Error?e.message:'Falha na eliminação.')}
+    finally{setIsSubmitting(false)}
+  }
+
   const handleRestore = async (player: any) => {
     if (!confirm(`Restaurar a conta do jogador ${player.displayName || player.uid}?`)) return
 
@@ -244,6 +260,7 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
             <option value="ACTIVE">✅ Ativos</option>
             <option value="SUSPENDED">⏳ Suspensos</option>
             <option value="BANNED">🚫 Banidos</option>
+            <option value="ORPHANED">Perfis órfãos</option>
           </select>
 
           <button
@@ -289,6 +306,8 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
                 </tr>
               ) : (
                 players.map((p) => {
+                  const isOrphan = p.registrationStatus === 'missing'
+                  const authUnavailable = !p.registrationStatus || p.registrationStatus === 'unavailable'
                   const isBanned = p.banned || p.accountStatus === 'BANNED'
                   const isSuspended = p.suspended || p.accountStatus === 'SUSPENDED'
 
@@ -302,7 +321,7 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
                           <div className="flex flex-col min-w-0">
                             <button type="button" onClick={()=>openDossier(p)} className="font-bold text-emerald-300 underline text-left truncate">{p.displayName || 'Jogador'}</button>
                             <span className="text-[10px] text-slate-400 font-mono">@{p.username || p.uid?.slice(0, 8)}</span>
-                            <span className="text-[10px] text-slate-300">Firebase: {({google:'Google',password:'Email',both:'Google + email',missing:'Conta inexistente',disabled:'Desativada',unsupported:'Não elegível',unavailable:'Indisponível'} as Record<string,string>)[p.registrationStatus] || 'Por verificar'}</span>
+                            <span className="text-[10px] text-slate-300">Firebase: {({google:'Google',password:'Email',both:'Google + email',federated:'Conta federada',missing:'Conta inexistente',disabled:'Desativada',unsupported:'Não elegível',unavailable:'Indisponível'} as Record<string,string>)[p.registrationStatus] || 'Por verificar'}</span>
                             <span className={p.rankingStatus==='INCLUDED'?'text-[10px] text-emerald-300':'text-[10px] text-amber-300'}>{p.rankingStatus==='INCLUDED'?'No ranking':p.rankingStatus==='EXCLUDED'?'Fora do ranking':'Ranking por verificar'}</span>
                           </div>
                         </div>
@@ -333,7 +352,11 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
                       </td>
 
                       <td className="px-4 py-3.5">
-                        {isBanned ? (
+                        {isOrphan ? (
+                          <span className="text-[10px] font-black uppercase text-amber-300">Perfil órfão</span>
+                        ) : authUnavailable ? (
+                          <span className="text-[10px] font-black uppercase text-slate-400">Por verificar</span>
+                        ) : isBanned ? (
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-red-500/20 text-red-400 border border-red-500/40">
                             Banido
                           </span>
@@ -351,6 +374,7 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
                       <td className="px-5 py-3.5 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <button type="button" onClick={()=>openDossier(p)} className="p-1.5 rounded-lg border border-emerald-500/30 text-emerald-300" title="Ficha do jogador">Ficha</button>
+                          {isOrphan ? <button type="button" disabled={isSubmitting} onClick={()=>handleDeleteOrphan(p)} className="whitespace-nowrap px-2 py-1.5 rounded-lg border border-red-500/40 text-red-300">Eliminar órfão</button> : !authUnavailable && <>
                           <button type="button" onClick={()=>{setSelectedPlayer(p);setModalReason('');setActionModalType('disconnect')}} className="p-1.5 rounded-lg border border-white/10" title="Desligar sessão">Sair</button>
                           {!isBanned&&!isSuspended&&<button type="button" onClick={()=>{setSelectedPlayer(p);setModalReason('');setActionModalType('suspend')}} className="p-1.5 rounded-lg border border-amber-500/30 text-amber-300" title="Suspender conta">Susp.</button>}
                           <button type="button" onClick={()=>openCoinAction(p,'credit')} className="whitespace-nowrap px-2 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 font-bold">+ Acordas</button>
@@ -394,6 +418,7 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
                               <Ban className="h-3.5 w-3.5" />
                             </button>
                           )}
+                          </>}
                         </div>
                       </td>
                     </tr>

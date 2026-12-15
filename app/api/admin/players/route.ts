@@ -3,7 +3,8 @@ import { verifyAdminRequest } from '@/lib/admin-auth'
 import { getAdminFirestore } from '@/lib/firebase-admin'
 import { lookupRegistrations } from '@/lib/account-registration'
 import { readArenaRanking } from '@/lib/arena-ranking-source'
-import { FieldPath } from 'firebase-admin/firestore'
+import { FieldPath, FieldValue } from 'firebase-admin/firestore'
+import { deleteUserCompletely } from '@/lib/account-deletion'
 import { adminPlayer,adminGame,adminTransaction,adminDate,validAdminUid,mutateAdminPlayer,AdminControlError } from '@/lib/admin-player-control'
 import { VERIFIED_PRESENCE_COLLECTION,filterActiveRealPlayers } from '@/lib/presence-core'
 import { COROA_EVENT_ID } from '@/lib/events-service'
@@ -50,7 +51,6 @@ export async function GET(req:Request){
         const p=adminPlayer(d.id,d.data())
         if(search&&![p.displayName,p.username,p.email,p.uid].some(v=>v.toLocaleLowerCase('pt-PT').includes(search)))continue
         if(district!=='all'&&p.district!==district)continue
-        if(status!=='all'&&p.accountStatus!==status)continue
         players.push(p)
         if(players.length===limit){more=true;break}
       }
@@ -64,9 +64,10 @@ export async function GET(req:Request){
     const ranked=new Set(ranking?.players.map(p=>p.uid)||[])
     const checkedPlayers=players.map(p=>({
       ...p,
+      accountStatus:registrations?.get(p.uid)?.status==='missing'?'ORPHANED':p.accountStatus,
       registrationStatus:registrations?.get(p.uid)?.status||'unavailable',
       rankingStatus:ranked.has(p.uid)?'INCLUDED':!ranking||ranking.partial?'UNKNOWN':'EXCLUDED',
-    }))
+    })).filter(p=>status==='all'||p.accountStatus===status)
     return json({success:true,players:checkedPlayers,totalCount:checkedPlayers.length,nextCursor:more&&cursor?cursor:null})
   }catch{ return json({error:'Não foi possível consultar os jogadores.'},503) }
 }
@@ -74,6 +75,26 @@ export async function POST(req:Request){
   const auth=await verifyAdminRequest(req);if(!auth.authorized||!auth.adminUser)return json({error:auth.error},auth.status)
   try{
     const {action,targetUid,data}=await req.json()
+    if(!validAdminUid(targetUid))return json({error:'UID inválido.'},400)
+    // An Auth outage is not evidence that an account is missing.
+    const registration=(await lookupRegistrations([targetUid])).get(targetUid)
+    if(!registration)return json({error:'Identidade Firebase por verificar.'},503)
+    if(action==='delete_orphan'){
+      if(auth.adminUser.role!=='owner'||auth.adminUser.uid===targetUid)return json({error:'Operação reservada ao proprietário.'},403)
+      if(registration.status!=='missing'||data?.confirmation!==targetUid)return json({error:'O perfil não está confirmado como órfão ou falta confirmação.'},409)
+      const db=getAdminFirestore()
+      const profile=await db.collection('users').doc(targetUid).get()
+      if(!profile.exists)return json({error:'Perfil não encontrado.'},404)
+      // Preserve audit evidence. Never merge by name/email or delete automatically.
+      const audit=db.collection('adminAuditLogs').doc()
+      await audit.create({id:audit.id,adminUid:auth.adminUser.uid,action:'PLAYER_DELETE_ORPHAN',entity:'USER',entityId:targetUid,status:'PENDING',timestamp:new Date().toISOString(),createdAt:FieldValue.serverTimestamp()})
+      try{
+        await deleteUserCompletely(targetUid,profile.data()?.email)
+        await audit.update({status:'SUCCESS'})
+        return json({success:true,message:'Perfil órfão eliminado.'})
+      }catch(e){await audit.update({status:'FAILED'}).catch(()=>{});throw e}
+    }
+    if(registration.status==='missing')return json({error:'Perfil órfão: não é possível alterar saldo, XP ou sessão de uma conta inexistente.'},409)
     const result=await mutateAdminPlayer(auth.adminUser,targetUid,action,data)
     return json({success:true,...result})
   }catch(e){return json({error:e instanceof AdminControlError?e.message:'A ação não foi concluída.'},e instanceof AdminControlError?e.status:500)}
