@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { verifyAdminRequest } from '@/lib/admin-auth'
 import { getAdminFirestore } from '@/lib/firebase-admin'
 import { lookupRegistrations } from '@/lib/account-registration'
+import { readArenaRanking } from '@/lib/arena-ranking-source'
 import { FieldPath } from 'firebase-admin/firestore'
 import { adminPlayer,adminGame,adminTransaction,adminDate,validAdminUid,mutateAdminPlayer,AdminControlError } from '@/lib/admin-player-control'
 import { VERIFIED_PRESENCE_COLLECTION,filterActiveRealPlayers } from '@/lib/presence-core'
@@ -54,7 +55,19 @@ export async function GET(req:Request){
         if(players.length===limit){more=true;break}
       }
     }
-    return json({success:true,players,totalCount:players.length,nextCursor:more&&cursor?cursor:null})
+    // The admin panel must not imply that an active Firestore document is a
+    // verified ranked account. Report exact Auth and public ranking membership.
+    const [registrations,ranking]=await Promise.all([
+      lookupRegistrations(players.map(p=>p.uid)).catch(()=>null),
+      readArenaRanking(db).catch(()=>null),
+    ])
+    const ranked=new Set(ranking?.players.map(p=>p.uid)||[])
+    const checkedPlayers=players.map(p=>({
+      ...p,
+      registrationStatus:registrations?.get(p.uid)?.status||'unavailable',
+      rankingStatus:ranked.has(p.uid)?'INCLUDED':!ranking||ranking.partial?'UNKNOWN':'EXCLUDED',
+    }))
+    return json({success:true,players:checkedPlayers,totalCount:checkedPlayers.length,nextCursor:more&&cursor?cursor:null})
   }catch{ return json({error:'Não foi possível consultar os jogadores.'},503) }
 }
 export async function POST(req:Request){
