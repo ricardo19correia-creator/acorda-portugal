@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { verifyAdminRequest } from '@/lib/admin-auth'
 import { getAdminFirestore } from '@/lib/firebase-admin'
-import { lookupRegistrations } from '@/lib/account-registration'
+import { lookupRegistrations, isRegistered } from '@/lib/account-registration'
 import { FieldPath } from 'firebase-admin/firestore'
 import { adminPlayer,adminGame,adminTransaction,adminDate,validAdminUid,mutateAdminPlayer,AdminControlError } from '@/lib/admin-player-control'
 import { VERIFIED_PRESENCE_COLLECTION,filterActiveRealPlayers } from '@/lib/presence-core'
@@ -54,7 +54,9 @@ export async function GET(req:Request){
         if(players.length===limit){more=true;break}
       }
     }
-    return json({success:true,players,totalCount:players.length,nextCursor:more&&cursor?cursor:null})
+    const registrations=await lookupRegistrations(players.map(p=>p.uid))
+    const enriched=players.map(p=>({...p,registrationStatus:registrations.get(p.uid)?.status||'missing',registered:isRegistered(registrations.get(p.uid))}))
+    return json({success:true,players:enriched,totalCount:players.length,nextCursor:more&&cursor?cursor:null})
   }catch{ return json({error:'Não foi possível consultar os jogadores.'},503) }
 }
 export async function POST(req:Request){
