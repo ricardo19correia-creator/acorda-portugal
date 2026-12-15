@@ -30,10 +30,10 @@ import {
   verifyBeforeUpdateEmail,
   updatePassword,
   reauthenticateWithCredential,
-  EmailAuthProvider,
-  sendEmailVerification
+  EmailAuthProvider
 } from 'firebase/auth'
 import { db, auth } from '@/lib/firebase'
+import { requestEmailVerification } from '@/lib/password-recovery'
 import { useEconomy } from '@/context/economy-context'
 import { useAuth } from '@/components/auth-provider'
 import { VaultSessionOnly } from '@/components/vault/VaultSessionOnly'
@@ -440,9 +440,8 @@ function PerfilContent() {
 
     try {
       if (auth.currentUser.uid !== user?.uid || !auth.currentUser.email) throw new Error('Email da conta indisponível. Volta a entrar.')
-      auth.languageCode = 'pt-PT'
-      await sendEmailVerification(auth.currentUser)
-      setVerificationSentMessage('Email de verificação enviado! Verifica a tua caixa de correio.')
+      await requestEmailVerification(auth, auth.currentUser)
+      setVerificationSentMessage('Pedido aceite pelo Firebase. Verifica a caixa de entrada e o spam.')
     } catch (err: any) {
       setVerificationError(mapAccountError(err))
     } finally {

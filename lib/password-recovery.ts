@@ -1,4 +1,4 @@
-import { sendEmailVerification, sendPasswordResetEmail, type Auth, type User } from 'firebase/auth'
+import { sendPasswordResetEmail, type Auth, type User } from 'firebase/auth'
 
 export const PASSWORD_RECOVERY_MESSAGE =
   'Se existir uma conta associada a este email, receberás uma ligação segura para recuperar a palavra-passe. Verifica também o spam.'
@@ -14,27 +14,22 @@ export async function requestPasswordRecovery(auth: Auth, email: string): Promis
   }
 }
 
-/** Firebase sends the one-time verification link; no transactional email provider is required. */
+/** Firebase sends the one-time link to the address bound to the signed-in UID. */
 export async function requestEmailVerification(auth: Auth, user: User): Promise<void> {
   if (auth.currentUser?.uid !== user.uid || user.isAnonymous || !user.email) throw new Error('Email da conta indisponível. Volta a entrar.')
   if (user.emailVerified) return
-  auth.languageCode = 'pt-PT'
-  await sendEmailVerification(user)
+  const token = await user.getIdToken()
+  if (auth.currentUser?.uid !== user.uid) throw new Error('A conta ativa mudou.')
+  const response = await fetch('/api/account/verification-email', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + token },
+    cache: 'no-store', signal: AbortSignal.timeout(20000),
+  })
+  const result = await response.json().catch(() => null)
+  if (!response.ok || result?.ok !== true) throw new Error(result?.error || 'Não foi possível solicitar o email de confirmação. Tenta novamente.')
 }
 
-/** A delivery failure must never turn a completed registration into a failed account. */
+/** Never report a failed email request as a failed registration. */
 export async function sendRegistrationVerification(auth: Auth, user: User): Promise<boolean> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  try {
-    await Promise.race([
-      requestEmailVerification(auth, user),
-      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('Verification delivery timeout')), 5000) }),
-    ])
-    return true
-  } catch {
-    console.warn('[AUTH] Verification email unavailable; player can retry from account settings.')
-    return false
-  } finally {
-    if (timer !== undefined) clearTimeout(timer)
-  }
+  try { await requestEmailVerification(auth, user); return true }
+  catch { return false }
 }

@@ -372,13 +372,13 @@ export function ProfilePanel({
 
     try {
       setLoading(true)
+      let sent = false
       await withExclusiveLogin(async () => {
         const credential = await createUserWithEmailAndPassword(auth, email, password)
+        sent = await sendRegistrationVerification(auth, credential.user)
         await updateProfile(credential.user, { displayName: name })
         return credential
       })
-      const registeredUser = auth.currentUser
-      const sent = registeredUser ? await sendRegistrationVerification(auth, registeredUser) : false
       setMessage(sent ? 'Conta criada! Confirma o email na tua caixa de correio.' : 'Conta criada! Podes reenviar a confirmação nas definições do perfil.')
       onAuthChangeRef.current?.()
     } catch (err: any) {

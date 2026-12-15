@@ -65,6 +65,7 @@ export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'lo
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(searchParams.get('auth') === 'android' ? 'Não foi possível concluir o início de sessão na app. Tenta novamente.' : searchParams.get('session') === 'changed' ? 'Não foi possível confirmar a sessão deste dispositivo. Inicia sessão novamente.' : null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
+  const [verificationResult, setVerificationResult] = useState<'sent' | 'failed' | null>(null)
 
   // Hook que processa retorno do redirecionamento do Google de forma resiliente
   useCheckRedirectLogin(redirectTarget, (err) => setError(err))
@@ -72,12 +73,12 @@ export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'lo
   // Redirecionar apenas quando o utilizador estiver autenticado E já tiver distrito confirmado
   useEffect(() => {
     // Do not unmount the email registration form before its Firestore transaction commits.
-    if (mode === 'register' && (loading || error)) return
+    if (mode === 'register' && (loading || error || verificationResult)) return
     if (authResolved && user && profile) {
       const destination = needsDistrictSelection ? '/jogar' : getPostLoginRedirectTarget(redirectTarget)
       router.push(destination)
     }
-  }, [user, profile, authResolved, needsDistrictSelection, redirectTarget, router, mode, loading, error])
+  }, [user, profile, authResolved, needsDistrictSelection, redirectTarget, router, mode, loading, error, verificationResult])
 
   // Email / Password Login
   const handleEmailLogin = async (e: React.FormEvent) => {
@@ -166,18 +167,18 @@ export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'lo
 
     setLoading(true)
     try {
+      let sent = false
       await withExclusiveLogin(async () => {
         const credential = await createUserWithEmailAndPassword(auth, cleanEmail, cleanPassword)
+        sent = await sendRegistrationVerification(auth, credential.user)
         await updateProfile(credential.user, { displayName: cleanName })
         return credential
       })
       const registeredUser = auth.currentUser
       if (!registeredUser) throw new Error('Não foi possível confirmar a nova conta.')
       await createNewUserDocument(registeredUser, cleanDistrict, cleanCity, cleanName)
-      await sendRegistrationVerification(auth, registeredUser)
-
-      const destination = getPostLoginRedirectTarget(redirectTarget)
-      router.push(destination)
+      setVerificationResult(sent ? 'sent' : 'failed')
+      setLoading(false)
     } catch (err: any) {
       setError(mapAuthErrorMessage(err))
       setLoading(false)
@@ -218,7 +219,7 @@ export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'lo
   }
 
   const changeMode=(next:'login'|'register'|'reset')=>{
-    if(loading)return
+    if(loading || verificationResult)return
     setMode(next)
     setError(null)
     setSuccessMessage(null)
@@ -238,7 +239,12 @@ export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'lo
             <h1 id="auth-title">{mode==='login'?'Bem-vindo de volta.':mode==='register'?'Cria o teu legado.':'Recupera o acesso.'}</h1>
             <p>{mode==='login'?'Inicia sessão para voltares à arena.':mode==='register'?'Cria a tua conta e representa Portugal.':'Introduz o email associado à tua conta.'}</p>
           </div>
-          {mode!=='reset'&&<>
+          {verificationResult&&<div className={styles.form}>
+            <div className={verificationResult==='sent'?styles.success:styles.alert} role="status"><Mail size={18}/><span>{verificationResult==='sent'?'Conta criada! O Firebase aceitou o envio do email de confirmação. Verifica a caixa de entrada e o spam.':'Conta criada, mas não foi possível confirmar o envio do email. Podes tentar novamente.'}</span></div>
+            <button type="button" className={styles.primary} onClick={()=>router.push(getPostLoginRedirectTarget(redirectTarget))}>Continuar para o jogo <ArrowRight size={19}/></button>
+            <button type="button" className={styles.backLink} disabled={loading} onClick={async()=>{const current=auth.currentUser;if(!current)return;setLoading(true);try{const sent=await sendRegistrationVerification(auth,current);setVerificationResult(sent?'sent':'failed')}finally{setLoading(false)}}}>{loading?'A enviar…':'Reenviar email de confirmação'}</button>
+          </div>}
+          {!verificationResult&&mode!=='reset'&&<>
             <div className={styles.tabs} role="group" aria-label="Tipo de acesso">
               <button type="button" aria-pressed={mode==='login'} disabled={loading} onClick={()=>changeMode('login')}>Iniciar sessão</button>
               <button type="button" aria-pressed={mode==='register'} disabled={loading} onClick={()=>changeMode('register')}>Criar conta</button>
@@ -254,7 +260,7 @@ export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'lo
             <PasswordField label="Palavra-passe" id="login-password" help={<button className={styles.textButton} type="button" disabled={loading} onClick={()=>changeMode('reset')}>Esqueceste-te?</button>} autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="A tua palavra-passe"/>
             <FormSubmit loading={loading} loadingText="A autenticar…">Entrar no jogo</FormSubmit>
           </form>}
-          {mode==='register'&&<form className={styles.form} onSubmit={handleRegister}>
+          {!verificationResult&&mode==='register'&&<form className={styles.form} onSubmit={handleRegister}>
             <div className={styles.formSection}><span>01</span> PERFIL DE JOGADOR</div>
             <Field label="Nome de jogador" id="register-name" icon={<User size={18}/>} type="text" autoComplete="nickname" required value={name} onChange={e=>setName(e.target.value)} placeholder="Ex.: Viriato_PT"/>
             <div className={styles.twoFields}>
