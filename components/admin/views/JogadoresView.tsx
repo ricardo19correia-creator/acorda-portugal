@@ -302,6 +302,8 @@ export function JogadoresView({ getIdToken }: JogadoresViewProps) {
                           <div className="flex flex-col min-w-0">
                             <button type="button" onClick={()=>openDossier(p)} className="font-bold text-emerald-300 underline text-left truncate">{p.displayName || 'Jogador'}</button>
                             <span className="text-[10px] text-slate-400 font-mono">@{p.username || p.uid?.slice(0, 8)}</span>
+                            <span className="text-[10px] text-slate-300">Firebase: {({google:'Google',password:'Email',both:'Google + email',missing:'Conta inexistente',disabled:'Desativada',unsupported:'Não elegível',unavailable:'Indisponível'} as Record<string,string>)[p.registrationStatus] || 'Por verificar'}</span>
+                            <span className={p.rankingStatus==='INCLUDED'?'text-[10px] text-emerald-300':'text-[10px] text-amber-300'}>{p.rankingStatus==='INCLUDED'?'No ranking':p.rankingStatus==='EXCLUDED'?'Fora do ranking':'Ranking por verificar'}</span>
                           </div>
                         </div>
                       </td>
