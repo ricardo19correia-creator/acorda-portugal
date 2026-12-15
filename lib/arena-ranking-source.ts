@@ -105,7 +105,12 @@ export async function readArenaRanking(db: Firestore, get: (query: Query) => Pro
   const candidates = mergeArenaRanking(publicProfiles, users, deletedIds)
   let registered: RankingPlayer[]
   if (authUsers) {
-    registered = candidates.filter(p => authUsers.has(p.uid))
+    // Batch enumeration can lag a newly linked account. Verify any existing
+    // profile omitted by that listing using the exact UID lookup before exclusion.
+    // Never admit a missing, disabled, anonymous or unsupported account.
+    const omitted = candidates.filter(p => !authUsers.has(p.uid))
+    const exact = await lookupRegistrations(omitted.map(p => p.uid))
+    registered = candidates.filter(p => authUsers.has(p.uid) || isRegistered(exact.get(p.uid)))
     for (const [uid, account] of authUsers) {
       if (knownIds.has(uid) || deletedSet.has(uid) || !isArenaHuman(uid, {})) continue
       // Only public-safe fields. No email, wallet, invented location or Auth photo.
