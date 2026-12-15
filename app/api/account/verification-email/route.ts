@@ -16,7 +16,7 @@ const errors: Record<string, string> = {
 }
 
 export async function POST(request: Request) {
-  const token = request.headers.get('authorization')?.match(/^Bearer ([\\w-]+\\.[\\w-]+\\.[\\w-]+)$/)?.[1]
+  const token = request.headers.get('authorization')?.match(/^Bearer ([A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]+)$/)?.[1]
   if (!token || token.length > 16384) return NextResponse.json({ok:false,error:'Inicia sessão novamente.'},{status:401,headers})
   // The provider validates the ID token and derives the destination from it.
   // Never accept a recipient, project, or action URL from the caller.
