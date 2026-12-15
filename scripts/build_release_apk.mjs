@@ -46,7 +46,7 @@ try {
   // Package the same dedicated screen-format films as the web release.
   execFileSync(process.execPath, [path.join(root, 'build-support', 'prepare-studio-opening.cjs')], { cwd: root, env, stdio: 'inherit' })
   for (const format of ['portrait', 'tablet', 'landscape']) {
-    fs.copyFileSync(path.join(root, 'public', 'videos', 'inviktus-' + format + '-v6.mp4'),
+    fs.copyFileSync(path.join(root, 'public', 'videos', 'inviktus-' + format + '-native-v7.mp4'),
       path.join(root, 'android', 'app', 'src', 'main', 'res', 'raw', 'inviktus_' + format + '.mp4'))
   }
   execFileSync(process.execPath, [path.join(root, 'node_modules', '@capacitor', 'cli', 'bin', 'capacitor'), 'sync', 'android'], { cwd: root, env, stdio: 'inherit' })
