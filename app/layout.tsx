@@ -152,12 +152,9 @@ export default function RootLayout({
     if (home && navigator.userAgent.indexOf('InviktusNativeIntro/1') === -1 && (nativeApp || !matchMedia('(prefers-reduced-motion: reduce)').matches)) {
       var root = document.documentElement;
       root.classList.add('ap-launch-intro');
-      // Use the rendered composition closest to the window. Cover is only
-      // enabled when it can crop scenery, never the centered square artwork.
-      var ratio = window.innerWidth / Math.max(1, window.innerHeight);
-      var format = ratio < 0.75 ? 'portrait' : ratio < 1 ? 'tablet' : 'landscape';
-      window.__apLaunchSource = '/videos/inviktus-' + format + '-v6.mp4';
-      root.dataset.apLaunchFormat = format;
+      // Keep the approved square film intact; the responsive full-bleed
+      // stage extends its dark cinematic surroundings independently.
+      window.__apLaunchSource = '/videos/inviktus-android-v4.mp4';
       // Start downloading the short Android film before the body, game assets,
       // and hydration. A bounded full buffer avoids a network stall mid-intro.
       if (/Android/i.test(navigator.userAgent) && typeof fetch === 'function') {
@@ -215,15 +212,24 @@ html.ap-launch-intro, html.ap-launch-intro body { background:#000 !important; ov
 #ap-launch-screen { display:none; position:fixed; inset:0; width:100vw; height:100vh; height:100dvh; z-index:2147483647; background:#000; overflow:hidden; }
 html.ap-launch-intro #ap-launch-screen { display:block; }
 html.ap-launch-intro body > :not(#ap-launch-screen) { visibility:hidden !important; }
-#ap-launch-screen { background:#080b14; }
+#ap-launch-screen {
+  --ap-film-side: min(100vw, 100vh);
+  --ap-film-side: min(100vw, 100dvh);
+  background: radial-gradient(ellipse at 98% 0%, #38291a 0%, transparent 35%),
+              radial-gradient(ellipse at 2% 100%, #2c2014 0%, transparent 34%), #090c12;
+}
 #ap-launch-ambient, #ap-launch-ambient-motion { display:none !important; }
-#ap-launch-ambient-motion { opacity:0; }
-html.ap-launch-intro[data-ap-launch-playing="fallback"] #ap-launch-ambient-motion { opacity:.65; }
-#ap-launch-video, #ap-launch-poster, #ap-launch-motion { position:absolute; inset:0; width:100%; height:100%; max-width:none; max-height:none; object-fit:contain; object-position:50% 50%; pointer-events:none; }
+#ap-launch-video, #ap-launch-poster, #ap-launch-motion {
+  position:absolute; inset:auto; left:50%; top:50%;
+  width:var(--ap-film-side); height:var(--ap-film-side);
+  transform:translate(-50%,-50%); max-width:none; max-height:none;
+  object-fit:contain; object-position:50% 50%; pointer-events:none;
+  -webkit-mask-image:linear-gradient(to right,transparent,#000 8%,#000 92%,transparent),linear-gradient(to bottom,transparent,#000 8%,#000 92%,transparent);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(to right,transparent,#000 8%,#000 92%,transparent),linear-gradient(to bottom,transparent,#000 8%,#000 92%,transparent);
+  mask-composite:intersect;
+}
 #ap-launch-video { opacity:1; display:block; }
-@media (min-aspect-ratio: 9/20) and (max-aspect-ratio: 3/4) { html[data-ap-launch-format="portrait"] #ap-launch-video { object-fit:cover; } }
-@media (min-aspect-ratio: 3/4) and (max-aspect-ratio: 1/1) { html[data-ap-launch-format="tablet"] #ap-launch-video { object-fit:cover; } }
-@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 16/9) { html[data-ap-launch-format="landscape"] #ap-launch-video { object-fit:cover; } }
 #ap-launch-poster { opacity:1; z-index:1; }
 html.ap-launch-intro #global-background-container *,
 html.ap-launch-intro #app-main-layout * { animation-play-state:paused !important; }
