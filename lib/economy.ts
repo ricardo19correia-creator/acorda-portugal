@@ -2,7 +2,7 @@ import { CALL_CONTACTS, callIdentity } from './luna'
 // Sistema oficial de economia dos € Acorda (Moeda Virtual) do Acorda Portugal
 // Esta moeda é 100% virtual, para uso exclusivo dentro do jogo, sem qualquer valor monetário real.
 
-import { db } from '@/lib/firebase'
+import { db, auth } from '@/lib/firebase'
 import {
   collection,
   doc,
@@ -405,32 +405,32 @@ export const SHOP_CATALOG: ShopItem[] = [
   // ⚡ UTILIDADE (Consumíveis de jogo - Anti-Pay-To-Win - 3 Ajudas Canónicas)
   {
     id: 'consumable_50_50',
-    name: 'Pack x5 Ajudas 50/50',
+    name: 'Ajuda 50/50',
     description: 'Elimina exatamente duas alternativas erradas, deixando duas respostas possíveis.',
     category: 'utilidade',
     rarity: 'raro',
     type: 'consumable',
-    price: 250,
+    price: 50,
     icon: 'Sparkles',
   },
   {
     id: 'HELP_005',
-    name: 'Pack x3 Pergunta ao Público',
+    name: 'Pergunta ao Público',
     description: 'Simula uma votação do público com percentagens realistas e tendência para a resposta correta.',
     category: 'ajudas_utilidades' as any,
     rarity: 'epico',
     type: 'consumable',
-    price: 450,
+    price: 150,
     icon: 'Users',
   },
   {
     id: 'consumable_congelar_tempo',
-    name: 'Pack x3 Congelar Tempo',
+    name: 'Congelar Tempo',
     description: 'Pausa o cronómetro e adiciona +15 segundos para responder com mais calma.',
     category: 'utilidade',
     rarity: 'epico',
     type: 'consumable',
-    price: 300,
+    price: 100,
     icon: 'Timer',
   },
   ...CALL_CONTACTS.map(contact=>({ id:contact.id, name:`Chamada · ${contact.name}`, description:`Uma chamada · ${callIdentity(contact)}.`, category:'utilidade' as const, rarity:'lendario' as const, type:'consumable' as const, price:contact.price, icon:'Phone' })),
@@ -466,6 +466,20 @@ export async function buyShopItem(userId: string, itemId: string): Promise<Purch
   const item = SHOP_CATALOG.find((i) => i.id === itemId)
   if (!item) {
     return { success: false, message: 'Produto não encontrado no catálogo.' }
+  }
+
+  if (item.type === 'consumable') {
+    try {
+      const current = auth.currentUser
+      if (!current || current.uid !== userId) return { success: false, message: 'Inicia sessão para comprar.' }
+      const res = await fetch('/api/shop/purchase', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await current.getIdToken() },
+        body: JSON.stringify({ productId: itemId, idempotencyKey: crypto.randomUUID() }),
+      })
+      const data = await res.json()
+      return { success: res.ok && data.success === true, message: data.message || data.error?.message || 'Não foi possível concluir a compra.', newBalance: data.remainingCoins }
+    } catch { return { success: false, message: 'Não foi possível confirmar a compra.' } }
   }
 
   try {

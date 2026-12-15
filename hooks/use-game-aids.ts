@@ -179,9 +179,15 @@ export function useGameAids({
           let sub50 = 0
           let subFrz = 0
           let subPub = 0
+          let canonical50: number | undefined
+          let canonicalFrz: number | undefined
+          let canonicalPub: number | undefined
           snapshot.forEach((docSnap) => {
             const id = docSnap.id
             const qty = Number(docSnap.data()?.quantity ?? docSnap.data()?.stock ?? docSnap.data()?.count ?? 0)
+            if (id === 'AID_002') canonical50 = qty
+            if (id === 'AID_004') canonicalFrz = qty
+            if (id === 'AID_003') canonicalPub = qty
             if (id === 'AID_002' || id === 'aid_50_50' || id === 'help5050' || id === '5050') sub50 = Math.max(sub50, qty)
             if (id === 'AID_004' || id === 'aid_freeze_time' || id === 'freezeTime' || id === 'freeze') subFrz = Math.max(subFrz, qty)
             if (id === 'AID_003' || id === 'aid_public_vote' || id === 'publicVote') subPub = Math.max(subPub, qty)
@@ -190,9 +196,9 @@ export function useGameAids({
             setStocks((prev) => {
               const updated = {
                 ...prev,
-                stock5050: sub50,
-                stockFreeze: subFrz,
-                stockPublicVote: subPub,
+                stock5050: canonical50 ?? sub50,
+                stockFreeze: canonicalFrz ?? subFrz,
+                stockPublicVote: canonicalPub ?? subPub,
                 stockHint: 0,
               }
               syncAidStockToLocalStorage(updated)

@@ -60,15 +60,15 @@ console.log('='.repeat(80))
 }
 
 // -------------------------------------------------------------------------------------------------
-// 2. Especificações Canónicas de AID_002 (Pack x5 Ajudas 50/50)
+// 2. Especificações Canónicas de AID_002 (Ajuda 50/50)
 // -------------------------------------------------------------------------------------------------
 {
   const aid2 = getShopCatalogItem('AID_002')
   const valid = Boolean(
     aid2 &&
-    aid2.name === 'Pack x5 Ajudas 50/50' &&
-    aid2.priceCoins === 750 &&
-    aid2.quantity === 5 &&
+    aid2.name === 'Ajuda 50/50' &&
+    aid2.priceCoins === 50 &&
+    aid2.quantity === 1 &&
     aid2.maxOwned === 50 &&
     aid2.purchaseLimit24h === 3 &&
     aid2.consumable === true &&
@@ -77,22 +77,22 @@ console.log('='.repeat(80))
 
   check(
     2,
-    'Especificação AID_002: Pack x5 Ajudas 50/50 (750 Moedas, +5 un, Max 50, 3/24h)',
+    'Especificação AID_002: Ajuda 50/50 (50 Moedas, +1 un, Max 50, 3/24h)',
     valid,
     `AID_002: price=${aid2?.priceCoins}, qty=${aid2?.quantity}, maxOwned=${aid2?.maxOwned}, limit24h=${aid2?.purchaseLimit24h}`
   )
 }
 
 // -------------------------------------------------------------------------------------------------
-// 3. Especificações Canónicas de AID_003 (Pack x3 Pergunta ao Público - Ajuda Premium)
+// 3. Especificações Canónicas de AID_003 (Pergunta ao Público - Ajuda Premium)
 // -------------------------------------------------------------------------------------------------
 {
   const aid3 = getShopCatalogItem('AID_003')
   const valid = Boolean(
     aid3 &&
-    aid3.name === 'Pack x3 Pergunta ao Público' &&
-    aid3.priceCoins === 1500 &&
-    aid3.quantity === 3 &&
+    aid3.name === 'Pergunta ao Público' &&
+    aid3.priceCoins === 150 &&
+    aid3.quantity === 1 &&
     aid3.maxOwned === 50 &&
     aid3.purchaseLimit24h === 3 &&
     aid3.consumable === true &&
@@ -101,22 +101,22 @@ console.log('='.repeat(80))
 
   check(
     3,
-    'Especificação AID_003: Pack x3 Pergunta ao Público (1.500 Moedas, +3 un, Max 50, 3/24h)',
+    'Especificação AID_003: Pergunta ao Público (150 Moedas, +1 un, Max 50, 3/24h)',
     valid,
     `AID_003: price=${aid3?.priceCoins}, qty=${aid3?.quantity}, maxOwned=${aid3?.maxOwned}, limit24h=${aid3?.purchaseLimit24h}`
   )
 }
 
 // -------------------------------------------------------------------------------------------------
-// 4. Especificações Canónicas de AID_004 (Pack x3 Congelar Tempo)
+// 4. Especificações Canónicas de AID_004 (Congelar Tempo)
 // -------------------------------------------------------------------------------------------------
 {
   const aid4 = getShopCatalogItem('AID_004')
   const valid = Boolean(
     aid4 &&
-    aid4.name === 'Pack x3 Congelar Tempo' &&
-    aid4.priceCoins === 900 &&
-    aid4.quantity === 3 &&
+    aid4.name === 'Congelar Tempo' &&
+    aid4.priceCoins === 100 &&
+    aid4.quantity === 1 &&
     aid4.maxOwned === 50 &&
     aid4.purchaseLimit24h === 3 &&
     aid4.consumable === true &&
@@ -125,7 +125,7 @@ console.log('='.repeat(80))
 
   check(
     4,
-    'Especificação AID_004: Pack x3 Congelar Tempo (900 Moedas, +3 un, Max 50, 3/24h)',
+    'Especificação AID_004: Congelar Tempo (100 Moedas, +1 un, Max 50, 3/24h)',
     valid,
     `AID_004: price=${aid4?.priceCoins}, qty=${aid4?.quantity}, maxOwned=${aid4?.maxOwned}, limit24h=${aid4?.purchaseLimit24h}`
   )

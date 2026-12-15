@@ -170,6 +170,12 @@ export function getUserAidStock(
     }
   }
 
+  if (profile) {
+    const canonical = inventory || profile.inventory || {}
+    if (typeof canonical.AID_002 === 'number') s5050 = canonical.AID_002
+    if (typeof canonical.AID_003 === 'number') sPublic = canonical.AID_003
+    if (typeof canonical.AID_004 === 'number') sFreeze = canonical.AID_004
+  }
   const safe5050 = Math.max(0, s5050)
   const safePublic = Math.max(0, sPublic)
   const safeFreeze = Math.max(0, sFreeze)
