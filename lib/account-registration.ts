@@ -1,11 +1,11 @@
 import { getAdminApp, getAdminCredentials, getAdminFirestore } from '@/lib/firebase-admin'
-export type Registration = {status:'google'|'password'|'both'|'federated'|'missing'|'unsupported'|'disabled';email:string|null;verified:boolean;providers:string[];createdAt:string|null;lastSignIn:string|null}
+export type Registration = {status:'google'|'password'|'both'|'federated'|'missing'|'unsupported'|'disabled';email:string|null;verified:boolean|null;providers:string[];createdAt:string|null;lastSignIn:string|null}
 // Firebase-owned provider records establish a real registered identity. This
 // is ranking eligibility only; it does not enable any new sign-in method.
 const FEDERATED_PROVIDERS = new Set(['facebook.com','apple.com','github.com','microsoft.com','twitter.com','yahoo.com'])
 const date=(v:unknown)=>{const n=Number(v);return Number.isFinite(n)&&n>0?new Date(n).toISOString():null}
 export function registrationOf(record?:any, verifiedProvider?:unknown):Registration{
-  if(!record)return {status:'missing',email:null,verified:false,providers:[],createdAt:null,lastSignIn:null}
+  if(!record)return {status:'missing',email:null,verified:null,providers:[],createdAt:null,lastSignIn:null}
   const providers:string[]=Array.isArray(record.providerUserInfo)?record.providerUserInfo.map((p:any)=>p.providerId).filter((p:unknown)=>typeof p==='string'):[]
   // A server-verified session can resolve missing provider metadata, but never
   // override an explicit unsupported provider, missing Auth record or disabled account.
@@ -25,7 +25,7 @@ export function registrationOf(record?:any, verifiedProvider?:unknown):Registrat
     .filter((p:any)=>p && (p.providerId==='google.com'||FEDERATED_PROVIDERS.has(p.providerId)))
     .map((p:any)=>typeof p.email==='string'?p.email.trim():'').filter(Boolean))]
   const email=primary||(linkedEmails.length===1?linkedEmails[0]:null)
-  return {status:record.disabled?'disabled':!email?'unsupported':google&&password?'both':google?'google':password?'password':federated?'federated':'unsupported',email,verified:!!primary&&record.emailVerified===true,providers,createdAt:date(record.createdAt),lastSignIn:date(record.lastLoginAt)}
+  return {status:record.disabled?'disabled':!email?'unsupported':google&&password?'both':google?'google':password?'password':federated?'federated':'unsupported',email,verified:primary&&typeof record.emailVerified==='boolean'?record.emailVerified:null,providers,createdAt:date(record.createdAt),lastSignIn:date(record.lastLoginAt)}
 }
 export const isRegistered=(r?:Registration)=>!!r&&['google','password','both','federated'].includes(r.status)
 /** Server-side lookup; no password hashes, tokens or other credential fields leave this module. */

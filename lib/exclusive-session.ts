@@ -109,6 +109,13 @@ function publicMarker(record: SessionRecord, active = true) {
 /** Provision only a genuinely missing player, inside the verified lease transaction.
  * Existing private/public profiles and deletion records are never reset.
  */
+function privateAuthEmail(identity: VerifiedPlayerIdentity): string {
+  const primary = identity.email?.trim()
+  if (primary) return primary
+  const linked = [...new Set((identity.providers || []).map(p => p.email?.trim()).filter(Boolean))]
+  return linked.length === 1 ? linked[0] || '' : ''
+}
+
 function initialPlayerDocuments(identity: VerifiedPlayerIdentity, record: SessionRecord) {
   const name = (identity.name || identity.email?.split('@')[0] || 'Jogador').trim().slice(0, 100) || 'Jogador'
   const avatar = DEFAULT_AVATAR.image
@@ -125,7 +132,7 @@ function initialPlayerDocuments(identity: VerifiedPlayerIdentity, record: Sessio
   }
   return {
     private: {
-      ...common, email: identity.email || '', districtLocked: false, cityLocked: false,
+      ...common, email: privateAuthEmail(identity), districtLocked: false, cityLocked: false,
       representedDistrict: '', representedCity: '',
       coins, acordas: coins, euros: coins, moedas: coins,
       streak: 0, gamesPlayed: 0, wins: 0, losses: 0, draws: 0, questionsAnswered: 0,
@@ -199,6 +206,12 @@ export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret
       // as the verified session claim. Never modify existing profile progress.
       tx.delete(deletedRef)
       console.info('[SESSION] obsolete launch-reset marker recovered')
+    }
+    // Sync only the private email from the already verified Firebase identity.
+    // Never reset progress, expose email publicly or erase it when Auth has no address.
+    const canonicalEmail = privateAuthEmail(identity)
+    if (user.exists && canonicalEmail && user.data()?.email !== canonicalEmail) {
+      tx.set(userRef, {email: canonicalEmail}, {merge:true})
     }
     if (recover) {
       const replacement = randomBytes(32).toString('hex')
