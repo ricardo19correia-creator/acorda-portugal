@@ -57,7 +57,7 @@ public class MainActivity extends BridgeActivity {
 
     private void startOpening() {
         opening = new FrameLayout(this);
-        opening.setBackgroundColor(Color.BLACK);
+        opening.setBackgroundColor(0xff080b14);
         opening.setClickable(true);
         backdrop = new AmbientBackdrop(this);
         opening.addView(backdrop, new FrameLayout.LayoutParams(
@@ -218,13 +218,7 @@ public class MainActivity extends BridgeActivity {
             } catch (RuntimeException ignored) { /* Keep the last valid background. */ }
         }
         @Override protected void onDraw(Canvas canvas) {
-            canvas.drawColor(Color.BLACK);
-            if (!ready) return;
-            float w = getWidth(), h = getHeight(), size = Math.max(w, h);
-            bounds.set((w-size)/2, (h-size)/2, (w+size)/2, (h+size)/2);
-            paint.setAlpha(180);
-            canvas.drawBitmap(pixels, null, bounds, paint);
-            canvas.drawColor(0x35030812);
+            canvas.drawColor(0xff080b14);
         }
     }
 }
