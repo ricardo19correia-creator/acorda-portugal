@@ -56,7 +56,8 @@ async function readRegisteredAuthUsers() {
   if (!credential) throw new Error('Auth credentials unavailable')
   const { access_token } = await credential.getAccessToken()
   const { projectId } = getAdminCredentials()
-  const records = new Map<string, { displayName: string }>()
+  const records = new Map<string, { displayName: string; registered: boolean }>()
+  const authStatusCounts: Record<string, number> = {}
   const seenTokens = new Set<string>()
   let token: string | undefined
   do {
@@ -76,15 +77,18 @@ async function readRegisteredAuthUsers() {
       throw new Error('Invalid Firebase account enumeration response')
     }
     for (const user of body.users || []) {
-      if (typeof user?.localId === 'string' && user.localId && isRegistered(registrationOf(user))) {
-        records.set(user.localId, { displayName: typeof user.displayName === 'string' ? user.displayName : '' })
+      if (typeof user?.localId !== 'string' || !user.localId) continue
+      const registration = registrationOf(user)
+      authStatusCounts[registration.status] = (authStatusCounts[registration.status] || 0) + 1
+      if (isRegistered(registration) || (registration.status === 'unsupported' && registration.email && registration.providers.length === 0)) {
+        records.set(user.localId, { displayName: typeof user.displayName === 'string' ? user.displayName : '', registered: isRegistered(registration) })
       }
     }
     token = body.nextPageToken || undefined
     if (token && seenTokens.has(token)) throw new Error('Repeated Firebase pagination token')
     if (token) seenTokens.add(token)
   } while (token)
-  return records
+  return { records, authStatusCounts }
 }
 
 export async function readArenaRanking(db: Firestore, get: (query: Query) => Promise<QuerySnapshot> = query => query.get()) {
@@ -99,15 +103,18 @@ export async function readArenaRanking(db: Firestore, get: (query: Query) => Pro
   const knownIds = new Set([...publicProfiles, ...users].map(doc => doc.id))
   const candidates = mergeArenaRanking(publicProfiles, users, deletedIds)
   let registered: RankingPlayer[]
+  const exactStatusCounts: Record<string, number> = {}
   if (authUsers) {
     // Batch enumeration can lag a newly linked account. Verify any existing
     // profile omitted by that listing using the exact UID lookup before exclusion.
     // Never admit a missing, disabled, anonymous or unsupported account.
-    const omitted = candidates.filter(p => !authUsers.has(p.uid))
-    const exact = await lookupRegistrations(omitted.map(p => p.uid))
-    registered = candidates.filter(p => authUsers.has(p.uid) || isRegistered(exact.get(p.uid)))
-    for (const [uid, account] of authUsers) {
-      if (knownIds.has(uid) || deletedSet.has(uid) || !isArenaHuman(uid, {})) continue
+    const omitted = candidates.filter(p => !authUsers.records.get(p.uid)?.registered)
+    const unresolvedAuthOnly = [...authUsers.records].filter(([uid, account]) => !account.registered && !knownIds.has(uid) && !deletedSet.has(uid)).map(([uid]) => uid)
+    const exact = await lookupRegistrations([...omitted.map(p => p.uid), ...unresolvedAuthOnly])
+    for (const registration of exact.values()) exactStatusCounts[registration.status] = (exactStatusCounts[registration.status] || 0) + 1
+    registered = candidates.filter(p => authUsers.records.get(p.uid)?.registered || isRegistered(exact.get(p.uid)))
+    for (const [uid, account] of authUsers.records) {
+      if (knownIds.has(uid) || deletedSet.has(uid) || !isArenaHuman(uid, {}) || (!account.registered && !isRegistered(exact.get(uid)))) continue
       // Only public-safe fields. No email, wallet, invented location or Auth photo.
       const displayName = (account.displayName || '').trim().slice(0, 100) || 'Jogador'
       const suffix = createHash('sha256').update(uid).digest('hex').slice(0,6).toUpperCase()
@@ -119,8 +126,18 @@ export async function readArenaRanking(db: Firestore, get: (query: Query) => Pro
     // Preserve the verified existing ranking if account enumeration is unavailable.
     // Mark it partial rather than falsely reporting a complete player list.
     const registrations = await lookupRegistrations(candidates.map(p => p.uid))
+    for (const registration of registrations.values()) exactStatusCounts[registration.status] = (exactStatusCounts[registration.status] || 0) + 1
     registered = candidates.filter(p => isRegistered(registrations.get(p.uid)))
   }
+  // Privacy-safe reconciliation counts: never log names, UIDs, emails or credentials.
+  // Distinguish missing Firestore profiles from excluded Auth records in production.
+  console.info('[RANKING_RECONCILIATION]', JSON.stringify({
+    privateProfiles: users.length, publicProfiles: publicProfiles.length,
+    uniqueProfileIds: knownIds.size, deletionMarkers: deletedIds.length,
+    eligibleProfiles: candidates.length, filteredProfiles: knownIds.size - candidates.length,
+    authEnumeration: authUsers?.authStatusCounts ?? null, exactLookup: exactStatusCounts,
+    rankedProfiles: registered.length, partial: !authUsers,
+  }))
   // Fetch exact server-only competition documents; missing document means no official ranked games.
   const official = new Map<string, Record<string, any>>()
   for (let i = 0; i < registered.length; i += 100) {
