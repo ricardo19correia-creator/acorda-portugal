@@ -128,10 +128,10 @@ public class MainActivity extends BridgeActivity {
         if (opening == null || film == null) return;
         int w = opening.getWidth(), h = opening.getHeight();
         if (w <= 0 || h <= 0) return;
-        double scale = Math.max((double) w / videoWidth, (double) h / videoHeight);
+        double scale = Math.min((double) w / videoWidth, (double) h / videoHeight);
         int width = Math.max(1, (int) Math.round(videoWidth * scale));
         int height = Math.max(1, (int) Math.round(videoHeight * scale));
-        // Center-crop to fill the window without stretching the original film.
+        // Fit the complete frame; the ambient backdrop fills the unused screen area.
         film.setScaleX(1f);
         film.setScaleY(1f);
         FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) film.getLayoutParams();
