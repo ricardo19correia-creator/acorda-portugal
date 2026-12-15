@@ -31,7 +31,7 @@ db.runTransaction=fn=>{
 }
 Module._load=function(name,parent,main){
  if(name==='@/lib/firebase-admin') return {getAdminFirestore:()=>db}
- if(name==='@/lib/personal-avatar-auth') return {verifyStrictPlayerIdentity:async token=>{if(identityUnavailable)throw new Error('Temporary outage');return identities[token]||null}}
+ if(name==='@/lib/personal-avatar-auth') return {verifyStrictPlayerIdentity:async token=>{if(identityUnavailable)throw new Error('Temporary outage');const identity=identities[token];if(!identity)return null;const provider=identity.firebase.sign_in_provider;return {email:identity.uid+'@example.com',providers:[{providerId:provider}],...identity}}}
  if(name.startsWith('@/')) name=path.join(root,name.slice(2))
  return load.call(this,name,parent,main)
 }
@@ -53,6 +53,9 @@ async function call(token,cookie,action,recovery){const response=await POST(requ
  assert.equal((await call(null,null,'restore')).status,401)
  assert.equal((await call('fake',null,'claim')).status,401)
  assert.equal((await call('anonymous',null,'claim')).status,401)
+ identities['unsupported']={uid:'unsupported',authTime:now,anonymous:false,email:'',providers:[],firebase:{sign_in_provider:'custom'}}
+ assert.equal((await call('unsupported',null,'claim')).status,401)
+ assert.equal(data.has('users/unsupported'),false)
  const a=await call('device-a',null,'restore')
  assert.equal(a.status,200);assert.ok(a.cookie.includes('HttpOnly'));assert.ok(a.cookie.includes('Secure'));assert.ok(a.cookie.includes('SameSite=lax'))
  const cookieA=a.cookie.split(';')[0]
@@ -127,7 +130,7 @@ async function call(token,cookie,action,recovery){const response=await POST(requ
  assert.equal((await call('device-b',cookieB,'restore')).status,409)
  assert.equal((await call('device-b',null,'restore',recoveryB)).status,409,'Explicit logout revokes recovery')
  assert.equal((await call('device-a',recoveredCookie,'restore')).status,409)
- assert.equal(data.get('users/alice').xp,267400);assert.equal(data.get('users/alice').coins,42)
+ assert.equal(data.get('users/alice').xp,267400);assert.equal(data.get('users/alice').coins,42);assert.equal(data.get('publicProfiles/alice').xp,267400)
  assert.equal((await call('device-c',c.cookie.split(';')[0],'status')).status,200)
  // New registrations and genuine deletion/ban boundaries.
  identities['new-google']={uid:'new-player',authTime:now,anonymous:false,emailVerified:true,firebase:{sign_in_provider:'google.com'}}
@@ -141,7 +144,7 @@ async function call(token,cookie,action,recovery){const response=await POST(requ
  data.set('users/new-player',{...data.get('users/new-player'),xp:300,coins:99})
  assert.equal((await call('new-google',newGoogle.cookie.split(';')[0],'restore','d'.repeat(64))).status,200)
  assert.equal(data.get('users/new-player').xp,300)
- assert.equal(data.get('users/new-player').coins,99)
+ assert.equal(data.get('users/new-player').coins,99);assert.equal(data.get('publicProfiles/new-player').xp,300);assert.equal(data.get('users/new-player').email,'new-player@example.com')
  // Previously interrupted registration: existing verified lease but no profile.
  identities['incomplete']={uid:'incomplete-player',authTime:now,anonymous:false,emailVerified:true,firebase:{sign_in_provider:'password'}}
  const incomplete = await call('incomplete',null,'claim','f'.repeat(64))

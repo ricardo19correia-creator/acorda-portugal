@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { bearerToken, cookieSecret, openPlayerSession, closePlayerSession, SESSION_COOKIE } from '@/lib/exclusive-session'
+import { bearerToken, cookieSecret, openPlayerSession, closePlayerSession, isRegisteredPlayerIdentity, SESSION_COOKIE } from '@/lib/exclusive-session'
 import { verifyStrictPlayerIdentity } from '@/lib/personal-avatar-auth'
 import { grantLaunchOwnerCredit } from '@/lib/launch-owner-credit'
 
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     const data = await request.json().catch(()=>({}))
     if (!['claim','restore','status','logout'].includes(data.action)) return NextResponse.json({ok:false,code:'INVALID_ACTION'}, {status:400,headers})
     const identity = await verifyStrictPlayerIdentity(token)
-    if (!identity || identity.anonymous) {
+    if (!isRegisteredPlayerIdentity(identity)) {
       console.warn('[SESSION] identity rejected', data.action)
       return NextResponse.json({ok:false,code:'AUTH_REQUIRED'}, {status:401,headers})
     }

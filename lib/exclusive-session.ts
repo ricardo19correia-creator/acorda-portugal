@@ -5,6 +5,7 @@ import { getAdminFirestore } from '@/lib/firebase-admin'
 import { FieldValue } from 'firebase-admin/firestore'
 import { DEFAULT_AVATAR, STARTER_AVATAR_ID, FREE_AVATAR_IDS } from '@/lib/avatars'
 import { ECONOMY_CONFIG } from '@/src/data/economy'
+import { xpProgress } from '@/lib/xp-integrity'
 import { verifyStrictPlayerIdentity, type VerifiedPlayerIdentity } from '@/lib/personal-avatar-auth'
 
 export const SESSION_COOKIE = '__Host-ap-session'
@@ -76,6 +77,13 @@ export function createSessionRecord(identity: VerifiedPlayerIdentity, device: Se
   return { record, secret }
 }
 
+// Match the ranking's Firebase registration criteria, including legacy password
+// accounts and custom-token recovery of a previously linked identity.
+export function isRegisteredPlayerIdentity(identity: VerifiedPlayerIdentity | null): identity is VerifiedPlayerIdentity {
+  return !!identity && !identity.anonymous && typeof identity.email === 'string' &&
+    identity.email.trim().length > 0 && !!identity.providers?.some(p => p.providerId === 'google.com' || p.providerId === 'password')
+}
+
 export async function verifyPlayerSession(request: Request, suppliedToken?: string): Promise<VerifiedPlayerIdentity | null> {
   try {
     const secret = cookieSecret(request)
@@ -83,10 +91,10 @@ export async function verifyPlayerSession(request: Request, suppliedToken?: stri
     // Reject a missing cookie before any database/identity lookup.
     if (!secret || !token) return null
     const identity = await verifyStrictPlayerIdentity(token)
-    if (!identity || identity.anonymous) return null
+    if (!isRegisteredPlayerIdentity(identity)) return null
     const db = getAdminFirestore()
     const [snap,profile,deleted] = await Promise.all([db.collection(SESSION_COLLECTION).doc(identity.uid).get(),db.collection('users').doc(identity.uid).get(),db.collection('deleted_accounts').doc(identity.uid).get()])
-    if(deleted.exists||snap.data()?.adminBlocked===true||profile.data()?.banned===true||profile.data()?.suspended===true)return null
+    if(!profile.exists||deleted.exists||snap.data()?.adminBlocked===true||profile.data()?.banned===true||profile.data()?.suspended===true||profile.data()?.mergedIntoUid)return null
     return ownsSession(snap.exists ? snap.data() as SessionRecord : null, secret) ? identity : null
   } catch { return null }
 }
@@ -139,6 +147,7 @@ function initialPlayerDocuments(identity: VerifiedPlayerIdentity, record: Sessio
 
 /** All claim/restore races serialize on a single private document, never on a client flag. */
 export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret: string, action: 'claim' | 'restore' | 'status', device: SessionDevice) {
+  if (!isRegisteredPlayerIdentity(identity)) return null
   const db = getAdminFirestore()
   const ref = db.collection(SESSION_COLLECTION).doc(identity.uid)
   const userRef = db.collection('users').doc(identity.uid)
@@ -146,7 +155,7 @@ export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret
   // check the private, authoritative lease; never trust a public ID or cache.
   if (action === 'status') {
     const [current,profile,deleted] = await Promise.all([ref.get(),userRef.get(),db.collection('deleted_accounts').doc(identity.uid).get()])
-    if(deleted.exists||current.data()?.adminBlocked===true||profile.data()?.banned===true||profile.data()?.suspended===true)return null
+    if(!profile.exists||deleted.exists||current.data()?.adminBlocked===true||profile.data()?.banned===true||profile.data()?.suspended===true||profile.data()?.mergedIntoUid)return null
     const existing = current.exists ? current.data() as SessionRecord : null
     return ownsSession(existing, secret) ? {sessionId:existing!.sessionId,secret:null} : null
   }
@@ -169,18 +178,31 @@ export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret
     const publicRef = db.collection('publicProfiles').doc(identity.uid)
     // An existing public profile without its private counterpart may contain
     // prior progress: do not recreate or overwrite it as a new account.
-    const orphanPublic = !user.exists && !deleted.exists ? await tx.get(publicRef) : null
-    if (orphanPublic?.exists) {
+    const publicProfile = await tx.get(publicRef)
+    if (!user.exists && !deleted.exists && publicProfile.exists) {
       console.warn('[SESSION] Missing private profile with existing public history')
       throw new Error('PROFILE_RECOVERY_REQUIRED')
     }
     const provision = (record: SessionRecord) => {
-      if (user.exists) return
+      if (user.exists) {
+        const saved = user.data() || {}
+        // Auth is authoritative for private email only. Never copy it to publicProfiles.
+        if (saved.email !== identity.email) tx.set(userRef, {email:identity.email, updatedAt:FieldValue.serverTimestamp()}, {merge:true})
+        const progress = xpProgress(saved)
+        const mirror = publicProfile.data() || {}
+        const canonical = {uid:identity.uid, displayName:saved.displayName || saved.name || identity.name || 'Jogador',
+          district:saved.district || saved.representedDistrict || '', city:saved.city || saved.representedCity || '',
+          ...progress}
+        if (!publicProfile.exists || Object.entries(canonical).some(([k,v])=>mirror[k]!==v)) {
+          tx.set(publicRef, {...canonical, updatedAt:FieldValue.serverTimestamp()}, {merge:true})
+        }
+        return
+      }
       const initial = initialPlayerDocuments(identity, record)
       tx.set(userRef, initial.private)
       tx.set(publicRef, initial.public)
     }
-    if (existing?.adminBlocked===true || user.data()?.banned===true || user.data()?.suspended===true) {
+    if (existing?.adminBlocked===true || user.data()?.banned===true || user.data()?.suspended===true || user.data()?.mergedIntoUid) {
       console.warn('[SESSION] decision rejected:', action, 'account_blocked')
       return null
     }
