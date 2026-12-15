@@ -1,5 +1,5 @@
-import { getAdminApp, getAdminFirestore, syncClockSkewIfAny } from '@/lib/firebase-admin'
-import { getAuth } from 'firebase-admin/auth'
+import { getAdminApp, getAdminFirestore, getAdminCredentials } from '@/lib/firebase-admin'
+import { deleteFirebaseAuthAccount } from '@/lib/firebase-auth-delete'
 import { getStorage } from 'firebase-admin/storage'
 import { FieldPath, FieldValue } from 'firebase-admin/firestore'
 
@@ -91,11 +91,8 @@ export async function deleteUserCompletely(uid: string, requesterEmail?: string)
     throw new Error('Esta conta oficial de Administrador/Fundador está estritamente protegida contra eliminação.')
   }
 
-  await syncClockSkewIfAny()
-
   const app = getAdminApp()
   const db = getAdminFirestore()
-  const auth = getAuth(app)
 
   const summary: DeletionSummary = {
     uid,
@@ -131,26 +128,14 @@ export async function deleteUserCompletely(uid: string, requesterEmail?: string)
   // --------------------------------------------------------------------------
   // FASE 1: BLOQUEIO IMEDIATO E MARCAÇÃO DE CONTA ELIMINADA (TOMBSTONE)
   // --------------------------------------------------------------------------
-  try {
-    // Revogar imediatamente todos os refresh tokens no Firebase Auth
-    await auth.revokeRefreshTokens(uid).catch(() => {})
-    summary.tokensRevoked = true
-  } catch (err) {
-    console.warn('[DELETE] Aviso ao revogar tokens:', err)
-  }
-
-  // Registar no tombstone `deleted_accounts/{uid}` para impedir que listeners
-  // ou APIs residuais possam recriar ou aceitar dados deste utilizador.
-  try {
-    await db.collection('deleted_accounts').doc(uid).set({
-      uid,
-      deletedAt: FieldValue.serverTimestamp(),
-      isoDeletedAt: summary.timestamp,
-      status: 'DELETED',
-    })
-  } catch (err) {
-    console.warn('[DELETE] Aviso ao registar deleted_accounts tombstone:', err)
-  }
+  // Persist the deletion lock before any destructive operation. Keep Auth
+  // valid until cleanup succeeds, so an interrupted request can safely retry
+  // using its original verified session. Deletion itself invalidates Auth.
+  const tombstone = db.collection('deleted_accounts').doc(uid)
+  await tombstone.set({
+    uid, deletedAt: FieldValue.serverTimestamp(), isoDeletedAt: summary.timestamp,
+    status: 'DELETION_PENDING', reason: 'self-delete',
+  }, { merge: true })
 
   // --------------------------------------------------------------------------
   // FASE 2: ELIMINAR DOCUMENTO PRINCIPAL `users/{uid}` E SUAS SUBCOLEÇÕES
@@ -170,58 +155,26 @@ export async function deleteUserCompletely(uid: string, requesterEmail?: string)
     'avatarPhotos',
   ]
 
-  for (const subcol of userSubcollections) {
-    try {
-      const colRef = userDocRef.collection(subcol)
-      const count = await deleteQueryBatch(db, colRef)
-      if (count > 0) {
-        summary.userSubcollectionsCleaned.push(`${subcol} (${count})`)
-      }
-    } catch (err) {
-      console.warn(`[DELETE] Aviso ao limpar subcoleção users/${uid}/${subcol}:`, err)
-    }
-  }
-
-  try {
-    await userDocRef.delete()
-    summary.usersDocDeleted = true
-  } catch (err) {
-    console.warn(`[DELETE] Aviso ao eliminar doc users/${uid}:`, err)
-  }
+  // Firestore recursively deletes all subcollections, including future ones.
+  await db.recursiveDelete(userDocRef)
+  summary.userSubcollectionsCleaned = userSubcollections
+  summary.usersDocDeleted = true
 
   // --------------------------------------------------------------------------
   // FASE 3: ELIMINAR PERFIL PÚBLICO E RANKINGS `publicProfiles/{uid}`
   // --------------------------------------------------------------------------
-  try {
-    await db.collection('publicProfiles').doc(uid).delete()
-    summary.publicProfileDeleted = true
-  } catch (err) {
-    console.warn(`[DELETE] Aviso ao eliminar publicProfiles/${uid}:`, err)
-  }
+  await db.collection('publicProfiles').doc(uid).delete()
+  summary.publicProfileDeleted = true
 
   // --------------------------------------------------------------------------
-  // FASE 4: ELIMINAR PRESENÇA EM TEMPO REAL `publicPresence/{uid}`
-  // --------------------------------------------------------------------------
-  try {
-    await db.collection('publicPresence').doc(uid).delete()
-    await db.collection('verifiedPlayerPresence').doc(uid).delete()
-    summary.presenceDeleted = true
-  } catch (err) {
-    console.warn(`[DELETE] Aviso ao eliminar publicPresence/${uid}:`, err)
-  }
+  // FASE 4: Presença e perfil competitivo.
+  await Promise.all(['publicPresence','verifiedPlayerPresence','competitionProfiles','competitionTickets'].map(name=>db.recursiveDelete(db.collection(name).doc(uid))))
+  summary.presenceDeleted = true
 
   // --------------------------------------------------------------------------
-  // FASE 5: HISTÓRICO DE PERGUNTAS `userQuestionHistory/{uid}` E SUBCOLEÇÕES
-  // --------------------------------------------------------------------------
-  try {
-    const qhDocRef = db.collection('userQuestionHistory').doc(uid)
-    await deleteQueryBatch(db, qhDocRef.collection('chunks')).catch(() => {})
-    await deleteQueryBatch(db, qhDocRef.collection('activeMatches')).catch(() => {})
-    await qhDocRef.delete().catch(() => {})
-    summary.questionHistoryDeleted = true
-  } catch (err) {
-    console.warn(`[DELETE] Aviso ao eliminar userQuestionHistory/${uid}:`, err)
-  }
+  // FASE 5: Histórico de perguntas.
+  await db.recursiveDelete(db.collection('userQuestionHistory').doc(uid))
+  summary.questionHistoryDeleted = true
 
   // --------------------------------------------------------------------------
   // FASE 6: LIMITES DE COMPRA DE AJUDAS `aid_purchase_limits`
@@ -475,12 +428,12 @@ export async function deleteUserCompletely(uid: string, requesterEmail?: string)
   // --------------------------------------------------------------------------
   try {
     const storage = getStorage(app)
-    const bucket = storage.bucket()
+    const bucket = storage.bucket(`${getAdminCredentials().projectId}.firebasestorage.app`)
     const prefixes = [
-      `avatars/${uid}`,
-      `users/${uid}`,
-      `community/${uid}`,
-      `uploads/${uid}`,
+      `avatars/${uid}/`,
+      `users/${uid}/`,
+      `community/${uid}/`,
+      `uploads/${uid}/`,
     ]
 
     for (const prefix of prefixes) {
@@ -517,35 +470,12 @@ export async function deleteUserCompletely(uid: string, requesterEmail?: string)
   // --------------------------------------------------------------------------
   // FASE 15: ELIMINAÇÃO DEFINITIVA NO FIREBASE AUTHENTICATION
   // --------------------------------------------------------------------------
-  try {
-    await auth.deleteUser(uid)
-    summary.authDeleted = true
-  } catch (authErr: any) {
-    if (authErr?.code === 'auth/user-not-found') {
-      // Idempotência: Se já não existir no Auth, considera-se eliminado com sucesso
-      summary.authDeleted = true
-    } else {
-      console.error('[DELETE AUTH ERROR]', authErr)
-      throw authErr
-    }
-  }
-
-  // --------------------------------------------------------------------------
-  // FASE 16: LOG TÉCNICO OFICIAL REQUERIDO
-  // --------------------------------------------------------------------------
-  console.log(`
-ACCOUNT DELETION COMPLETE
-UID: ${uid}
-AUTH: DELETED
-FIRESTORE: CLEANED
-STORAGE: CLEANED
-PRESENCE: CLEANED
-SESSIONS: CLEANED
-MULTIPLAYER: CLEANED
-RANKINGS: CLEANED
-COMMUNITY: CLEANED
-REFERENCES: CLEANED
-`)
+  await deleteFirebaseAuthAccount(uid)
+  summary.authDeleted = true
+  summary.tokensRevoked = true
+  await db.collection('playerSessions').doc(uid).delete()
+  await tombstone.set({ status: 'DELETED', completedAt: FieldValue.serverTimestamp() }, { merge: true })
+  console.info('[ACCOUNT_DELETE] Auth and core account documents removed')
 
   return summary
 }
