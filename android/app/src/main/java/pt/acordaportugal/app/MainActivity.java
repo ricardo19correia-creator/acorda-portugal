@@ -57,7 +57,7 @@ public class MainActivity extends BridgeActivity {
 
     private void startOpening() {
         opening = new FrameLayout(this);
-        opening.setBackgroundColor(0xff080b14);
+        opening.setBackgroundColor(0xff060709);
         opening.setClickable(true);
         backdrop = new AmbientBackdrop(this);
         opening.addView(backdrop, new FrameLayout.LayoutParams(
@@ -134,7 +134,7 @@ public class MainActivity extends BridgeActivity {
             h = getResources().getDisplayMetrics().heightPixels;
         }
         double ratio = (double) w / Math.max(1, h);
-        String variant = ratio < .75 ? "portrait" : ratio < 1 ? "tablet" : "landscape";
+        String variant = ratio < 9.0 / 16.0 ? "portrait" : ratio < 1 ? "tablet" : "landscape";
         int id = getResources().getIdentifier("inviktus_" + variant, "raw", getPackageName());
         return id != 0 ? id : R.raw.inviktus_opening;
     }
@@ -218,7 +218,7 @@ public class MainActivity extends BridgeActivity {
             } catch (RuntimeException ignored) { /* Keep the last valid background. */ }
         }
         @Override protected void onDraw(Canvas canvas) {
-            canvas.drawColor(0xff080b14);
+            canvas.drawColor(0xff060709);
         }
     }
 }
