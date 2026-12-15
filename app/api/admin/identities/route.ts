@@ -24,7 +24,7 @@ export async function GET(req:Request){
       const eligible=isRegistered(account)&&isArenaHuman(d.id,v)&&!v.mergedIntoUid&&!deleted[i].exists
       return {uid:d.id,name:String(v.displayName||v.name||v.username||'Jogador'),district:String(v.district||v.region||''),account,eligible,source,reason:deleted[i].exists?'Conta eliminada':v.mergedIntoUid?'Perfil fundido':!isArenaHuman(d.id,v)?'Perfil automático':!isRegistered(account)?'Registo não elegível':'Registo válido'}
     })
-    const counts={google:0,password:0,both:0,missing:0,unsupported:0,disabled:0,eligible:0}
+    const counts={google:0,password:0,both:0,federated:0,missing:0,unsupported:0,disabled:0,eligible:0}
     for(const row of rows){counts[row.account.status as keyof typeof counts]++;if(row.eligible)counts.eligible++}
     const matches=rows.filter((r:any)=>(!search||[r.name,r.uid,r.account.email||'',r.district].some(v=>v.toLowerCase().includes(search)))&&(filter==='all'||(filter==='excluded'?!r.eligible:r.account.status===filter)))
     return json({success:true,rows:matches,counts,scanned:rows.length,nextCursor:snap.size===100?ids[ids.length-1]:null,updatedAt:new Date().toISOString()})

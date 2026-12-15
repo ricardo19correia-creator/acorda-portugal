@@ -1,7 +1,7 @@
 'use client'
 import React,{useEffect,useRef,useState} from 'react'
 import {ShieldCheck,Search,RefreshCw,AlertTriangle} from 'lucide-react'
-const labels:Record<string,string>={google:'Google',password:'Email e palavra-passe',both:'Google + email',missing:'Sem conta Firebase',unsupported:'Registo não permitido',disabled:'Desativada'}
+const labels:Record<string,string>={google:'Google',password:'Email e palavra-passe',both:'Google + email',federated:'Conta social Firebase',missing:'Sem conta Firebase',unsupported:'Registo não permitido',disabled:'Desativada'}
 export function IdentityAuditView({getIdToken}:{getIdToken:()=>Promise<string|null>}){
  const [source,setSource]=useState('users'),[filter,setFilter]=useState('all'),[search,setSearch]=useState(''),[data,setData]=useState<any>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false)
  const gen=useRef(0)
@@ -20,7 +20,7 @@ export function IdentityAuditView({getIdToken}:{getIdToken:()=>Promise<string|nu
  useEffect(()=>{void load();return()=>{gen.current++}},[source,filter])
  return <div className="space-y-4">
  <section className="rounded-3xl border border-amber-300/30 bg-gradient-to-br from-[#20463c] via-[#122630] to-[#101723] p-5 sm:p-8 shadow-xl"><div className="flex gap-2 items-center text-amber-300 text-xs tracking-widest font-black"><ShieldCheck size={22}/> PROTOCOLO DE IDENTIDADE</div><h2 className="text-2xl sm:text-4xl font-black mt-3 text-white">Registos & Integridade</h2><p className="text-sm text-slate-300 mt-2">Identidades confirmadas diretamente no Firebase. Os perfis não elegíveis são excluídos do ranking oficial sem serem apagados.</p></section>
- <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">{[['eligible','Elegíveis'],['google','Google'],['password','Email'],['both','Ambos'],['missing','Sem conta'],['unsupported','Não permitido'],['disabled','Desativados'],['scanned','Inspecionados']].map(([key,title])=><div key={key} className="rounded-xl p-3 border border-white/10 bg-[#10202b]"><p className="text-xs text-slate-300">{title}</p><b className="text-2xl text-amber-200 tabular-nums">{data?(key==='scanned'?data.scanned:data.counts[key]):'—'}</b></div>)}</div>
+ <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">{[['eligible','Elegíveis'],['google','Google'],['password','Email'],['both','Ambos'],['federated','Contas sociais'],['missing','Sem conta'],['unsupported','Não permitido'],['disabled','Desativados'],['scanned','Inspecionados']].map(([key,title])=><div key={key} className="rounded-xl p-3 border border-white/10 bg-[#10202b]"><p className="text-xs text-slate-300">{title}</p><b className="text-2xl text-amber-200 tabular-nums">{data?(key==='scanned'?data.scanned:data.counts[key]):'—'}</b></div>)}</div>
  <p className="text-xs text-slate-400">Contagens dos perfis inspecionados nesta consulta, não do universo total. Usa as duas origens para investigar perfis órfãos.</p>
  <form onSubmit={e=>{e.preventDefault();void load()}} className="rounded-2xl border border-white/10 bg-[#10202b] p-3 flex flex-wrap gap-2">
  <select aria-label="Origem" value={source} onChange={e=>setSource(e.target.value)} className="bg-[#07141d] rounded-lg border border-white/15 p-2 text-sm"><option value="users">Perfis de jogadores</option><option value="publicProfiles">Perfis públicos</option></select>

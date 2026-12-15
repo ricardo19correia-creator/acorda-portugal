@@ -1,5 +1,8 @@
 import { getAdminApp, getAdminCredentials, getAdminFirestore } from '@/lib/firebase-admin'
-export type Registration = {status:'google'|'password'|'both'|'missing'|'unsupported'|'disabled';email:string|null;verified:boolean;providers:string[];createdAt:string|null;lastSignIn:string|null}
+export type Registration = {status:'google'|'password'|'both'|'federated'|'missing'|'unsupported'|'disabled';email:string|null;verified:boolean;providers:string[];createdAt:string|null;lastSignIn:string|null}
+// Firebase-owned provider records establish a real registered identity. This
+// is ranking eligibility only; it does not enable any new sign-in method.
+const FEDERATED_PROVIDERS = new Set(['facebook.com','apple.com','github.com','microsoft.com','twitter.com','yahoo.com'])
 const date=(v:unknown)=>{const n=Number(v);return Number.isFinite(n)&&n>0?new Date(n).toISOString():null}
 export function registrationOf(record?:any, verifiedProvider?:unknown):Registration{
   if(!record)return {status:'missing',email:null,verified:false,providers:[],createdAt:null,lastSignIn:null}
@@ -11,15 +14,20 @@ export function registrationOf(record?:any, verifiedProvider?:unknown):Registrat
   if(google&&!providers.includes('google.com'))providers.push('google.com')
   // Password accounts can be returned without a password entry in providerUserInfo.
   // Use only Identity Toolkit's server-side password metadata, never a Firestore
-  // profile/email supplied by a client. Do not admit unrelated federated accounts.
+  // profile/email supplied by a client. Federated identities are classified separately below.
   const passwordUpdatedAt=Number(record.passwordUpdatedAt)
   const password=providers.includes('password') ||
     (noProviderMetadata && ((Number.isFinite(passwordUpdatedAt) && passwordUpdatedAt>0) || verifiedProvider==='password'))
   if(password&&!providers.includes('password'))providers.push('password')
-  const email=typeof record.email==='string'&&record.email?record.email:null
-  return {status:record.disabled?'disabled':!email?'unsupported':google&&password?'both':google?'google':password?'password':'unsupported',email,verified:record.emailVerified===true,providers,createdAt:date(record.createdAt),lastSignIn:date(record.lastLoginAt)}
+  const federated=providers.some(p=>FEDERATED_PROVIDERS.has(p))
+  const primary=typeof record.email==='string'&&record.email.trim()?record.email.trim():null
+  const linkedEmails:string[]=[...new Set<string>((Array.isArray(record.providerUserInfo)?record.providerUserInfo:[])
+    .filter((p:any)=>p && (p.providerId==='google.com'||FEDERATED_PROVIDERS.has(p.providerId)))
+    .map((p:any)=>typeof p.email==='string'?p.email.trim():'').filter(Boolean))]
+  const email=primary||(linkedEmails.length===1?linkedEmails[0]:null)
+  return {status:record.disabled?'disabled':!email?'unsupported':google&&password?'both':google?'google':password?'password':federated?'federated':'unsupported',email,verified:!!primary&&record.emailVerified===true,providers,createdAt:date(record.createdAt),lastSignIn:date(record.lastLoginAt)}
 }
-export const isRegistered=(r?:Registration)=>!!r&&['google','password','both'].includes(r.status)
+export const isRegistered=(r?:Registration)=>!!r&&['google','password','both','federated'].includes(r.status)
 /** Server-side lookup; no password hashes, tokens or other credential fields leave this module. */
 export async function lookupRegistrations(ids:string[]):Promise<Map<string,Registration>>{
   const unique=[...new Set(ids)]
@@ -49,6 +57,10 @@ export async function lookupRegistrations(ids:string[]):Promise<Map<string,Regis
         const lease=await getAdminFirestore().collection('playerSessions').doc(uid).get()
         const proof=lease.data()
         if(lease.exists && proof?.adminBlocked!==true)registration=registrationOf(record,proof?.verifiedProvider)
+      }
+      if(registration.status==='unsupported'){
+        const proofTypes=registration.providers.map(p=>['google.com','password','facebook.com','apple.com','github.com','microsoft.com','twitter.com','yahoo.com','anonymous','phone','custom'].includes(p)?p:'other')
+        console.info('[AUTH_REGISTRATION_EXCLUDED]',JSON.stringify({hasEmail:!!registration.email,providers:proofTypes,hasPasswordMetadata:Number(record?.passwordUpdatedAt)>0}))
       }
       map.set(uid,registration)
     }))
