@@ -152,6 +152,12 @@ export default function RootLayout({
     if (home && navigator.userAgent.indexOf('InviktusNativeIntro/1') === -1 && (nativeApp || !matchMedia('(prefers-reduced-motion: reduce)').matches)) {
       var root = document.documentElement;
       root.classList.add('ap-launch-intro');
+      // Use the rendered composition closest to the window. Cover is only
+      // enabled when it can crop scenery, never the centered square artwork.
+      var ratio = window.innerWidth / Math.max(1, window.innerHeight);
+      var format = ratio < 0.75 ? 'portrait' : ratio < 1 ? 'tablet' : 'landscape';
+      window.__apLaunchSource = '/videos/inviktus-' + format + '-v5.mp4';
+      root.dataset.apLaunchFormat = format;
       // Start downloading the short Android film before the body, game assets,
       // and hydration. A bounded full buffer avoids a network stall mid-intro.
       if (/Android/i.test(navigator.userAgent) && typeof fetch === 'function') {
@@ -161,7 +167,7 @@ export default function RootLayout({
             if (controller) controller.abort();
             resolve(null);
           }, 3000);
-          fetch('/videos/inviktus-android-v4.mp4', controller ? { signal:controller.signal, cache:'force-cache' } : { cache:'force-cache' })
+          fetch(window.__apLaunchSource, controller ? { signal:controller.signal, cache:'force-cache' } : { cache:'force-cache' })
             .then(function(response) {
               if (!response.ok || response.status !== 200) throw new Error('Intro unavailable');
               return response.blob();
@@ -215,6 +221,9 @@ html.ap-launch-intro body > :not(#ap-launch-screen) { visibility:hidden !importa
 html.ap-launch-intro[data-ap-launch-playing="fallback"] #ap-launch-ambient-motion { opacity:.65; }
 #ap-launch-video, #ap-launch-poster, #ap-launch-motion { position:absolute; inset:0; width:100%; height:100%; max-width:none; max-height:none; object-fit:contain; object-position:50% 50%; pointer-events:none; }
 #ap-launch-video { opacity:1; display:block; }
+@media (min-aspect-ratio: 6/13) and (max-aspect-ratio: 3/4) { html[data-ap-launch-format="portrait"] #ap-launch-video { object-fit:cover; } }
+@media (min-aspect-ratio: 3/4) and (max-aspect-ratio: 1/1) { html[data-ap-launch-format="tablet"] #ap-launch-video { object-fit:cover; } }
+@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 16/9) { html[data-ap-launch-format="landscape"] #ap-launch-video { object-fit:cover; } }
 #ap-launch-poster { opacity:1; z-index:1; }
 html.ap-launch-intro #global-background-container *,
 html.ap-launch-intro #app-main-layout * { animation-play-state:paused !important; }
@@ -288,6 +297,7 @@ html.ap-arena-match #mobile-bottom-dock {
     if (aborter) aborter.abort();
     root.classList.remove('ap-launch-intro', 'ap-launch-exit');
     delete root.dataset.apLaunchPlaying;
+    delete root.dataset.apLaunchFormat;
     media.pause();
     if (ambientMotion) ambientMotion.removeAttribute('src');
     if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -377,7 +387,7 @@ html.ap-arena-match #mobile-bottom-dock {
     if (blob) {
       try { videoObjectUrl = URL.createObjectURL(blob); } catch(e) {}
     }
-    media.src = videoObjectUrl || (/Android/i.test(navigator.userAgent) ? '/videos/inviktus-android-v4.mp4' : '/videos/inviktus-studios-origem-v4.mp4');
+    media.src = videoObjectUrl || window.__apLaunchSource || '/videos/inviktus-android-v4.mp4';
     sourceReady = true;
     play();
   }
