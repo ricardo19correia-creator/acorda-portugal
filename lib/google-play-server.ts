@@ -164,7 +164,7 @@ export async function verifyGooglePlayPurchaseToken(params: {
 
   // 2. Suporte a testes automatizados controlados (Ambiente QA / Test Suite)
   if (
-    process.env.NODE_ENV !== 'production' &&
+    process.env.NODE_ENV === 'test' &&
     (purchaseToken.startsWith('test-token-') || purchaseToken.startsWith('mock-token-'))
   ) {
     const isPending = purchaseToken.includes('pending')
@@ -213,31 +213,11 @@ export async function verifyGooglePlayPurchaseToken(params: {
   // 3. Validação Real com a Google Play Developer API
   const authClient = getGooglePlayAuthClient()
   if (!authClient) {
-    // Se em produção as credenciais da API não estiverem carregadas, rejeitar a compra com erro seguro
-    if (process.env.NODE_ENV === 'production') {
-      return {
-        valid: false,
-        purchaseState: 'UNSPECIFIED',
-        orderId: null,
-        consumptionState: 0,
-        acknowledgementState: 0,
-        purchaseTimeMillis: 0,
-        quantity: 0,
-        errorCode: 'API_CREDENTIALS_MISSING',
-        errorMessage: 'As credenciais da Google Play Developer API não estão configuradas no servidor.',
-      }
-    }
-
-    // Em ambiente de desenvolvimento local sem credenciais Google Play reais
-    console.warn('[GOOGLE_PLAY_DEV_WARN] Credenciais de Service Account ausentes em ambiente local. Compra simulada em DEV.')
     return {
-      valid: true,
-      purchaseState: 'PURCHASED',
-      orderId: `GPA.DEV-${Date.now()}`,
-      consumptionState: 0,
-      acknowledgementState: 0,
-      purchaseTimeMillis: Date.now(),
-      quantity: 1,
+      valid: false, purchaseState: 'UNSPECIFIED', orderId: null,
+      consumptionState: 0, acknowledgementState: 0, purchaseTimeMillis: 0, quantity: 0,
+      errorCode: 'API_CREDENTIALS_MISSING',
+      errorMessage: 'A validação de compras não está disponível.',
     }
   }
 
@@ -295,7 +275,7 @@ export async function verifyGooglePlayPurchaseToken(params: {
     logGooglePlayEvent('GOOGLE_PLAY_PURCHASE_FAILED', {
       productId,
       maskedToken: masked,
-      error: errorBody?.message || err?.message || 'Falha na comunicação com Google Play API',
+      error: 'Falha na comunicação com Google Play API',
       httpStatus: status,
     })
 
@@ -308,7 +288,7 @@ export async function verifyGooglePlayPurchaseToken(params: {
       purchaseTimeMillis: 0,
       quantity: 0,
       errorCode: status === 404 ? 'PURCHASE_NOT_FOUND' : 'GOOGLE_API_EXCEPTION',
-      errorMessage: errorBody?.message || err?.message || 'Erro ao validar token na Google Play Developer API.',
+      errorMessage: 'Erro ao validar token na Google Play Developer API.',
     }
   }
 }
@@ -328,13 +308,13 @@ export async function consumeGooglePlayPurchase(params: {
   const { packageName, productId, purchaseToken } = params
 
   // Em modo de testes locais
-  if (purchaseToken.startsWith('test-token-') || purchaseToken.startsWith('mock-token-')) {
+  if (process.env.NODE_ENV === 'test' && (purchaseToken.startsWith('test-token-') || purchaseToken.startsWith('mock-token-'))) {
     return { success: true }
   }
 
   const authClient = getGooglePlayAuthClient()
   if (!authClient) {
-    return { success: true } // Não bloquear em ambiente dev sem credenciais
+    return { success: false, error: 'API_CREDENTIALS_MISSING' }
   }
 
   try {
@@ -353,7 +333,7 @@ export async function consumeGooglePlayPurchase(params: {
       error: isOk ? undefined : `HTTP ${response.status}`,
     }
   } catch (err: any) {
-    console.warn('[GOOGLE_PLAY_CONSUME_WARN]', err?.response?.data || err?.message)
+    console.warn('[GOOGLE_PLAY_CONSUME_WARN]', 'Falha ao consumir compra', err?.response?.status)
     // Mesmo que o endpoint retorne já consumido, a concessão já foi concluída
     return {
       success: false,

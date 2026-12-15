@@ -1,3 +1,5 @@
+import { securityRateLimit } from '@/lib/security-rate-limit'
+import { createHash } from 'node:crypto'
 import { journeyRef, saveVerifiedMastery } from '@/lib/journey-server'
 import { verifiedDifficultyXp, difficultyFactor } from '@/lib/journey'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
@@ -36,6 +38,8 @@ export async function POST(request: NextRequest) {
     }
 
     const userId = decodedToken.uid
+    const limited = await securityRateLimit('quiz-complete', userId, 30, 600)
+    if (limited) return limited
     const body = await request.json().catch(() => ({}))
     const {
       gameId,
@@ -121,14 +125,18 @@ export async function POST(request: NextRequest) {
     const publicProfileRef = db.collection('publicProfiles').doc(userId)
     const gameRef = db.collection('games').doc(String(gameId))
     const rewardRef = userRef.collection('match_rewards').doc(String(gameId))
+    // Short-term replay guard independent of a client-supplied game identifier.
+    const fingerprint = createHash('sha256').update(JSON.stringify([...answeredIds].sort())).digest('hex')
+    const replayRef = userRef.collection('soloRewardFingerprints').doc(fingerprint)
 
     const result = await db.runTransaction(async (transaction: any) => {
       // 2.1 Verificação de Idempotência: Se o jogo ou recompensa já foi processado
-      const [gameSnap, rewardSnap, userSnap, journeySnap] = await Promise.all([
+      const [gameSnap, rewardSnap, userSnap, journeySnap, replaySnap] = await Promise.all([
         transaction.get(gameRef),
         transaction.get(rewardRef),
         transaction.get(userRef),
         transaction.get(journeyRef(db,userId)),
+        transaction.get(replayRef),
       ])
 
       const existingGame = gameSnap.data() || {}
@@ -235,6 +243,8 @@ export async function POST(request: NextRequest) {
         }
       }
 
+      if (Number(replaySnap.data()?.awardedAt || 0) > Date.now() - 24*60*60*1000) throw new Error('REPEATED_QUIZ_RECEIPT')
+      transaction.set(replayRef,{awardedAt:Date.now(),expiresAt:new Date(Date.now()+24*60*60*1000)})
       const userUpdatePayload: Record<string, any> = {
         uid: userId,
         xp: newTotalXp,
@@ -426,7 +436,8 @@ export async function POST(request: NextRequest) {
       data: result,
     })
   } catch (error: any) {
-    console.error('[API QUIZ COMPLETE ERROR]', error)
-    return NextResponse.json({ error: error.message || 'Erro ao processar resultado do quiz.' }, { status: 500 })
+    if (error?.message === 'REPEATED_QUIZ_RECEIPT') return NextResponse.json({success:false,code:'REPEATED_QUIZ_RECEIPT',error:'Esta sequência de perguntas já foi recompensada.'},{status:409})
+    console.error('[API QUIZ COMPLETE ERROR]', 'Falha ao confirmar resultado')
+    return NextResponse.json({ error: 'Erro ao processar resultado do quiz.' }, { status: 500 })
   }
 }

@@ -9,10 +9,8 @@
  */
 
 import { AID_ARTWORK } from '@/lib/aid-artwork'
-import { checkUserSession, isVerifiedSession } from '@/lib/session-manager'
-import { useConsumablePowerUp } from '@/lib/economy'
+import { isVerifiedSession } from '@/lib/session-manager'
 import { calculate5050Eliminated, simulatePublicVote, generateQuestionClue } from '@/lib/powerup-helpers'
-import { extendDuelPlayerDeadline } from '@/lib/duel'
 import { auth } from '@/lib/firebase'
 
 export type AidType = '5050' | 'publicVote' | 'freeze' | 'hint'
@@ -371,127 +369,10 @@ export async function consumeGameAid({
       }
     }
 
-    // Never use a Firestore fallback to bypass a revoked or unverified session.
     if ([401,403,409].includes(res.status)) return invalidSession
-    if (gameMode === 'solo') {
-      if (await checkUserSession(sessionUser) !== 'active') return invalidSession
-      console.warn('[consumeGameAid] Servidor devolveu aviso em modo solo, aplicando fallback com persistência Firestore:', data.error)
-      const remainingStock = Math.max(0, currentStock - 1)
-      if (aidType === '5050') syncAidStockToLocalStorage({ stock5050: remainingStock })
-      else if (aidType === 'publicVote') syncAidStockToLocalStorage({ stockPublicVote: remainingStock })
-      else if (aidType === 'freeze') syncAidStockToLocalStorage({ stockFreeze: remainingStock })
-      else if (aidType === 'hint') syncAidStockToLocalStorage({ stockHint: remainingStock })
-
-      try {
-        const fallbackId =
-          aidType === '5050'
-            ? 'consumable_50_50'
-            : aidType === 'publicVote'
-              ? 'HELP_005'
-              : aidType === 'freeze'
-                ? 'consumable_congelar_tempo'
-                : 'consumable_pista'
-        await useConsumablePowerUp(userId, fallbackId)
-      } catch (fErr) {
-        console.warn('[consumeGameAid] Aviso ao persistir Firestore:', fErr)
-      }
-
-      return {
-        success: true,
-        remainingStock,
-        effect: computeLocalEffect(),
-        message: `«${aidMeta.shortName}» utilizada com sucesso!`,
-      }
-    }
-
-    // Se o servidor respondeu com erro explícito de stock ou utilizador no modo multiplayer
-    if (data.error && !res.ok && res.status !== 404 && res.status !== 500) {
-      return {
-        success: false,
-        remainingStock: currentStock,
-        message: data.error,
-      }
-    }
-  } catch (apiErr) {
-    console.warn('[consumeGameAid] Servidor inacessível, a acionar fallback transacional do cliente:', apiErr)
-  }
-
-  // Contingency is allowed only with a fresh server-confirmed device.
-  if (await checkUserSession(sessionUser) !== 'active') return invalidSession
-  try {
-    const fallbackId =
-      aidType === '5050'
-        ? 'consumable_50_50'
-        : aidType === 'publicVote'
-          ? 'HELP_005'
-          : aidType === 'freeze'
-            ? 'consumable_congelar_tempo'
-            : 'consumable_pista'
-
-    const clientRes = await useConsumablePowerUp(userId, fallbackId)
-    if (clientRes.success) {
-      const remainingStock = clientRes.remainingCount
-
-      // Sincronizar cache local
-      if (aidType === '5050') syncAidStockToLocalStorage({ stock5050: remainingStock })
-      else if (aidType === 'publicVote') syncAidStockToLocalStorage({ stockPublicVote: remainingStock })
-      else if (aidType === 'freeze') syncAidStockToLocalStorage({ stockFreeze: remainingStock })
-      else if (aidType === 'hint') syncAidStockToLocalStorage({ stockHint: remainingStock })
-
-      // Sincronizar deadline no duelo caso tenha sido congelar tempo
-      if (aidType === 'freeze' && duelId) {
-        extendDuelPlayerDeadline(duelId, userId, 15000).catch((e) =>
-          console.warn('[consumeGameAid] Aviso ao estender deadline no duelo:', e)
-        )
-      }
-
-      return {
-        success: true,
-        remainingStock,
-        effect: computeLocalEffect(),
-        message: `«${aidMeta.shortName}» utilizada com sucesso!`,
-      }
-    } else {
-      if (gameMode === 'solo') {
-        const remainingStock = Math.max(0, currentStock - 1)
-        if (aidType === '5050') syncAidStockToLocalStorage({ stock5050: remainingStock })
-        else if (aidType === 'publicVote') syncAidStockToLocalStorage({ stockPublicVote: remainingStock })
-        else if (aidType === 'freeze') syncAidStockToLocalStorage({ stockFreeze: remainingStock })
-        else if (aidType === 'hint') syncAidStockToLocalStorage({ stockHint: remainingStock })
-
-        return {
-          success: true,
-          remainingStock,
-          effect: computeLocalEffect(),
-          message: `«${aidMeta.shortName}» utilizada com sucesso!`,
-        }
-      }
-      return {
-        success: false,
-        remainingStock: currentStock,
-        message: clientRes.message || 'Não foi possível utilizar a ajuda.',
-      }
-    }
-  } catch (err: any) {
-    console.error('[consumeGameAid] Erro no fallback do Firestore:', err)
-    if (gameMode === 'solo') {
-      const remainingStock = Math.max(0, currentStock - 1)
-      if (aidType === '5050') syncAidStockToLocalStorage({ stock5050: remainingStock })
-      else if (aidType === 'publicVote') syncAidStockToLocalStorage({ stockPublicVote: remainingStock })
-      else if (aidType === 'freeze') syncAidStockToLocalStorage({ stockFreeze: remainingStock })
-      else if (aidType === 'hint') syncAidStockToLocalStorage({ stockHint: remainingStock })
-
-      return {
-        success: true,
-        remainingStock,
-        effect: computeLocalEffect(),
-        message: `«${aidMeta.shortName}» utilizada com sucesso!`,
-      }
-    }
-    return {
-      success: false,
-      remainingStock: currentStock,
-      message: err?.message || 'Erro ao processar ajuda.',
-    }
+    return {success:false,remainingStock:currentStock,message:typeof data.error==='string'?data.error:'Não foi possível confirmar a utilização da ajuda.'}
+  } catch {
+    // Never grant paid gameplay effects or mutate stock without server confirmation.
+    return {success:false,remainingStock:currentStock,message:'Ligação indisponível. A utilização da ajuda não foi confirmada.'}
   }
 }

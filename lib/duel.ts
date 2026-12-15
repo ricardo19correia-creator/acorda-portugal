@@ -948,6 +948,7 @@ export async function joinDuelByCode(
   const q = query(
     collection(db, 'duels'),
     where('code', '==', cleanCode),
+    where('status', '==', 'waiting'),
   )
   const snapshot = await getDocs(q)
 
@@ -1264,6 +1265,7 @@ export async function respondDuelRematch(
     arenaName: duel.arenaName || 'Terreiro Dourado',
     playerA: newPlayerA,
     playerB: newPlayerB,
+    playerUids: [newPlayerA.uid, newPlayerB.uid],
     questions,
     roundIndex: 0,
     winnerUid: null,

@@ -1,3 +1,4 @@
+import { securityRateLimit } from '@/lib/security-rate-limit'
 import { isCallContact } from '@/lib/luna'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
@@ -100,7 +101,9 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    if (!aidId) {
+    const limited = await securityRateLimit('aid-consume', userId, 60, 60)
+    if (limited) return limited
+    if (!aidId || typeof aidId !== 'string' || aidId.length > 200) {
       return NextResponse.json(
         { success: false, error: 'Identificador da ajuda ausente.' },
         { status: 400 }
@@ -139,12 +142,7 @@ export async function POST(req: NextRequest) {
     // 4. Execução Transacional Atómica de Consumo (Verificação de Stock + Débito)
     const consumptionResult = await db.runTransaction(async (transaction: any) => {
       const userSnap = await transaction.get(userRef)
-      if (!userSnap.exists) {
-        if (gameMode === 'solo') {
-          return { aidId: aidRule.id, name: aidRule.name, remainingStock: 0 }
-        }
-        throw new Error('Utilizador não registado no sistema.')
-      }
+      if (!userSnap.exists) throw new Error('Utilizador não registado no sistema.')
 
       const aidSnap = await transaction.get(aidDocRef)
       const subcollStock = aidSnap.exists ? Number(aidSnap.data()?.quantity || 0) : 0
@@ -239,14 +237,7 @@ export async function POST(req: NextRequest) {
 
       const currentStock = Math.max(subcollStock, legacyStock)
 
-      if (currentStock <= 0) {
-        if (gameMode === 'solo') {
-          return {
-            aidId: aidRule.id,
-            name: aidRule.name,
-            remainingStock: 0,
-          }
-        }
+      if (!Number.isSafeInteger(currentStock) || currentStock <= 0) {
         throw new Error(`Sem stock disponível de «${aidRule.name}». Adquire unidades na Loja para utilizares.`)
       }
 
