@@ -19,7 +19,7 @@ async function main() {
   // Android WebViews and a full-motion fallback independent of video autoplay.
   const work = await fs.mkdtemp(path.join(os.tmpdir(), 'inviktus-ffmpeg-'))
   try {
-    execFileSync('python3', ['-m', 'pip', 'install', '--disable-pip-version-check', '--quiet', '--target', work, 'imageio-ffmpeg==0.6.0'], { stdio: 'inherit' })
+    execFileSync('python3', ['-m', 'pip', 'install', '--disable-pip-version-check', '--quiet', '--target', work, 'imageio-ffmpeg==0.6.0', 'opencv-python-headless==4.11.0.86', 'numpy==2.2.6'], { stdio: 'inherit' })
     const ffmpeg = execFileSync('python3', ['-c', 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())'], { env: { ...process.env, PYTHONPATH: work }, encoding: 'utf8' }).trim()
     const source = path.join(dir, 'inviktus-studios-origem-v4.mp4')
     const run = (args) => execFileSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', ...args], { stdio: 'inherit' })
@@ -29,18 +29,7 @@ async function main() {
     run(['-i', source, '-vf', 'scale=720:720', '-c:v', 'libx264', '-profile:v', 'baseline', '-level', '3.1', '-pix_fmt', 'yuv420p', '-preset', 'fast', '-crf', '22', '-movflags', '+faststart', '-an', mobile])
     run(['-i', source, '-vf', 'fps=20,scale=640:640', '-an', '-c:v', 'libwebp_anim', '-quality', '76', '-loop', '1', fallback])
     run(['-ss', '0', '-i', source, '-frames:v', '1', '-vf', 'scale=720:720', poster])
-    // Extend only the OUTER edges of the original frame, not a blurred
-    // enlarged copy of the central logo. No duplicate artwork or hard inset.
-    for (const [name, w, h] of [['portrait',720,1600],['landscape',1280,720],['tablet',960,1280]]) {
-      const side = Math.min(w,h)
-      // Preserve the entire square master, including all animation frames.
-      const x = (w-side)/2, y = (h-side)/2
-      const filter = 'scale='+side+':'+side+',pad='+w+':'+h+':'+x+':'+y+':color=0x080b14,fillborders=left='+x+':right='+x+':top='+y+':bottom='+y+':mode=fade:color=0x080b14,format=yuv420p'
-      const dest = path.join(dir,'inviktus-'+name+'-v6.mp4')
-      run(['-i',source,'-vf',filter,'-c:v','libx264','-profile:v','baseline','-level','4.0','-preset','fast','-crf','20','-movflags','+faststart','-an',dest])
-      run(['-i',dest,'-f','null','-'])
-      console.log('Inviktus seamless screen composition: '+name+' '+w+'x'+h)
-    }
+    execFileSync('python3', [path.join(__dirname, 'compose-studio-opening.py'), source, dir, ffmpeg], { env: { ...process.env, PYTHONPATH: work }, stdio: 'inherit' })
     // Validate the mobile video decodes and the non-looping fallback contains
     // the entire eight-second film, not a static placeholder.
     run(['-i', mobile, '-f', 'null', '-'])
