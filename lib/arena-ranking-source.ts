@@ -67,7 +67,7 @@ async function readRegisteredAuthUsers() {
   do {
     const url = new URL('https://identitytoolkit.googleapis.com/v1/projects/' + encodeURIComponent(projectId) + '/accounts:batchGet')
     url.searchParams.set('maxResults', '1000')
-    url.searchParams.set('fields', 'nextPageToken,users(localId,displayName,email,disabled,providerUserInfo(providerId))')
+    url.searchParams.set('fields', 'nextPageToken,users(localId,displayName,email,disabled,passwordUpdatedAt,providerUserInfo(providerId))')
     if (token) url.searchParams.set('nextPageToken', token)
     const response = await fetch(url, {
       headers: { Authorization: 'Bearer ' + access_token },

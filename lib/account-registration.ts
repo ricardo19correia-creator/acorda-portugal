@@ -4,7 +4,14 @@ const date=(v:unknown)=>{const n=Number(v);return Number.isFinite(n)&&n>0?new Da
 export function registrationOf(record?:any):Registration{
   if(!record)return {status:'missing',email:null,verified:false,providers:[],createdAt:null,lastSignIn:null}
   const providers:string[]=Array.isArray(record.providerUserInfo)?record.providerUserInfo.map((p:any)=>p.providerId).filter((p:unknown)=>typeof p==='string'):[]
-  const google=providers.includes('google.com'),password=providers.includes('password')
+  const google=providers.includes('google.com')
+  // Password accounts can be returned without a password entry in providerUserInfo.
+  // Use only Identity Toolkit's server-side password metadata, never a Firestore
+  // profile/email supplied by a client. Do not admit unrelated federated accounts.
+  const passwordUpdatedAt=Number(record.passwordUpdatedAt)
+  const password=providers.includes('password') ||
+    (providers.length===0 && Number.isFinite(passwordUpdatedAt) && passwordUpdatedAt>0)
+  if(password&&!providers.includes('password'))providers.push('password')
   const email=typeof record.email==='string'&&record.email?record.email:null
   return {status:record.disabled?'disabled':!email?'unsupported':google&&password?'both':google?'google':password?'password':'unsupported',email,verified:record.emailVerified===true,providers,createdAt:date(record.createdAt),lastSignIn:date(record.lastLoginAt)}
 }

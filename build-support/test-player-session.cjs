@@ -36,6 +36,18 @@ Module._load=function(name,parent,main){
  return load.call(this,name,parent,main)
 }
 require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,f)
+// Regression: a real password registration must not disappear from the ranking
+// merely because the Auth REST provider array is empty or omitted.
+const {registrationOf,isRegistered}=require('../lib/account-registration.ts')
+const realPassword={localId:'new-password-player',email:'qa@example.test',passwordUpdatedAt:Date.now(),emailVerified:false}
+assert.equal(registrationOf(realPassword).status,'password')
+assert.equal(isRegistered(registrationOf({...realPassword,providerUserInfo:[]})),true)
+assert.equal(isRegistered(registrationOf({...realPassword,disabled:true})),false)
+assert.equal(isRegistered(registrationOf({...realPassword,email:undefined})),false)
+assert.equal(isRegistered(registrationOf({email:'qa@example.test',providerUserInfo:[]})),false)
+assert.equal(isRegistered(registrationOf({...realPassword,providerUserInfo:[{providerId:'facebook.com'}]})),false)
+assert.equal(registrationOf({email:'qa@example.test',providerUserInfo:[{providerId:'google.com'}]}).status,'google')
+assert.equal(registrationOf({email:'qa@example.test',providerUserInfo:[{providerId:'password'}]}).status,'password')
 const {POST}=require('../app/api/session/route.ts')
 const {verifyPlayerSession,SESSION_COOKIE}=require('../lib/exclusive-session.ts')
 const {GET:presenceGET,POST:presencePOST}=require('../app/api/presence/route.ts')
