@@ -8,6 +8,9 @@ import { VALID_DISTRICTS } from '@/data/districts'
 import type { RealCommunityState, RealPlayerPresence, RealUserActivity } from '@/lib/presence-core'
 import { filterPresencePlayers, playerTerritory, summarizePresence, territoryLabel, type PresenceActivityFilter, type PresenceTerritory, type PresenceTerritoryFilter } from '@/lib/presence-dashboard'
 import styles from './PresenceDashboard.module.css'
+import { useVirtualOpponents,type AvailableVirtualOpponent } from '@/hooks/use-virtual-opponents'
+import { VirtualProfileDetails } from './VirtualProfileDetails'
+import { presenceSearchText } from '@/lib/presence-dashboard'
 
 const number = new Intl.NumberFormat('pt-PT')
 const PAGE_SIZE = 12
@@ -23,15 +26,18 @@ const activityInfo: Record<RealUserActivity, { label: string; icon: typeof Users
   duel: { label: 'Em duelo', icon: Swords },
 }
 
-function PlayerRow({ player, currentUid }: { player: RealPlayerPresence; currentUid?: string }) {
-  const current = player.userId === currentUid
-  const info = activityInfo[player.activity]
+type RosterPlayer=RealPlayerPresence|AvailableVirtualOpponent
+function PlayerRow({ player, currentUid }: { player: RosterPlayer; currentUid?: string }) {
+  const virtual='kind' in player && player.kind==='virtual'
+  const current = !virtual && player.userId === currentUid
+  const activity = virtual ? 'browsing' : (player as RealPlayerPresence).activity
+  const info = virtual ? {label:'Disponível',icon:Compass} : activityInfo[activity]
   const Icon = info.icon
   const level = Number.isSafeInteger(player.level) && (player.level ?? 0) > 0 ? player.level : undefined
   return (
-    <li className={styles.player} data-self={current} data-activity={player.activity} data-player-row>
+    <li className={styles.player} data-self={current} data-activity={activity} data-player-row>
       <div className={styles.avatar}>
-        <UserAvatar playerId={player.userId} src={player.photoURL} alt={player.displayName} activeFrame={player.equippedFrame} isCurrentUser={current} showBadge={false} size="md" className={styles.playerAvatar} />
+        <UserAvatar playerId={player.userId} src={player.photoURL} alt={player.displayName} activeFrame={virtual?undefined:(player as RealPlayerPresence).equippedFrame} isCurrentUser={current} showBadge={false} size="md" className={styles.playerAvatar} />
         <i aria-hidden="true" />
       </div>
       <div className={styles.playerIdentity}>
@@ -40,9 +46,10 @@ function PlayerRow({ player, currentUid }: { player: RealPlayerPresence; current
           <span><MapPin size={13} aria-hidden="true" />{territoryLabel(playerTerritory(player))}</span>
           {level !== undefined && <span className={styles.playerLevel}>Nv. {number.format(level)}</span>}
         </div>
+        {virtual && <VirtualProfileDetails player={player as AvailableVirtualOpponent}/>}
         {current && <Link href="/perfil" className={styles.profileLink}>O meu perfil <ChevronRight size={13} aria-hidden="true"/></Link>}
       </div>
-      <span className={styles.activityBadge} data-activity={player.activity}><Icon size={15} aria-hidden="true"/><span>{info.label}</span></span>
+      <span className={styles.activityBadge} data-activity={activity}><Icon size={15} aria-hidden="true"/><span>{info.label}</span></span>
     </li>
   )
 }
@@ -58,7 +65,13 @@ export function PresenceDashboard({ state, currentUid, onRefresh }: { state: Rea
   const known = !state.loading && !state.unavailable
   const viewState = state.loading ? 'loading' : state.unavailable ? 'unavailable' : 'verified'
   const overview = useMemo(() => summarizePresence(known ? state.players : []), [known, state.players])
-  const filtered = useMemo(() => known ? filterPresencePlayers(state.players, { query, activity, territory, currentUid }) : [], [known, state.players, query, activity, territory, currentUid])
+  const virtual = useVirtualOpponents()
+  const filtered = useMemo<RosterPlayer[]>(() => {
+    const humans=known?filterPresencePlayers(state.players,{query,activity,territory,currentUid}):[]
+    const q=presenceSearchText(query)
+    const available=activity==='all'?virtual.opponents.filter(p=>(territory==='all'||playerTerritory(p)===territory)&&(!q||presenceSearchText(p.displayName+' '+p.district).includes(q))):[]
+    return [...humans,...available].sort((a,b)=>a.userId===currentUid?-1:b.userId===currentUid?1:a.displayName.localeCompare(b.displayName,'pt-PT'))
+  },[known,state.players,query,activity,territory,currentUid,virtual.opponents])
   const total = overview.activityCounts.all
   const hasFilters = !!query.trim() || activity !== 'all' || territory !== 'all'
   const territories = overview.territories.filter(item => showAllTerritories || item.count > 0)
@@ -83,7 +96,7 @@ export function PresenceDashboard({ state, currentUid, onRefresh }: { state: Rea
   async function refresh() {
     if (refreshing) return
     setRefreshing(true)
-    try { await onRefresh() } finally { setRefreshing(false) }
+    try { await Promise.all([onRefresh(),virtual.refresh()]) } finally { setRefreshing(false) }
   }
   function renderTerritory(district: PresenceTerritory, value: number) {
     return (
@@ -131,7 +144,7 @@ export function PresenceDashboard({ state, currentUid, onRefresh }: { state: Rea
       <div className={styles.columns}>
         <section className={styles.roster} ref={roster} aria-labelledby="roster-title">
           <div className={styles.sectionHeading}>
-            <div><h2 id="roster-title">Jogadores ligados</h2><p aria-live="polite">{known ? `${number.format(filtered.length)} de ${number.format(total)} ${total === 1 ? 'jogador' : 'jogadores'}` : 'À espera de dados confirmados'}</p></div>
+            <div><h2 id="roster-title">Adversários disponíveis</h2><p aria-live="polite">{number.format(filtered.length)} perfis apresentados · humanos online e adversários virtuais do modo livre</p></div>
             <button type="button" onClick={() => void refresh()} disabled={refreshing} className={styles.refresh} title="Atualizar presença" aria-label="Atualizar presença"><RefreshCw size={17} className={refreshing ? styles.spin : ''} aria-hidden="true"/></button>
           </div>
           <div className={styles.filterBar}>
@@ -151,19 +164,19 @@ export function PresenceDashboard({ state, currentUid, onRefresh }: { state: Rea
             </label>
           </div>
           {known && hasFilters && <div className={styles.applied}><span>{activity === 'all' ? 'Todas as atividades' : activityOptions.find(option => option.id === activity)?.name}{territory !== 'all' && ' · ' + territoryLabel(territory)}</span><button type="button" onClick={resetFilters}><X size={14}/> Limpar filtros</button></div>}
-          {state.loading ? (
+          {state.loading && filtered.length===0 ? (
             <div className={styles.loading} role="status"><div className={styles.skeleton}/><div className={styles.skeleton}/><p>A sincronizar presença nacional…</p></div>
-          ) : state.unavailable ? (
+          ) : state.unavailable && filtered.length===0 ? (
             <div className={styles.empty} role="status"><CircleAlert size={27} aria-hidden="true"/><h3>Presença temporariamente indisponível</h3><p>Não é possível confirmar os jogadores agora. A ligação é retomada automaticamente.</p><button type="button" onClick={() => void refresh()} disabled={refreshing}><RefreshCw size={16} aria-hidden="true"/> Tentar novamente</button></div>
           ) : filtered.length === 0 ? (
-            <div className={styles.empty}><Users size={30} aria-hidden="true"/><h3>{total === 0 ? 'A rede está em silêncio.' : 'Nenhum jogador com estes filtros.'}</h3><p>{total === 0 ? 'Ainda não há jogadores online confirmados. Volta daqui a pouco ou entra numa partida.' : 'Experimenta outra pesquisa, atividade ou território.'}</p>{hasFilters && total > 0 ? <button type="button" onClick={resetFilters}>Ver todos os jogadores <ArrowRight size={16}/></button> : <Link href="/jogar">Ir para o jogo <ArrowRight size={16}/></Link>}</div>
+            <div className={styles.empty}><Users size={30} aria-hidden="true"/><h3>{hasFilters ? 'Nenhum adversário com estes filtros.' : 'Sem adversários disponíveis.'}</h3><p>{hasFilters ? 'Experimenta outra pesquisa, atividade ou território.' : 'Volta daqui a pouco ou entra numa partida.'}</p>{hasFilters && total > 0 ? <button type="button" onClick={resetFilters}>Ver todos os jogadores <ArrowRight size={16}/></button> : <Link href="/jogar">Ir para o jogo <ArrowRight size={16}/></Link>}</div>
           ) : (
             <>
               <ul className={styles.players}>{filtered.slice(0, limit).map(player => <PlayerRow key={player.userId} player={player} currentUid={currentUid}/>)}</ul>
               {filtered.length > limit && <button type="button" className={styles.more} onClick={() => setLimit(value => value + PAGE_SIZE)}>Mostrar mais <span>{number.format(Math.min(limit, filtered.length))} de {number.format(filtered.length)}</span><ArrowDown size={16}/></button>}
             </>
           )}
-          <div className={styles.verifiedNote}><ShieldCheck size={16} aria-hidden="true"/><span>{known ? 'Presença confirmada · atualização automática' : 'Os dados só aparecem após confirmação do servidor.'}</span></div>
+          <div className={styles.verifiedNote}><ShieldCheck size={16} aria-hidden="true"/><span>{known ? 'Presença humana confirmada · perfis virtuais disponíveis para o modo livre.' : 'Presença humana por confirmar.'}{virtual.unavailable?' · Lista virtual temporariamente indisponível.':''}</span></div>
         </section>
 
         <aside className={styles.sidebar}>
@@ -191,7 +204,7 @@ export function PresenceDashboard({ state, currentUid, onRefresh }: { state: Rea
             <div className={styles.duelArt} aria-hidden="true"><Swords size={56} strokeWidth={1.4}/></div>
             <span className={styles.smallLabel}>DESAFIO 1V1</span>
             <h2>Encontra o teu<br/>próximo adversário.</h2>
-            <p>Participa numa competição real.</p>
+            <p>Entra no multiplayer livre e encontra um adversário.</p>
             <Link href="/jogar/duelo" className={styles.duelLink}><Swords size={17} aria-hidden="true"/> Multiplayer <ArrowRight size={17} aria-hidden="true"/></Link>
           </section>
         </aside>

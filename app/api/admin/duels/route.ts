@@ -50,7 +50,7 @@ export async function GET(req: Request) {
       if (room.state !== 'waiting' && players.every((p: any) => now - Number(p.heartbeat || 0) > 45_000)) continue
       const round = Number.isInteger(room.round) ? room.round : 0
       const mapPlayer = (p: any) => p ? {
-        uid: p.uid, displayName: p.name, district: p.district,
+        uid: p.uid, displayName: p.name, district: p.district, isNpc: false,
         score: (p.answers || []).filter((x: any) => x.correct).length,
         currentQuestionIndex: round, questionDeadline: room.deadline,
         finished: false, answers: (p.answers || []).map((x: any, i: number) => ({
