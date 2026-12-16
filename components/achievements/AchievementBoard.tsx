@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   Award, BookOpen, CheckCircle2, ChevronRight, Coins, Crown,
@@ -248,36 +248,394 @@ const trophyMotifs: Record<string, readonly [string,string,string]> = {
     "M50 25V75 M25 50H75 M32 32 68 68 M68 32 32 68 M50 0V5 M50 95V100"
   ]
 }
+
+// Hand-drawn, independent stage illustrations: one scene per permanent achievement ID.
+const trophyScenes: Record<string, readonly [string, string, string, string]> = {
+  "ach_primeiros_passos": [
+    "#063e43",
+    "rise",
+    "M0 148 45 93 71 123 108 60 146 125 205 72 260 121 320 66V188H0Z",
+    "M30 150 53 130 74 143 96 114 M235 143 257 121 280 137 305 105"
+  ],
+  "ach_aprendiz_lusitano": [
+    "#173966",
+    "pages",
+    "M15 143V53Q45 40 77 57V145 M243 145V57Q275 40 305 53V143 M24 62H67 M24 77H67 M24 92H67 M253 62H296 M253 77H296 M253 92H296",
+    "M23 127 48 109 71 122 M251 126 271 106 296 120"
+  ],
+  "ach_sabio_nacao": [
+    "#302052",
+    "orbit",
+    "M20 88 47 37 81 72 54 130 20 88 M239 72 273 37 300 88 266 130 239 72 M47 37 54 130 M20 88 81 72 M273 37 266 130 M239 72 300 88",
+    "M15 25 46 15 75 29 M245 29 274 15 305 25"
+  ],
+  "ach_mestre_supremo": [
+    "#53351b",
+    "crown",
+    "M0 160V74L24 45 48 74V160 M57 160V46L79 17 101 46V160 M219 160V46L241 17 263 46V160 M272 160V74L296 45 320 74V160",
+    "M12 84H37 M66 60H91 M229 60H254 M283 84H308"
+  ],
+  "ach_nivel_5": [
+    "#073e43",
+    "rise",
+    "M0 163H42V130H73V99H105V67 M320 163H278V130H247V99H215V67",
+    "M13 105 48 70 83 105 M237 105 272 70 307 105"
+  ],
+  "ach_nivel_10": [
+    "#513e1e",
+    "stars",
+    "M36 17 44 38 67 39 49 53 55 75 36 62 17 75 23 53 5 39 28 38Z M284 17 292 38 315 39 297 53 303 75 284 62 265 75 271 53 253 39 276 38Z",
+    "M15 130 48 101 79 133 M241 133 272 101 305 130"
+  ],
+  "ach_primeiro_duelo": [
+    "#4e1723",
+    "clash",
+    "M0 145 38 111 75 132 95 105 M320 145 282 111 245 132 225 105 M14 16 84 85 M306 16 236 85",
+    "M18 45 57 84 47 94 8 55Z M302 45 263 84 273 94 312 55Z"
+  ],
+  "ach_gladiador_iberico": [
+    "#53301c",
+    "forge",
+    "M0 154V60L38 35 76 60V112L38 143Z M320 154V60L282 35 244 60V112L282 143Z",
+    "M38 52V119 M12 80H65 M282 52V119 M255 80H308"
+  ],
+  "ach_terror_dos_duelos": [
+    "#430e24",
+    "storm",
+    "M0 155 29 91 49 118 72 57 93 119 M320 155 291 91 271 118 248 57 227 119 M0 20 44 34 31 51 77 66 M320 20 276 34 289 51 243 66",
+    "M12 123 42 100 76 123 M244 123 278 100 308 123"
+  ],
+  "ach_rei_da_arena": [
+    "#51301b",
+    "crown",
+    "M0 151V55H19V36H37V55H55V36H73V55H94V151 M226 151V55H247V36H265V55H283V36H301V55H320V151 M22 150V104Q47 75 72 104V150 M248 150V104Q273 75 298 104V150",
+    "M0 75H94 M226 75H320"
+  ],
+  "ach_aquecimento_streak": [
+    "#632617",
+    "embers",
+    "M0 164Q9 116 38 94Q29 133 54 138Q71 118 71 76Q109 129 92 164 M320 164Q311 116 282 94Q291 133 266 138Q249 118 249 76Q211 129 228 164",
+    "M8 152Q30 127 42 151 M278 151Q290 127 312 152"
+  ],
+  "ach_em_chamas_streak": [
+    "#65161c",
+    "forge",
+    "M0 168Q9 110 34 72Q27 112 49 121Q62 87 73 43Q110 111 103 168 M320 168Q311 110 286 72Q293 112 271 121Q258 87 247 43Q210 111 217 168",
+    "M10 159 32 132 45 151 68 108 87 159 M233 159 252 108 275 151 288 132 310 159"
+  ],
+  "ach_imparavel_streak": [
+    "#10355f",
+    "storm",
+    "M0 19 53 52 22 79 82 109 49 151 M320 19 267 52 298 79 238 109 271 151",
+    "M8 43H41 M6 98H55 M279 43H312 M265 98H314"
+  ],
+  "ach_perfeicao_streak": [
+    "#392b65",
+    "stars",
+    "M8 80 46 25 83 80 46 135Z M237 80 274 25 312 80 274 135Z M8 80H83 M46 25V135 M237 80H312 M274 25V135",
+    "M20 21 24 31 34 35 24 39 20 49 16 39 6 35 16 31Z M300 21 304 31 314 35 304 39 300 49 296 39 286 35 296 31Z"
+  ],
+  "ach_historiador_patria": [
+    "#483728",
+    "relic",
+    "M0 57 49 25 98 57H0Z M7 64H91 M13 64V140 M32 64V140 M66 64V140 M85 64V140 M0 145H98 M222 57 271 25 320 57H222Z M229 64H313 M235 64V140 M254 64V140 M288 64V140 M307 64V140 M222 145H320",
+    "M14 151H85 M235 151H306"
+  ],
+  "ach_navegador_sagres": [
+    "#10425c",
+    "waves",
+    "M0 133Q20 119 40 133T80 133T120 133T160 133T200 133T240 133T280 133T320 133 M0 149Q20 135 40 149T80 149T120 149T160 149T200 149T240 149T280 149T320 149 M25 98H83L69 113H39Z M52 42 30 93H52Z M58 50V93H80Z",
+    "M250 32V93 M219 62H281 M230 42 270 82 M270 42 230 82"
+  ],
+  "ach_campeao_nacional": [
+    "#154a39",
+    "stadium",
+    "M0 80Q160 3 320 80 M0 100Q160 26 320 100 M0 122Q160 48 320 122 M0 152H320 M0 173H320 M64 152 38 188 M256 152 282 188 M160 152V188",
+    "M14 34H70V45H14Z M250 34H306V45H250Z M42 45V102 M278 45V102"
+  ],
+  "ach_guardiao_tradicoes": [
+    "#4d2546",
+    "music",
+    "M0 130Q49 103 95 130 M0 141Q49 114 95 141 M0 152Q49 125 95 152 M225 130Q271 103 320 130 M225 141Q271 114 320 141 M225 152Q271 125 320 152",
+    "M29 79V42L57 34V70 M17 79Q29 65 29 79T17 79 M45 70Q57 56 57 70T45 70 M263 78V42L290 50V86 M251 78Q263 64 263 78T251 78 M278 86Q290 72 290 86T278 86"
+  ],
+  "ach_alma_lusitana": [
+    "#1c4639",
+    "relic",
+    "M0 35H81V116H0Z M239 35H320V116H239Z M0 75H81 M40 35V116 M239 75H320 M280 35V116 M0 35 81 116 M81 35 0 116 M239 35 320 116 M320 35 239 116",
+    "M12 149Q43 124 78 149 M242 149Q277 124 308 149"
+  ],
+  "ach_orgulho_distrital": [
+    "#104746",
+    "radar",
+    "M0 74 29 56 53 82 82 62 103 88 M0 119 29 99 53 124 82 104 103 130 M217 88 238 62 267 82 291 56 320 74 M217 130 238 104 267 124 291 99 320 119",
+    "M33 35Q18 35 18 50Q18 60 33 76Q48 60 48 50Q48 35 33 35Z M287 35Q272 35 272 50Q272 60 287 76Q302 60 302 50Q302 35 287 35Z"
+  ],
+  "ach_explorador_regional": [
+    "#123d60",
+    "route",
+    "M0 38 45 22 88 40V141L45 124 0 141Z M232 40 275 22 320 38V141L275 124 232 141Z M45 22V124 M275 22V124",
+    "M13 110 37 80 63 96 81 56 M239 56 257 96 283 80 307 110"
+  ],
+  "ach_unificador_portugal": [
+    "#194a37",
+    "route",
+    "M5 45 45 78 75 39 97 91 49 137 9 111 45 78 49 137 M223 91 245 39 275 78 315 45 311 111 271 137 223 91 M275 78 271 137",
+    "M45 78 160 91 275 78 M49 137 160 91 271 137"
+  ],
+  "ach_poupador_nacional": [
+    "#4e391b",
+    "coins",
+    "M8 140V93Q40 77 72 93V140Q40 156 8 140Z M248 140V93Q280 77 312 93V140Q280 156 248 140Z M8 105Q40 121 72 105 M8 117Q40 133 72 117 M248 105Q280 121 312 105 M248 117Q280 133 312 117",
+    "M15 93Q40 107 65 93 M255 93Q280 107 305 93"
+  ],
+  "ach_barao_portugal": [
+    "#55351a",
+    "coins",
+    "M0 145V58H85V145Z M235 145V58H320V145Z M8 69H77V134H8Z M243 69H312V134H243Z M20 86H65 M255 86H300",
+    "M30 106H55V125H30Z M265 106H290V125H265Z"
+  ],
+  "ach_magnata_supremo": [
+    "#124958",
+    "prism",
+    "M0 88 43 23 86 88 43 144Z M234 88 277 23 320 88 277 144Z M0 88H86 M43 23 25 88 43 144 61 88 43 23 M234 88H320 M277 23 259 88 277 144 295 88 277 23",
+    "M4 23 18 35 M302 35 316 23"
+  ],
+  "ach_primeira_loucura": [
+    "#42215c",
+    "chaos",
+    "M10 42 48 20 84 42 76 105 48 133 20 105Z M236 42 272 20 310 42 300 105 272 133 244 105Z",
+    "M24 64 38 54 45 73 M72 64 58 54 51 73 M31 96Q48 111 65 96 M248 64 262 73 269 54 M296 64 282 73 275 54 M255 103Q272 84 289 103"
+  ],
+  "ach_mestre_do_caos": [
+    "#43205e",
+    "spiral",
+    "M46 83Q70 58 44 44Q14 32 7 66Q0 110 49 123Q96 132 103 82 M274 83Q250 58 276 44Q306 32 313 66Q320 110 271 123Q224 132 217 82",
+    "M15 18 30 30 46 12 M274 12 290 30 305 18"
+  ],
+  "ach_loucura_suprema": [
+    "#551a4b",
+    "chaos",
+    "M0 62 20 67 13 40 39 50 48 17 58 50 84 40 77 67 97 62 83 90 94 113 66 109 48 142 30 109 2 113 13 90Z M223 62 243 67 236 40 262 50 272 17 282 50 307 40 300 67 320 62 307 90 318 113 290 109 272 142 254 109 226 113 237 90Z",
+    "M31 80H39 M57 80H65 M39 101Q48 113 57 101 M255 80H263 M281 80H289 M263 101Q272 113 281 101"
+  ],
+  "ach_membro_fundador": [
+    "#53401e",
+    "relic",
+    "M16 154V18H75V154 M245 154V18H304V154 M16 27H75 M245 27H304 M24 45H67V127L45 142 24 127Z M253 45H296V127L275 142 253 127Z",
+    "M45 58 53 77 65 77 55 87 59 101 45 93 31 101 35 87 25 77 37 77Z M275 58 283 77 295 77 285 87 289 101 275 93 261 101 265 87 255 77 267 77Z"
+  ],
+  "ach_top10_nacional": [
+    "#20465a",
+    "stadium",
+    "M0 155H95V117H73V87H47V117H24V155 M225 155H320V155H296V117H273V87H247V117H225Z M0 168H320",
+    "M11 28H81 M18 36H74 M239 28H309 M246 36H302"
+  ],
+  "ach_rei_portugal": [
+    "#5e3a18",
+    "crown",
+    "M0 156V61L25 89 47 39 70 89 95 61V156Z M225 156V61L250 89 273 39 295 89 320 61V156Z",
+    "M12 141H83 M237 141H308 M47 94 58 110 47 126 36 110Z M273 94 284 110 273 126 262 110Z"
+  ],
+  "ach_nivel_15": [
+    "#20435e",
+    "pages",
+    "M12 38Q21 23 34 38H82V131H30Q12 128 12 113Z M238 38H286Q299 23 308 38V113Q308 128 290 131H238Z",
+    "M30 52H70 M30 64H70 M30 76H65 M30 88H70 M250 52H290 M250 64H290 M255 76H290 M250 88H290"
+  ],
+  "ach_nivel_21": [
+    "#3f2a64",
+    "prism",
+    "M0 95 30 51 49 12 67 51 98 95 67 123 49 157 30 123Z M222 95 253 51 271 12 290 51 320 95 290 123 271 157 253 123Z",
+    "M0 95H98 M49 12V157 M222 95H320 M271 12V157"
+  ],
+  "ach_duelos_100": [
+    "#583021",
+    "clash",
+    "M0 153V46H24V70H49V46H73V70H98V153 M222 153V70H247V46H271V70H296V46H320V153",
+    "M12 130 40 85 67 130 M253 130 280 85 308 130 M40 85V151 M280 85V151"
+  ],
+  "ach_atualidade": [
+    "#104653",
+    "scan",
+    "M10 25H86V124H10Z M234 25H310V124H234Z M18 34H78V55H18Z M242 34H302V55H242Z",
+    "M18 66H78 M18 77H78 M18 88H78 M18 99H59 M242 66H302 M242 77H302 M242 88H302 M242 99H283"
+  ],
+  "ach_politica": [
+    "#244b42",
+    "relic",
+    "M0 62 46 29 92 62Z M9 72H83 M18 72V142 M39 72V142 M60 72V142 M81 72V142 M0 145H92 M228 62 274 29 320 62Z M237 72H311 M239 72V142 M260 72V142 M281 72V142 M302 72V142 M228 145H320",
+    "M46 38V55 M274 38V55"
+  ],
+  "ach_ciencia": [
+    "#104656",
+    "orbit",
+    "M5 79Q48 23 91 79Q48 135 5 79Z M48 24Q91 79 48 134Q5 79 48 24Z M229 79Q272 23 315 79Q272 135 229 79Z M272 24Q315 79 272 134Q229 79 272 24Z",
+    "M48 79H49 M272 79H273"
+  ],
+  "ach_empresas": [
+    "#154c3a",
+    "rise",
+    "M0 148V104H21V78H45V96H66V40H88V148 M232 148V40H254V96H275V78H299V104H320V148",
+    "M10 122 39 92 58 105 84 64 M236 64 262 105 281 92 310 122"
+  ],
+  "ach_personalidades": [
+    "#492e5d",
+    "stars",
+    "M8 22H89V140H8Z M231 22H312V140H231Z M17 31H80V131H17Z M240 31H303V131H240Z",
+    "M48 45A15 15 0 1 1 47.9 45Z M25 113Q25 82 48 82Q71 82 71 113Z M272 45A15 15 0 1 1 271.9 45Z M249 113Q249 82 272 82Q295 82 295 113Z"
+  ],
+  "ach_mundo": [
+    "#174263",
+    "orbit",
+    "M0 79Q48 16 96 79Q48 142 0 79Z M48 16Q92 79 48 142Q4 79 48 16Z M224 79Q272 16 320 79Q272 142 224 79Z M272 16Q316 79 272 142Q228 79 272 16Z",
+    "M0 79H96 M224 79H320 M12 54H84 M12 104H84 M236 54H308 M236 104H308"
+  ],
+  "ach_visual": [
+    "#1b475b",
+    "radar",
+    "M0 83Q48 31 96 83Q48 135 0 83Z M224 83Q272 31 320 83Q272 135 224 83Z M48 60A23 23 0 1 1 47.9 60Z M272 60A23 23 0 1 1 271.9 60Z",
+    "M10 35H30 M10 35V55 M86 35H66 M86 35V55 M234 35H254 M234 35V55 M310 35H290 M310 35V55"
+  ],
+  "ach_cofre_7": [
+    "#51391e",
+    "coins",
+    "M0 144V36H86V144Z M234 144V36H320V144Z M8 44H78V136H8Z M242 44H312V136H242Z M43 67A23 23 0 1 1 42.9 67Z M277 67A23 23 0 1 1 276.9 67Z",
+    "M43 69V112 M22 90H64 M277 69V112 M256 90H298"
+  ],
+  "vault": [
+    "#184c46",
+    "radar",
+    "M0 155V38H88V155 M232 155V38H320V155 M8 48H80V145H8Z M240 48H312V145H240Z",
+    "M15 65H73 M15 78H73 M15 91H73 M247 65H305 M247 78H305 M247 91H305"
+  ]
+}
+
 function TrophyArtwork({ id }: { id: string }) {
   const unique = useId().replace(/[^a-zA-Z0-9_-]/g, '')
+  const ref = useRef<SVGSVGElement>(null)
+  const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    const node = ref.current
+    if (!node) return
+    if (!('IntersectionObserver' in window)) { setVisible(true); return }
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0.06 })
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
   const [light, shape, engraving] = trophyMotifs[id] || trophyMotifs.vault
-  const metal = unique + '-metal', glow = unique + '-glow', base = unique + '-base', shine = unique + '-shine'
-  return <svg viewBox="0 0 320 188" width="320" height="188" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  const [night, motion, scenery, details] = trophyScenes[id] || trophyScenes.vault
+  const seed = Array.from(id).reduce((n,c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7)
+  const metal = unique + '-metal', glow = unique + '-glow', base = unique + '-base', shine = unique + '-shine', bg = unique + '-bg', edge = unique + '-edge', clip = unique + '-clip'
+  const url = (key: string) => 'url(#' + key + ')'
+  const stars = Array.from({length: 12}, (_, i) => ({x: 12 + ((seed + i * 73) % 296), y: 12 + ((seed + i * 37) % 148), r: i % 4 === 0 ? 1.65 : .7, delay: -(i * .53 + seed % 9) }))
+  const rays = Array.from({length: 8}, (_, i) => ({ angle: i * 45 + seed % 27, delay: -i * .35 }))
+  return <svg ref={ref} data-trophy-art="v3" data-motion={motion} data-live={visible ? 'yes' : 'no'} viewBox="0 0 320 188" width="320" height="188" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
     <defs>
-      <linearGradient id={metal} x1="0%" y1="0%" x2="95%" y2="100%"><stop stopColor="#fff8d8"/><stop offset=".18" stopColor={light}/><stop offset=".32" stopColor="#fafff7"/><stop offset=".52" stopColor={light}/><stop offset=".78" stopColor="#304151"/><stop offset="1" stopColor={light}/></linearGradient>
-      <radialGradient id={glow}><stop stopColor={light} stopOpacity=".33"/><stop offset="1" stopColor={light} stopOpacity="0"/></radialGradient>
-      <linearGradient id={base} x2="0%" y2="100%"><stop stopColor="#3b5360"/><stop offset=".42" stopColor="#14222d"/><stop offset="1" stopColor="#030a12"/></linearGradient>
-      <linearGradient id={shine}><stop stopColor={light} stopOpacity="0"/><stop offset=".5" stopColor={light}/><stop offset="1" stopColor={light} stopOpacity="0"/></linearGradient>
+      <linearGradient id={metal} x1="0%" y1="0%" x2="95%" y2="100%"><stop stopColor="#fffef0"/><stop offset=".14" stopColor={light}/><stop offset=".29" stopColor="#fff9df"/><stop offset=".44" stopColor={light}/><stop offset=".65" stopColor={night}/><stop offset=".82" stopColor={light}/><stop offset="1" stopColor="#fff7df"/></linearGradient>
+      <radialGradient id={bg} cx="50%" cy="37%" r="75%"><stop stopColor={night}/><stop offset=".56" stopColor="#101a2a"/><stop offset="1" stopColor="#03070e"/></radialGradient>
+      <radialGradient id={glow}><stop stopColor={light} stopOpacity=".47"/><stop offset="1" stopColor={light} stopOpacity="0"/></radialGradient>
+      <linearGradient id={base} x2="0%" y2="100%"><stop stopColor={light} stopOpacity=".68"/><stop offset=".12" stopColor="#4a5967"/><stop offset=".48" stopColor="#14222d"/><stop offset="1" stopColor="#03070e"/></linearGradient>
+      <linearGradient id={shine}><stop stopColor={light} stopOpacity="0"/><stop offset=".43" stopColor={light}/><stop offset=".5" stopColor="#fff"/><stop offset=".57" stopColor={light}/><stop offset="1" stopColor={light} stopOpacity="0"/></linearGradient>
+      <linearGradient id={edge} x1="0%" y1="100%" x2="100%" y2="0%"><stop stopColor={night}/><stop offset=".5" stopColor={light}/><stop offset="1" stopColor="#fff8d8"/></linearGradient>
+      <clipPath id={clip}><path d={shape} fillRule="evenodd"/></clipPath>
     </defs>
-    <rect width="320" height="188" fill="#060d16"/>
-    <ellipse cx="160" cy="85" rx="151" ry="104" fill={'url(#'+glow+')'}/>
-    <g fill="none" stroke={light} strokeOpacity=".22"><circle cx="160" cy="81" r="73" strokeDasharray="1 6"/><circle cx="160" cy="81" r="65"/><path d="M75 81H35L17 63V18H57 M245 81H285L303 63V18H263 M25 142H86 M234 142H295 M103 10H125 M195 10H217"/><path d="M20 109 40 129H79 M300 109 280 129H241" strokeDasharray="3 5"/></g>
-    <g fill={light} opacity=".7"><circle cx="43" cy="43" r="1.5"/><circle cx="277" cy="43" r="1.5"/><circle cx="88" cy="21" r="1"/><circle cx="232" cy="21" r="1"/><circle cx="64" cy="106" r="1"/><circle cx="256" cy="106" r="1"/></g>
-    <ellipse cx="160" cy="161" rx="93" ry="13" fill={'url(#'+glow+')'}/>
-    <path d="M106 145H214L236 158V168L214 177H106L84 168V158Z" fill={'url(#'+base+')'} stroke={light} strokeOpacity=".55"/>
-    <path d="M84 158 106 166H214L236 158 M106 145 84 158 M214 145 236 158" fill="none" stroke={light} strokeOpacity=".65"/>
-    <path d="M117 171H203" stroke={'url(#'+shine+')'} strokeWidth="2"/>
-    <g transform="translate(103 18) scale(1.14)" strokeLinejoin="round" strokeLinecap="round">
-      <path d={shape} transform="translate(3 5)" fill="#050a10" stroke="#111e28" strokeWidth="4" fillRule="evenodd"/>
-      <path d={shape} fill={'url(#'+metal+')'} stroke={light} strokeWidth="1.7" fillRule="evenodd"/>
-      <path d={shape} fill="none" stroke="#fff9db" strokeOpacity=".65" strokeWidth=".55"/>
-      <path d={engraving} stroke="#07111b" strokeWidth="3.1" fill="none" opacity=".8"/>
-      <path d={engraving} stroke="#fff2cb" strokeWidth="1.15" fill="none" opacity=".9"/>
+    <rect width="320" height="188" fill={url(bg)}/>
+    <ellipse data-trophy-halo="" cx="160" cy="82" rx="122" ry="92" fill={url(glow)} opacity=".58"/>
+    <g fill={light} fillOpacity=".075" stroke={light} strokeOpacity=".36" strokeWidth="1.1" strokeLinejoin="round">
+      <path d={scenery}/>
+      <path d={details} fill="none" strokeOpacity=".58" strokeLinecap="round"/>
     </g>
-    <path d="M30 182H290" stroke={'url(#'+shine+')'} strokeOpacity=".6"/>
+    <g data-trophy-orbit="" fill="none" stroke={light} strokeOpacity=".36">
+      <circle cx="160" cy="81" r="68" strokeDasharray="1 5"/>
+      <circle cx="160" cy="81" r="60" strokeDasharray="37 14 2 15"/>
+      <ellipse cx="160" cy="81" rx="82" ry="35" transform="rotate(-24 160 81)" strokeOpacity=".2"/>
+      <path d="M160 9V17 M160 145V153 M88 81H96 M224 81H232" strokeWidth="2"/>
+    </g>
+    <g data-trophy-rays="" stroke={light} strokeOpacity=".32" strokeWidth="1" fill="none">
+      {rays.map((ray,i) => <g key={i} transform={'rotate('+ray.angle+' 160 81)'}><path data-trophy-ray="" style={{animationDelay:ray.delay+'s'}} d="M160 10V26 M156 17H164"/></g>)}
+    </g>
+    <g data-trophy-particles="" fill={light}>
+      {stars.map((star,i) => <g key={i} transform={'translate('+star.x+' '+star.y+')'}><circle data-trophy-particle="" style={{animationDelay:star.delay+'s'}} r={star.r}/>{i%4===0 && <path d="M-5 0H5 M0 -5V5" stroke={light} strokeOpacity=".65" strokeWidth=".6"/>}</g>)}
+    </g>
+    <g data-trophy-energy="" fill="none" strokeLinecap="round" stroke={light}>
+      <path d={details} data-trophy-flow="" pathLength="100" strokeDasharray="8 92" strokeWidth="2" opacity=".8"/>
+      <path d={scenery} data-trophy-flow="" pathLength="100" strokeDasharray="12 88" strokeWidth="1.4" opacity=".7" style={{animationDelay:'-2s'}}/>
+    </g>
+    <ellipse cx="160" cy="158" rx="92" ry="19" fill={url(glow)} opacity=".68"/>
+    <g fill="none" stroke={light} strokeOpacity=".36"><ellipse cx="160" cy="160" rx="102" ry="23"/><ellipse cx="160" cy="160" rx="113" ry="28" strokeDasharray="2 7"/></g>
+    <path d="M103 145H217L239 157V169L217 179H103L81 169V157Z" fill={url(base)} stroke={light} strokeOpacity=".7"/>
+    <path d="M81 157 103 167H217L239 157 M103 145 81 157 M217 145 239 157" fill="none" stroke={light} strokeOpacity=".8"/>
+    <path data-trophy-base-light="" d="M104 174H216" stroke={url(shine)} strokeWidth="2.5"/>
+    <g data-trophy-object="">
+      <g transform="translate(101 19) scale(1.18)" strokeLinejoin="round" strokeLinecap="round">
+        {[8,6,4,2].map(n => <path key={n} d={shape} transform={'translate('+n/2+' '+n+')'} fill={night} stroke="#050a12" strokeWidth="2.2" fillRule="evenodd"/>)}
+        <path d={shape} fill={url(metal)} stroke={url(edge)} strokeWidth="2.2" fillRule="evenodd"/>
+        <path d={shape} fill="none" stroke="#fff9dc" strokeOpacity=".75" strokeWidth=".6"/>
+        <path d={engraving} stroke="#07111b" strokeWidth="3.1" fill="none" opacity=".85"/>
+        <path d={engraving} stroke="#fff2cb" strokeWidth="1.2" fill="none" opacity=".95"/>
+        <g clipPath={url(clip)}><rect data-trophy-reflection="" x="-55" y="-25" width="29" height="160" transform="rotate(-22 0 0)" fill={url(shine)} opacity=".6"/></g>
+      </g>
+    </g>
+    <path d="M14 15H35 M14 15V33 M306 15H285 M306 15V33 M14 173H35 M306 173H285" stroke={light} strokeOpacity=".35" fill="none"/>
+    <path d="M30 184H290" stroke={url(shine)} strokeOpacity=".6"/>
   </svg>
 }
 const vaultCss = `
+
+/* Scoped animations run only while the corresponding artwork is on-screen. */
+[data-trophy-art=v3] [data-trophy-object]{transform-box:view-box;transform-origin:160px 81px;animation:apTrophyFloat 5.2s ease-in-out infinite}
+[data-trophy-art=v3] [data-trophy-halo]{transform-origin:160px 82px;animation:apTrophyGlow 4.5s ease-in-out infinite}
+[data-trophy-art=v3] [data-trophy-orbit]{transform-origin:160px 81px;animation:apTrophyOrbit 23s linear infinite}
+[data-trophy-art=v3] [data-trophy-particle]{animation:apTrophySpark 3.8s ease-in-out infinite}
+[data-trophy-art=v3] [data-trophy-ray]{animation:apTrophyGlow 4.4s ease-in-out infinite}
+[data-trophy-art=v3] [data-trophy-flow]{animation:apTrophyFlow 5s linear infinite}
+[data-trophy-art=v3] [data-trophy-reflection]{animation:apTrophyShine 7s ease-in-out infinite}
+[data-trophy-art=v3] [data-trophy-base-light]{animation:apTrophyGlow 3.2s ease-in-out infinite}
+[data-trophy-art=v3][data-motion=embers] [data-trophy-particle],[data-trophy-art=v3][data-motion=forge] [data-trophy-particle]{animation-name:apTrophyEmber;animation-duration:3.1s}
+[data-trophy-art=v3][data-motion=embers] [data-trophy-halo],[data-trophy-art=v3][data-motion=forge] [data-trophy-halo]{animation-duration:2.6s}
+[data-trophy-art=v3][data-motion=storm] [data-trophy-flow]{animation-duration:1.9s}
+[data-trophy-art=v3][data-motion=storm] [data-trophy-ray]{animation-duration:2.6s}
+[data-trophy-art=v3][data-motion=clash] [data-trophy-object]{animation-name:apTrophyClash;animation-duration:5.5s}
+[data-trophy-art=v3][data-motion=pages] [data-trophy-object]{animation-name:apTrophyPages;animation-duration:6s}
+[data-trophy-art=v3][data-motion=pages] [data-trophy-flow]{animation-duration:8s}
+[data-trophy-art=v3][data-motion=waves] [data-trophy-object]{animation-name:apTrophySail;animation-duration:5s}
+[data-trophy-art=v3][data-motion=waves] [data-trophy-flow]{animation-duration:4s}
+[data-trophy-art=v3][data-motion=rise] [data-trophy-particle]{animation-name:apTrophyEmber}
+[data-trophy-art=v3][data-motion=rise] [data-trophy-object]{animation-duration:3.7s}
+[data-trophy-art=v3][data-motion=orbit] [data-trophy-orbit]{animation-duration:12s}
+[data-trophy-art=v3][data-motion=radar] [data-trophy-orbit]{animation-duration:7s}
+[data-trophy-art=v3][data-motion=route] [data-trophy-flow]{animation-duration:3.5s}
+[data-trophy-art=v3][data-motion=stars] [data-trophy-ray]{animation-duration:3s}
+[data-trophy-art=v3][data-motion=coins] [data-trophy-object]{animation-name:apTrophyCoin;animation-duration:6s}
+[data-trophy-art=v3][data-motion=coins] [data-trophy-particle]{animation-name:apTrophyEmber}
+[data-trophy-art=v3][data-motion=prism] [data-trophy-object]{animation-name:apTrophyPrism;animation-duration:6.5s}
+[data-trophy-art=v3][data-motion=prism] [data-trophy-reflection]{animation-duration:4s}
+[data-trophy-art=v3][data-motion=chaos] [data-trophy-object]{animation-name:apTrophyChaos;animation-duration:5s}
+[data-trophy-art=v3][data-motion=spiral] [data-trophy-orbit]{animation-duration:5s;animation-direction:reverse}
+[data-trophy-art=v3][data-motion=spiral] [data-trophy-object]{animation-name:apTrophyPrism;animation-duration:4.5s}
+[data-trophy-art=v3][data-motion=music] [data-trophy-particle]{animation-name:apTrophyEmber;animation-duration:4s}
+[data-trophy-art=v3][data-motion=music] [data-trophy-object]{animation-name:apTrophySail}
+[data-trophy-art=v3][data-motion=scan] [data-trophy-reflection]{animation-duration:3s}
+[data-trophy-art=v3][data-motion=stadium] [data-trophy-ray]{animation-duration:2.8s}
+[data-trophy-art=v3][data-motion=crown] [data-trophy-halo]{animation-duration:3.5s}
+[data-trophy-art=v3][data-motion=relic] [data-trophy-object]{animation-duration:7s}
+[data-trophy-art=v3][data-live=no] *{animation-play-state:paused!important}
+@keyframes apTrophyFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes apTrophyGlow{0%,100%{opacity:.42}50%{opacity:.9}}
+@keyframes apTrophyOrbit{to{transform:rotate(360deg)}}
+@keyframes apTrophySpark{0%,100%{opacity:.15}45%{opacity:.95}65%{opacity:.35}}
+@keyframes apTrophyFlow{to{stroke-dashoffset:-100}}
+@keyframes apTrophyShine{0%,30%{transform:translateX(-25px) rotate(-22deg)}75%,100%{transform:translateX(185px) rotate(-22deg)}}
+@keyframes apTrophyEmber{0%{opacity:0;transform:translateY(10px)}30%{opacity:.9}100%{opacity:0;transform:translateY(-24px)}}
+@keyframes apTrophyClash{0%,100%{transform:translateY(0) rotate(-2deg)}35%{transform:translateY(-5px) rotate(3deg)}55%{transform:translateY(-2px) rotate(0)}}
+@keyframes apTrophyPages{0%,100%{transform:translateY(0) scaleX(1)}50%{transform:translateY(-5px) scaleX(.94)}}
+@keyframes apTrophySail{0%,100%{transform:translateY(1px) rotate(-3deg)}50%{transform:translateY(-5px) rotate(3deg)}}
+@keyframes apTrophyCoin{0%,100%{transform:translateY(0) scaleX(1)}50%{transform:translateY(-6px) scaleX(.86)}}
+@keyframes apTrophyPrism{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-7px) rotate(3deg)}}
+@keyframes apTrophyChaos{0%,100%{transform:translateY(0) rotate(-4deg)}35%{transform:translateY(-6px) rotate(4deg)}70%{transform:translateY(-3px) rotate(-2deg)}}
+@media(prefers-reduced-motion:reduce){[data-trophy-art=v3] *{animation:none!important;transition:none!important}}
+
 [data-vault-design=v2]{--vault-gold:#e9c585;--vault-cyan:#69f2d4;gap:16px}
 [data-vault-design=v2] [data-vault-hero]{min-height:220px;overflow:hidden;border-radius:20px;border-color:#76dfcb55;background:radial-gradient(ellipse at 86% 44%,#214d535f,transparent 58%),linear-gradient(125deg,#101d2c,#07101b 75%);box-shadow:inset 0 0 28px #5fe3cf10,0 12px 30px #0006}
 [data-vault-design=v2] [data-vault-hero] [data-vault-back]{background-image:linear-gradient(110deg,#081422 12%,#081422c9 52%,#0814221a),repeating-linear-gradient(90deg,transparent 0 36px,#6de4d00a 36px 37px),repeating-linear-gradient(0deg,transparent 0 36px,#6de4d00a 36px 37px);background-size:auto}
