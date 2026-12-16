@@ -581,6 +581,182 @@ function TrophyArtwork({ id }: { id: string }) {
     <path d="M30 184H290" stroke={url(shine)} strokeOpacity=".6"/>
   </svg>
 }
+
+/** Cinematic pilot: a real ray-marched 3D gold sculpture, with procedural fire and sparks.
+ *  The existing illustration stays underneath as a graceful WebGL fallback. */
+function CinematicWarmup() {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const canvas = ref.current
+    if (!canvas) return
+    const gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' })
+    if (!gl) return
+    const vertex = gl.createShader(gl.VERTEX_SHADER)
+    const fragment = gl.createShader(gl.FRAGMENT_SHADER)
+    const program = gl.createProgram()
+    const buffer = gl.createBuffer()
+    if (!vertex || !fragment || !program || !buffer) return
+    const release = () => { gl.deleteBuffer(buffer); gl.deleteProgram(program); gl.deleteShader(vertex); gl.deleteShader(fragment) }
+    gl.shaderSource(vertex, 'attribute vec2 a; void main(){gl_Position=vec4(a,0.,1.);}')
+    gl.shaderSource(fragment, `
+precision highp float;
+uniform vec2 res;
+uniform float time;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*noise(p);p=p*2.03+vec2(13.1,7.7);a*=.5;}return v;}
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+float smoothMin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+float ell(vec3 p,vec3 r){return (length(p/r)-1.)*min(r.x,min(r.y,r.z));}
+float flame(vec3 p){
+  p.y-=.10+.055*sin(time*1.35);
+  p.xz=rot(.36*sin(time*.65)+.17)*p.xz;
+  // Swept sculptural gold volumes, tapering into an asymmetric flame tip.
+  float y=p.y;
+  float cx=.12*sin(y*2.8)+.22*pow(clamp((y+.05)/1.05,0.,1.),2.);
+  float a=ell(p-vec3(-.06,-.25,0.),vec3(.55,.53,.27));
+  vec3 q=p-vec3(cx,.26,0.);
+  q.xy=rot(-.22)*q.xy;
+  float b=ell(q,vec3(.32,.68,.21));
+  float c=ell(p-vec3(.24,.73,0.),vec3(.105,.31,.095));
+  float d=ell(p-vec3(-.43,.04,0.),vec3(.18,.33,.14));
+  float body=smoothMin(smoothMin(a,b,.18),smoothMin(c,d,.09),.12);
+  float cut=ell(p-vec3(-.34,.38,0.),vec3(.20,.36,.48));
+  body=max(body,-cut);
+  float inner=ell(p-vec3(.06,-.24,0.),vec3(.19,.28,.48));
+  return max(body,-inner);
+}
+float cylinder(vec3 p,float r,float h){vec2 d=abs(vec2(length(p.xz),p.y))-vec2(r,h);return min(max(d.x,d.y),0.)+length(max(d,0.));}
+vec2 scene(vec3 p){
+  float f=flame(p);
+  float base=cylinder(p-vec3(0.,-.94,0.),.78,.075);
+  base=min(base,cylinder(p-vec3(0.,-1.04,0.),.91,.045));
+  base=min(base,cylinder(p-vec3(0.,-.85,0.),.67,.022));
+  return f<base?vec2(f,1.):vec2(base,2.);
+}
+vec3 normal(vec3 p){vec2 e=vec2(.004,0.);return normalize(vec3(scene(p+e.xyy).x-scene(p-e.xyy).x,scene(p+e.yxy).x-scene(p-e.yxy).x,scene(p+e.yyx).x-scene(p-e.yyx).x));}
+vec3 fire(float x){return vec3(1.,.16,.025)*x+vec3(1.,.55,.09)*x*x+vec3(1.,.9,.55)*pow(x,5.);}
+vec3 environment(vec3 r){
+  float panels=pow(max(0.,cos(atan(r.z,r.x)*3.5+1.3)),12.);
+  float key=pow(max(0.,dot(r,normalize(vec3(-.7,.9,1.)))),15.);
+  float rim=pow(max(0.,dot(r,normalize(vec3(.8,.3,-1.)))),24.);
+  return vec3(.09,.025,.009)+vec3(1.,.49,.12)*panels*.85+vec3(2.4,1.95,1.2)*key+vec3(2.,.30,.035)*rim;
+}
+void main(){
+  vec2 uv=gl_FragCoord.xy/res;
+  vec2 p=(gl_FragCoord.xy-.5*res)/res.y*2.;
+  float t=time;
+  vec3 col=vec3(.012,.009,.014);
+  col+=vec3(.30,.055,.009)*exp(-dot(p*vec2(.8,1.05),p*vec2(.8,1.05))*1.6);
+  float fog=fbm(p*3.+vec2(.12*t,-.15*t));
+  col+=vec3(.19,.048,.009)*fog*exp(-abs(p.x)*1.25)*(.55+.45*sin(p.y*2.+1.));
+  // Furnace plumes on either side: rising turbulence and a white-hot base.
+  for(int j=0;j<3;j++){
+    float s=float(j);
+    float xx=p.x-(s-1.)*1.13;
+    float yy=p.y+.95;
+    float bend=.19*sin(yy*4.+t*1.8+s*2.)+.23*(fbm(vec2(xx*3.,yy*3.-t*.8))-.5);
+    float plume=exp(-abs(xx+bend)*5.5/(.45+max(0.,1.-yy)))*max(0.,1.-yy*.79);
+    float tex=fbm(vec2(xx*5.+s*9.,yy*4.-t*1.6));
+    float intensity=clamp((plume*(.55+tex*.95)-.18)*1.25,0.,1.);
+    col+=fire(intensity)*(.78+.18*sin(t*2.+s));
+  }
+  // Volumetric-looking shafts of light in the smoky forge.
+  float beam=exp(-abs(p.x+.62*p.y+.4)*18.)+exp(-abs(p.x-.62*p.y-.4)*18.);
+  col+=vec3(.28,.11,.025)*beam*max(0.,p.y+.3)*.65;
+  vec3 ro=vec3(0.,.20,4.0), target=vec3(0.,-.04,0.);
+  vec3 fw=normalize(target-ro),right=normalize(cross(fw,vec3(0,1,0))),up=cross(right,fw);
+  vec3 rd=normalize(fw*3.35+right*p.x+up*p.y);
+  float dist=0.,mat=0.;
+  for(int i=0;i<76;i++){
+    vec2 h=scene(ro+rd*dist);
+    if(h.x<.003){mat=h.y;break;}
+    dist+=max(h.x*.82,.004);
+    if(dist>6.)break;
+  }
+  if(mat>0.){
+    vec3 pos=ro+rd*dist,n=normal(pos),r=reflect(rd,n);
+    float dif=max(0.,dot(n,normalize(vec3(-.55,.8,.75))));
+    float edge=pow(1.-max(0.,dot(n,-rd)),2.);
+    vec3 refl=environment(r);
+    if(mat<1.5){
+      float grain=noise(pos.xy*155.+pos.z*40.);
+      vec3 gold=vec3(.94,.49,.105);
+      col=gold*(.18+dif*.45)+refl*gold*(.85+grain*.14)+vec3(1.,.31,.045)*edge*.85;
+      float fissure=pow(max(0.,1.-abs(noise(pos.xy*12.+pos.z*7.)-.5)*36.),3.);
+      col+=vec3(1.,.17,.01)*fissure*.14;
+      col+=vec3(1.0,.88,.55)*pow(max(0.,dot(r,normalize(vec3(-.52,.72,.75)))),34.)*1.7;
+    }else{
+      float rim=pow(1.-abs(n.y),3.);
+      col=vec3(.042,.027,.022)+refl*.28+vec3(.7,.19,.015)*rim;
+      col+=vec3(1.,.34,.035)*exp(-abs(pos.y+.875)*140.)*.9;
+    }
+  }
+  // Depth-layered flying embers. The brighter sparks travel faster.
+  for(int i=0;i<28;i++){
+    float k=float(i);
+    float life=fract(t*(.14+.09*hash(vec2(k,8.)))+hash(vec2(k,2.)));
+    float x=(hash(vec2(k,5.))-.5)*3.4+.12*sin(life*7.+k);
+    float y=-1.05+life*2.3;
+    vec2 d=p-vec2(x,y);
+    float size=.003+.005*hash(vec2(k,9.));
+    float light=sin(life*3.14159);
+    float core=exp(-dot(d,d)/(size*size));
+    float halo=exp(-dot(d,d)/(size*size*18.));
+    col+=vec3(1.5,.57,.10)*(core*2.+halo*.22)*light;
+  }
+  float vign=1.-.52*smoothstep(.35,1.1,length((uv-.5)*vec2(1.5,1.)));
+  col*=vign;
+  col=1.-exp(-col*1.23);
+  col=pow(max(col,0.),vec3(.84));
+  gl_FragColor=vec4(col,1.);
+}`)
+    gl.compileShader(vertex); gl.compileShader(fragment)
+    if (!gl.getShaderParameter(vertex, gl.COMPILE_STATUS) || !gl.getShaderParameter(fragment, gl.COMPILE_STATUS)) { release(); return }
+    gl.attachShader(program, vertex); gl.attachShader(program, fragment); gl.linkProgram(program)
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { release(); return }
+    gl.useProgram(program)
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW)
+    const a=gl.getAttribLocation(program,'a')
+    if(a<0){release();return}
+    gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0)
+    const resolution=gl.getUniformLocation(program,'res'), clock=gl.getUniformLocation(program,'time')
+    const motion=window.matchMedia('(prefers-reduced-motion: reduce)')
+    let visible=false, stopped=false, raf=0, last=-1000
+    const start=performance.now()
+    const draw=(now:number)=>{
+      const w=Math.min(560,Math.max(240,Math.round(canvas.clientWidth*1.25)))
+      const h=Math.round(w*188/320)
+      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+      gl.viewport(0,0,w,h);gl.uniform2f(resolution,w,h);gl.uniform1f(clock,motion.matches?0:(now-start)/1000)
+      gl.drawArrays(gl.TRIANGLES,0,3)
+      if(!gl.isContextLost()) canvas.style.visibility='visible'
+    }
+    const tick=(now:number)=>{
+      raf=0
+      if(stopped||!visible||document.hidden||motion.matches)return
+      if(now-last>=33){draw(now);last=now}
+      raf=requestAnimationFrame(tick)
+    }
+    const sync=()=>{
+      cancelAnimationFrame(raf);raf=0
+      if(stopped||!visible||document.hidden)return
+      draw(performance.now())
+      if(!motion.matches)raf=requestAnimationFrame(tick)
+    }
+    const observer=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()},{threshold:.04}):null
+    if(observer)observer.observe(canvas);else{visible=true;sync()}
+    const resize=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(visible&&!document.hidden)draw(performance.now())}):null
+    resize?.observe(canvas)
+    const lost=(e:Event)=>{e.preventDefault();stopped=true;cancelAnimationFrame(raf);canvas.style.visibility='hidden'}
+    canvas.addEventListener('webglcontextlost',lost)
+    document.addEventListener('visibilitychange',sync);motion.addEventListener('change',sync)
+    return()=>{stopped=true;cancelAnimationFrame(raf);observer?.disconnect();resize?.disconnect();document.removeEventListener('visibilitychange',sync);motion.removeEventListener('change',sync);canvas.removeEventListener('webglcontextlost',lost);release()}
+  },[])
+  return <canvas ref={ref} data-cinematic-warmup="true" aria-hidden="true" style={{position:'absolute',inset:0,width:'100%',height:'100%',display:'block',visibility:'hidden',pointerEvents:'none'}}/>
+}
+
 const vaultCss = `
 
 /* Scoped animations run only while the corresponding artwork is on-screen. */
@@ -684,7 +860,7 @@ function Card({ entry, state, onClaim }: { entry: Entry; state: State; onClaim: 
   return (
     <article className={s.card} data-vault-card="true" data-status={appearance} data-achievement-id={item.id} data-tone={theme.tone}>
       <div className={s.cardIntro} data-vault-intro="true">
-        <div data-vault-art="true"><TrophyArtwork id={item.id}/><span data-vault-stamp="true"><StatusIcon size={11}/>{appearance === 'claimed' ? 'Recebida' : appearance === 'ready' ? 'Desbloqueada' : appearance === 'locked' ? 'Por conquistar' : 'Por confirmar'}</span></div>
+        <div data-vault-art="true"><TrophyArtwork id={item.id}/>{item.id === "ach_aquecimento_streak" && <CinematicWarmup/>}<span data-vault-stamp="true" style={{zIndex:2}}><StatusIcon size={11}/>{appearance === 'claimed' ? 'Recebida' : appearance === 'ready' ? 'Desbloqueada' : appearance === 'locked' ? 'Por conquistar' : 'Por confirmar'}</span></div>
         <div className={s.cardTitle}><span>{theme.label}</span><h3>{item.title}</h3></div>
         <span className={s.status}><StatusIcon size={13} aria-hidden="true" />{label}</span>
       </div>
