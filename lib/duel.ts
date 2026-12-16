@@ -93,8 +93,8 @@ export interface DuelPlayerData {
   answers: DuelAnswer[]
   finished: boolean
   finishedAt?: number | null
-  playerType?: 'human'
-  isNpc?: false
+  playerType?: 'human' | 'virtual'
+  isNpc?: boolean
   xp?: number
   elo?: number
   rating?: number
@@ -148,6 +148,7 @@ export interface DuelDocument {
   playerUids?: string[]
   matchAttemptA?: string
   matchAttemptB?: string
+  matchmakingOpen?: boolean
   createdAt: number
   startedAt?: number | null
   finishedAt?: number | null
@@ -472,6 +473,7 @@ export async function findOrCreateMatchmakingRoom(
     id: newRoomId,
     code: newCode,
     status: 'waiting',
+    matchmakingOpen: true,
     playerUids: [user.uid],
     createdAt: now,
     lastHeartbeat: now,
@@ -684,14 +686,13 @@ export async function cancelWaitingRoom(roomId: string, userUid?: string): Promi
   if (!roomId) return
   try {
     const roomRef = doc(db, 'duels', roomId)
-    const snap = await getDoc(roomRef)
-    if (snap.exists()) {
-      const data = snap.data() as DuelDocument
-      if (data.status === 'waiting' && (!userUid || data.playerA?.uid === userUid)) {
-        await deleteDoc(roomRef)
-        console.log('[Matchmaking] Room cancelled & deleted:', roomId)
+    await runTransaction(db, async transaction => {
+      const snap = await transaction.get(roomRef)
+      if (snap.exists()) {
+        const data = snap.data() as DuelDocument
+        if (data.status === 'waiting' && (!userUid || data.playerA?.uid === userUid)) transaction.delete(roomRef)
       }
-    }
+    })
   } catch (err) {
     console.warn('[Matchmaking] Erro ao cancelar sala:', roomId, err)
   }

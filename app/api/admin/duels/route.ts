@@ -25,7 +25,7 @@ export async function GET(req: Request) {
     const activeDuels = duelsSnap.docs.map((d: any) => {
       const room = d.data()
       const player = (p: any) => p ? {
-        uid: p.uid, displayName: p.displayName, district: p.district, score: p.score,
+        uid: p.uid, displayName: p.displayName, district: p.district, score: p.score, isNpc: p.isNpc === true,
         currentQuestionIndex: p.currentQuestionIndex, questionDeadline: p.questionDeadline,
         finished: p.finished, answers: Array.isArray(p.answers) ? p.answers.map((a: any) => ({
           questionIndex: a.questionIndex, selectedOption: a.selectedOption, status: a.status,

@@ -165,8 +165,8 @@ export function DuelMatchmakingModal({ isOpen, onClose, onMatchStart }: DuelMatc
         null
       const normalizedOpponent = {
         uid: (opponentInfo as any).uid || (opponentInfo as any).id || 'opponent_id',
-        playerType: 'human',
-        isNpc: false,
+        playerType: (opponentInfo as DuelPlayerData).isNpc ? 'virtual' : 'human',
+        isNpc: (opponentInfo as DuelPlayerData).isNpc === true,
         displayName: opponentInfo.displayName,
         photoURL: oppPhoto,
         level: opponentInfo.level ?? 1,
@@ -192,7 +192,7 @@ export function DuelMatchmakingModal({ isOpen, onClose, onMatchStart }: DuelMatc
     }
   }
 
-  // 1. Iniciar tentativa de Matchmaking fresca (Atomic 100% Real PVP)
+  // 1. Procurar humanos primeiro, depois permitir adversário virtual no modo livre.
   useEffect(() => {
     if (!isOpen || activeView !== 'matchmaking' || !authResolved || !canEnterMatchmaking || !playerUid) {
       return
@@ -220,6 +220,8 @@ export function DuelMatchmakingModal({ isOpen, onClose, onMatchStart }: DuelMatc
     console.log('[Matchmaking] A iniciar busca de partida para:', playerUid, `(${playerObj.displayName})`)
 
     let isSubscribed = true
+    const searchStartedAt = Date.now()
+    let checkingRoom = false
 
     const startMatchFlow = async () => {
       if (!isSubscribed || matchedDuelIdRef.current) return
@@ -265,8 +267,8 @@ export function DuelMatchmakingModal({ isOpen, onClose, onMatchStart }: DuelMatc
 
           // Enviar heartbeat e resolução de emparelhamento a cada 2.5 segundos
           heartbeatIntervalRef.current = setInterval(async () => {
-            if (!isSubscribed || matchedDuelIdRef.current || !waitingRoomIdRef.current) return
-            
+            if (!isSubscribed || matchedDuelIdRef.current || !waitingRoomIdRef.current || checkingRoom) return
+            checkingRoom = true
             // 1. Manter heartbeat ativo
             sendRoomHeartbeat(waitingRoomIdRef.current).catch(() => {})
 
@@ -277,10 +279,17 @@ export function DuelMatchmakingModal({ isOpen, onClose, onMatchStart }: DuelMatc
                 console.log('[Matchmaking] Host resolvido em tempo real -> Sala:', checkRes.roomId, 'Adversário:', checkRes.opponent.displayName)
                 waitingRoomIdRef.current = null
                 handleMatchFound(checkRes.roomId, checkRes.opponent)
+              } else if (Date.now()-searchStartedAt>=15000 && isSubscribed && !matchedDuelIdRef.current && waitingRoomIdRef.current) {
+                const roomId=waitingRoomIdRef.current
+                const token=await auth.currentUser?.getIdToken()
+                if(token){
+                  const response=await fetch('/api/duel/virtual',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'join',duelId:roomId})})
+                  if(response.ok){const result=await response.json();if(isSubscribed && !matchedDuelIdRef.current && result.matched && result.opponent)handleMatchFound(roomId,result.opponent)}
+                }
               }
             } catch (pollErr) {
               console.warn('[Matchmaking] Notice na verificação de sala:', pollErr)
-            }
+            } finally {checkingRoom=false}
           }, 2500)
         }
       } catch (err) {
@@ -593,7 +602,7 @@ export function DuelMatchmakingModal({ isOpen, onClose, onMatchStart }: DuelMatc
                   À Procura de Adversário...
                 </h2>
                 <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground font-medium">
-                  A rastrear jogador real com nível semelhante em Portugal.
+                  Procuramos primeiro jogadores reais. Após 15 segundos, podem entrar adversários virtuais no modo livre, sem classificação.
                 </p>
 
                 {/* TU 🆚 ??? ARENA STAGE WITH RADAR SONAR */}

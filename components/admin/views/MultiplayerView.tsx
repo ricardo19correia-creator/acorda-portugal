@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
+import { VirtualOpponentsPanel } from './VirtualOpponentsPanel'
 import {
   Swords,
   Users,
@@ -96,6 +97,7 @@ export function MultiplayerView({ getIdToken }: MultiplayerViewProps) {
 
   return (
     <div className="space-y-6">
+      <VirtualOpponentsPanel getIdToken={getIdToken}/>
       {/* Toast */}
       {toastMessage && (
         <div className="fixed bottom-10 right-10 z-50 rounded-2xl border border-emerald-500/40 bg-slate-950 px-5 py-3 text-xs font-black text-emerald-300 shadow-2xl backdrop-blur-xl animate-in zoom-in-95">
@@ -182,7 +184,7 @@ export function MultiplayerView({ getIdToken }: MultiplayerViewProps) {
                       <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30 mb-1">
                         <Users className="h-5 w-5" />
                       </div>
-                      <span className="font-bold text-white truncate max-w-full">{p1.displayName || 'Jogador 1'}</span>
+                      <span className="font-bold text-white truncate max-w-full">{p1.displayName || 'Jogador 1'}{p1.isNpc?' · IA':' · Humano'}</span>
                       <span className="text-[10px] text-slate-400">📍 {p1.district || '—'}</span>
                       <span className="text-emerald-400 font-mono font-bold mt-1">{p1.score ?? '—'} pts</span>
                     </div>
@@ -198,7 +200,7 @@ export function MultiplayerView({ getIdToken }: MultiplayerViewProps) {
                         <Users className="h-5 w-5" />
                       </div>
                       <span className="font-bold text-white truncate max-w-full">
-                        {p2.displayName || 'Jogador 2'}
+                        {p2.displayName || 'Jogador 2'}{p2.uid?(p2.isNpc?' · IA':' · Humano'):''}
                       </span>
                       <span className="text-[10px] text-slate-400">
                         📍 {p2.district || '—'}

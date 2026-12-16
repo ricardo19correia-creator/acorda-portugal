@@ -67,7 +67,7 @@ export function DuelResultScreen({ duel, uid, profile, me, reward, rewardError, 
       </div>
     </main>
     <footer className={s.actions}>
-      <button className={s.primaryButton} type="button" disabled={rematchLoading || duel.rematch?.status === 'pending'} onClick={onRequest}><Swords/> {duel.rematch?.status === 'pending' ? 'Revanche pendente' : 'Pedir revanche'}</button>
+      {!(duel.playerA?.isNpc||duel.playerB?.isNpc)&&<button className={s.primaryButton} type="button" disabled={rematchLoading || duel.rematch?.status === 'pending'} onClick={onRequest}><Swords/> {duel.rematch?.status === 'pending' ? 'Revanche pendente' : 'Pedir revanche'}</button>}
       <div className={s.actionRow} style={{gridTemplateColumns:'1fr 1fr'}}><button className={s.secondaryButton} type="button" onClick={onSearch}><RotateCcw/> Outro adversário</button><Link className={s.secondaryButton} href="/jogar"><ArrowLeft/> Central de jogo</Link></div>
     </footer>{children}
   </MatchResultStage>
