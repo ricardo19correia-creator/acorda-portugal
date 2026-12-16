@@ -10,6 +10,7 @@ import { extractUserXp } from '@/lib/economy-helpers'
 import { calculateLevelProgress } from '@/lib/progression'
 import { calculateDistrictWarTerritories } from '@/lib/district-war'
 import { readArenaRanking } from '@/lib/arena-ranking-source'
+import { readVirtualRoster } from '@/lib/virtual-opponents'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -52,9 +53,21 @@ export async function GET(req: NextRequest) {
     const isArena = mode === 'arena'
     if (isArena) {
       if (!hasAdminCredentials()) return NextResponse.json({ success: false, error: 'Ranking indisponível.' }, { status: 503 })
-      const { players: arenaPlayers, partial } = await readArenaRanking(getAdminFirestore())
+      const db = getAdminFirestore()
+      const [{ players: arenaPlayers, partial }, virtualPlayers] = await Promise.all([
+        readArenaRanking(db),
+        readVirtualRoster(db).then(roster => roster.enabled ? roster.profiles.filter(p => p.active).map(p => ({
+          id: p.id, name: p.name, district: p.district, avatar: p.avatar,
+          xp: Math.max(0, Math.floor(p.xp || 0)), matches: Math.max(0, Math.floor(p.matches || 0)),
+          answers: Math.max(0, Math.floor(p.answers || 0)), correct: Math.max(0, Math.floor(p.correct || 0)),
+        })) : []).catch(err => {
+          console.warn('[VIRTUAL_RANKING_FETCH_WARN]', err)
+          return null
+        }),
+      ])
       const players = arenaPlayers.map(({ virtualMoney: _balance, ...p }) => p)
-      return NextResponse.json({ success: true, mode: 'arena', players, partial, timestamp: new Date().toISOString() }, { headers: { 'Cache-Control': 'private, no-store' } })
+      // Virtual practice statistics never enter official rankings, territory totals or rewards.
+      return NextResponse.json({ success: true, mode: 'arena', players, virtualPlayers, partial, timestamp: new Date().toISOString() }, { headers: { 'Cache-Control': 'private, no-store' } })
     }
 
     if (hasAdminCredentials()) {
