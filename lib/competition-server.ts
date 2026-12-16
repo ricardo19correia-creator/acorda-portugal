@@ -7,6 +7,11 @@ import { calculateLevelProgress } from '@/lib/progression'
 import { journeyRef, saveVerifiedMastery } from '@/lib/journey-server'
 import { advanceMatch, answerMatch, districtFor, finishMatch, leagueFor, lisbonDay, matchView, publicQuestion, ratingChange, scoreOf, weekFor, ROUND_MS, PORTUGUESE_DISTRICTS, type CompetitionMatch, type CompetitionPlayer, type CompetitionQuestion, type CompetitionAnswer } from '@/lib/competition-core'
 
+import { finishLiveRival, liveGhostsEnabled, liveRivalRef, reserveLiveRival } from '@/lib/competition-ghost-live'
+import { GHOST_POOL_SIZE } from '@/lib/duel-ghost-availability'
+import { tickCompetitionGhostInPilot } from '@/lib/duel-ghost-pilot'
+import { assignmentRef, availableStagedGhosts, chooseStagedGhost, ghostsEnabled, GHOST_FALLBACK_MS, type GhostAssignment } from '@/lib/competition-ghost-staging'
+
 const profileRef=(db:Firestore,uid:string)=>db.collection('competitionProfiles').doc(uid)
 const ticketRef=(db:Firestore,uid:string)=>db.collection('competitionTickets').doc(uid)
 const roomRef=(db:Firestore,id:string)=>db.collection('competitionMatches').doc(id)
@@ -72,9 +77,10 @@ async function settle(tx:Transaction,db:Firestore,m:CompetitionMatch,now:number)
   }
   m.settled=true
 }
-export async function matchmaking(db:Firestore,uid:string,action:string,body:any){
-  const now=Date.now(),mine=ticketRef(db,uid)
+export async function matchmaking(db:Firestore,uid:string,action:string,body:any,clock=Date.now){
+  const mine=ticketRef(db,uid)
   return db.runTransaction(async tx=>{
+    const now=clock()
     const [ticket,user,cp]=await Promise.all([tx.get(mine),tx.get(userRef(db,uid)),tx.get(profileRef(db,uid))])
     if(!user.exists)throw new Error('Completa primeiro o teu perfil.')
     const t=ticket.data(),player=playerFrom(uid,user.data(),cp.data(),now)
@@ -104,7 +110,7 @@ export async function matchmaking(db:Firestore,uid:string,action:string,body:any
       m.players[0].heartbeat=now;m.players.push(player);m.participantIds.push(uid);m.state='playing';m.deadline=now+ROUND_MS+3000
       tx.set(room.ref,m);tx.set(mine,{room:id,state:'room',heartbeat:now});return {state:'room',match:matchView(m,uid,now)}
     }
-    // A single queue ticket per account, atomic pair creation, no artificial rivals.
+    // One ticket per account. Real opponents always get the first match attempt.
     const searching=await tx.get(db.collection('competitionTickets').where('state','==','search').limit(100))
     const joined=t?.state==='search'&&now-num(t.heartbeat)<15_000?num(t.joined,now):now
     const window=now-joined>12_000?350:150
@@ -119,26 +125,69 @@ export async function matchmaking(db:Firestore,uid:string,action:string,body:any
         return {state:'room',match:matchView(m,uid,now)}
       }
     }
+    if(liveGhostsEnabled() && body.allowAi===true && action==='search' && t?.state==='search' && now-joined>=GHOST_FALLBACK_MS){
+      const rival=await reserveLiveRival(db,tx,now,uid)
+      if(rival){
+        const id=code()
+        const questions=selectQuestions(10,new Set<string>(user.data()?.answeredQuestionIds||[]))
+        const m:CompetitionMatch={id,kind:'ai',state:'playing',players:[rival.opponent,player],
+          participantIds:[rival.opponent.uid,uid],questions,round:0,deadline:now+ROUND_MS+3000,
+          createdAt:now,winner:null,reason:null,settled:false}
+        tx.create(assignmentRef(db,id),{ghost:rival.ghost,seed:rival.seed})
+        tx.set(rival.ref,{roomId:id,lastAssignedAt:now},{merge:true})
+        tx.create(roomRef(db,id),m);tx.set(mine,{room:id,state:'room',heartbeat:now})
+        return {state:'room',match:matchView(m,uid,now)}
+      }
+    }
+    if(!liveGhostsEnabled() && ghostsEnabled() && action==='search' && t?.state==='search' && now-joined>=GHOST_FALLBACK_MS){
+      const rival=await chooseStagedGhost(tx,db,now)
+      if(rival){
+        const opponent=playerFrom(rival.snapshot.id,rival.user.data(),rival.cp.data(),now),id=code()
+        const seen=new Set<string>([...(user.data()?.answeredQuestionIds||[]),...(rival.user.data()?.answeredQuestionIds||[])])
+        const questions=selectQuestions(10,seen)
+        const m:CompetitionMatch={id,kind:'ranked',state:'playing',players:[opponent,player],
+          participantIds:[opponent.uid,uid],questions,round:0,deadline:now+ROUND_MS+3000,
+          createdAt:now,winner:null,reason:null,settled:false}
+        const { identity, state, skill }=rival.ghost
+        const assignment:GhostAssignment={ghost:{identity,state,skill},seed:randomBytes(32).toString('hex')}
+        tx.create(assignmentRef(db,id),assignment)
+        tx.update(rival.snapshot.ref,{roomId:id,lastAssignedAt:now})
+        for(const playerId of m.participantIds)tx.update(userRef(db,playerId),{answeredQuestionIds:FieldValue.arrayUnion(...questions.map(q=>q.id))})
+        tx.create(roomRef(db,id),m);tx.set(mine,{room:id,state:'room',heartbeat:now})
+        return {state:'room',match:matchView(m,uid,now)}
+      }
+    }
     tx.set(mine,{state:'search',rating:player.rating,joined,heartbeat:now})
     return {state:'search',wait:now-joined}
   })
 }
-export async function operateMatch(db:Firestore,uid:string,body:any){
+export async function operateMatch(db:Firestore,uid:string,body:any,clock=Date.now){
   if(!validCode(body.id))throw new Error('Sala inválida.')
   const ref=roomRef(db,body.id)
   return db.runTransaction(async tx=>{
-    const snap=await tx.get(ref),m=snap.data() as CompetitionMatch|undefined
+    const snap=await tx.get(ref);let m=snap.data() as CompetitionMatch|undefined
     if(!m||!m.participantIds.includes(uid))throw new Error('Não pertences a esta sala.')
-    const now=Date.now(),p=m.players.find(p=>p.uid===uid)!
+    const now=clock(),p=m.players.find(p=>p.uid===uid)!
     if(m.state==='cancelled'||m.state==='finished'&&m.settled)return {match:matchView(m,uid,now)}
+    const assignment=(m.kind==='ai'||ghostsEnabled()) ? (await tx.get(assignmentRef(db,m.id))).data() as GhostAssignment|undefined : undefined
+    if(m.kind==='ai' && (!assignment || uid===assignment.ghost.identity.uid))throw new Error('Não pertences a esta sala.')
+    if(m.kind==='ai' && assignment){
+      const lease=await tx.get(liveRivalRef(db,assignment.ghost.identity.uid))
+      if(lease.data()?.roomId!==m.id || (m.state!=='finished'&&now-p.heartbeat>45_000)){
+        m.state='cancelled';m.reason='Ligação interrompida';m.settled=true
+        tx.set(ref,m);return {match:matchView(m,uid,now)}
+      }
+    }
     p.heartbeat=now
-    advanceMatch(m,now)
+    if(assignment)m=tickCompetitionGhostInPilot(m,assignment.ghost,assignment.seed,now)
+    else advanceMatch(m,now)
     if(body.action==='surrender'&&['playing','reveal'].includes(m.state))finishMatch(m,'Desistência',m.players.find(x=>x.uid!==uid)!.uid)
     if(body.action==='surrender'&&m.state==='waiting')m.state='cancelled'
     if(body.action==='answer')answerMatch(m,uid,body.round,body.choice,now)
     advanceMatch(m,now)
-    await settle(tx,db,m,now)
-    tx.set(ref,m)
+    if(m.kind==='ai')await finishLiveRival(db,tx,m,now)
+    else await settle(tx,db,m,now)
+    tx.set(ref,assignment&&['finished','cancelled'].includes(m.state)?{...m,ghostEndedAt:now}:m)
     return {match:matchView(m,uid,now)}
   })
 }
@@ -175,12 +224,13 @@ export async function daily(db:Firestore,uid:string,body:any){
 }
 export async function competitionBoard(db:Firestore,uid?:string){
   const day=lisbonDay(),week=weekFor(day),previous=weekFor(day,-1)
-  const [districts,old,league]=await Promise.all([weekRef(db,week).collection('districts').get(),weekRef(db,previous).collection('districts').get(),db.collection('competitionProfiles').orderBy('rating','desc').limit(50).get()])
+  const [districts,old,league]=await Promise.all([weekRef(db,week).collection('districts').get(),weekRef(db,previous).collection('districts').get(),db.collection('competitionProfiles').orderBy('rating','desc').limit(ghostsEnabled()?50+GHOST_POOL_SIZE:50).get()])
   const standings=(docs:any[])=>PORTUGUESE_DISTRICTS.map(name=>({name,points:num(docs.find(d=>d.id===name)?.data()?.points),entries:num(docs.find(d=>d.id===name)?.data()?.entries)})).sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name,'pt'))
   const prev=standings(old.docs), winners=prev[0]?.points>0?prev.filter(d=>d.points===prev[0].points).map(d=>d.name):[]
-  let players=league.docs.map(d=>({name:nameFrom(d.data(),d.id),uid:d.id,rating:num(d.data().rating,1000),district:districtFor(d.data().district),wins:num(d.data().wins),games:num(d.data().games)}))
+  let players=league.docs.filter(d=>!ghostsEnabled()||d.data().ghostRetired!==true).slice(0,50).map(d=>({name:nameFrom(d.data(),d.id),uid:d.id,rating:num(d.data().rating,1000),district:districtFor(d.data().district),wins:num(d.data().wins),games:num(d.data().games)}))
   const names=new Map<string,number>();for(const p of players)names.set(p.name.toLowerCase(),(names.get(p.name.toLowerCase())||0)+1);players=players.map(p=>({...p,name:(names.get(p.name.toLowerCase())||0)>1?p.name+' · '+p.uid.slice(-6):p.name}))
-  if(!uid)return {day,week,previous,territories:standings(districts.docs),winners,players}
+  const rivalAvailability=ghostsEnabled()?{ automaticRivalsAvailable:await availableStagedGhosts(db) }:{}
+  if(!uid)return {day,week,previous,territories:standings(districts.docs),winners,players,...rivalAvailability}
   const [me,progress,prior,receipt,history,groups]=await Promise.all([profileRef(db,uid).get(),weekRef(db,week).collection('players').doc(uid).get(),weekRef(db,previous).collection('players').doc(uid).get(),profileRef(db,uid).collection('weekRewards').doc(previous).get(),profileRef(db,uid).collection('history').orderBy('date','desc').limit(50).get(),db.collection('competitionMemberships').doc(uid).get()])
   return {day,week,previous,territories:standings(districts.docs),winners,players,me:{rating:num(me.data()?.rating,1000),wins:num(me.data()?.wins),games:num(me.data()?.games),points:num(progress.data()?.points),claim:prior.exists&&!receipt.exists,claimed:receipt.exists,banner:receipt.data()?.banner||null,banners:me.data()?.banners||[],royaleWins:num(me.data()?.royaleWins),royaleTrophies:Array.isArray(me.data()?.royaleTrophies)?me.data()!.royaleTrophies.slice(-100):[],claimCoins:prior.exists?(winners.includes(prior.data()?.district)?300:100):0},history:history.docs.map(d=>d.data()),groupIds:(groups.data()?.groups||[]) as string[]}
 }

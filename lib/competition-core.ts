@@ -23,7 +23,7 @@ export type PublicQuestion=Omit<CompetitionQuestion,'correct'|'explanation'>
 export const publicQuestion=(q:CompetitionQuestion):PublicQuestion=>({id:q.id,question:q.question,options:q.options,category:q.category})
 export type CompetitionAnswer={choice:number;correct:boolean;elapsed:number}
 export type CompetitionPlayer={uid:string;name:string;district:string;rating:number;arena:string;answers:CompetitionAnswer[];heartbeat:number}
-export type CompetitionMatch={id:string;kind:'ranked'|'friendly';state:'waiting'|'playing'|'reveal'|'finished'|'cancelled';players:CompetitionPlayer[];participantIds:string[];questions:CompetitionQuestion[];round:number;deadline:number;createdAt:number;winner:string|null;reason:string|null;settled:boolean;rewards?:Record<string,{xp:number;coins:number;rating:number}>}
+export type CompetitionMatch={id:string;kind:'ranked'|'friendly'|'ai';state:'waiting'|'playing'|'reveal'|'finished'|'cancelled';players:CompetitionPlayer[];participantIds:string[];questions:CompetitionQuestion[];round:number;deadline:number;createdAt:number;winner:string|null;reason:string|null;settled:boolean;rewards?:Record<string,{xp:number;coins:number;rating:number}>}
 export const ROUND_MS=30_000, REVEAL_MS=4500, LEAVE_MS=45_000
 export const scoreOf=(p:CompetitionPlayer)=>p.answers.filter(a=>a.correct).length
 export function finishMatch(m:CompetitionMatch,reason:string,winner?:string|null){

@@ -44,6 +44,10 @@ service cloud.firestore {
     }
 
     // Server-only competition: clients never get the answer key, queue or reward records.
+    match /competitionAutomaticRivalsV1/{document=**} { allow read, write: if false; }
+    match /competitionGhostRegistry/{document=**} { allow read, write: if false; }
+    match /competitionGhostAssignments/{document=**} { allow read, write: if false; }
+    match /competitionGhostAudit/{document=**} { allow read, write: if false; }
     match /competitionMatches/{document=**} { allow read, write: if false; }
     match /competitionTickets/{document=**} { allow read, write: if false; }
     match /competitionDays/{document=**} { allow read, write: if false; }
