@@ -705,6 +705,7 @@ export function DuelArena({
   // Rematch request handler (Player initiating)
   const handleRequestRematch = async () => {
     if (!duel || !currentPlayer.uid || !opponent || rematchLoading) return
+    if(opponent.isNpc){setMatchmakingModalOpen(true);return}
     setRematchLoading(true)
     try {
       await requestDuelRematch(duel.id, currentPlayer, opponent.uid)
@@ -755,13 +756,14 @@ export function DuelArena({
       busy=true
       try {
         const token=await auth.currentUser?.getIdToken()
-        if(token) await fetch('/api/duel/cancel',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({duelId,action:'heartbeat'})})
+        const virtual=duel?.playerA?.isNpc===true||duel?.playerB?.isNpc===true
+        if(token) await fetch(virtual?'/api/duel/virtual':'/api/duel/cancel',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({duelId,action:virtual?'tick':'heartbeat'})})
       } catch {} finally {busy=false}
     }
     void heartbeat()
     const timer=setInterval(heartbeat,3000)
     return ()=>clearInterval(timer)
-  },[duelId,currentPlayer.uid,duel?.status])
+  },[duelId,currentPlayer.uid,duel?.status,duel?.playerA?.isNpc,duel?.playerB?.isNpc])
 
   const handleConfirmSurrender = async () => {
     if (isSurrendering) return

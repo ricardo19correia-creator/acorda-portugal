@@ -116,6 +116,7 @@ function DuelPageContent() {
                 {currentArena.description || 'Desafia outro jogador em tempo real. 10 perguntas simultâneas, 60 segundos por ronda e ajudas disponíveis.'}
               </p>
 
+              <p className="mt-2 text-xs text-muted-foreground">Modo livre, não classificativo. Quando não houver adversário humano disponível, podem participar adversários virtuais.</p>
               <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
                 <button
                   type="button"

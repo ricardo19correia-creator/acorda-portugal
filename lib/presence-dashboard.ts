@@ -9,7 +9,7 @@ export const presenceSearchText = (value: string) => value.normalize('NFD').repl
 const territoryLabels = new Map(VALID_DISTRICTS.map(district => [presenceSearchText(district), district]))
 const collator = new Intl.Collator('pt-PT', { sensitivity: 'base', numeric: true })
 
-export function playerTerritory(player: RealPlayerPresence): PresenceTerritory {
+export function playerTerritory(player: Pick<RealPlayerPresence, 'district'>): PresenceTerritory {
   return territoryLabels.get(presenceSearchText(player.district || '')) ?? 'unknown'
 }
 

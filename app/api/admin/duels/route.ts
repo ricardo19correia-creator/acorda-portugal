@@ -25,7 +25,7 @@ export async function GET(req: Request) {
     const activeDuels = duelsSnap.docs.map((d: any) => {
       const room = d.data()
       const player = (p: any) => p ? {
-        uid: p.uid, displayName: p.displayName, district: p.district, score: p.score,
+        uid: p.uid, displayName: p.displayName, district: p.district, score: p.score, isNpc: p.isNpc === true,
         currentQuestionIndex: p.currentQuestionIndex, questionDeadline: p.questionDeadline,
         finished: p.finished, answers: Array.isArray(p.answers) ? p.answers.map((a: any) => ({
           questionIndex: a.questionIndex, selectedOption: a.selectedOption, status: a.status,
@@ -50,7 +50,7 @@ export async function GET(req: Request) {
       if (room.state !== 'waiting' && players.every((p: any) => now - Number(p.heartbeat || 0) > 45_000)) continue
       const round = Number.isInteger(room.round) ? room.round : 0
       const mapPlayer = (p: any) => p ? {
-        uid: p.uid, displayName: p.name, district: p.district,
+        uid: p.uid, displayName: p.name, district: p.district, isNpc: false,
         score: (p.answers || []).filter((x: any) => x.correct).length,
         currentQuestionIndex: round, questionDeadline: room.deadline,
         finished: false, answers: (p.answers || []).map((x: any, i: number) => ({

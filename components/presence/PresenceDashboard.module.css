@@ -191,3 +191,5 @@
   .territoryList { grid-template-columns:1fr }
 }
 @media (prefers-reduced-motion:reduce) { .dashboard *, .dashboard *::before,.dashboard *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important } }
+
+.playerIdentity details { min-width:0; overflow-wrap:anywhere; }
