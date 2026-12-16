@@ -23,7 +23,8 @@ import RankingShare from './RankingShare'
 import s from './ranking-arena.module.css'
 
 export type RankingFilterMode = ArenaMode
-type Board = {players:RankingPlayer[]; timestamp:string; partial:boolean}
+type VirtualStanding = {id:string;name:string;district:string;avatar:string;xp:number;matches:number;answers:number;correct:number}
+type Board = {players:RankingPlayer[]; virtualPlayers?:VirtualStanding[]|null; timestamp:string; partial:boolean}
 const tabs = [
   { id: 'nacional', label: 'Nacional', icon: Trophy },
   { id: 'distrito', label: 'Distritos', icon: Flag },
@@ -170,6 +171,26 @@ function Rows({players,mode,uid,onSelect}:{players:RankingPlayer[];mode:ArenaMod
   </ol>
 }
 
+function VirtualStandings({players,mode,district,query}:{players:VirtualStanding[];mode:ArenaMode;district:string;query:string}) {
+  const ranked=players.filter(p=>mode!=='distrito'||normalize(p.district)===normalize(district))
+    .sort((a,b)=>(mode==='duelos'?b.matches-a.matches:b.xp-a.xp)||b.correct-a.correct||a.name.localeCompare(b.name,'pt'))
+    .map((p,i)=>({...p,pos:i+1}))
+  const term=normalize(query.trim())
+  const filtered=ranked.filter(p=>!term||normalize(p.name).includes(term)||normalize(p.district).includes(term))
+  return <section className={s.table} aria-label="Classificação de adversários virtuais" data-virtual-classifications>
+    <div className={s.tableTitle}><span><Swords size={19}/><strong>Adversários virtuais</strong></span><small>{amount(filtered.length)} perfis</small></div>
+    <p className={s.notice}>Classificação de treino {mode==='distrito'?'· '+district:''}. Não afeta a liga oficial.</p>
+    <div className={s.tableLegend}><span>POS.</span><span>ADVERSÁRIO</span><span>{mode==='duelos'?'DUELOS INICIADOS':'XP'}</span></div>
+    {filtered.length>0?<ol className={s.rows} aria-label="Perfis virtuais classificados">{filtered.map(p=><li className={s.row} key={p.id}>
+      <span className={s.rowRank} data-rank={p.pos}>{String(p.pos).padStart(2,'0')}</span>
+      <UserAvatar playerId={p.id} name={p.name} src={p.avatar} size="sm" isCurrentUser={false} showBadge={false} className={s.rowAvatar}/>
+      <div className={s.rowIdentity}><span className={s.rowName}>{p.name}</span><span className={s.rowMeta}>{p.district} <i/> Virtual</span></div>
+      <div className={s.rowScore}><strong>{amount(mode==='duelos'?p.matches:p.xp)}</strong><span>{mode==='duelos'?'PARTIDAS LIVRES':'XP DE TREINO'}</span></div>
+      <span className={s.rowOpen} aria-hidden="true"><Swords size={15}/></span>
+    </li>)}</ol>:<div className={s.emptyState}><Shield size={30}/><strong>Nenhum adversário virtual encontrado</strong><p>{term?'Experimenta outro nome ou distrito.':'Ainda sem perfis disponíveis nesta região.'}</p></div>}
+  </section>
+}
+
 export default function RankingsPage() {
   const {user,profile,authResolved}=useAuth()
   const [board,setBoard]=useState<Board|null>(null)
@@ -233,7 +254,7 @@ export default function RankingsPage() {
   const nearbyPlayers=personal?ranked.slice(Math.max(0,personal.pos!-4),personal.pos!+2):[]
   const searching=Boolean(query.trim())
   const filtered=searchPlayers(nearby&&!searching?nearbyPlayers:ranked,query)
-  const list=searching||nearby?filtered:filtered.slice(3)
+  const list=filtered
   const switchMode=(next:ArenaMode)=>{setMode(next);setQuery('');setNearby(false);setVisible(12)}
   const chooseDistrict=(d:string)=>{manualDistrict.current=true;setDistrict(d);setQuery('');setNearby(false);setVisible(12)}
   const selectPlayer=(p:RankingPlayer)=>{
@@ -284,8 +305,10 @@ export default function RankingsPage() {
                 <label className={s.search}><Search size={17}/><input aria-label="Pesquisar jogadores" placeholder="Pesquisar jogador…" value={query} onChange={e=>{setQuery(e.target.value);setVisible(12)}}/>{query&&<button aria-label="Limpar pesquisa" onClick={()=>setQuery('')}><X size={15}/></button>}</label>
               </div>
               <div className={s.tableLegend}><span>POS.</span><span>JOGADOR</span><span>{unit(mode).toUpperCase()}</span></div>
-              {list.length>0?<><Rows players={list.slice(0,visible)} mode={mode} uid={user?.uid} onSelect={selectPlayer}/>{list.length>visible&&<button className={s.loadMore} onClick={()=>setVisible(v=>v+12)}>Ver mais jogadores <ChevronDown size={17}/> <span>{visible}/{list.length}</span></button>}</>:<div className={s.emptyState}><Shield size={30}/><strong>{searching?'Nenhum jogador encontrado':ranked.length?'O pódio está completo':'Ainda sem jogadores classificados'}</strong><p>{searching?'Experimenta outro nome ou distrito.':ranked.length?'Os melhores desta liga estão no pódio.':'Entra em jogo e conquista a tua posição.'}</p></div>}
+              {list.length>0?<><Rows players={list.slice(0,visible)} mode={mode} uid={user?.uid} onSelect={selectPlayer}/>{list.length>visible&&<button className={s.loadMore} onClick={()=>setVisible(v=>v+12)}>Ver mais jogadores <ChevronDown size={17}/> <span>{visible}/{list.length}</span></button>}</>:<div className={s.emptyState}><Shield size={30}/><strong>{searching?'Nenhum jogador encontrado':'Ainda sem jogadores classificados'}</strong><p>{searching?'Experimenta outro nome ou distrito.':'Entra em jogo e conquista a tua posição.'}</p></div>}
             </section>
+            {!nearby&&Array.isArray(board.virtualPlayers)&&board.virtualPlayers.length>0&&<VirtualStandings players={board.virtualPlayers} mode={mode} district={district} query={query}/>}
+            {board.virtualPlayers===null&&<p className={s.notice}><AlertCircle size={16}/> Classificação virtual temporariamente indisponível.</p>}
           </div>
           <aside className={s.sidebar}>
             <PersonalCard own={own} ownRegional={ownRegional} ownDuel={ownDuel} personal={personal} rival={rival} distance={distance} mode={mode} signedIn={!!user} authResolved={authResolved} onNearby={()=>{setNearby(true);setQuery('');setVisible(12)}} partial={board.partial}/>
