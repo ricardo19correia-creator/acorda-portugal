@@ -726,7 +726,7 @@ export function DuelMatchmakingModal({ isOpen, onClose, onMatchStart }: DuelMatc
                   <span className="text-white/20">•</span>
                   <span>60s por Ronda</span>
                   <span className="text-white/20">•</span>
-                  <span className="text-emerald-400">+300 XP Vitória</span>
+                  <span className="text-emerald-400">Duelo livre</span>
                 </div>
 
                 {/* Actions */}
@@ -736,14 +736,6 @@ export function DuelMatchmakingModal({ isOpen, onClose, onMatchStart }: DuelMatc
                     className="w-full rounded-2xl border border-white/15 bg-white/10 py-3.5 font-display text-xs sm:text-sm font-black uppercase tracking-wider text-foreground hover:bg-white/20 transition cursor-pointer shadow-md"
                   >
                     Cancelar Procura
-                  </button>
-
-                  <button
-                    onClick={() => setActiveView('custom_room')}
-                    className="inline-flex items-center justify-center gap-1.5 text-xs font-bold text-purple-400 hover:text-purple-300 transition py-1 cursor-pointer"
-                  >
-                    <Users className="h-3.5 w-3.5" />
-                    <span>Ou desafiar um amigo por código</span>
                   </button>
                 </div>
               </>

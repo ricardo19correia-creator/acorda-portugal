@@ -157,7 +157,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
   }, [user, onStartClassicMatch, router, requireSignIn])
 
   const modes = [
-    { id: 'duelo', name: 'Multiplayer', description: 'Liga oficial · 1v1', icon: Swords, route: '/jogar/competitivo', match: false },
+    { id: 'duelo', name: 'Multiplayer', description: 'Duelo em tempo real · 1v1', icon: Swords, route: '/jogar/duelo', match: false },
     { id: 'distrito', name: 'Meu distrito', description: userDistrict || 'Representa a tua terra', icon: MapPin, route: '/meu-distrito', match: false },
     { id: 'maluco', name: 'Modo maluco', description: '150 rasteiras · caos e humor', icon: Laugh, route: '/jogar?cat=modo-maluco', match: true },
     { id: 'visual', name: 'Desafio visual', description: 'Joga através de imagens', icon: Eye, route: '/jogar?cat=desafio-visual', match: true },

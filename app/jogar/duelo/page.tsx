@@ -18,8 +18,6 @@ function DuelPageContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const duelIdFromUrl = searchParams.get('id') || ''
-  const isCasual = searchParams.get('casual') === '1' || !!duelIdFromUrl
-  useEffect(() => { if (!isCasual) router.replace('/jogar/competitivo') }, [isCasual, router])
   const [activeDuelId, setActiveDuelId] = useState<string>('')
   const [modalOpen, setModalOpen] = useState(true)
   const { user, authResolved, profile } = useAuth()
@@ -47,10 +45,10 @@ function DuelPageContent() {
 
   // Bloqueio Absoluto: Redirecionar utilizadores não autenticados
   useEffect(() => {
-    if (isCasual && authResolved && !user && !auth?.currentUser) {
-      router.replace('/entrar?redirect=%2Fjogar%2Fduelo%3Fcasual%3D1')
+    if (authResolved && !user && !auth?.currentUser) {
+      router.replace('/entrar?redirect=%2Fjogar%2Fduelo')
     }
-  }, [authResolved, user, router, isCasual])
+  }, [authResolved, user, router])
 
   // Prioridade ao ID da URL para navegação limpa na revanche
   const effectiveDuelId = duelIdFromUrl || activeDuelId
@@ -62,13 +60,11 @@ function DuelPageContent() {
 
   const handleOpenMatchmaking = () => {
     if (!user && !auth?.currentUser) {
-      router.push('/entrar?redirect=%2Fjogar%2Fduelo%3Fcasual%3D1')
+      router.push('/entrar?redirect=%2Fjogar%2Fduelo')
       return
     }
     setModalOpen(true)
   }
-
-  if (!isCasual) return <LoadingQuiz message="A entrar na Liga Portuguesa…" />
 
   if (!authResolved) {
     return (
@@ -83,7 +79,7 @@ function DuelPageContent() {
       <div className="relative min-h-screen bg-transparent flex flex-col justify-between overflow-x-hidden">
         <SiteHeader />
         <main className="flex-1 mx-auto w-full max-w-md px-4 py-12 flex items-center justify-center">
-          <AuthWallView targetUrl="/jogar/duelo?casual=1" />
+          <AuthWallView targetUrl="/jogar/duelo" />
         </main>
       </div>
     )
@@ -103,7 +99,7 @@ function DuelPageContent() {
 
               <span className="badge-hud mt-6 text-purple-300 border-purple-500/40 bg-purple-500/20 shadow-sm shadow-purple-500/20">
                 <Sparkles className="h-3.5 w-3.5 text-purple-400" />
-                Modo livre · Não classificativo
+                Modo Multiplayer
               </span>
 
               <h1 className="mt-4 font-display text-4xl sm:text-6xl font-black uppercase tracking-tight text-foreground text-glow-purple">
@@ -117,7 +113,7 @@ function DuelPageContent() {
               )}
 
               <p className="mt-3 max-w-lg mx-auto text-sm sm:text-base text-muted-foreground leading-relaxed">
-                {currentArena.description || 'Desafia outro jogador em tempo real.'} 10 perguntas e ajudas disponíveis. Sem XP, Açordas ou rating oficial.
+                {currentArena.description || 'Desafia outro jogador em tempo real. 10 perguntas simultâneas, 60 segundos por ronda e ajudas disponíveis.'}
               </p>
 
               <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
