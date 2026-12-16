@@ -1,4 +1,4 @@
-import { getAdminApp, getAdminCredentials } from '@/lib/firebase-admin'
+import { getAdminCredentials } from '@/lib/firebase-admin'
 
 /**
  * Validate the ID token against Firebase's official accounts:lookup endpoint.
@@ -13,21 +13,6 @@ export type VerifiedPlayerIdentity = {
   firebase: { sign_in_provider: string };
 }
 export async function verifyStrictPlayerIdentity(token: string): Promise<VerifiedPlayerIdentity | null> {
-  // Explicit local demo only. Never change which tokens production accepts.
-  if (process.env.NODE_ENV === 'development' && process.env.ACORDA_GHOST_TEST === '1' &&
-      getAdminCredentials().projectId === 'demo-acorda-rivais' &&
-      /^(127\.0\.0\.1|localhost):[1-9][0-9]{0,4}$/.test(process.env.FIREBASE_AUTH_EMULATOR_HOST || '') &&
-      /^(127\.0\.0\.1|localhost):[1-9][0-9]{0,4}$/.test(process.env.FIRESTORE_EMULATOR_HOST || '')) {
-    if (!token || token.length > 16_384) return null
-    try {
-      const { getAuth } = await import('firebase-admin/auth')
-      const data = await getAuth(getAdminApp()).verifyIdToken(token, true)
-      if (data.aud !== 'demo-acorda-rivais' || typeof data.firebase?.sign_in_provider !== 'string') return null
-      return { uid:data.uid, anonymous:data.firebase.sign_in_provider==='anonymous', authTime:data.auth_time,
-        email:data.email, emailVerified:data.email_verified, name:data.name, picture:data.picture,
-        firebase:{sign_in_provider:data.firebase.sign_in_provider} }
-    } catch { return null }
-  }
   try {
     if (token.length > 16_384 || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token)) return null
     const [headerPart, claimsPart] = token.split('.')

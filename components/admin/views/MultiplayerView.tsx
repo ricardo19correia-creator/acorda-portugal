@@ -1,7 +1,6 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { GhostRivalsPanel } from './GhostRivalsPanel'
 import {
   Swords,
   Users,
@@ -97,7 +96,6 @@ export function MultiplayerView({ getIdToken }: MultiplayerViewProps) {
 
   return (
     <div className="space-y-6">
-      <GhostRivalsPanel getIdToken={getIdToken} />
       {/* Toast */}
       {toastMessage && (
         <div className="fixed bottom-10 right-10 z-50 rounded-2xl border border-emerald-500/40 bg-slate-950 px-5 py-3 text-xs font-black text-emerald-300 shadow-2xl backdrop-blur-xl animate-in zoom-in-95">
