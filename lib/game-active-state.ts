@@ -149,6 +149,9 @@ export function isMatchActiveFromRoute(
     return Boolean(effectiveCategory || gameParam || playParam)
   }
 
+  // Competitive lobby and arena share a route; the imperative match flag gates the layout.
+  if (path === '/jogar/competitivo') return true
+
   // 2. Rota /jogar/duelo
   // Uma partida está ativa APENAS quando há um ID de duelo na URL (?id=...)
   // Fora disso (sem ID), o utilizador está na página de matchmaking (página normal com vídeo ON)
