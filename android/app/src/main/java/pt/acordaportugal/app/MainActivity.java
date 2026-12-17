@@ -49,7 +49,7 @@ public class MainActivity extends BridgeActivity {
 
     private void startOpening() {
         opening = new FrameLayout(this);
-        opening.setBackgroundColor(0xff050609);
+        opening.setBackgroundColor(Color.BLACK);
         opening.setClickable(true);
         film = new TextureView(this);
         film.setOpaque(true);
@@ -72,6 +72,7 @@ public class MainActivity extends BridgeActivity {
                     player.setOnPreparedListener(mp -> {
                         if (mp != player || opening == null) return;
                         prepared = true;
+                        opening.removeCallbacks(recover);
                         mp.setLooping(false);
                         if (mp.getVideoWidth() > 0 && mp.getVideoHeight() > 0) {
                             videoWidth = mp.getVideoWidth(); videoHeight = mp.getVideoHeight(); fitFilm();
@@ -107,25 +108,14 @@ public class MainActivity extends BridgeActivity {
     }
 
     private int selectOpeningResource() {
-        int w = opening.getWidth(), h = opening.getHeight();
-        if (w <= 0 || h <= 0) {
-            w = getResources().getDisplayMetrics().widthPixels;
-            h = getResources().getDisplayMetrics().heightPixels;
-        }
-        String name = w <= h ? "inviktus_portrait" : "inviktus_landscape";
-        int id = getResources().getIdentifier(name, "raw", getPackageName());
-        return id != 0 ? id : R.raw.inviktus_opening;
+        return R.raw.inviktus_opening;
     }
 
     private void fitFilm() {
         if (opening == null || film == null) return;
         int w = opening.getWidth(), h = opening.getHeight();
         if (w <= 0 || h <= 0) return;
-        double screen = (double) w / h, video = (double) videoWidth / videoHeight;
-        boolean cover = (video < 1 && screen >= video && screen <= 1)
-            || (video > 1 && screen <= video && screen >= 1);
-        double scale = cover ? Math.max((double) w/videoWidth, (double) h/videoHeight)
-            : Math.min((double) w/videoWidth, (double) h/videoHeight);
+        double scale = Math.min((double) w/videoWidth, (double) h/videoHeight);
         int width = Math.max(1, (int) Math.round(videoWidth * scale));
         int height = Math.max(1, (int) Math.round(videoHeight * scale));
         FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) film.getLayoutParams();
@@ -158,7 +148,7 @@ public class MainActivity extends BridgeActivity {
             WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())
                 .hide(WindowInsetsCompat.Type.systemBars());
             opening.removeCallbacks(recover);
-            opening.postDelayed(recover, 18000);
+            if (!prepared) opening.postDelayed(recover, 18000);
             if (prepared && player != null) player.start();
         }
     }
