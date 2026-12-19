@@ -186,6 +186,14 @@ html.ap-launch-intro, html.ap-launch-intro body { background:#000 !important; ov
 html.ap-launch-intro #ap-launch-screen { display:block; }
 html.ap-launch-intro body > :not(#ap-launch-screen) { visibility:hidden !important; }
 #ap-launch-video { position:absolute; inset:0; width:100%; height:100%; max-width:none; max-height:none; object-fit:contain; object-position:center; background:#000; border:0; pointer-events:none; }
+#ap-launch-ambient { display:none; }
+@media (min-width:800px) and (orientation:landscape) and (pointer:fine) {
+  #ap-launch-screen.ap-launch-ambient-ready #ap-launch-ambient {
+    display:block; position:absolute; inset:0; width:100%; height:100%;
+    pointer-events:none; filter:blur(24px) brightness(.48) saturate(1.16); transform:scale(1.14);
+  }
+  #ap-launch-screen.ap-launch-ambient-ready #ap-launch-video { background:transparent; }
+}
 #ap-launch-video::-webkit-media-controls { display:none !important; }
 #ap-launch-video::-webkit-media-controls-start-playback-button { display:none !important; -webkit-appearance:none; }
 #ap-launch-video::-webkit-media-controls-overlay-play-button { display:none !important; -webkit-appearance:none; }
@@ -222,6 +230,7 @@ html.ap-arena-match #mobile-bottom-dock {
       <body className="relative min-h-screen bg-[#050706] text-zinc-100 antialiased overflow-x-hidden">
         {/* Start the film with the initial HTML, without waiting for React hydration. */}
         <div id="ap-launch-screen" aria-label="Inviktus Studios">
+          <canvas id="ap-launch-ambient" width={192} height={108} aria-hidden="true" />
           <video id="ap-launch-video" suppressHydrationWarning muted playsInline preload="auto" disablePictureInPicture disableRemotePlayback aria-label="Inviktus Studios — abertura oficial" />
         </div>
         <script dangerouslySetInnerHTML={{ __html: `
@@ -232,10 +241,39 @@ html.ap-arena-match #mobile-bottom-dock {
   if (!media) { root.classList.remove('ap-launch-intro'); return; }
   root.dataset.apLaunchController = '1';
   var finished = false, retried = false, timer, last = -1;
+  var ambient = document.getElementById('ap-launch-ambient');
+  var widescreen = window.matchMedia && window.matchMedia('(min-width:800px) and (orientation:landscape) and (pointer:fine)');
+  var ambientContext, frameRequest, lastAmbientPaint = -1;
+  function paintAmbient() {
+    if (finished || document.hidden || !ambient || !widescreen || !widescreen.matches || media.readyState < 2 || !media.videoWidth || !media.videoHeight) return;
+    if (lastAmbientPaint >= 0 && Math.abs(media.currentTime - lastAmbientPaint) < 0.06) return;
+    try {
+      if (!ambientContext) ambientContext = ambient.getContext('2d', { alpha:false });
+      if (!ambientContext) return;
+      var screen = ambient.parentElement;
+      var targetHeight = Math.max(1, Math.round(ambient.width * screen.clientHeight / Math.max(1, screen.clientWidth)));
+      if (ambient.height !== targetHeight) ambient.height = targetHeight;
+      var ratio = ambient.width / ambient.height;
+      var sw = Math.min(media.videoWidth, media.videoHeight * ratio);
+      var sh = Math.min(media.videoHeight, media.videoWidth / ratio);
+      ambientContext.drawImage(media, (media.videoWidth - sw) / 2, (media.videoHeight - sh) / 2, sw, sh, 0, 0, ambient.width, ambient.height);
+      lastAmbientPaint = media.currentTime;
+      screen.classList.add('ap-launch-ambient-ready');
+    } catch(e) { /* The original film still plays if canvas is unavailable. */ }
+  }
+  function queueAmbient() {
+    if (finished || frameRequest != null || !ambient || !widescreen || !widescreen.matches || !media.requestVideoFrameCallback) return;
+    frameRequest = media.requestVideoFrameCallback(function() {
+      frameRequest = null;
+      paintAmbient();
+      queueAmbient();
+    });
+  }
   function finish() {
     if (finished) return;
     finished = true;
     clearTimeout(timer);
+    if (frameRequest != null && media.cancelVideoFrameCallback) media.cancelVideoFrameCallback(frameRequest);
     root.classList.remove('ap-launch-intro');
     media.pause();
     document.removeEventListener('visibilitychange', resume);
@@ -248,6 +286,7 @@ html.ap-arena-match #mobile-bottom-dock {
     if (finished) return;
     if (retried || media.currentTime > 0) { finish(); return; }
     retried = true;
+    lastAmbientPaint = -1;
     media.src = '/videos/inviktus-flow-compat-v8.mp4';
     last = -1;
     play();
@@ -267,7 +306,10 @@ html.ap-arena-match #mobile-bottom-dock {
   }
   media.addEventListener('ended', finish, { once:true });
   media.addEventListener('error', fail);
+  media.addEventListener('loadeddata', function() { paintAmbient(); queueAmbient(); });
   media.addEventListener('timeupdate', function() {
+    if (!media.requestVideoFrameCallback) paintAmbient();
+    else if (frameRequest == null) queueAmbient();
     if (media.currentTime > last) { last = media.currentTime; arm(); }
   });
   document.addEventListener('visibilitychange', resume);
