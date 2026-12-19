@@ -536,9 +536,23 @@ export function TermosContent() {
       content: (
         <div className="space-y-4 text-slate-300 leading-relaxed text-sm sm:text-base">
           <p>
-            Acreditamos que deves ter controlo total sobre a tua presença no jogo. No Acorda Portugal, a eliminação de conta
-            não requer processos burocráticos: podes executá-la de forma autónoma diretamente na aplicação.
+            Podes pedir a eliminação da tua conta do Acorda Portugal e dos dados associados diretamente no navegador,
+            sem instalares a aplicação. A eliminação só começa depois de iniciares sessão e confirmares que é isso que queres.
           </p>
+          <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-4 space-y-3">
+            <h5 className="text-sm font-bold text-white">Pedir a eliminação da conta no navegador</h5>
+            <p>
+              Abre o teu perfil no site e inicia sessão com a conta que queres eliminar. Na página do perfil, procura
+              <strong> Eliminar Conta</strong> e segue os passos de confirmação. Não precisas de instalar a app.
+            </p>
+            <Link
+              href="/perfil"
+              className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 font-semibold text-emerald-300 hover:bg-emerald-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-300"
+            >
+              <Trash2 aria-hidden="true" className="h-4 w-4" />
+              Abrir o perfil para eliminar a conta
+            </Link>
+          </div>
           <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-4 space-y-3">
             <h5 className="text-xs font-bold uppercase tracking-wider text-emerald-400">
               Como Eliminar a Conta na Aplicação
