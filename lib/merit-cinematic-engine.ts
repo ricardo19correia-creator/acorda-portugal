@@ -23,7 +23,7 @@ export const CINEMATIC_PRESETS:Record<string,CinematicPreset>={
  musica:{kind:9,density:64,tint:'#e3adff',secondary:'#ffc996',beam:1.13,motion:.91},
  'cinema-tv':{kind:3,density:43,tint:'#ffe7ac',secondary:'#a7e3ff',beam:.88,motion:.7},
  'desafio-visual':{kind:4,density:75,tint:'#a2fff5',secondary:'#70bafc',beam:.70,motion:.70},
- 'modo-maluco':{kind:6,density:122,tint:'#cfb1ff',secondary:'#7dffe7',beam:.94,motion:1.28},
+ 'modo-maluco':{kind:11,density:136,tint:'#d69aff',secondary:'#7dffe7',beam:.90,motion:1.0},
  trono:{kind:10,density:110,tint:'#ffe1a0',secondary:'#8af8c7',beam:1.25,motion:.78},
 }
 const VERT=`
@@ -69,13 +69,27 @@ void main(){
  uv=(uv-.5)*.972+.5;
  float t=u_time*u_motion;
  float moving=1.-u_static;
+ float vortex=step(10.5,u_kind);
+ float lightingMotion=moving*mix(1.,.30,vortex);
  float z=depthAt(uv);
- vec2 drift=vec2(sin(t*.24)*.0085,cos(t*.19)*.0032)*moving;
+ vec2 drift=vec2(sin(t*.24)*.0085,cos(t*.19)*.0032)*moving*(1.-vortex);
  // Perspective camera translation: close geometry moves more than the distant
  // panorama, using the camera Z value for every reprojected surface.
  vec2 reprojected=uv+drift*(28./max(z,6.)-1.);
  z=depthAt(clamp(reprojected,.002,.998));
  reprojected=uv+drift*(28./max(z,6.)-1.);
+ const vec2 gate=vec2(.501,.442);
+ const vec2 gateSize=vec2(.237,.276);
+ vec2 spoke=(uv-gate)/gateSize;
+ float r=length(spoke);
+ float aperture=1.-smoothstep(.74,.97,r);
+ if(vortex>.5&&moving>.5&&r<.97){
+   // Perspective push and torsion affect the portal interior, not the metal arch.
+   float turn=(.70*sin(t*.58+r*2.7)+.40*sin(t*.32-r*3.1))*aperture;
+   mat2 twist=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
+   float dolly=1.-aperture*(.10+.065*sin(t*.9-r*4.4));
+   reprojected=gate+(twist*spoke)*gateSize*dolly+drift*.14;
+ }
  vec3 c=texture2D(u_art,clamp(reprojected,.002,.998)).rgb;
  float l=lum(c),near=1.-smoothstep(10.,28.,z);
  vec2 p=uv;
@@ -93,9 +107,9 @@ void main(){
  // no flat shapes layered on top of the photographic scenery.
  float pool1=bell((p.x-.5)-.28*sin(t*.39),.035)*bell(p.y-.87,.028);
  float pool2=bell((p.x-.5)+.22*cos(t*.43),.05)*bell(p.y-.84,.04);
- c*=1.+moving*(.035*sin(t*.48)+near*(pool1*.09+pool2*.06));
- c+=moving*lights*(.35+.65*(1.-l));
- c+=moving*(u_tint*pool1+u_secondary*pool2)*near*(.037+.035*l);
+ c*=1.+lightingMotion*(.035*sin(t*.48)+near*(pool1*.09+pool2*.06));
+ c+=lightingMotion*lights*(.35+.65*(1.-l));
+ c+=lightingMotion*(u_tint*pool1+u_secondary*pool2)*near*(.037+.035*l);
  if(water>.5){
    float ripple=sin(p.x*48.+p.y*24.+t*1.1)*sin(p.x*29.-p.y*18.-t*.8);
    c+=u_secondary*max(0.,ripple)*.022*bell(p.y-.60,.13)*moving*(1.-l);
@@ -103,6 +117,14 @@ void main(){
  if(energy>.5){
    float current=pow(max(0.,sin(length((p-.5)*vec2(1.7,1.))*14.-t*1.3)),12.);
    c+=u_secondary*current*.035*bell(p.x-.5,.16)*moving;
+ }
+ if(vortex>.5&&moving>.5){
+   float theta=atan(spoke.y,spoke.x+.0001);
+   float bands=pow(max(0.,cos(theta*3.+log(r+.13)*8.8+t*1.95)),10.);
+   float ring=pow(max(0.,cos(r*29.-t*1.42)),9.);
+   float core=exp(-r*r*5.);
+   c+=(u_tint*bands*.16+u_secondary*ring*.105)*aperture*(.52+.48*(1.-l));
+   c+=mix(u_tint,u_secondary,.52+.4*sin(t*.75))*(.044+.024*cos(t*1.23))*core;
  }
  // Realistic slow light pulse on a correct answer; no strobing.
  c+=u_tint*u_feedback*.065*(.45+.55*near)*(1.-l);
@@ -157,6 +179,15 @@ void main(){
    world.x+=sin(t*.42+b*20.)*.45;world.y+=sin(t*.33+a*18.)*.23;
  }
  vec2 uv=vec2(.5+world.x/(world.z*.94),.5-world.y/(world.z*.53));
+ if(kind>10.5){
+   // A continuous depth stream coils out of the distant aperture.
+   float travel=fract(a+t*(.078+d*.032));
+   float orbit=b*6.283+travel*5.2-t*.41;
+   float reach=.10+.74*pow(travel,1.45);
+   uv=vec2(.501,.442)+vec2(cos(orbit)*.237,sin(orbit)*.276)*reach;
+   world.z=mix(18.,8.,travel);
+   life=sin(travel*PI)*(.34+.66*c);
+ }
  v_depth=world.z;v_uv=uv;
  float ar=u_size.x/u_size.y,window=1.;
  vec2 scr=uv;
