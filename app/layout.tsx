@@ -143,12 +143,24 @@ export default function RootLayout({
   } catch(e) {}
 })();
 
-// Cold start: only the approved film is visible until playback ends.
+// Android already played the bundled intro. Older installed builds may not
+// have the custom user-agent suffix, but still expose the bridge/WebView.
 (function() {
+  window.__apNativeOpening = function() {
+    var ua = navigator.userAgent || '';
+    if (ua.indexOf('InviktusNativeIntro/1') !== -1) return true;
+    if (window.androidBridge && typeof window.androidBridge.postMessage === 'function') return true;
+    try {
+      var cap = window.Capacitor;
+      if (cap && typeof cap.getPlatform === 'function' && cap.getPlatform() === 'android' &&
+          (typeof cap.isNativePlatform !== 'function' || cap.isNativePlatform())) return true;
+    } catch(e) {}
+    return /Android/i.test(ua) && /; wv(?:[; )]|$)/i.test(ua);
+  };
   try {
-    var params = new URLSearchParams(location.search);
-    var home = location.pathname === '/' && !location.hash && Array.from(params.keys()).every(function(key) { return key === 'ap_build'; });
-    if (home && navigator.userAgent.indexOf('InviktusNativeIntro/1') === -1) {
+    // An in-place refresh to load a newer build is not a cold start.
+    var home = location.pathname === '/' && !location.hash && !location.search;
+    if (home && !window.__apNativeOpening()) {
       var root = document.documentElement;
       root.classList.add('ap-launch-intro');
       setTimeout(function() {
@@ -229,6 +241,10 @@ html.ap-arena-match #mobile-bottom-dock {
 (function() {
   var root = document.documentElement;
   if (!root.classList.contains('ap-launch-intro')) return;
+  if (window.__apNativeOpening && window.__apNativeOpening()) {
+    root.classList.remove('ap-launch-intro');
+    return;
+  }
   var media = document.getElementById('ap-launch-video');
   if (!media) { root.classList.remove('ap-launch-intro'); return; }
   root.dataset.apLaunchController = '1';
@@ -258,6 +274,7 @@ html.ap-arena-match #mobile-bottom-dock {
   }
   function play() {
     if (finished || document.hidden) return;
+    if (window.__apNativeOpening && window.__apNativeOpening()) { finish(); return; }
     arm();
     try {
       var attemptedSource = media.src;
