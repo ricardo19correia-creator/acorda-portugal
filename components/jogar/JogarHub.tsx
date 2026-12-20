@@ -214,8 +214,8 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
           <CategoryCatalog loadingAction={loadingAction} onSelect={slug => handleAction('/jogar?cat=' + slug, true, slug)} />
           <Link href="/eventos" className={styles.event}>
             <span className={styles.eventIcon}><Swords size={23}/></span>
-            <span className={styles.eventCopy}><small>Eventos nacionais</small><b>Coroa de Portugal</b><span>Temporada 01 · 50.000 Acordas em prémios</span></span>
-            <span className={styles.eventArrow}>Ver evento <ArrowRight size={17}/></span>
+            <span className={styles.eventCopy}><small>Eventos nacionais</small><b>Eventos</b><span>Consulta os desafios do Acorda Portugal</span></span>
+            <span className={styles.eventArrow}>Ver eventos <ArrowRight size={17}/></span>
           </Link>
         </section>
 

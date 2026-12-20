@@ -85,6 +85,10 @@ function shuffleArray<T>(array: T[]): T[] {
 
 export async function POST(request: NextRequest) {
   try {
+    const body = await request.json().catch(() => ({}))
+    if (typeof body?.eventId === 'string' && canonicalizeEventId(body.eventId) === COROA_EVENT_ID) {
+      return NextResponse.json({error:'Este evento foi arquivado.'}, {status:410})
+    }
     const blocked=await matchStartBlock(false)
     if(blocked)return NextResponse.json({error:blocked},{status:503})
     const authHeader = request.headers.get('Authorization')
@@ -107,7 +111,6 @@ export async function POST(request: NextRequest) {
     }
 
     const userId = decodedToken.uid
-    const body = await request.json().catch(() => ({}))
     const {
       eventId: requestedEventId,
       eventSlug = 'coroa-de-portugal',
