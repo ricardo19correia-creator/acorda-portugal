@@ -7,7 +7,7 @@ import { Progression } from '@/components/progression'
 import { Rewards } from '@/components/rewards'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Gamepad2, Trophy, LayoutGrid, Sparkles } from 'lucide-react'
+import { Gamepad2, Trophy, LayoutGrid } from 'lucide-react'
 import { auth } from '@/lib/firebase'
 import { useAuth } from '@/components/auth-provider'
 
@@ -66,13 +66,6 @@ export default function ExplorarPage() {
                 >
                   <LayoutGrid className="h-4 w-4 text-accent" />
                   <span>Categorias</span>
-                </Link>
-                <Link
-                  href="/beta"
-                  className="inline-flex items-center gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-bold text-emerald-300 hover:bg-emerald-500/20 transition shadow-md"
-                >
-                  <Sparkles className="h-4 w-4 text-emerald-400" />
-                  <span>Beta Público</span>
                 </Link>
               </div>
             </div>
