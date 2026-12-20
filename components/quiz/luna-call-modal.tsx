@@ -94,7 +94,7 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
     const tick=setInterval(()=>{const n=Math.max(0,Math.ceil((session.expiresAt-Date.now())/1000));setSeconds(n);if(n===0)finalize();else if(n<=3&&!working.current&&!speakingNow.current&&!playerSpeaking.current&&!endingNow.current)close()},150)
     return ()=>{alive.current=false;clearInterval(tick);clearTimeout(ring);stopRing();controller.current?.abort();if(endingTimer.current)clearTimeout(endingTimer.current);stopLunaAudio();window.removeEventListener('keydown',onKey);document.body.style.overflow=previous;focusBefore.current?.focus()}
   },[session.expiresAt,say,close,finalize,contact.greeting,session.greetingAudio,session.greetingText,live,politicalAid])
-  listenAllowed.current=live&&captureReady&&!muted&&!ringing&&!busy&&!speaking&&!voiceLoading&&!audioError&&!closing&&!endingNow.current&&turns>0&&seconds>3
+  listenAllowed.current=live&&captureReady&&!muted&&!ringing&&!busy&&!speaking&&!voiceLoading&&(!audioError||politicalAid)&&!closing&&!endingNow.current&&turns>0&&seconds>3
   useEffect(()=>{
     if(!live||!session.microphone)return
     let cancelled=false
@@ -143,7 +143,7 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
   const playArchive=async(id:VenturaArchiveClip=archiveChoice,auto=false)=>{
     if(!auto&&speaking){stopVoice();return}
     if(!auto&&(ringing||closing||busy||voiceLoading||voiceActive))return
-    if(auto&&(closed.current||endingNow.current||session.expiresAt-Date.now()<4500||playedArchives.current.has(id)))return
+    if(auto&&(closed.current||endingNow.current||session.expiresAt-Date.now()<1200))return
     setArchiveChoice(id)
 
     const generation=++playbackGeneration.current
