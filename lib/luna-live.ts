@@ -114,9 +114,8 @@ async function directIntent(token:string,question:LunaQuestion,audio:string,hadA
   if(!heard)throw new Error('Empty audio response')
   return {heard,intent:quickCallIntent(heard)||safeIntent(parsed.intent)}
 }
-export async function liveResponse(token:string,contact:CallContact,question:LunaQuestion,history:LiveMessage[],input:string,audio?:string,engine:CallVoiceEngine='classic',playerName='',pipeline:CallVoicePipeline='direct',advice:CallAdvice=callAdvice(question,contact,question.id),turn=0,maxTurns=LIVE_MAX_TURNS) {
+export async function classifyCallInput(token:string,question:LunaQuestion,input:string,audio:string|undefined,hadAnswer:boolean,pipeline:CallVoicePipeline='direct') {
   let heard=input,intent:CallIntent|undefined
-  const hadAnswer=history.some(h=>h.role==='assistant'&&/opção [ABCD]/i.test(h.content))
   if(audio&&pipeline==='direct'){
     try{const response=await directIntent(token,question,audio,hadAnswer);heard=response.heard;intent=response.intent}
     catch{pipeline='separate'}
@@ -127,6 +126,13 @@ export async function liveResponse(token:string,contact:CallContact,question:Lun
   }
   if(!heard)throw new Error('No speech recognized')
   intent ||= await classifyText(token,question,heard,hadAnswer)
+  return {heard,intent,pipeline}
+}
+export async function liveResponse(token:string,contact:CallContact,question:LunaQuestion,history:LiveMessage[],input:string,audio?:string,engine:CallVoiceEngine='classic',playerName='',pipeline:CallVoicePipeline='direct',advice:CallAdvice=callAdvice(question,contact,question.id),turn=0,maxTurns=LIVE_MAX_TURNS) {
+  const hadAnswer=history.some(h=>h.role==='assistant'&&/opção [ABCD]/i.test(h.content))
+  const classified=await classifyCallInput(token,question,input,audio,hadAnswer,pipeline)
+  const {heard,intent}=classified
+  pipeline=classified.pipeline
   const finished=intent==='goodbye'||turn+1>=maxTurns
   const text=callAnswer(contact,question,advice,intent,playerName,turn,finished)
   return {heard,text,audio:await voiceSpeech(token,contact,text,engine),pipeline,finished,intent}

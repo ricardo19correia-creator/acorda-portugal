@@ -15,11 +15,17 @@ export const getCallContact = (id:unknown) => CALL_CONTACTS.find(contact => cont
 export const isCallContact = (id:unknown) => Boolean(getCallContact(id))
 // Enable only the explicitly labelled unofficial game simulation.
 // Other contacts remain locked; preserve all existing inventory.
+export const VENTURA_ARCHIVE_ID = 'AID_019'
+export const isVenturaArchive = (id: unknown) => id === VENTURA_ARCHIVE_ID
+export const VENTURA_ARCHIVE_URL = '/audio/luna/ventura/excerto-v1.mp3'
+export const VENTURA_ARCHIVE_CAPTION = 'Sinceramente.'
+export const VENTURA_ARCHIVE_GREETING = 'Pede uma pista para a pergunta atual. A sugestão vem do jogo.'
+export const VENTURA_ARCHIVE_GOODBYE = 'Chamada terminada. Boa sorte!'
 export const isCallAvailable = (id:unknown): boolean => id === 'AID_019'
 export const CALL_COMING_SOON = 'Em construção · Brevemente'
 export const callPortrait = (contact:CallContact) => contact.portrait
 export const isFounderContact = (contact:CallContact) => contact.id === FOUNDER_AID_ID
-export const callIdentity = (contact:CallContact) => isFounderContact(contact) ? 'Avatar oficial do fundador · voz IA' : 'Caricatura IA · não oficial'
+export const callIdentity = (contact:CallContact) => isFounderContact(contact) ? 'Avatar oficial do fundador · voz IA' : isVenturaArchive(contact.id) ? 'Excerto de arquivo · sugestão do jogo' : 'Caricatura IA · não oficial'
 export function callPersona(contact:CallContact) {
   return contact.caricature
     ? `És uma personagem de jogo inteiramente fictícia, uma caricatura visual não oficial inspirada em ${contact.name}, com especialidade em ${contact.specialty}. Não és essa pessoa, não a representas, não imitas a sua voz, opiniões, bordões ou personalidade, não alegas apoio ao jogo, nem inventas experiências, declarações ou posições políticas. Se te perguntarem, esclarece que és uma personagem IA não oficial. Conversa informalmente com o jogador, mas ajuda exclusivamente com factos da pergunta do jogo, sem comentários partidários ou persuasão política.`
@@ -146,6 +152,18 @@ export function callAnswer(contact:CallContact,q:LunaQuestion,advice:CallAdvice,
 }
 // Recorded mode is intentionally not an AI conversation. The selected clip and
 // the transcript agree, including the character's uncertainty.
+export function venturaGameReply(q:LunaQuestion, advice:CallAdvice, intent:CallIntent): string {
+  if(intent==='greeting')return VENTURA_ARCHIVE_GREETING
+  if(intent==='thanks')return 'De nada. Podes voltar à pergunta quando quiseres.'
+  if(intent==='goodbye')return VENTURA_ARCHIVE_GOODBYE
+  if(intent==='identity')return 'Não é uma chamada real. A gravação é de arquivo e a sugestão é do jogo.'
+  if(intent==='offtopic')return 'Só posso ajudar-te com esta pergunta do jogo.'
+  const option = q.options.find(o=>o.key===advice.key)
+  const hint = 'Sugestão do jogo: opção '+advice.key+(option ? ' — '+option.text : '')+'.'
+  if(!advice.expert)return hint+' É um palpite, não uma certeza.'
+  if(intent==='reason' && q.explanation)return hint+' '+q.explanation
+  return hint
+}
 export function recordedCallReply(q:LunaQuestion,contact:CallContact,advice:CallAdvice) {
   const prefix=advice.expert?contact.lead:contact.uncertain
   return {text:prefix+' Eu escolheria a opção '+advice.key+'. Boa sorte!',voiceClip:(advice.expert?'':'unsure-')+advice.key.toLowerCase()}

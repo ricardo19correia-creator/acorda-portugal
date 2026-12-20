@@ -3,8 +3,8 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { auth, db } from '@/lib/firebase'
 import { collection, onSnapshot } from 'firebase/firestore'
 import { Capacitor } from '@capacitor/core'
-import { LUNA_AID_ID, CALL_CONTACTS, getCallContact, isCallAvailable, normalizeLunaQuestion, previewLunaQuestion, type CallStocks, type LunaSession } from '@/lib/luna'
-import { prepareLunaAudio, activateLunaAudio, prepareLiveAudio } from '@/lib/luna-audio'
+import { LUNA_AID_ID, CALL_CONTACTS, getCallContact, isCallAvailable, isVenturaArchive, normalizeLunaQuestion, previewLunaQuestion, type CallStocks, type LunaSession } from '@/lib/luna'
+import { prepareLunaAudio, activateLunaAudio, prepareLiveAudio, prepareVenturaArchive } from '@/lib/luna-audio'
 
 export async function lunaRequest(body?: object, signal?:AbortSignal) {
   const token=await auth.currentUser?.getIdToken()
@@ -116,16 +116,16 @@ export function useLunaCall(uid:string|undefined,mode:'solo'|'duel',matchId:stri
         if(cancelled()||current.current.scopeKey!==startScope||current.current.index!==startIndex||!current.current.canSelect)return
         const prepAbort=new AbortController();const abortPrep=()=>prepAbort.abort();dial.signal.addEventListener('abort',abortPrep,{once:true});const timeout=setTimeout(abortPrep,30000)
         try{preparation=await duringDial(limit(lunaRequest({action:'prepare-live',mode,matchId,index,question,contactId},prepAbort.signal),30500))}finally{clearTimeout(timeout);dial.signal.removeEventListener('abort',abortPrep);prepAbort.abort()}
-        try{await duringDial(limit(Promise.all([prepareLiveAudio(preparation.farewellAudio),prepareLiveAudio(preparation.greetingAudio)]),2500))}
+        try{await duringDial(limit(isVenturaArchive(contactId)?prepareVenturaArchive():Promise.all([prepareLiveAudio(preparation.farewellAudio),prepareLiveAudio(preparation.greetingAudio)]).then(()=>undefined),2500))}
         catch{throw new Error('Não foi possível reproduzir a voz IA. Nenhuma chamada foi gasta.')}
         }catch(error){
-          if(cancelled()||contactId!=='AID_019')throw error
+          if(cancelled()||!isVenturaArchive(contactId)||withMicrophone)throw error
           fallback=true;live=false;microphone?.getTracks().forEach(t=>t.stop());microphone=undefined
           // Never spend a call on an unverified device speech engine. Load the published recordings first.
-          try { await duringDial(prepareLunaAudio(contactId)) } catch { throw new Error('Não foi possível carregar a voz gravada. Nenhuma chamada foi gasta. Tenta novamente.') }
+          try { await duringDial(isVenturaArchive(contactId)?prepareVenturaArchive():prepareLunaAudio(contactId)) } catch { throw new Error('Não foi possível carregar a voz gravada. Nenhuma chamada foi gasta. Tenta novamente.') }
         }
       }else{
-        try { await duringDial(prepareLunaAudio(contactId)) } catch { throw new Error('Não foi possível ativar o áudio do contacto. Nenhuma ajuda foi gasta. Tenta novamente.') }
+        try { await duringDial(isVenturaArchive(contactId)?prepareVenturaArchive():prepareLunaAudio(contactId)) } catch { throw new Error('Não foi possível ativar o áudio do contacto. Nenhuma ajuda foi gasta. Tenta novamente.') }
       }
       if(cancelled()||current.current.scopeKey!==startScope || current.current.index!==startIndex || !current.current.canSelect)return
       // Do not allow cancellation during the atomic inventory commit.

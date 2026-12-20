@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowRight, Check, Coins, Headphones, Loader2, PhoneCall, PhoneOff, Radio, X, Mic, MessageCircle, AudioLines, Lock, Clock3, Search, Sparkles, ShieldCheck, Crown, Bookmark } from 'lucide-react'
-import { CALL_CONTACTS, callIdentity, callPortrait, isFounderContact, isCallAvailable, CALL_COMING_SOON, type CallContact, type CallStocks } from '@/lib/luna'
+import { CALL_CONTACTS, callIdentity, callPortrait, isFounderContact, isCallAvailable, isVenturaArchive, CALL_COMING_SOON, type CallContact, type CallStocks } from '@/lib/luna'
 import styles from './call-directory.module.css'
 import { getGamePreference } from '@/lib/game-preferences'
 import { playCallTone } from '@/lib/luna-audio'
@@ -68,6 +68,7 @@ export function CallChooser({stocks,pending,dialCancelable,openingId,error,onClo
   const pendingRef=useRef(pending&&!dialCancelable);pendingRef.current=pending&&!dialCancelable
   const chosen=CALL_CONTACTS.find(c=>c.id===selected)||CALL_CONTACTS[0]
   const available=isCallAvailable(chosen.id)
+  const archive=isVenturaArchive(chosen.id)
   const count=available?(stocks[chosen.id]||0):0
   const list=(ownedOnly?owned:CALL_CONTACTS).filter(c=>matches(c,query))
   const total=owned.reduce((n,c)=>n+(stocks[c.id]||0),0)
@@ -101,7 +102,7 @@ export function CallChooser({stocks,pending,dialCancelable,openingId,error,onClo
         <div className={styles.sectionHeading}><div><h3>A quem vais ligar?</h3><p><Clock3 size={14}/> O relógio continua enquanto escolhes.</p><p>Os contactos em construção estão visíveis, mas ainda não podem receber chamadas.</p></div></div>
         <div className={styles.selectedCard} data-founder={isFounderContact(chosen)} data-coming-soon={!available} key={chosen.id}>
           <div className={styles.selectedArt}><ContactPortrait contact={chosen} eager/><span className={styles.selectedSpark}>{isFounderContact(chosen)?<Crown size={15}/>:<Sparkles size={15}/>}</span></div>
-          <div className={styles.selectedInfo}><span className={styles.selectedLabel}><i/> {!available?'EM CONSTRUÇÃO':isFounderContact(chosen)?'FUNDADOR':'SIMULAÇÃO IA · NÃO OFICIAL'}</span><h3>{chosen.name}</h3><p>{chosen.specialty}</p><small>Voz sintética · {chosen.voiceLabel}</small><div className={styles.selectedStatus} data-owned={count>0}>{!available?<><Lock size={15}/>{CALL_COMING_SOON}</>:count>0?<><PhoneCall size={15}/>{stockText(count)} {count===1?'disponível':'disponíveis'}</>:<><Lock size={15}/>Na loja · {pretty(chosen.price)} Acordas</>}</div></div>
+          <div className={styles.selectedInfo}><span className={styles.selectedLabel}><i/> {!available?'EM CONSTRUÇÃO':isFounderContact(chosen)?'FUNDADOR':archive?'EXCERTO DE ARQUIVO':'SIMULAÇÃO IA · NÃO OFICIAL'}</span><h3>{chosen.name}</h3><p>{chosen.specialty}</p><small>{archive?'Excerto real · a pista é do jogo':'Voz sintética · '+chosen.voiceLabel}</small><div className={styles.selectedStatus} data-owned={count>0}>{!available?<><Lock size={15}/>{CALL_COMING_SOON}</>:count>0?<><PhoneCall size={15}/>{stockText(count)} {count===1?'disponível':'disponíveis'}</>:<><Lock size={15}/>Na loja · {pretty(chosen.price)} Acordas</>}</div></div>
         </div>
         <FilterBar ownedOnly={ownedOnly} setOwnedOnly={filter} ownedCount={owned.length} query={query} setQuery={setQuery} disabled={pending}/>
         <div className={styles.listHeading}><span>{ownedOnly?'Contactos com chamadas':'Todos os contactos'}</span><small>{list.length} resultado{list.length===1?'':'s'}</small></div>
@@ -111,14 +112,14 @@ export function CallChooser({stocks,pending,dialCancelable,openingId,error,onClo
           {list.length===0&&<div className={styles.empty}>{query?'Sem resultados para esta pesquisa.':'Não tens chamadas destes contactos.'} <button type="button" disabled={pending} onClick={()=>filter(false)}>Ver todos</button></div>}
         </div>
       </div>
-      {pending&&<div className={styles.outgoing} role="status" aria-live="polite"><div className={styles.outgoingPortrait}><ContactPortrait contact={CALL_CONTACTS.find(c=>c.id===openingId)||chosen} eager/></div><span>CHAMADA A SAIR</span><h3>{(CALL_CONTACTS.find(c=>c.id===openingId)||chosen).name}</h3><div className={styles.outgoingStatus}><i/> A estabelecer ligação…</div><p>Se a voz IA falhar, usamos áudio gravado verificado. Se o áudio não estiver disponível, não descontamos a ajuda.</p>{dialCancelable&&<button type="button" className={styles.cancelDial} onClick={onClose}><PhoneOff size={23}/><span>Cancelar chamada</span></button>}</div>}
+      {pending&&<div className={styles.outgoing} role="status" aria-live="polite"><div className={styles.outgoingPortrait}><ContactPortrait contact={CALL_CONTACTS.find(c=>c.id===openingId)||chosen} eager/></div><span>CHAMADA A SAIR</span><h3>{(CALL_CONTACTS.find(c=>c.id===openingId)||chosen).name}</h3><div className={styles.outgoingStatus}><i/> A estabelecer ligação…</div><p>Se o áudio não estiver disponível, não descontamos a ajuda.</p>{dialCancelable&&<button type="button" className={styles.cancelDial} onClick={onClose}><PhoneOff size={23}/><span>Cancelar chamada</span></button>}</div>}
       <footer className={styles.footer}>
         <div className={styles.sectionHeading}><div><h3>{!available?'Contacto em construção':count>0?'Iniciar chamada':'Contacto sem chamadas'}</h3></div><small>{!available?'Brevemente':count>0?'Até 60 seg.':'Disponível na loja'}</small></div>
         {error&&<div className={styles.error} role="alert"><b>Não foi possível ligar</b><p>{error}</p></div>}
         <button type="button" className={styles.callCta} disabled={pending||!available||!count} onClick={()=>onSelect(chosen.id,true,true)}>
-          <div className={styles.callIcon}>{pending?<Loader2 size={22} className={styles.spin}/>:<PhoneCall size={22}/>}</div><span className={styles.callText}><b>{!available?'Em construção':pending?'A estabelecer ligação…':count?'Ligar a '+chosen.name:'Adquire uma chamada na loja'}</b><small>{!available?'Ainda não disponível · sem custos':pending?'Só descontamos quando estiver pronta.':'Microfone · áudio gravado se a voz IA falhar'}</small></span><ArrowRight size={20}/></button>
-        <div className={styles.alternatives}><button type="button" disabled={pending||!count} onClick={()=>onSelect(chosen.id,true,false)}><MessageCircle size={19}/><span><b>Texto + voz</b><small>Sem microfone</small></span></button><button type="button" disabled={pending||!count} onClick={()=>onSelect(chosen.id,false)}><AudioLines size={19}/><span><b>Pista imediata</b><small>Sem API de voz</small></span></button></div>
-        <p className={styles.disclosure}><ShieldCheck size={13}/><span>Uma chamada por partida. Avatar IA do fundador e caricaturas IA não oficiais; vozes sintéticas. O microfone é enviado à IA na chamada por voz.</span></p>
+          <div className={styles.callIcon}>{pending?<Loader2 size={22} className={styles.spin}/>:<PhoneCall size={22}/>}</div><span className={styles.callText}><b>{!available?'Em construção':pending?'A estabelecer ligação…':count?'Ligar a '+chosen.name:'Adquire uma chamada na loja'}</b><small>{!available?'Ainda não disponível · sem custos':pending?'Só descontamos quando estiver pronta.':archive?'Microfone · sugestão escrita do jogo':'Microfone · áudio gravado se a voz IA falhar'}</small></span><ArrowRight size={20}/></button>
+        <div className={styles.alternatives}><button type="button" disabled={pending||!count} onClick={()=>onSelect(chosen.id,true,false)}><MessageCircle size={19}/><span><b>{archive?'Pedir por escrito':'Texto + voz'}</b><small>Sem microfone</small></span></button><button type="button" disabled={pending||!count} onClick={()=>onSelect(chosen.id,false)}><AudioLines size={19}/><span><b>Pista imediata</b><small>Sem API de voz</small></span></button></div>
+        <p className={styles.disclosure}><ShieldCheck size={13}/><span>Uma chamada por partida. O microfone é processado para perceber o pedido. O excerto de arquivo não é uma resposta à pergunta.</span></p>
       </footer>
     </div>
   </div>,document.body)
