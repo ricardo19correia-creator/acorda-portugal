@@ -49,13 +49,14 @@ async function run(){
   const setup={mode:'solo',matchId:'archive-live',index:0,contactId:'AID_019',
     question:{...q,category:'portugal-politico'}}
   const originalFetch=global.fetch
-  let mockCalls=0
+  let mockCalls=0, noSpeech=false
   global.fetch=async (url,options)=>{
     mockCalls++
+    if(noSpeech&&url.endsWith('/v4/ai/transcription-model'))return Response.json({text:''})
     assert.match(url,/\/v1\/chat\/completions$/)
     const request=JSON.parse(options.body)
     assert.equal(request.messages[1].content[0].type,'input_audio')
-    return Response.json({choices:[{message:{content:JSON.stringify({heard:'Qual é a resposta?',intent:'help'})}}]})
+    return Response.json({choices:[{message:{content:JSON.stringify({heard:noSpeech?'':'Qual é a resposta?',intent:'help'})}}]})
   }
   try{
     const prep=await request({action:'prepare-live',...setup})
@@ -72,13 +73,19 @@ async function run(){
     const audio=await request({action:'live-turn',callId:first.callId,audio:pcm.toString('base64')})
     assert.equal(audio.status,200);assert.equal(audio.heard,'Qual é a resposta?');assert.match(audio.text,/^Sugestão do jogo: opção A/)
     assert.equal(audio.audio,undefined);assert.equal(audio.archiveClip,'fazer-escolha')
+    noSpeech=true
+    const unclear=await request({action:'live-turn',callId:first.callId,audio:pcm.toString('base64')})
+    assert.equal(unclear.status,200);assert.equal(unclear.heard,'');assert.equal(unclear.archiveClip,'nao-sei-dizer')
+    assert.match(unclear.text,/Podes repetir/);assert.equal(unclear.turnsLeft,audio.turnsLeft)
+    assert.equal(unclear.finished,false);assert.equal(unclear.audio,undefined)
+    noSpeech=false
     const explain=await request({action:'live-turn',callId:first.callId,text:'Porque essa opção?'})
     assert.match(explain.text,/Lisboa é a capital/)
     assert.equal(explain.audio,undefined)
     const bye=await request({action:'live-turn',callId:first.callId,text:'Até logo'})
     assert.equal(bye.finished,true)
     assert.equal(bye.audio,undefined);assert.equal(bye.archiveClip,'so-para-terminar')
-    assert.equal(mockCalls,1)
+    assert.equal(mockCalls,3)
   }finally{global.fetch=originalFetch}
   console.log('Passou: preparação, voz do jogador transcrita, nenhuma fala sintetizada, pista e despedida, uma única ajuda descontada.')
 }

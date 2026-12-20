@@ -171,6 +171,10 @@ export async function POST(req:Request) {
       }catch(error){
         await db.runTransaction(async(tx:any)=>{const c=(await tx.get(callRef)).data();if(c?.pendingTurn?.nonce===nonce)tx.update(callRef,{pendingTurn:null})})
         if(error instanceof CallError)throw error
+        if(recorded&&isVenturaArchive(call.contactId)&&error instanceof Error&&error.message==='No speech recognized'){
+          return NextResponse.json({success:true,heard:'',text:'Não percebi o que disseste. Podes repetir?',mode:'ai',
+            turnsLeft:LIVE_MAX_TURNS-call.turns,finished:false,archiveClip:venturaArchiveForIntent('offtopic')})
+        }
         return fail('A IA não conseguiu responder. Podes voltar a falar; esta intervenção não foi gasta.',503)
       }
     }
