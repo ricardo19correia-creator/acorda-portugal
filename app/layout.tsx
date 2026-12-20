@@ -186,6 +186,7 @@ html.ap-launch-intro, html.ap-launch-intro body { background:#000 !important; ov
 html.ap-launch-intro #ap-launch-screen { display:block; }
 html.ap-launch-intro body > :not(#ap-launch-screen) { visibility:hidden !important; }
 #ap-launch-video { position:absolute; inset:0; width:100%; height:100%; max-width:none; max-height:none; object-fit:contain; object-position:center; background:#000; border:0; pointer-events:none; }
+#ap-launch-video[data-landscape="true"] { object-fit:cover; }
 #ap-launch-video::-webkit-media-controls { display:none !important; }
 #ap-launch-video::-webkit-media-controls-start-playback-button { display:none !important; -webkit-appearance:none; }
 #ap-launch-video::-webkit-media-controls-overlay-play-button { display:none !important; -webkit-appearance:none; }
@@ -232,6 +233,8 @@ html.ap-arena-match #mobile-bottom-dock {
   if (!media) { root.classList.remove('ap-launch-intro'); return; }
   root.dataset.apLaunchController = '1';
   var finished = false, retried = false, timer, last = -1;
+  var landscape = typeof window.matchMedia === 'function' &&
+    window.matchMedia('(min-width: 760px) and (min-aspect-ratio: 4/3) and (max-aspect-ratio: 12/5)').matches;
   function finish() {
     if (finished) return;
     finished = true;
@@ -248,6 +251,7 @@ html.ap-arena-match #mobile-bottom-dock {
     if (finished) return;
     if (retried || media.currentTime > 0) { finish(); return; }
     retried = true;
+    media.removeAttribute('data-landscape');
     media.src = '/videos/inviktus-flow-compat-v8.mp4';
     last = -1;
     play();
@@ -276,7 +280,8 @@ html.ap-arena-match #mobile-bottom-dock {
   media.playsInline = true;
   media.controls = false;
   media.loop = false;
-  media.src = '/videos/inviktus-flow-v8.mp4';
+  if (landscape) media.setAttribute('data-landscape', 'true');
+  media.src = landscape ? '/videos/inviktus-landscape-v9.mp4' : '/videos/inviktus-flow-v8.mp4';
   play();
 })();
         ` }} />
