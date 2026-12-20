@@ -1,7 +1,7 @@
 'use client'
 import {useEffect} from 'react'
 import {getImperativeMatchActive,isMatchActiveFromRoute} from '@/lib/game-active-state'
-const SAFE=new Set(['/','/jogar','/rankings','/ranking','/eventos','/loja','/perfil','/definicoes','/download','/comunidade','/ajuda','/cofre','/conquistas','/teste-fechado','/admin/controlo'])
+const SAFE=new Set(['/','/jogar','/rankings','/ranking','/eventos','/loja','/perfil','/definicoes','/download','/comunidade','/ajuda','/cofre','/conquistas','/admin/controlo'])
 export function FreshVersionGate({commit}:{commit:string}){
   useEffect(()=>{
     if(!commit||commit==='local-audit')return

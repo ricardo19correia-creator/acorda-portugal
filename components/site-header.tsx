@@ -20,7 +20,6 @@ import {
   ChevronRight,
   CircleHelp,
   Calendar,
-  Users,
   Lock,
   Award,
   Settings,
@@ -149,7 +148,6 @@ export function SiteHeader() {
   ]
   const commonLinks = [
     { label: 'Competição Nacional', description: 'Liga, distritos, amigos e troféus', href: '/competicao', icon: Trophy, accent: 'gold' },
-    { label: 'Teste fechado Android', description: 'Inscreve-te como testador Google Play', href: '/teste-fechado', icon: Users, accent: 'green' },
     { label: 'Definições', description: 'Som, efeitos e preferências', href: '/definicoes', icon: Settings, accent: 'neutral' },
     { label: 'Ajuda e suporte', description: 'Esclarece as tuas dúvidas', href: '/ajuda', icon: CircleHelp, accent: 'neutral' },
   ]
