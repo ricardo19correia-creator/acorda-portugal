@@ -260,8 +260,9 @@ html.ap-arena-match #mobile-bottom-dock {
     if (finished || document.hidden) return;
     arm();
     try {
+      var attemptedSource = media.src;
       var p = media.play();
-      if (p && p.catch) p.catch(fail);
+      if (p && p.catch) p.catch(function() { if (media.src === attemptedSource) fail(); });
     } catch(e) { fail(); }
   }
   function resume() {
