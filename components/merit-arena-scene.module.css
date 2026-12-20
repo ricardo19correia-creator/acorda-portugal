@@ -19,5 +19,15 @@
 @keyframes pulse{50%{opacity:.62}}
 @keyframes lightDrift{0%{transform:translateX(-4%);opacity:.45}100%{transform:translateX(5%);opacity:.86}}
 @keyframes camera{0%{transform:scale(1.015) translateX(-.3%)}100%{transform:scale(1.045) translateX(.7%)}}
+/* Lightweight aperture glow for devices without WebGL. */
+.scene[data-merit-arena=modo-maluco][data-engine=fallback][data-running=true] .fallbackLight{
+  inset:10% 27% 30%;
+  border-radius:50%;
+  background:radial-gradient(ellipse at center,#aa78ff32 1%,#4ee0db29 15%,transparent 62%),conic-gradient(from 25deg,transparent 0deg,#9d69f749 52deg,transparent 118deg,#65e6de40 162deg,transparent 240deg,#c393fd50 300deg,transparent);
+  mask-image:radial-gradient(ellipse,#000 24%,#000b 43%,transparent 71%);
+  animation:paradoxoGlow 19s linear infinite;
+}
+@media(orientation:portrait){.scene[data-merit-arena=modo-maluco][data-mode=match][data-engine=fallback][data-running=true] .fallbackLight{inset:4% 24% 68%}}
+@keyframes paradoxoGlow{0%{transform:rotate(0) scale(.93);opacity:.68}50%{transform:rotate(180deg) scale(1.09);opacity:.9}100%{transform:rotate(360deg) scale(.93);opacity:.68}}
 @media(prefers-reduced-motion:reduce){.scene *{animation:none!important}}
 :global(html[data-ap-reduced-motion]) .scene *{animation:none!important}
