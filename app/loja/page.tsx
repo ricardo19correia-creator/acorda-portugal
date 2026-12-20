@@ -1455,6 +1455,9 @@ function LojaContent() {
         </div>}
 
         <StoreHeader tab={activeTab} navigate={navigateShop} signedIn={signedIn} authResolved={authResolved} loading={!walletLoaded} balance={userBalance}/>
+        {process.env.NEXT_PUBLIC_OFFICIAL_QUESTIONS_ENABLED === '1' && activeTab === 'destaques' &&
+          <Link className={storeStyles.goalShortcut} href="/loja/pergunta-oficial"><span>A Tua Pergunta Oficial</span><b>Propõe uma curiosidade</b><ChevronRight size={17}/></Link>}
+
 
         {selectedGoal && activeTab!=='destaques' && <button className={storeStyles.goalShortcut} type="button" onClick={()=>navigateShop('destaques')}><span><Check size={15}/> Objetivo guardado</span><b>{selectedGoal.name}</b><ChevronRight size={17}/></button>}
 
