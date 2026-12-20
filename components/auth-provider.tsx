@@ -755,7 +755,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       sessionLockedRef.current = true
       setSessionGate('checking')
-      let checking = false
+      let checking = false, restoreFailures = 0
       const verify = async () => {
         if (checking || disposed || epoch !== sessionEpoch.current) return
         checking = true
@@ -768,7 +768,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (result === 'conflict') { invalidateExclusiveSession(restoringUser.uid); return }
         if (result === 'unavailable') {
           setSessionGate('unavailable')
-          retryTimer = setTimeout(verify, 5000)
+          restoreFailures++
+          retryTimer = setTimeout(verify, Math.max(5000, sessionRetryDelay(restoreFailures)))
           return
         }
         activate()
@@ -836,7 +837,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }else{
         failures++
         if(navigator.onLine===false||sessionConfirmationRemaining(getSessionConfirmedAt(user.uid))===0)block()
-        // Fast, bounded automatic recovery. No new permission is granted
+        // Back off during sustained outages. No new permission is granted
         // locally; the private lease is still checked by the server.
         schedule(sessionRetryDelay(failures))
       }

@@ -35,7 +35,7 @@ const bad=code=>Response.json({error:{message:code}},{status:400})
   assert.equal(recovery.sessionNextCheckDelay(1000,1000),10000)
   assert.equal(recovery.sessionNextCheckDelay(1000,6000),5000)
   assert.equal(recovery.sessionNextCheckDelay(1000,20000),0)
-  assert.deepEqual([1,2,3,4,8].map(recovery.sessionRetryDelay),[800,1600,3200,5000,5000])
+  assert.deepEqual([1,2,3,4,8,9,20].map(recovery.sessionRetryDelay),[800,1600,3200,6400,102400,120000,120000])
   // A transient verifier outage may never authorize an unverified identity.
   let calls=0
   global.fetch=async()=>{calls++;return calls===1?Response.json({}, {status:503}):good()}
