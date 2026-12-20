@@ -10,7 +10,9 @@ export function sessionConfirmationRemaining(confirmedAt:number,now=Date.now()) 
   return Math.max(0,SESSION_MAX_CONFIRMATION_AGE_MS-(now-confirmedAt))
 }
 export function sessionRetryDelay(failures:number) {
-  return Math.min(5000,800*2**Math.max(0,Math.min(3,failures-1)))
+  // Back off during sustained outages to avoid amplifying upstream load.
+  const step = Math.min(8, Math.max(0, failures - 1))
+  return Math.min(120_000, 800 * 2 ** step)
 }
 
 // Returning to the app with a freshly confirmed lease is not a reason to
