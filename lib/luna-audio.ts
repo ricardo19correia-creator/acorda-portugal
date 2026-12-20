@@ -1,5 +1,5 @@
 'use client'
-import { getCallContact, LUNA_AID_ID, VENTURA_ARCHIVE_URL } from './luna'
+import { getCallContact, LUNA_AID_ID, venturaArchiveClipUrl, VENTURA_ARCHIVE_CLIPS, type VenturaArchiveClip } from './luna'
 
 export type LunaClip = 'hello' | 'bye' | 'a' | 'b' | 'c' | 'd' | 'unsure-a' | 'unsure-b' | 'unsure-c' | 'unsure-d'
 export const LUNA_CLIPS: LunaClip[] = ['hello','bye','a','b','c','d','unsure-a','unsure-b','unsure-c','unsure-d']
@@ -83,27 +83,40 @@ export async function activateLunaAudio() {
   if (ctx.state !== 'running') throw new Error('O som está bloqueado. Toca novamente em Ligar.')
 }
 
-let venturaClip: AudioBuffer|undefined
-export async function prepareVenturaArchive() {
-  const ctx=getContext()
-  if(ctx.state!=='running')await activateLunaAudio()
-  if(!venturaClip){
-    const res=await fetch(VENTURA_ARCHIVE_URL,{signal:AbortSignal.timeout(6000)})
+const venturaDecoded=new Map<VenturaArchiveClip,AudioBuffer>()
+const venturaPending=new Map<VenturaArchiveClip,Promise<AudioBuffer>>()
+function loadVenturaArchiveClip(ctx:AudioContext,id:VenturaArchiveClip) {
+  const ready=venturaDecoded.get(id)
+  if(ready)return Promise.resolve(ready)
+  const pending=venturaPending.get(id)
+  if(pending)return pending
+  const load=(async()=>{
+    const res=await fetch(venturaArchiveClipUrl(id),{signal:AbortSignal.timeout(6000)})
     if(!res.ok)throw new Error('Excerto indisponível.')
     const decoded=await ctx.decodeAudioData(await res.arrayBuffer())
     if(!audible(decoded)||decoded.duration>8)throw new Error('Excerto indisponível.')
-    venturaClip=decoded
-  }
+    venturaDecoded.set(id,decoded)
+    return decoded
+  })().finally(()=>venturaPending.delete(id))
+  venturaPending.set(id,load)
+  return load
 }
-export async function playVenturaArchive(onEnd:()=>void) {
+export async function prepareVenturaArchive() {
+  const ctx=getContext()
+  if(ctx.state!=='running')await activateLunaAudio()
+  await Promise.all(['obrigado-convite','fazer-escolha'].map(id=>loadVenturaArchiveClip(ctx,id as VenturaArchiveClip)))
+  // Optional variants never prevent the hint itself from working.
+  void Promise.allSettled((Object.keys(VENTURA_ARCHIVE_CLIPS) as VenturaArchiveClip[]).map(id=>loadVenturaArchiveClip(ctx,id)))
+}
+export async function playVenturaArchive(id:VenturaArchiveClip,onEnd:()=>void) {
   stopLunaAudio()
   const request=generation
   const ctx=getContext()
-  await activateLunaAudio()
-  await prepareVenturaArchive()
-  if(request!==generation||!venturaClip)return false
+  if(ctx.state!=='running')await activateLunaAudio()
+  const clip=await loadVenturaArchiveClip(ctx,id)
+  if(request!==generation)return false
   const source=ctx.createBufferSource()
-  source.buffer=venturaClip
+  source.buffer=clip
   source.connect(ctx.destination)
   current=source
   source.onended=()=>{
