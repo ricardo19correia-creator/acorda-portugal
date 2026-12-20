@@ -12,17 +12,24 @@ const advice={key:'B',expert:true}
 assert.equal(isVenturaArchive('AID_019'),true)
 assert.equal(isVenturaArchive('AID_009'),false)
 assert.equal(VENTURA_ARCHIVE_CLIPS.sinceramente.caption,'Sinceramente.')
-assert.equal(Object.keys(VENTURA_ARCHIVE_CLIPS).length,20)
+assert.equal(Object.keys(VENTURA_ARCHIVE_CLIPS).length,22)
 for(const name of Object.keys(VENTURA_ARCHIVE_CLIPS))assert.ok(fs.statSync('public'+venturaArchiveClipUrl(name)).size>500)
 assert.equal(venturaArchiveForIntent('greeting',true),'bom-dia')
 assert.equal(venturaArchiveForIntent('greeting',false),'obrigado-convite')
 assert.equal(venturaArchiveForIntent('help'),'fazer-escolha')
 assert.equal(venturaArchiveForIntent('confirm'),'sinceramente')
+assert.equal(quickCallIntent('És sempre tão confiante?'),'banter')
+assert.equal(quickCallIntent('Estou a brincar!'),'banter')
+assert.equal(quickCallIntent('Qual é a resposta?'),'help')
+assert.equal(quickCallIntent('Tens a certeza?'),'confirm')
+assert.equal(venturaArchiveForIntent('banter'),'um-pouco-talvez')
+assert.equal(nextVenturaArchive('um-pouco-talvez',new Set(['um-pouco-talvez'])),'provavelmente')
+assert.doesNotMatch(venturaGameReply(q,advice,'banter'),/opção B/)
 assert.equal(venturaArchiveForIntent('offtopic'),'nao-sei-dizer')
 assert.equal(nextVenturaArchive('nao-sei-dizer',new Set(['nao-sei-dizer'])),'nao-sei-dizer')
 assert.match(venturaGameReply(q,advice,'offtopic'),/Só posso ajudar-te com esta pergunta/)
 assert.equal(venturaArchiveForIntent('identity'),'deixe-me-so-dizer-isto')
-for(const intent of ['help','reason','confirm','greeting','thanks','goodbye','identity','offtopic'])assert.ok(VENTURA_ARCHIVE_CLIPS[venturaArchiveForIntent(intent)])
+for(const intent of ['help','reason','confirm','greeting','thanks','goodbye','identity','offtopic','banter'])assert.ok(VENTURA_ARCHIVE_CLIPS[venturaArchiveForIntent(intent)])
 for (const letter of 'ABCD') {
  const name='letra-'+letter.toLowerCase();
  assert.equal(VENTURA_ARCHIVE_CLIPS[name].caption,'Letra '+letter+' · arquivo');
@@ -45,4 +52,4 @@ for(const intent of ['help','confirm','reason']){
  const main=venturaArchiveForIntent(intent)
  for(let turn=0;turn<10;turn++){ const id=nextVenturaArchive(main,used);assert.notEqual(id,'nao-tenho-duvidas');assert.ok(!id.startsWith('letra-'));used.add(id) }
 }
-console.log('Passou: arquivo separado, 20 gravações e pista atribuída ao jogo.')
+console.log('Passou: arquivo separado, 22 gravações e pista atribuída ao jogo.')

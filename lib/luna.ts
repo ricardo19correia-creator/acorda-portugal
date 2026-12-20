@@ -38,6 +38,8 @@ export const VENTURA_ARCHIVE_CLIPS = {
   'letra-c': { caption:'Letra C · arquivo', source:'https://observador.pt/programas/emissao-especial/andre-ventura-esta-a-acontecer-um-desgaste-brutal-do-governo/', time:'18:36–18:38', file:'letra-c.mp3' },
   'letra-d': { caption:'Letra D · arquivo', source:'https://observador.pt/programas/emissao-especial/andre-ventura-esta-a-acontecer-um-desgaste-brutal-do-governo/', time:'18:36–18:38', file:'letra-d.mp3' },
   'nao-sei-dizer': { caption:'Não lhe sei dizer exatamente.', source:'https://observador.pt/programas/sob-escuta/o-meu-maior-fracasso-foi-o-acordo-dos-acores/', time:'16:46', file:'nao-sei-dizer.mp3' },
+  'um-pouco-talvez': { caption:'Um pouco, talvez.', source:'https://observador.pt/programas/emissao-especial/ventura-o-susto-que-nao-esquece-e-a-certeza-na-vitoria/', time:'2:01', file:'um-pouco-talvez.mp3' },
+  'provavelmente': { caption:'Provavelmente.', source:'https://observador.pt/programas/emissao-especial/ventura-o-susto-que-nao-esquece-e-a-certeza-na-vitoria/', time:'1:05', file:'provavelmente.mp3' },
 } as const
 export type VenturaArchiveClip = keyof typeof VENTURA_ARCHIVE_CLIPS
 export const isVenturaArchiveClip = (id:unknown): id is VenturaArchiveClip =>
@@ -51,9 +53,11 @@ export function venturaArchiveForIntent(intent:CallIntent, morning=false): Ventu
   if(intent==='thanks')return 'muito-obrigado'
   if(intent==='identity')return 'deixe-me-so-dizer-isto'
   if(intent==='offtopic')return 'nao-sei-dizer'
+  if(intent==='banter')return 'um-pouco-talvez'
   return null
 }
 const VENTURA_ARCHIVE_VARIANTS: Partial<Record<VenturaArchiveClip,readonly VenturaArchiveClip[]>> = {
+  'um-pouco-talvez':['um-pouco-talvez','provavelmente','o-futuro-o-dira'],
   'fazer-escolha':['fazer-escolha','deixe-me-so-dizer-isto','deixe-me-dizer-uma-coisa','questao-faz-sentido','nao-gosto-de-fugir'],
   'sinceramente':['sinceramente','eu-vou-ser-sincero','o-futuro-o-dira'],
   'so-para-terminar':['so-para-terminar','muito-obrigado'],
@@ -156,8 +160,8 @@ export function callGoodbye(contact:CallContact,name:string,variant=0) {
   return contact.goodbyes[Math.abs(variant)%contact.goodbyes.length].replace('{vocative}',first?', '+first:'')
 }
 export const CALL_QUESTION_SHORTCUT='Ajuda-me com a pergunta atual. Qual das quatro opções escolherias e porquê?'
-export type CallIntent='help'|'reason'|'confirm'|'greeting'|'thanks'|'goodbye'|'identity'|'offtopic'
-export const CALL_INTENTS:readonly CallIntent[]=['help','reason','confirm','greeting','thanks','goodbye','identity','offtopic']
+export type CallIntent='help'|'reason'|'confirm'|'greeting'|'thanks'|'goodbye'|'identity'|'offtopic'|'banter'
+export const CALL_INTENTS:readonly CallIntent[]=['help','reason','confirm','greeting','thanks','goodbye','identity','offtopic','banter']
 // Fast exact/short common turns. More complex text/audio is classified by the
 // gateway with only the question preview, NEVER the hidden correct answer.
 export function quickCallIntent(text:string):CallIntent|undefined {
@@ -166,6 +170,7 @@ export function quickCallIntent(text:string):CallIntent|undefined {
   if(/^(adeus|xau|chau|ate logo|ate ja|ate a proxima|desliga|vou desligar|obrigad[oa] adeus|obrigad[oa] ate logo|obrigad[oa] xau|obrigad[oa] chau|obrigad[oa] um abraco|abraco|um abraco|beijinho|ate breve)$/.test(t))return 'goodbye'
   if(/^(ola|viva|bom dia|boa tarde|boa noite|tudo bem|tudo bem contigo|como estas|como vais|como andas|como tens andado|estas bem|eu estou bem|estou bem|estou bem e tu|bem e tu|ola tudo bem|ola tudo bem contigo|ola como estas)$/.test(t))return 'greeting'
   if(/^(obrigad[oa]|muito obrigad[oa]|obrigad[oa] pela ajuda|valeu|agradeco|fixe obrigad[oa]|boa obrigad[oa])$/.test(t))return 'thanks'
+  if(/^(conta me uma piada|conta uma piada|era (so )?uma piada|estou a brincar|tou a brincar|es sempre tao confiante|achas que tenho sorte|es sempre tao serio)$/.test(t))return 'banter'
   if(/^(quem es|es mesmo real|es uma ia|es uma pessoa real|es real|estou a falar com a pessoa real)$/.test(t))return 'identity'
   if(/^(por ?que|explica|explica me|por que motivo|qual a razao|porque essa|por que essa|porque essa opcao)$/.test(t))return 'reason'
   if(/^(tens a certeza|certeza|mesmo|confirma|estas segur[oa]|estas cert[oa]|es capaz de confirmar)$/.test(t))return 'confirm'
@@ -178,7 +183,7 @@ export function callAnswer(contact:CallContact,q:LunaQuestion,advice:CallAdvice,
   if(intent==='greeting')response=contact.smallTalk
   else if(intent==='thanks')response=contact.thanks
   else if(intent==='identity')response=contact.caricature?'Sou uma personagem virtual de IA do jogo, não a pessoa real. Posso ajudar-te com a pergunta.':'Sou o avatar IA oficial do fundador, não o próprio. A minha voz é sintética e estou aqui para te ajudar.'
-  else if(intent==='offtopic')response=contact.offTopic
+  else if(intent==='offtopic'||intent==='banter')response=contact.offTopic
   else {
     const answer=q.options.find(o=>o.key===advice.key)?.text||advice.key
     const option='a opção '+advice.key+(answer.length<=88&&answer.split(/\s+/).length<=13?', '+answer:'')
@@ -201,6 +206,7 @@ export function venturaGameReply(q:LunaQuestion, advice:CallAdvice, intent:CallI
   if(intent==='goodbye')return VENTURA_ARCHIVE_GOODBYE
   if(intent==='identity')return 'Não é uma chamada real. A gravação é de arquivo e a sugestão é do jogo.'
   if(intent==='offtopic')return 'Só posso ajudar-te com esta pergunta do jogo.'
+  if(intent==='banter')return 'Queres voltar à pergunta? Posso dar-te uma pista.'
   const option = q.options.find(o=>o.key===advice.key)
   const hint = 'Sugestão do jogo: opção '+advice.key+(option ? ' — '+option.text : '')+'.'
   if(!advice.expert)return hint+' É um palpite, não uma certeza.'
