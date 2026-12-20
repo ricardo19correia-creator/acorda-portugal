@@ -16,3 +16,5 @@
 @media(max-width:360px){.card{padding-left:10px;padding-right:10px}.control>span{width:43px;height:43px}.controls{gap:6px}.control small{font-size:9px}.options{grid-template-columns:1fr 1fr}.question h3{font-size:13px}}
 @media(max-height:700px) and (max-width:650px){.callFace{padding-top:8px}.portrait{width:75px;height:75px}.callType{margin-bottom:7px}.callFace h2{font-size:23px;margin-top:8px}.signalPanel{margin:3px 0 5px}.control>span{width:44px;height:44px}.callFooter{gap:6px}}
 @media(prefers-reduced-motion:reduce){.card,.card *{animation:none!important;transition:none!important}}.card[data-motion-off=true],.card[data-motion-off=true] *{animation:none!important;transition:none!important}
+
+.archiveSelect{display:block;width:100%;margin:.45rem 0;padding:.5rem .65rem;background:#111827;color:#fff;border:1px solid #536379;border-radius:.5rem;font:inherit;}

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { createPortal } from 'react-dom'
 import { Mic, MicOff, PhoneOff, PhoneCall, Send, Volume2, Loader2, ShieldCheck, Signal, MessageCircle, Pause, Headphones, CircleHelp, ChevronDown, ChevronUp } from 'lucide-react'
 import { getGamePreference } from '@/lib/game-preferences'
-import { LUNA_MAX_TURNS, LUNA_AID_ID, getCallContact, callIdentity, isFounderContact, CALL_QUESTION_SHORTCUT, isVenturaArchive, VENTURA_ARCHIVE_CAPTION, VENTURA_ARCHIVE_GREETING, VENTURA_ARCHIVE_GOODBYE, type LunaSession } from '@/lib/luna'
+import { LUNA_MAX_TURNS, LUNA_AID_ID, getCallContact, callIdentity, isFounderContact, CALL_QUESTION_SHORTCUT, isVenturaArchive, VENTURA_ARCHIVE_CLIPS, isVenturaArchiveClip, venturaArchiveForIntent, type VenturaArchiveClip, VENTURA_ARCHIVE_GREETING, VENTURA_ARCHIVE_GOODBYE, type LunaSession } from '@/lib/luna'
 import { lunaRequest } from '@/hooks/use-luna-call'
 import { activateLunaAudio, playLunaAudio, playLiveAudio, stopLunaAudio, playCallTone, playVenturaArchive, LUNA_CLIPS, type LunaClip } from '@/lib/luna-audio'
 import styles from './luna-premium.module.css'
@@ -26,11 +26,16 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
   const alive=useRef(true), closed=useRef(false), working=useRef(false)
   const dialog=useRef<HTMLDivElement|null>(null), focusBefore=useRef<HTMLElement|null>(null)
   const [audioError,setAudioError]=useState('')
+  const [archiveChoice,setArchiveChoice]=useState<VenturaArchiveClip>('obrigado-convite')
+  const [archiveNow,setArchiveNow]=useState<VenturaArchiveClip|null>(null)
+  const archivePlayer=useRef<(id:VenturaArchiveClip,auto?:boolean)=>void>(()=>{})
+  const playedArchives=useRef(new Set<VenturaArchiveClip>())
+
   const endingNow=useRef(false), endingTimer=useRef<ReturnType<typeof setTimeout>|null>(null), playerSpeaking=useRef(false)
   const spokenText=useRef(session.greetingText||contact.greeting)
   const onCloseRef=useRef(onClose);onCloseRef.current=onClose
   const stopVoice=useCallback(()=>{
-        playbackGeneration.current++;stopLunaAudio();speakingNow.current=false;setSpeaking(false);setVoiceLoading(false)
+        playbackGeneration.current++;stopLunaAudio();speakingNow.current=false;setSpeaking(false);setVoiceLoading(false);setArchiveNow(null)
   },[])
   const say=useCallback(async(clip:LunaClip,base64?:string,manual=false,onComplete?:()=>void)=>{
     if(closed.current||!alive.current)return
@@ -85,7 +90,7 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
     window.addEventListener('keydown',onKey)
     const previous=document.body.style.overflow;document.body.style.overflow='hidden'
     const stopRing=getGamePreference('sfx')?playCallTone('ring'):()=>{}
-    const ring=setTimeout(()=>{if(!alive.current||closed.current||endingNow.current)return;stopRing();if(getGamePreference('sfx'))playCallTone('connect');setRinging(false);spokenText.current=politicalAid?VENTURA_ARCHIVE_GREETING:session.greetingText||contact.greeting;void say('hello',session.greetingAudio,false)},live?920:1150)
+    const ring=setTimeout(()=>{if(!alive.current||closed.current||endingNow.current)return;stopRing();if(getGamePreference('sfx'))playCallTone('connect');setRinging(false);spokenText.current=politicalAid?VENTURA_ARCHIVE_GREETING:session.greetingText||contact.greeting;void say('hello',session.greetingAudio,false);if(politicalAid)archivePlayer.current(venturaArchiveForIntent('greeting',new Date().getHours()<12)!,true)},live?920:1150)
     const tick=setInterval(()=>{const n=Math.max(0,Math.ceil((session.expiresAt-Date.now())/1000));setSeconds(n);if(n===0)finalize();else if(n<=3&&!working.current&&!speakingNow.current&&!playerSpeaking.current&&!endingNow.current)close()},150)
     return ()=>{alive.current=false;clearInterval(tick);clearTimeout(ring);stopRing();controller.current?.abort();if(endingTimer.current)clearTimeout(endingTimer.current);stopLunaAudio();window.removeEventListener('keydown',onKey);document.body.style.overflow=previous;focusBefore.current?.focus()}
   },[session.expiresAt,say,close,finalize,contact.greeting,session.greetingAudio,session.greetingText,live,politicalAid])
@@ -109,6 +114,15 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
       const data=await lunaRequest({action:live?'live-turn':'turn',callId:session.callId,text:input,audio:recorded},controller.current.signal)
       if(!alive.current||closed.current||endingNow.current)return
       replyAudio.current=data.audio||undefined;replyClip.current=LUNA_CLIPS.includes(data.voiceClip)?data.voiceClip:'hello';setHeard(data.heard||input);spokenText.current=data.text;setTurns(data.finished?0:data.turnsLeft)
+      if(politicalAid){
+        setReply(data.text);setShowCaptions(true)
+        if(isVenturaArchiveClip(data.archiveClip))archivePlayer.current(data.archiveClip,true)
+        if(data.finished){
+          endingNow.current=true;setClosing(true);stopInput()
+          endingTimer.current=setTimeout(finalize,Math.max(1,Math.min(4000,session.expiresAt-Date.now())))
+        }
+        return
+      }
       if(data.finished&&live){
         endingNow.current=true;setClosing(true);stopInput()
         endingTimer.current=setTimeout(finalize,Math.max(1,Math.min(12000,session.expiresAt-Date.now())))
@@ -126,16 +140,20 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
   const motionOff=getGamePreference('reducedMotion')
   const callState=closing?'ending':ringing?'connecting':busy?'thinking':speaking?'speaking':voiceActive?'listening':'connected'
   const askQuestion=()=>void send(CALL_QUESTION_SHORTCUT)
-  const playArchive=async()=>{
-    if(speaking){stopVoice();return}
-    if(ringing||closing||busy||voiceLoading||voiceActive)return
+  const playArchive=async(id:VenturaArchiveClip=archiveChoice,auto=false)=>{
+    if(!auto&&speaking){stopVoice();return}
+    if(!auto&&(ringing||closing||busy||voiceLoading||voiceActive))return
+    if(auto&&(closed.current||endingNow.current||session.expiresAt-Date.now()<4500||playedArchives.current.has(id)))return
+    setArchiveChoice(id)
+
     const generation=++playbackGeneration.current
     setAudioError('');setVoiceLoading(true);listenAllowed.current=false;speakingNow.current=true
     const valid=()=>alive.current&&!closed.current&&generation===playbackGeneration.current
-    const done=()=>{if(valid()){speakingNow.current=false;setSpeaking(false);setVoiceLoading(false)}}
-    try{const playing=await playVenturaArchive(done);if(valid()&&playing){setVoiceLoading(false);setSpeaking(true)}else done()}
+    const done=()=>{if(valid()){speakingNow.current=false;setSpeaking(false);setVoiceLoading(false);setArchiveNow(null)}}
+    try{const playing=await playVenturaArchive(id,done);if(valid()&&playing){playedArchives.current.add(id);setArchiveNow(id);setVoiceLoading(false);setSpeaking(true)}else done()}
     catch{if(valid()){done();setAudioError('Não foi possível reproduzir o excerto. A pista continua disponível no ecrã.')}}
   }
+  archivePlayer.current=(id,auto)=>void playArchive(id,auto)
   const duration=session.duration||30
   const elapsed=Math.max(0,duration-seconds)
   const clock=(n:number)=>`${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`
@@ -163,7 +181,14 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
               {showQuestion&&<div className={styles.questionBody}><h3>{session.question.question}</h3><div className={styles.options}>{session.question.options.map(o=><div key={o.key} className={styles.option}><b>{o.key}</b><span>{o.text}</span></div>)}</div></div>}
               <button type="button" className={styles.shareQuestion} disabled={locked||voiceActive} onClick={askQuestion}><PhoneCall size={17}/>{politicalAid||live?'Pedir ajuda com a pergunta':'Ouvir pista gravada'}</button>
             </div>
-            {politicalAid&&speaking&&<p role="status">Gravação de arquivo: «{VENTURA_ARCHIVE_CAPTION}»</p>}
+            {politicalAid&&archiveNow&&<p role="status">Gravação de arquivo: «{VENTURA_ARCHIVE_CLIPS[archiveNow].caption}»</p>}
+            {politicalAid&&<div className={styles.transcript}>
+              <label className={styles.captionTitle} htmlFor="ventura-archive-choice">Gravações originais</label>
+              <select id="ventura-archive-choice" value={archiveChoice} onChange={event=>{if(isVenturaArchiveClip(event.target.value))setArchiveChoice(event.target.value)}} disabled={ringing||closing||busy||voiceLoading||speaking} className={styles.archiveSelect}>
+                {Object.entries(VENTURA_ARCHIVE_CLIPS).map(([id,clip])=><option key={id} value={id}>{clip.caption}</option>)}
+              </select>
+              {VENTURA_ARCHIVE_CLIPS[archiveChoice].source&&<a href={VENTURA_ARCHIVE_CLIPS[archiveChoice].source} target="_blank" rel="noopener noreferrer">Fonte da gravação · {VENTURA_ARCHIVE_CLIPS[archiveChoice].time}</a>}
+            </div>}
             {showCaptions&&<div className={styles.transcript} aria-live="polite"><span className={styles.captionTitle}>Legendas da chamada</span>{live&&heard&&<p className={styles.heard}><b>Tu</b> {heard}</p>}<p><b>{politicalAid?'Jogo':contact.name}</b> {reply||'A estabelecer ligação…'}</p></div>}
             {showText&&live&&<form className={styles.form} onSubmit={e=>{e.preventDefault();void send(text)}}><input value={text} onChange={e=>setText(e.target.value)} maxLength={500} placeholder="Escreve a tua pergunta…" aria-label="Escreve a tua pergunta" disabled={locked||voiceActive}/><button type="submit" disabled={locked||voiceActive||!text.trim()} aria-label="Enviar pergunta">{busy?<Loader2 size={20} className={styles.spin}/>:<Send size={20}/>}</button></form>}
             {(audioError||error)&&<p className={styles.error} role="status">{audioError||error}</p>}

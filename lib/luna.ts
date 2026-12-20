@@ -17,8 +17,25 @@ export const isCallContact = (id:unknown) => Boolean(getCallContact(id))
 // Other contacts remain locked; preserve all existing inventory.
 export const VENTURA_ARCHIVE_ID = 'AID_019'
 export const isVenturaArchive = (id: unknown) => id === VENTURA_ARCHIVE_ID
-export const VENTURA_ARCHIVE_URL = '/audio/luna/ventura/excerto-v1.mp3'
-export const VENTURA_ARCHIVE_CAPTION = 'Sinceramente.'
+export const VENTURA_ARCHIVE_CLIPS = {
+  'bom-dia': { caption:'Bom dia, muito bom dia.', source:'https://observador.pt/programas/direto-ao-assunto/plano-de-recuperacao-economica-e-os-cortes-na-despesa/window.onload/', time:'0:29', file:'bom-dia.mp3' },
+  'obrigado-convite': { caption:'Obrigado pelo convite.', source:'https://www.rtp.pt/play/p8270/e517275/presidenciais-2021', time:'0:23', file:'obrigado-convite.mp3' },
+  'fazer-escolha': { caption:'Repare, nós temos aqui que fazer uma escolha.', source:'https://observador.pt/programas/direto-ao-assunto/plano-de-recuperacao-economica-e-os-cortes-na-despesa/window.onload/', time:'3:24', file:'fazer-escolha.mp3' },
+  'e-verdade': { caption:'É verdade.', source:'https://www.rtp.pt/play/p14207/e942514/politica-com-assinatura', time:'0:45', file:'e-verdade.mp3' },
+  'muito-obrigado': { caption:'Muito obrigado.', source:'https://observador.pt/programas/reportagem-observador/ventura-discursa-em-frente-a-manifestantes-e-tao-bonito/', time:'0:57', file:'muito-obrigado.mp3' },
+  'sinceramente': { caption:'Sinceramente.', source:'', time:'', file:'excerto-v1.mp3' },
+} as const
+export type VenturaArchiveClip = keyof typeof VENTURA_ARCHIVE_CLIPS
+export const isVenturaArchiveClip = (id:unknown): id is VenturaArchiveClip =>
+  typeof id==='string' && Object.hasOwn(VENTURA_ARCHIVE_CLIPS,id)
+export const venturaArchiveClipUrl = (id:VenturaArchiveClip) => '/audio/luna/ventura/'+VENTURA_ARCHIVE_CLIPS[id].file
+export function venturaArchiveForIntent(intent:CallIntent, morning=false): VenturaArchiveClip|null {
+  if(intent==='greeting')return morning?'bom-dia':'obrigado-convite'
+  if(intent==='help'||intent==='reason')return 'fazer-escolha'
+  if(intent==='confirm')return 'sinceramente'
+  if(intent==='thanks'||intent==='goodbye')return 'muito-obrigado'
+  return null
+}
 export const VENTURA_ARCHIVE_GREETING = 'Pede uma pista para a pergunta atual. A sugestão vem do jogo.'
 export const VENTURA_ARCHIVE_GOODBYE = 'Chamada terminada. Boa sorte!'
 export const isCallAvailable = (id:unknown): boolean => id === 'AID_019'
