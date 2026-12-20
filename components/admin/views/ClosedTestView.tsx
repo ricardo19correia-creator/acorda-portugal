@@ -1,8 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import Link from 'next/link'
-import { ArrowUpRight, Check, Clipboard, Download, RefreshCw, Search, Trash2, Users } from 'lucide-react'
+import { Check, Clipboard, Download, RefreshCw, Search, Trash2, Users } from 'lucide-react'
 import { CLOSED_TEST_STATES, type ClosedTestApplicant, type ClosedTestState } from '@/lib/closed-test'
 
 const statuses: Record<ClosedTestState, { label: string; tone: string }> = {
@@ -102,16 +101,15 @@ export function ClosedTestView({ getIdToken }: { getIdToken: () => Promise<strin
           <div className="max-w-2xl">
             <div className="mb-3 inline-flex items-center gap-2 rounded-md border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-emerald-300"><Users className="h-4 w-4" /> Google Play · Android</div>
             <h1 className="font-display text-2xl font-black tracking-tight text-white sm:text-3xl">Testadores do desafio nacional</h1>
-            <p className="mt-2 text-sm leading-relaxed text-slate-300">Acompanha o recrutamento, prepara convites e exporta emails para o teste fechado. A Google Play Console é a fonte oficial dos números de adesão e dos 14 dias.</p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-300">Consulta as inscrições já recebidas. O recrutamento público está encerrado. A Google Play Console continua a ser a fonte oficial dos números do teste.</p>
           </div>
-          <Link href="/teste-fechado" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-xs font-bold text-emerald-200 hover:bg-emerald-400/20">Página pública <ArrowUpRight size={15} /></Link>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {statCards.map(card => <div key={card.label} className="rounded-xl border border-white/10 bg-slate-950/70 p-4"><p className="text-xs font-semibold text-slate-300">{card.label}</p><p className={'font-display mt-2 text-3xl font-black ' + card.className}>{loading ? '—' : card.value}</p><p className="mt-1 text-[11px] leading-snug text-slate-400">{card.subtitle}</p></div>)}
       </div>
       <div className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-4 text-xs leading-relaxed text-amber-100">
-        <strong className="text-amber-300">Importante:</strong> inscrições não contam automaticamente para os 12 testadores da Google. Exporta os emails, adiciona-os à lista na Play Console e partilha o link oficial de adesão. O CSV inclui todas as candidaturas; importar um CSV substitui a lista existente, por isso preserva quaisquer testadores adicionados fora desta página.
+        <strong className="text-amber-300">Importante:</strong> este é o histórico do formulário público. Alterar um estado nesta lista não altera a participação na Google Play.
       </div>
       <section className="overflow-hidden rounded-2xl border border-white/10 bg-slate-950/70">
         <div className="space-y-4 border-b border-white/10 p-4 sm:p-5">
@@ -130,7 +128,7 @@ export function ClosedTestView({ getIdToken }: { getIdToken: () => Promise<strin
           {error && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-200">{error}</p>}
           {notice && <p role="status" className="flex items-center gap-2 text-xs text-emerald-300"><Check size={15} />{notice}</p>}
         </div>
-        {loading ? <div className="p-10 text-center text-sm text-slate-400">A carregar inscrições…</div> : shown.length === 0 ? <div className="p-10 text-center"><Users className="mx-auto mb-4 h-10 w-10 text-slate-600" /><p className="font-bold text-white">{applicants.length ? 'Não foram encontrados resultados.' : 'Ainda não existem candidaturas.'}</p><p className="mt-2 text-sm text-slate-400">{applicants.length ? 'Experimenta alterar a pesquisa.' : 'Partilha a página pública para começar a recrutar testadores.'}</p></div> : (
+        {loading ? <div className="p-10 text-center text-sm text-slate-400">A carregar inscrições…</div> : shown.length === 0 ? <div className="p-10 text-center"><Users className="mx-auto mb-4 h-10 w-10 text-slate-600" /><p className="font-bold text-white">{applicants.length ? 'Não foram encontrados resultados.' : 'Ainda não existem candidaturas.'}</p><p className="mt-2 text-sm text-slate-400">{applicants.length ? 'Experimenta alterar a pesquisa.' : 'As inscrições públicas estão encerradas.'}</p></div> : (
           <ul className="divide-y divide-white/8">
             {shown.map(a => <li key={a.id} className="flex flex-wrap items-center gap-3 p-4 sm:gap-4 sm:px-5">
               <div className="min-w-[170px] flex-1"><p className="break-all text-sm font-bold text-white">{a.email}</p><p className="mt-1 text-[11px] text-slate-400">{new Date(a.createdAt).toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon' })}</p></div>
