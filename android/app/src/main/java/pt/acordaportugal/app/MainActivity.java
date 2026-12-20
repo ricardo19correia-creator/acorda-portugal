@@ -13,6 +13,7 @@ import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import androidx.core.graphics.Insets;
 import androidx.core.splashscreen.SplashScreen;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -27,7 +28,9 @@ public class MainActivity extends BridgeActivity {
     private Surface surface;
     private boolean resumed;
     private boolean prepared;
-    private int videoWidth = 1, videoHeight = 1;
+    private int videoWidth, videoHeight;
+    private final int[] overlayPosition = new int[2];
+    private final int[] decorPosition = new int[2];
     private int restoreBars;
     private final Runnable recover = () -> finishOpening();
 
@@ -55,6 +58,10 @@ public class MainActivity extends BridgeActivity {
         film.setOpaque(true);
         opening.addView(film, new FrameLayout.LayoutParams(1, 1, Gravity.CENTER));
         opening.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> fitFilm());
+        ViewCompat.setOnApplyWindowInsetsListener(opening, (view, insets) -> {
+            fitFilm(insets);
+            return insets;
+        });
         film.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
             @Override public void onSurfaceTextureAvailable(SurfaceTexture texture, int w, int h) {
                 if (opening == null) return;
@@ -74,6 +81,7 @@ public class MainActivity extends BridgeActivity {
                         prepared = true;
                         opening.removeCallbacks(recover);
                         mp.setLooping(false);
+                        mp.setVideoScalingMode(MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT);
                         if (mp.getVideoWidth() > 0 && mp.getVideoHeight() > 0) {
                             videoWidth = mp.getVideoWidth(); videoHeight = mp.getVideoHeight(); fitFilm();
                         }
@@ -104,6 +112,7 @@ public class MainActivity extends BridgeActivity {
         controller.hide(WindowInsetsCompat.Type.systemBars());
         addContentView(opening, new ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        ViewCompat.requestApplyInsets(opening);
         opening.postDelayed(recover, 18000);
     }
 
@@ -112,16 +121,37 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void fitFilm() {
-        if (opening == null || film == null) return;
-        int w = opening.getWidth(), h = opening.getHeight();
-        if (w <= 0 || h <= 0) return;
-        double scale = Math.min((double) w/videoWidth, (double) h/videoHeight);
-        int width = Math.max(1, (int) Math.round(videoWidth * scale));
-        int height = Math.max(1, (int) Math.round(videoHeight * scale));
-        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) film.getLayoutParams();
-        if (params.width != width || params.height != height) {
-            film.setLayoutParams(new FrameLayout.LayoutParams(width, height, Gravity.CENTER));
-        }
+        fitFilm(ViewCompat.getRootWindowInsets(getWindow().getDecorView()));
+    }
+
+    private void fitFilm(WindowInsetsCompat insets) {
+        if (opening == null || film == null || videoWidth <= 0 || videoHeight <= 0) return;
+        int width = opening.getWidth(), height = opening.getHeight();
+        if (width <= 0 || height <= 0) return;
+        View decor = getWindow().getDecorView();
+        decor.getLocationInWindow(decorPosition);
+        opening.getLocationInWindow(overlayPosition);
+        Insets safe = insets == null ? Insets.NONE : insets.getInsets(
+                WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.systemBars());
+        // Insets are relative to the window. Intersect them with the overlay so
+        // older Android versions that inset the content already aren't padded twice.
+        int x = overlayPosition[0] - decorPosition[0];
+        int y = overlayPosition[1] - decorPosition[1];
+        OpeningGeometry.Frame frame = OpeningGeometry.fit(width, height,
+                Math.max(0, safe.left - x), Math.max(0, safe.top - y),
+                Math.max(0, x + width - (decor.getWidth() - safe.right)),
+                Math.max(0, y + height - (decor.getHeight() - safe.bottom)),
+                videoWidth, videoHeight);
+        if (frame == null) return;
+        FrameLayout.LayoutParams old = (FrameLayout.LayoutParams) film.getLayoutParams();
+        if (old.width == frame.width && old.height == frame.height
+                && old.leftMargin == frame.left && old.topMargin == frame.top
+                && old.gravity == (Gravity.TOP | Gravity.LEFT)) return;
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                frame.width, frame.height, Gravity.TOP | Gravity.LEFT);
+        params.leftMargin = frame.left;
+        params.topMargin = frame.top;
+        film.setLayoutParams(params);
     }
 
     private void finishOpening() {
