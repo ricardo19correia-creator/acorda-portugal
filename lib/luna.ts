@@ -31,6 +31,8 @@ export const VENTURA_ARCHIVE_CLIPS = {
   "eu-vou-ser-sincero": { caption:"Eu vou ser sincero.", source:"https://observador.pt/programas/sob-escuta/o-meu-maior-fracasso-foi-o-acordo-dos-acores/", time:'43:59', file:'eu-vou-ser-sincero.mp3' },
   "so-para-terminar": { caption:"Portanto, só para terminar.", source:"https://www.rtp.pt/play/p10324/e756469/grande-entrevista", time:'11:05', file:'so-para-terminar.mp3' },
   "deixe-me-dizer-uma-coisa": { caption:"Deixe-me dizer uma coisa.", source:"https://www.rtp.pt/play/p10324/e938640/grande-entrevista", time:'29:50', file:'deixe-me-dizer-uma-coisa.mp3' },
+  "nao-gosto-de-fugir": { caption:"Eu não gosto de fugir às perguntas.", source:"https://www.rtp.pt/play/p10324/e756469/grande-entrevista", time:'58:22', file:'nao-gosto-de-fugir.mp3' },
+  "nao-tenho-duvidas": { caption:"Eu não tenho dúvidas.", source:"https://www.rtp.pt/play/p10324/e756469/grande-entrevista", time:'58:28', file:'nao-tenho-duvidas.mp3' },
 } as const
 export type VenturaArchiveClip = keyof typeof VENTURA_ARCHIVE_CLIPS
 export const isVenturaArchiveClip = (id:unknown): id is VenturaArchiveClip =>
@@ -45,7 +47,7 @@ export function venturaArchiveForIntent(intent:CallIntent, morning=false): Ventu
   return null
 }
 const VENTURA_ARCHIVE_VARIANTS: Partial<Record<VenturaArchiveClip,readonly VenturaArchiveClip[]>> = {
-  'fazer-escolha':['fazer-escolha','deixe-me-so-dizer-isto','deixe-me-dizer-uma-coisa','questao-faz-sentido'],
+  'fazer-escolha':['fazer-escolha','deixe-me-so-dizer-isto','deixe-me-dizer-uma-coisa','questao-faz-sentido','nao-gosto-de-fugir'],
   'sinceramente':['sinceramente','eu-vou-ser-sincero','o-futuro-o-dira'],
   'so-para-terminar':['so-para-terminar','muito-obrigado'],
 }

@@ -12,7 +12,7 @@ const advice={key:'B',expert:true}
 assert.equal(isVenturaArchive('AID_019'),true)
 assert.equal(isVenturaArchive('AID_009'),false)
 assert.equal(VENTURA_ARCHIVE_CLIPS.sinceramente.caption,'Sinceramente.')
-assert.equal(Object.keys(VENTURA_ARCHIVE_CLIPS).length,13)
+assert.equal(Object.keys(VENTURA_ARCHIVE_CLIPS).length,15)
 for(const name of Object.keys(VENTURA_ARCHIVE_CLIPS))assert.ok(fs.statSync('public'+venturaArchiveClipUrl(name)).size>500)
 assert.equal(venturaArchiveForIntent('greeting',true),'bom-dia')
 assert.equal(venturaArchiveForIntent('greeting',false),'obrigado-convite')
@@ -31,4 +31,9 @@ assert.match(venturaGameReply(q,advice,'help'),/^Sugestão do jogo: opção B/)
 assert.match(venturaGameReply(q,advice,'reason'),/atravessa a região/)
 assert.match(venturaGameReply(q,{...advice,expert:false},'confirm'),/palpite/)
 assert.doesNotMatch(venturaGameReply(q,advice,'offtopic'),/opção B/)
-console.log('Passou: arquivo separado, sete intenções e pista atribuída ao jogo.')
+for(const intent of ['help','confirm','reason']){
+ const used=new Set()
+ const main=venturaArchiveForIntent(intent)
+ while(nextVenturaArchive(main,used)){ const id=nextVenturaArchive(main,used);assert.notEqual(id,'nao-tenho-duvidas');used.add(id) }
+}
+console.log('Passou: arquivo separado, 15 gravações e pista atribuída ao jogo.')
