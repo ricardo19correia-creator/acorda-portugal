@@ -1673,7 +1673,7 @@ export const ARENA_SHOP_CATALOG: ArenaDefinition[] = [
     environment: "monument",
     effect: "none",
     badgeColor: "bg-rose-500/20 text-rose-300 border-rose-500/50 shadow-[0_0_12px_rgba(244,63,94,0.35)]",
-    available: true,
+    available: false,
     order: 50
   }
 ]
