@@ -378,7 +378,7 @@ export const ARENA_SHOP_ITEMS: ShopCatalogItem[] = ARENA_SHOP_CATALOG.map((a) =>
   priceCoins: a.price || 0,
   unlockType: (a.isExclusive ? 'achievement' : a.price === 0 ? 'free' : 'purchase') as ShopUnlockType,
   asset: a.image || '',
-  active: true,
+  active: a.available !== false,
   category: a.category,
   categoryTitle: a.categoryLabel,
   icon: a.icon || '🏟️',

@@ -150,7 +150,7 @@ const TITLE_SHOP_ITEMS: ShopItem[] = TITLE_SHOP_CATALOG.map((t) => ({
   badgeColor: t.badgeColor,
 }))
 
-const ARENA_SHOP_ITEMS: ShopItem[] = shopArenas.map((a) => ({
+const ARENA_SHOP_ITEMS: ShopItem[] = shopArenas.filter(a => a.available !== false).map((a) => ({
   id: a.id,
   name: a.name,
   category: 'arenas',
