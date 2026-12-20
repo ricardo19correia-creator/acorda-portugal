@@ -1,5 +1,5 @@
 'use client'
-import { getCallContact, LUNA_AID_ID } from './luna'
+import { getCallContact, LUNA_AID_ID, VENTURA_ARCHIVE_URL } from './luna'
 
 export type LunaClip = 'hello' | 'bye' | 'a' | 'b' | 'c' | 'd' | 'unsure-a' | 'unsure-b' | 'unsure-c' | 'unsure-d'
 export const LUNA_CLIPS: LunaClip[] = ['hello','bye','a','b','c','d','unsure-a','unsure-b','unsure-c','unsure-d']
@@ -81,6 +81,38 @@ export async function activateLunaAudio() {
   wake.start()
   await Promise.race([ctx.resume(), new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Toca novamente para ativar o som da chamada.')), 2500))])
   if (ctx.state !== 'running') throw new Error('O som está bloqueado. Toca novamente em Ligar.')
+}
+
+let venturaClip: AudioBuffer|undefined
+export async function prepareVenturaArchive() {
+  const ctx=getContext()
+  if(ctx.state!=='running')await activateLunaAudio()
+  if(!venturaClip){
+    const res=await fetch(VENTURA_ARCHIVE_URL,{signal:AbortSignal.timeout(6000)})
+    if(!res.ok)throw new Error('Excerto indisponível.')
+    const decoded=await ctx.decodeAudioData(await res.arrayBuffer())
+    if(!audible(decoded)||decoded.duration>8)throw new Error('Excerto indisponível.')
+    venturaClip=decoded
+  }
+}
+export async function playVenturaArchive(onEnd:()=>void) {
+  stopLunaAudio()
+  const request=generation
+  const ctx=getContext()
+  await activateLunaAudio()
+  await prepareVenturaArchive()
+  if(request!==generation||!venturaClip)return false
+  const source=ctx.createBufferSource()
+  source.buffer=venturaClip
+  source.connect(ctx.destination)
+  current=source
+  source.onended=()=>{
+    if(current===source)current=undefined
+    source.disconnect()
+    if(request===generation)onEnd()
+  }
+  source.start()
+  return true
 }
 
 export async function prepareLunaAudio(contactId=LUNA_AID_ID) {

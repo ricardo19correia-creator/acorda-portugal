@@ -2,12 +2,12 @@ import { NextResponse } from 'next/server'
 import { createHash, randomUUID } from 'node:crypto'
 import { getAdminFirestore } from '@/lib/firebase-admin'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
-import { playerCallName, callGreeting, callGoodbye, callAdvice, resolveCallAdvice, recordedCallReply, LUNA_AID_ID, LUNA_CALL_SECONDS, LUNA_INVENTORY, LUNA_MAX_TURNS, normalizeLunaQuestion, previewLunaQuestion, getCallContact, isCallAvailable, readCallStocks, readCallStock, callStockUpdate } from '@/lib/luna'
+import { playerCallName, callGreeting, callGoodbye, callAdvice, resolveCallAdvice, recordedCallReply, LUNA_AID_ID, LUNA_CALL_SECONDS, LUNA_INVENTORY, LUNA_MAX_TURNS, normalizeLunaQuestion, previewLunaQuestion, getCallContact, isCallAvailable, readCallStocks, readCallStock, callStockUpdate, isVenturaArchive, venturaGameReply, quickCallIntent, VENTURA_ARCHIVE_GREETING, VENTURA_ARCHIVE_GOODBYE } from '@/lib/luna'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 export const maxDuration = 40
-import { gatewayToken, prepareCallExchange, liveResponse, validVoiceAudio, LIVE_CALL_SECONDS, LIVE_MAX_TURNS, type LiveMessage, type CallVoiceEngine } from '@/lib/luna-live'
+import { gatewayToken, prepareCallExchange, liveResponse, classifyCallInput, validVoiceAudio, LIVE_CALL_SECONDS, LIVE_MAX_TURNS, type LiveMessage, type CallVoiceEngine } from '@/lib/luna-live'
 // Voice and text calls use the live gateway; recorded hints are always recorded.
 const aiEnabled = (req:Request) => Boolean(gatewayToken(req))
 const savedVoiceEngine = (value:unknown):CallVoiceEngine => value==='premium'?'premium':value==='studio'?'studio':value==='neural'?'neural':'classic'
@@ -62,9 +62,10 @@ export async function POST(req:Request) {
         return name
       })
       const variant=parseInt(nonce.slice(0,8),16)
-      const greetingText=callGreeting(contact,playerName,variant), farewellText=callGoodbye(contact,playerName,variant)
-      let greetingAudio:string, farewellAudio:string|undefined, voiceEngine:CallVoiceEngine
-      try {const speech=await prepareCallExchange(token,contact,greetingText,farewellText);greetingAudio=speech.audio;farewellAudio=speech.farewellAudio;voiceEngine=speech.engine}
+      const archive=isVenturaArchive(contactId)
+      const greetingText=archive?VENTURA_ARCHIVE_GREETING:callGreeting(contact,playerName,variant), farewellText=archive?VENTURA_ARCHIVE_GOODBYE:callGoodbye(contact,playerName,variant)
+      let greetingAudio:string|undefined, farewellAudio:string|undefined, voiceEngine:CallVoiceEngine='classic'
+      try {if(!archive){const speech=await prepareCallExchange(token,contact,greetingText,farewellText);greetingAudio=speech.audio;farewellAudio=speech.farewellAudio;voiceEngine=speech.engine}}
       catch {return fail('A ligação à IA não está disponível neste momento. Nenhuma chamada foi gasta.',503)}
       await db.runTransaction(async(tx:any)=>{
         const prep=(await tx.get(stockRef)).data()?.livePreparation
@@ -155,7 +156,11 @@ export async function POST(req:Request) {
         const contact=getCallContact(call.contactId)||getCallContact(LUNA_AID_ID)!
         const history:LiveMessage[]=Array.isArray(call.history)?call.history.slice(-6):[]
         const advice=resolveCallAdvice(call.question,contact,callId,call.advice)
-        const response=await liveResponse(token,contact,call.question,history,input,recorded,savedVoiceEngine(call.voiceEngine),playerCallName(call.playerName),call.voicePipeline==='separate'?'separate':'direct',advice,call.turns)
+        const classified=isVenturaArchive(contact.id)?
+          await classifyCallInput(token,call.question,input,recorded,history.some(h=>h.role==='assistant'&&/opção [ABCD]/i.test(h.content)),call.voicePipeline==='separate'?'separate':'direct'):null
+        const response=classified?{...classified,text:venturaGameReply(call.question,advice,classified.intent),audio:undefined,
+          finished:classified.intent==='goodbye'||call.turns+1>=LIVE_MAX_TURNS}:
+          await liveResponse(token,contact,call.question,history,input,recorded,savedVoiceEngine(call.voiceEngine),playerCallName(call.playerName),call.voicePipeline==='separate'?'separate':'direct',advice,call.turns)
         const turnsLeft=await db.runTransaction(async(tx:any)=>{
           const current=(await tx.get(callRef)).data()
           if(!current||current.pendingTurn?.nonce!==nonce||current.status!=='active'||current.expiresAt<=Date.now())throw new CallError('A chamada terminou.')
@@ -180,7 +185,8 @@ export async function POST(req:Request) {
       const contact=getCallContact(call.contactId)||getCallContact(LUNA_AID_ID)!
       const advice=resolveCallAdvice(call.question,contact,callId,call.advice)
       tx.update(callRef,{turns:call.turns+1,advice})
-      return {...recordedCallReply(call.question,contact,advice),turnsLeft:LUNA_MAX_TURNS-call.turns-1,finished:call.turns+1>=LUNA_MAX_TURNS}
+      const intent=quickCallIntent(typeof body.text==='string'?body.text.slice(0,500):'')||'help'
+      return {...(isVenturaArchive(contact.id)?{text:venturaGameReply(call.question,advice,intent)}:recordedCallReply(call.question,contact,advice)),turnsLeft:LUNA_MAX_TURNS-call.turns-1,finished:intent==='goodbye'||call.turns+1>=LUNA_MAX_TURNS}
     })
     return NextResponse.json({success:true,mode:'local',...turnData})
   }catch(error){
