@@ -3,7 +3,7 @@
 import React, { Suspense } from 'react'
 import { BackgroundFx } from '@/components/background-fx'
 import { SiteHeader } from '@/components/site-header'
-import { Events } from '@/components/events'
+import { FuturoTeaser } from '@/components/events/futuro-teaser'
 
 export default function EventosPage() {
   return (
@@ -22,7 +22,10 @@ export default function EventosPage() {
               </div>
             }
           >
-            <Events />
+            <section className="mx-auto max-w-5xl space-y-5 px-4 py-8">
+              <header><p className="text-xs font-bold uppercase tracking-widest text-cyan-300">Acorda Portugal</p><h1 className="mt-1 text-3xl font-black text-white">Eventos</h1></header>
+              <FuturoTeaser />
+            </section>
           </Suspense>
         </main>
       </div>

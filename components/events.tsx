@@ -20,7 +20,7 @@ const two = (n: number) => String(n).padStart(2, '0')
 const ranks = ['Ouro', 'Prata', 'Bronze']
 const xp = [5000, 3000, 2000]
 
-export function Events() {
+export function Events({ archived = false }: { archived?: boolean }) {
   const { user, authResolved } = useAuth()
   const router = useRouter()
   const [data, setData] = useState<EventData | null>(null)
@@ -63,7 +63,7 @@ export function Events() {
   const countdown = getEventCountdown(event, serverNow)
   const used = Math.min(event.rules.maxDailyMatches, data?.attemptsToday || 0)
   const remaining = Math.max(0, event.rules.maxDailyMatches - used)
-  const active = state === 'active' && event.published !== false && event.enabled !== false && event.registrationPaused !== true
+  const active = !archived && state === 'active' && event.published !== false && event.enabled !== false && event.registrationPaused !== true
   const prize = event.rewards.reduce((sum,r) => sum + r.acordas, 0)
   const ranked = data?.ranking || []
   const start = () => {
@@ -77,11 +77,11 @@ export function Events() {
       <div><p className={styles.eyebrow}><Flag size={14}/> EVENTOS OFICIAIS</p><h1>O palco dos campeões</h1></div>
       <span className={styles.season}>TEMPORADA <b>01</b></span>
     </header>
-    <FuturoTeaser />
+    {!archived && <FuturoTeaser />}
     <section className={styles.hero} aria-label="Coroa de Portugal">
       <div className={styles.heroArt}/><div className={styles.heroAura}/>
       <div className={styles.heroCopy}>
-        <div className={styles.heroMeta}><span data-active={active} className={styles.status}><i/> {data ? event.registrationPaused===true?'Participação em pausa':getEventStatusLabel(state) : 'A sincronizar'}</span><span>EVENTO FUNDADOR</span></div>
+        <div className={styles.heroMeta}><span data-active={active} className={styles.status}><i/> {archived ? 'Arquivado' : data ? event.registrationPaused===true?'Participação em pausa':getEventStatusLabel(state) : 'A sincronizar'}</span><span>EVENTO FUNDADOR</span></div>
         <div className={styles.kicker}>UMA NAÇÃO · UM CAMPEÃO</div>
         <h2>COROA DE<br/><em>PORTUGAL</em></h2>
         <p>O teu conhecimento é a tua glória. Conquista o topo da classificação nacional e grava o teu nome na história do jogo.</p>
@@ -89,7 +89,7 @@ export function Events() {
       </div>
       <div className={styles.heroCrown} aria-hidden="true"><div className={styles.orbit}/><img src="/images/events/coroa-2026.svg" alt="" /><span>01</span></div>
       <div className={styles.bottomHero}>
-        <div className={styles.countdown}><small>{state === 'upcoming' ? 'COMEÇA EM' : active || event.registrationPaused===true&&state==='active' ? 'TERMINA EM' : 'COMPETIÇÃO ENCERRADA'}</small>
+        <div className={styles.countdown}><small>{archived ? 'EVENTO ARQUIVADO' : state === 'upcoming' ? 'COMEÇA EM' : active || event.registrationPaused===true&&state==='active' ? 'TERMINA EM' : 'COMPETIÇÃO ENCERRADA'}</small>
           <div className={styles.digits}>{[[countdown?.days,'D'],[countdown?.hours,'H'],[countdown?.minutes,'M'],[countdown?.seconds,'S']].map(([value,label])=><div key={String(label)}><strong>{two(Number(value || 0))}</strong><span>{label}</span></div>)}</div>
         </div>
         <button className={styles.play} type="button" disabled={!data || error || !active || !authResolved || (Boolean(user) && remaining === 0)} onClick={start}>
