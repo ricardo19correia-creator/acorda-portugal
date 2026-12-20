@@ -37,6 +37,7 @@ export const VENTURA_ARCHIVE_CLIPS = {
   'letra-b': { caption:'Letra B · arquivo', source:'https://observador.pt/programas/emissao-especial/andre-ventura-esta-a-acontecer-um-desgaste-brutal-do-governo/', time:'18:36–18:38', file:'letra-b.mp3' },
   'letra-c': { caption:'Letra C · arquivo', source:'https://observador.pt/programas/emissao-especial/andre-ventura-esta-a-acontecer-um-desgaste-brutal-do-governo/', time:'18:36–18:38', file:'letra-c.mp3' },
   'letra-d': { caption:'Letra D · arquivo', source:'https://observador.pt/programas/emissao-especial/andre-ventura-esta-a-acontecer-um-desgaste-brutal-do-governo/', time:'18:36–18:38', file:'letra-d.mp3' },
+  'nao-sei-dizer': { caption:'Não lhe sei dizer exatamente.', source:'https://observador.pt/programas/sob-escuta/o-meu-maior-fracasso-foi-o-acordo-dos-acores/', time:'16:46', file:'nao-sei-dizer.mp3' },
 } as const
 export type VenturaArchiveClip = keyof typeof VENTURA_ARCHIVE_CLIPS
 export const isVenturaArchiveClip = (id:unknown): id is VenturaArchiveClip =>
@@ -48,6 +49,8 @@ export function venturaArchiveForIntent(intent:CallIntent, morning=false): Ventu
   if(intent==='confirm')return 'sinceramente'
   if(intent==='goodbye')return 'so-para-terminar'
   if(intent==='thanks')return 'muito-obrigado'
+  if(intent==='identity')return 'deixe-me-so-dizer-isto'
+  if(intent==='offtopic')return 'nao-sei-dizer'
   return null
 }
 const VENTURA_ARCHIVE_VARIANTS: Partial<Record<VenturaArchiveClip,readonly VenturaArchiveClip[]>> = {
@@ -56,7 +59,8 @@ const VENTURA_ARCHIVE_VARIANTS: Partial<Record<VenturaArchiveClip,readonly Ventu
   'so-para-terminar':['so-para-terminar','muito-obrigado'],
 }
 export function nextVenturaArchive(id:VenturaArchiveClip,played:ReadonlySet<VenturaArchiveClip>) {
-  return (VENTURA_ARCHIVE_VARIANTS[id]??[id]).find(clip=>!played.has(clip))??null
+  const choices=VENTURA_ARCHIVE_VARIANTS[id]??[id]
+  return choices.find(clip=>!played.has(clip))??choices[0]
 }
 export const VENTURA_ARCHIVE_GREETING = 'Pede uma pista para a pergunta atual. A sugestão vem do jogo.'
 export const VENTURA_ARCHIVE_GOODBYE = 'Chamada terminada. Boa sorte!'

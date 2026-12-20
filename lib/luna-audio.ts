@@ -94,7 +94,7 @@ function loadVenturaArchiveClip(ctx:AudioContext,id:VenturaArchiveClip) {
     const res=await fetch(venturaArchiveClipUrl(id),{signal:AbortSignal.timeout(6000)})
     if(!res.ok)throw new Error('Excerto indisponível.')
     const decoded=await ctx.decodeAudioData(await res.arrayBuffer())
-    if(!audible(decoded)||decoded.duration>8)throw new Error('Excerto indisponível.')
+    if(!audible(decoded,id.startsWith('letra-') ? .1 : .2)||decoded.duration>8)throw new Error('Excerto indisponível.')
     venturaDecoded.set(id,decoded)
     return decoded
   })().finally(()=>venturaPending.delete(id))
