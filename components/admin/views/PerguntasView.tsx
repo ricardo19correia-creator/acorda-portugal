@@ -16,6 +16,7 @@ import {
   ChevronRight,
   BookOpen,
 } from 'lucide-react'
+import { OfficialQuestionReview } from './OfficialQuestionReview'
 import { MAIN_CATEGORIES } from '@/lib/categories-data'
 
 interface PerguntasViewProps {
@@ -189,6 +190,7 @@ export function PerguntasView({ getIdToken }: PerguntasViewProps) {
 
   return (
     <div className="space-y-6">
+      {process.env.NEXT_PUBLIC_OFFICIAL_QUESTIONS_ENABLED === '1' && <OfficialQuestionReview getIdToken={getIdToken} />}
       {/* Toast */}
       {toastMessage && (
         <div className="fixed bottom-10 right-10 z-50 rounded-2xl border border-emerald-500/40 bg-slate-950 px-5 py-3 text-xs font-black text-emerald-300 shadow-2xl backdrop-blur-xl animate-in zoom-in-95">
