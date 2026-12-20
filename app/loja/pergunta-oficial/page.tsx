@@ -12,6 +12,10 @@ export default function OfficialQuestionPage() {
       <Link className={styles.goalShortcut} href="/loja"><span><ChevronLeft size={17}/> Voltar à loja</span></Link>
       <StoreSectionTitle eyebrow="COMUNIDADE" title="A Tua Pergunta Oficial"
         description="Propõe uma curiosidade sobre Portugal. Vês a pergunta pronta antes de decidir se a queres publicar." />
+      {process.env.NEXT_PUBLIC_OFFICIAL_QUESTIONS_PAYMENTS_ANNOUNCED !== '1' &&
+        <p role="status" className={`${styles.catalogCard} mb-4`}>
+          Já podes enviar uma ideia gratuitamente. As publicações pagas ainda não estão disponíveis e não será feita nenhuma cobrança.
+        </p>}
       <OfficialQuestionPanel />
     </div>
   </main>
