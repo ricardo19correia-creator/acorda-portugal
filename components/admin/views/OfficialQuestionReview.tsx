@@ -5,7 +5,7 @@ import { formatOfficialQuestionPrice } from '@/lib/official-question'
 import { useState } from 'react'
 import type { OfficialQuestionPreview } from '@/lib/official-question'
 
-type Row = { id: string; idea: string; alias: string; source: string; status: 'submitted' | 'quoted'; revision: string | null; preview: OfficialQuestionPreview | null }
+type Row = { id: string; idea: string; alias: string; source: string; status: 'submitted' | 'quoted' | 'checkout'; revision: string | null; preview: OfficialQuestionPreview | null }
 type Token = () => Promise<string | null | undefined>
 const control = 'w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-sm text-white'
 const button = 'rounded-lg border border-emerald-500/35 bg-emerald-900/50 px-3 py-2 text-sm font-bold text-emerald-50 disabled:opacity-50'
