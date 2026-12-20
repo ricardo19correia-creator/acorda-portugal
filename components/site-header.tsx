@@ -147,7 +147,6 @@ export function SiteHeader() {
     { label: 'Conquistas', description: 'Consulta o teu progresso', href: '/conquistas', icon: Award, accent: 'gold' },
   ]
   const commonLinks = [
-    { label: 'Competição Nacional', description: 'Liga, distritos, amigos e troféus', href: '/competicao', icon: Trophy, accent: 'gold' },
     { label: 'Definições', description: 'Som, efeitos e preferências', href: '/definicoes', icon: Settings, accent: 'neutral' },
     { label: 'Ajuda e suporte', description: 'Esclarece as tuas dúvidas', href: '/ajuda', icon: CircleHelp, accent: 'neutral' },
   ]
@@ -347,17 +346,9 @@ export function SiteHeader() {
                 <h3>O meu progresso</h3>
                 <div className={styles.menuList}>{playerLinks.map(renderMenuLink)}</div>
               </section>}
-              <section aria-label="Competição e jogo" className={styles.menuSection}>
-                <h3>Competição e jogo</h3>
-                <div className={styles.menuList}>{commonLinks.slice(0, 1).map(renderMenuLink)}</div>
-              </section>
-              <section aria-label="Teste Android" className={styles.menuSection}>
-                <h3>Teste Android</h3>
-                <div className={styles.menuList}>{commonLinks.slice(1, 2).map(renderMenuLink)}</div>
-              </section>
               <section aria-label="Definições e suporte" className={styles.menuSection}>
                 <h3>Definições e suporte</h3>
-                <div className={styles.menuList}>{commonLinks.slice(2).map(renderMenuLink)}</div>
+                <div className={styles.menuList}>{commonLinks.map(renderMenuLink)}</div>
               </section>
             </nav>
 
