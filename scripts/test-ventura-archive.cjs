@@ -6,19 +6,22 @@ const moduleExports = {}
 vm.runInNewContext(ts.transpileModule(fs.readFileSync('lib/luna.ts','utf8'), {
   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}
 }).outputText, {exports:moduleExports,require:()=>require('../lib/call-contacts.json')})
-const {venturaGameReply,quickCallIntent,VENTURA_ARCHIVE_CLIPS,venturaArchiveClipUrl,venturaArchiveForIntent,isVenturaArchive} = moduleExports
+const {venturaGameReply,quickCallIntent,VENTURA_ARCHIVE_CLIPS,venturaArchiveClipUrl,venturaArchiveForIntent,nextVenturaArchive,isVenturaArchive} = moduleExports
 const q={options:[{key:'B',text:'Douro'}],explanation:'O rio atravessa a região.'}
 const advice={key:'B',expert:true}
 assert.equal(isVenturaArchive('AID_019'),true)
 assert.equal(isVenturaArchive('AID_009'),false)
 assert.equal(VENTURA_ARCHIVE_CLIPS.sinceramente.caption,'Sinceramente.')
-assert.equal(Object.keys(VENTURA_ARCHIVE_CLIPS).length,6)
+assert.equal(Object.keys(VENTURA_ARCHIVE_CLIPS).length,13)
 for(const name of Object.keys(VENTURA_ARCHIVE_CLIPS))assert.ok(fs.statSync('public'+venturaArchiveClipUrl(name)).size>500)
 assert.equal(venturaArchiveForIntent('greeting',true),'bom-dia')
 assert.equal(venturaArchiveForIntent('greeting',false),'obrigado-convite')
 assert.equal(venturaArchiveForIntent('help'),'fazer-escolha')
 assert.equal(venturaArchiveForIntent('confirm'),'sinceramente')
 assert.equal(venturaArchiveForIntent('offtopic'),null)
+assert.equal(nextVenturaArchive('fazer-escolha',new Set(['fazer-escolha'])),'deixe-me-so-dizer-isto')
+assert.equal(nextVenturaArchive('sinceramente',new Set(['sinceramente','eu-vou-ser-sincero'])),'o-futuro-o-dira')
+assert.equal(nextVenturaArchive('sinceramente',new Set(['sinceramente','eu-vou-ser-sincero','o-futuro-o-dira'])),null)
 assert.ok(!['help','confirm','reason'].some(x=>venturaArchiveForIntent(x)==='e-verdade'))
 for(const [input,intent] of [['Olá','greeting'],['Qual é a resposta?','help'],['Porque essa opção?','reason'],['Tens a certeza?','confirm'],['Obrigado','thanks'],['És uma pessoa real?','identity'],['Até logo','goodbye']]){
  assert.equal(quickCallIntent(input),intent)

@@ -24,6 +24,13 @@ export const VENTURA_ARCHIVE_CLIPS = {
   'e-verdade': { caption:'É verdade.', source:'https://www.rtp.pt/play/p14207/e942514/politica-com-assinatura', time:'0:45', file:'e-verdade.mp3' },
   'muito-obrigado': { caption:'Muito obrigado.', source:'https://observador.pt/programas/reportagem-observador/ventura-discursa-em-frente-a-manifestantes-e-tao-bonito/', time:'0:57', file:'muito-obrigado.mp3' },
   'sinceramente': { caption:'Sinceramente.', source:'', time:'', file:'excerto-v1.mp3' },
+  "deixe-me-so-dizer-isto": { caption:"Deixe-me só dizer isto.", source:"https://www.rtp.pt/play/p8270/e517275/presidenciais-2021", time:'14:37', file:'deixe-me-so-dizer-isto.mp3' },
+  "questao-faz-sentido": { caption:"É uma questão que faz todo o sentido.", source:"https://www.rtp.pt/play/p14207/e942514/politica-com-assinatura", time:'6:50', file:'questao-faz-sentido.mp3' },
+  "nao-concordo": { caption:"Eu não concordo com isso.", source:"https://observador.pt/programas/sob-escuta/o-meu-maior-fracasso-foi-o-acordo-dos-acores/", time:'6:43', file:'nao-concordo.mp3' },
+  "o-futuro-o-dira": { caption:"O futuro o dirá.", source:"https://www.rtp.pt/play/p14207/e942514/politica-com-assinatura", time:'22:48', file:'o-futuro-o-dira.mp3' },
+  "eu-vou-ser-sincero": { caption:"Eu vou ser sincero.", source:"https://observador.pt/programas/sob-escuta/o-meu-maior-fracasso-foi-o-acordo-dos-acores/", time:'43:59', file:'eu-vou-ser-sincero.mp3' },
+  "so-para-terminar": { caption:"Portanto, só para terminar.", source:"https://www.rtp.pt/play/p10324/e756469/grande-entrevista", time:'11:05', file:'so-para-terminar.mp3' },
+  "deixe-me-dizer-uma-coisa": { caption:"Deixe-me dizer uma coisa.", source:"https://www.rtp.pt/play/p10324/e938640/grande-entrevista", time:'29:50', file:'deixe-me-dizer-uma-coisa.mp3' },
 } as const
 export type VenturaArchiveClip = keyof typeof VENTURA_ARCHIVE_CLIPS
 export const isVenturaArchiveClip = (id:unknown): id is VenturaArchiveClip =>
@@ -33,8 +40,17 @@ export function venturaArchiveForIntent(intent:CallIntent, morning=false): Ventu
   if(intent==='greeting')return morning?'bom-dia':'obrigado-convite'
   if(intent==='help'||intent==='reason')return 'fazer-escolha'
   if(intent==='confirm')return 'sinceramente'
-  if(intent==='thanks'||intent==='goodbye')return 'muito-obrigado'
+  if(intent==='goodbye')return 'so-para-terminar'
+  if(intent==='thanks')return 'muito-obrigado'
   return null
+}
+const VENTURA_ARCHIVE_VARIANTS: Partial<Record<VenturaArchiveClip,readonly VenturaArchiveClip[]>> = {
+  'fazer-escolha':['fazer-escolha','deixe-me-so-dizer-isto','deixe-me-dizer-uma-coisa','questao-faz-sentido'],
+  'sinceramente':['sinceramente','eu-vou-ser-sincero','o-futuro-o-dira'],
+  'so-para-terminar':['so-para-terminar','muito-obrigado'],
+}
+export function nextVenturaArchive(id:VenturaArchiveClip,played:ReadonlySet<VenturaArchiveClip>) {
+  return (VENTURA_ARCHIVE_VARIANTS[id]??[id]).find(clip=>!played.has(clip))??null
 }
 export const VENTURA_ARCHIVE_GREETING = 'Pede uma pista para a pergunta atual. A sugestão vem do jogo.'
 export const VENTURA_ARCHIVE_GOODBYE = 'Chamada terminada. Boa sorte!'

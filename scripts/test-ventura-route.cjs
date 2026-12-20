@@ -77,7 +77,7 @@ async function run(){
     assert.equal(explain.audio,undefined)
     const bye=await request({action:'live-turn',callId:first.callId,text:'Até logo'})
     assert.equal(bye.finished,true)
-    assert.equal(bye.audio,undefined);assert.equal(bye.archiveClip,'muito-obrigado')
+    assert.equal(bye.audio,undefined);assert.equal(bye.archiveClip,'so-para-terminar')
     assert.equal(mockCalls,1)
   }finally{global.fetch=originalFetch}
   console.log('Passou: preparação, voz do jogador transcrita, nenhuma fala sintetizada, pista e despedida, uma única ajuda descontada.')

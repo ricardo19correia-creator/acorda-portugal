@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { createPortal } from 'react-dom'
 import { Mic, MicOff, PhoneOff, PhoneCall, Send, Volume2, Loader2, ShieldCheck, Signal, MessageCircle, Pause, Headphones, CircleHelp, ChevronDown, ChevronUp } from 'lucide-react'
 import { getGamePreference } from '@/lib/game-preferences'
-import { LUNA_MAX_TURNS, LUNA_AID_ID, getCallContact, callIdentity, isFounderContact, CALL_QUESTION_SHORTCUT, isVenturaArchive, VENTURA_ARCHIVE_CLIPS, isVenturaArchiveClip, venturaArchiveForIntent, type VenturaArchiveClip, VENTURA_ARCHIVE_GREETING, VENTURA_ARCHIVE_GOODBYE, type LunaSession } from '@/lib/luna'
+import { LUNA_MAX_TURNS, LUNA_AID_ID, getCallContact, callIdentity, isFounderContact, CALL_QUESTION_SHORTCUT, isVenturaArchive, VENTURA_ARCHIVE_CLIPS, isVenturaArchiveClip, venturaArchiveForIntent, nextVenturaArchive, type VenturaArchiveClip, VENTURA_ARCHIVE_GREETING, VENTURA_ARCHIVE_GOODBYE, type LunaSession } from '@/lib/luna'
 import { lunaRequest } from '@/hooks/use-luna-call'
 import { activateLunaAudio, playLunaAudio, playLiveAudio, stopLunaAudio, playCallTone, playVenturaArchive, LUNA_CLIPS, type LunaClip } from '@/lib/luna-audio'
 import styles from './luna-premium.module.css'
@@ -153,7 +153,10 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
     try{const playing=await playVenturaArchive(id,done);if(valid()&&playing){playedArchives.current.add(id);setArchiveNow(id);setVoiceLoading(false);setSpeaking(true)}else done()}
     catch{if(valid()){done();setAudioError('Não foi possível reproduzir o excerto. A pista continua disponível no ecrã.')}}
   }
-  archivePlayer.current=(id,auto)=>void playArchive(id,auto)
+  archivePlayer.current=(id,auto)=>{
+    const selected=auto?nextVenturaArchive(id,playedArchives.current):id
+    if(selected)void playArchive(selected,auto)
+  }
   const duration=session.duration||30
   const elapsed=Math.max(0,duration-seconds)
   const clock=(n:number)=>`${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`
