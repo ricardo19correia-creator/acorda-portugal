@@ -33,6 +33,10 @@ export const VENTURA_ARCHIVE_CLIPS = {
   "deixe-me-dizer-uma-coisa": { caption:"Deixe-me dizer uma coisa.", source:"https://www.rtp.pt/play/p10324/e938640/grande-entrevista", time:'29:50', file:'deixe-me-dizer-uma-coisa.mp3' },
   "nao-gosto-de-fugir": { caption:"Eu não gosto de fugir às perguntas.", source:"https://www.rtp.pt/play/p10324/e756469/grande-entrevista", time:'58:22', file:'nao-gosto-de-fugir.mp3' },
   "nao-tenho-duvidas": { caption:"Eu não tenho dúvidas.", source:"https://www.rtp.pt/play/p10324/e756469/grande-entrevista", time:'58:28', file:'nao-tenho-duvidas.mp3' },
+  'letra-a': { caption:'Letra A · arquivo', source:'https://observador.pt/programas/emissao-especial/andre-ventura-esta-a-acontecer-um-desgaste-brutal-do-governo/', time:'18:36–18:38', file:'letra-a.mp3' },
+  'letra-b': { caption:'Letra B · arquivo', source:'https://observador.pt/programas/emissao-especial/andre-ventura-esta-a-acontecer-um-desgaste-brutal-do-governo/', time:'18:36–18:38', file:'letra-b.mp3' },
+  'letra-c': { caption:'Letra C · arquivo', source:'https://observador.pt/programas/emissao-especial/andre-ventura-esta-a-acontecer-um-desgaste-brutal-do-governo/', time:'18:36–18:38', file:'letra-c.mp3' },
+  'letra-d': { caption:'Letra D · arquivo', source:'https://observador.pt/programas/emissao-especial/andre-ventura-esta-a-acontecer-um-desgaste-brutal-do-governo/', time:'18:36–18:38', file:'letra-d.mp3' },
 } as const
 export type VenturaArchiveClip = keyof typeof VENTURA_ARCHIVE_CLIPS
 export const isVenturaArchiveClip = (id:unknown): id is VenturaArchiveClip =>
