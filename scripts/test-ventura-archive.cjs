@@ -12,13 +12,18 @@ const advice={key:'B',expert:true}
 assert.equal(isVenturaArchive('AID_019'),true)
 assert.equal(isVenturaArchive('AID_009'),false)
 assert.equal(VENTURA_ARCHIVE_CLIPS.sinceramente.caption,'Sinceramente.')
-assert.equal(Object.keys(VENTURA_ARCHIVE_CLIPS).length,15)
+assert.equal(Object.keys(VENTURA_ARCHIVE_CLIPS).length,19)
 for(const name of Object.keys(VENTURA_ARCHIVE_CLIPS))assert.ok(fs.statSync('public'+venturaArchiveClipUrl(name)).size>500)
 assert.equal(venturaArchiveForIntent('greeting',true),'bom-dia')
 assert.equal(venturaArchiveForIntent('greeting',false),'obrigado-convite')
 assert.equal(venturaArchiveForIntent('help'),'fazer-escolha')
 assert.equal(venturaArchiveForIntent('confirm'),'sinceramente')
 assert.equal(venturaArchiveForIntent('offtopic'),null)
+for (const letter of 'ABCD') {
+ const name='letra-'+letter.toLowerCase();
+ assert.equal(VENTURA_ARCHIVE_CLIPS[name].caption,'Letra '+letter+' · arquivo');
+ assert.equal(venturaArchiveClipUrl(name),'/audio/luna/ventura/'+name+'.mp3');
+}
 assert.equal(nextVenturaArchive('fazer-escolha',new Set(['fazer-escolha'])),'deixe-me-so-dizer-isto')
 assert.equal(nextVenturaArchive('sinceramente',new Set(['sinceramente','eu-vou-ser-sincero'])),'o-futuro-o-dira')
 assert.equal(nextVenturaArchive('sinceramente',new Set(['sinceramente','eu-vou-ser-sincero','o-futuro-o-dira'])),null)
@@ -34,6 +39,6 @@ assert.doesNotMatch(venturaGameReply(q,advice,'offtopic'),/opção B/)
 for(const intent of ['help','confirm','reason']){
  const used=new Set()
  const main=venturaArchiveForIntent(intent)
- while(nextVenturaArchive(main,used)){ const id=nextVenturaArchive(main,used);assert.notEqual(id,'nao-tenho-duvidas');used.add(id) }
+ while(nextVenturaArchive(main,used)){ const id=nextVenturaArchive(main,used);assert.notEqual(id,'nao-tenho-duvidas');assert.ok(!id.startsWith('letra-'));used.add(id) }
 }
-console.log('Passou: arquivo separado, 15 gravações e pista atribuída ao jogo.')
+console.log('Passou: arquivo separado, 19 gravações e pista atribuída ao jogo.')
