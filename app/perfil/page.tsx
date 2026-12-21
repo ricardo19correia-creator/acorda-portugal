@@ -7,7 +7,7 @@ import { JourneyPocket } from '@/components/journey/JourneyPocket'
 
 import { AidArtwork } from '@/components/aid-artwork'
 import { formatPosition } from '@/lib/format-position'
-import { savePlayerIdentity, validatePlayerName } from '@/lib/profile-identity'
+import { savePlayerIdentity, validatePlayerName, getNameChangeCost, normalizePlayerName } from '@/lib/profile-identity'
 import { SiteHeader } from '@/components/site-header'
 import styles from '@/components/settings/PlayerConsole.module.css'
 
@@ -594,6 +594,11 @@ function PerfilContent() {
 
   // Formulário do Modal de Edição
   const [editName, setEditName] = useState('')
+  const [nameChangeRecord, setNameChangeRecord] = useState<{ uid: string; count: unknown } | null>(null)
+  const nameChangePrice = nameChangeRecord && nameChangeRecord.uid === user?.uid ? getNameChangeCost(nameChangeRecord.count) : null
+  const nameWillChange = normalizePlayerName(editName) !== normalizePlayerName(displayName)
+  const priceLabel = nameChangePrice !== null && Number.isFinite(nameChangePrice) ? nameChangePrice.toLocaleString('pt-PT') + ' acordas' : 'Indisponível'
+  const canPayNameChange = nameChangePrice !== null && Number.isFinite(nameChangePrice) && walletLoaded && userCoins >= nameChangePrice
   const [editAvatar, setEditAvatar] = useState(DEFAULT_AVATAR.image)
   const [editAvatarId, setEditAvatarId] = useState(DEFAULT_AVATAR.id)
 
@@ -720,6 +725,7 @@ function PerfilContent() {
             if (snap.exists()) {
               const data = snap.data()
               const coinsVal = extractUserCoins(data)
+              if (!snap.metadata.fromCache) setNameChangeRecord({ uid: targetUid, count: data.nameChangeCount ?? 0 })
               const liveXp = extractUserXp(data)
               const liveLevel = extractUserLevel(data, liveXp)
               const invData = extractUserInventory(data)
@@ -1057,7 +1063,11 @@ function PerfilContent() {
     setIsSavingEdit(true)
     try {
       const name = validatePlayerName(editName)
-      const saved = await savePlayerIdentity({ uid: currentUser.uid, displayName: name, ...(avatarTouched ? { avatarId: editAvatarId } : {}) })
+      if (nameWillChange && !canPayNameChange) {
+        setEditError('Não tens saldo suficiente ou o preço ainda está a ser carregado.')
+        return
+      }
+      const saved = await savePlayerIdentity({ uid: currentUser.uid, ...(nameWillChange ? { displayName: name, expectedNameChangeCost: nameChangePrice ?? undefined } : {}), ...(avatarTouched ? { avatarId: editAvatarId } : {}) })
       if (auth.currentUser?.uid !== currentUser.uid) return
       applySavedIdentity(saved, currentUser.uid)
       // Firestore is authoritative. A failed Auth fallback must not undo a committed profile.
@@ -1068,7 +1078,8 @@ function PerfilContent() {
         params.delete('editar')
         router.replace(params.size ? `/perfil?${params}` : '/perfil', { scroll: false })
       }
-      showToast('Perfil guardado e sincronizado no jogo.')
+      setNameChangeRecord({ uid: currentUser.uid, count: saved.nameChangeCount })
+      showToast(saved.nameChangeCost ? `Nome alterado por ${saved.nameChangeCost.toLocaleString('pt-PT')} acordas.` : 'Perfil guardado e sincronizado no jogo.')
     } catch (error) {
       setEditError(error instanceof Error && !('code' in error) ? error.message : 'Não foi possível guardar. Confirma a ligação e tenta novamente.')
     } finally { setIsSavingEdit(false) }
@@ -2996,6 +3007,8 @@ function PerfilContent() {
 
               <label className={styles.formLabel} htmlFor="edit-player-name">Nome público <span>{editName.length}/24</span></label>
               <input id="edit-player-name" type="text" value={editName} onChange={event => setEditName(event.target.value)} maxLength={24} required autoComplete="nickname" disabled={isSavingEdit} placeholder="O teu nome no jogo" className={styles.editInput} />
+              <p className={styles.formHint}><Coins size={14} className="inline mr-1 text-amber-300" /> Alterar nome: <strong>{priceLabel}</strong>. O preço duplica após cada alteração. Trocar avatar é gratuito.</p>
+              {nameWillChange && <p className={styles.formHint} role="status">{!walletLoaded || nameChangePrice === null ? 'A verificar saldo e preço…' : !canPayNameChange ? 'Saldo insuficiente ou alteração indisponível.' : `Ao guardar, serão descontadas ${priceLabel}.`}</p>}
 
               <div className={styles.lockedTerritories}>
                 <div><span><MapPin size={13} /> DISTRITO</span><strong>{district || 'Portugal'}</strong><small><Lock size={11} /> Fixo</small></div>
@@ -3017,7 +3030,7 @@ function PerfilContent() {
               {editError && <p role="alert" className={styles.editError}><AlertTriangle size={16} /> {editError}</p>}
               <footer className={styles.editFooter}>
                 <button type="button" disabled={isSavingEdit} onClick={closeEditor} className={styles.action}>Cancelar</button>
-                <button type="submit" disabled={isSavingEdit} className={cn(styles.action, styles.primaryAction)}><Check size={17} /> {isSavingEdit ? 'A guardar…' : 'Guardar alterações'}</button>
+                <button type="submit" disabled={isSavingEdit || (nameWillChange && !canPayNameChange)} className={cn(styles.action, styles.primaryAction)}><Check size={17} /> {isSavingEdit ? 'A guardar…' : nameWillChange ? `Guardar · ${priceLabel}` : 'Guardar alterações'}</button>
               </footer>
             </form>
           </div>

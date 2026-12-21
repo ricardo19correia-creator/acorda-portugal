@@ -1,10 +1,21 @@
 import { doc, runTransaction, serverTimestamp } from 'firebase/firestore'
 import { db, auth } from '@/lib/firebase'
 import { getAvatarById, isValidAvatarId, isFreeAvatar } from '@/lib/avatars'
-import { extractUserEquipped, extractUserInventory, extractUserLevel, extractUserXp } from '@/lib/economy-helpers'
+import { extractUserEquipped, extractUserInventory, extractUserLevel, extractUserXp, extractUserCoins, getCanonicalBalancePayload } from '@/lib/economy-helpers'
+
+export function getNameChangeCost(count: unknown): number {
+  const changes = count === undefined || count === null ? 0 : count
+  if (typeof changes !== 'number' || !Number.isSafeInteger(changes) || changes < 0) return Infinity
+  const cost = 2500 * 2 ** changes
+  return Number.isSafeInteger(cost) ? cost : Infinity
+}
+
+export function normalizePlayerName(value: string): string {
+  return value.trim().replace(/\s+/gu, ' ')
+}
 
 export function validatePlayerName(value: string): string {
-  const name = value.trim().replace(/\s+/gu, ' ')
+  const name = normalizePlayerName(value)
   if (!name || name.length > 24 || /[@\u0000-\u001F\u007F]/u.test(name)) {
     throw new Error('Escolhe um nome público entre 1 e 24 caracteres, sem email ou caracteres de controlo.')
   }
@@ -16,7 +27,7 @@ export function validatePlayerName(value: string): string {
  * inside the same transaction so a nickname edit never reverts an avatar equipped
  * on another screen/device. Nested merge preserves all other equipped items.
  */
-export async function savePlayerIdentity(input: { uid: string; displayName?: string; avatarId?: string }) {
+export async function savePlayerIdentity(input: { uid: string; displayName?: string; avatarId?: string; expectedNameChangeCost?: number }) {
   if (!auth.currentUser || auth.currentUser.uid !== input.uid) throw new Error('Sessão expirada. Volta a iniciar sessão.')
   const name = input.displayName === undefined ? undefined : validatePlayerName(input.displayName)
   const userRef = doc(db, 'users', input.uid)
@@ -46,7 +57,19 @@ export async function savePlayerIdentity(input: { uid: string; displayName?: str
     // Legacy profiles may still hold an email in the name field. Never copy it
     // into the public ranking/presence while equipping an avatar.
     const publicName = displayName.split('@')[0].trim().slice(0, 24) || 'Jogador'
-    const nameFields = name === undefined ? {} : { name, displayName: name }
+    const nameChanged = name !== undefined && name !== normalizePlayerName(storedName ?? 'Jogador')
+    const nameChangeCount = data.nameChangeCount ?? 0
+    const cost = nameChanged ? getNameChangeCost(nameChangeCount) : 0
+    const balance = extractUserCoins(data)
+    if (nameChanged) {
+      if (!Number.isFinite(cost)) throw new Error('O limite de alterações de nome foi atingido.')
+      if (input.expectedNameChangeCost !== cost) throw new Error('O preço da alteração mudou. Confirma o valor atualizado e tenta novamente.')
+      if (balance < cost) throw new Error('Não tens acordas suficientes para alterar o nome.')
+    }
+    const nameFields = nameChanged ? {
+      name, displayName: name, username: name, nameChangeCount: nameChangeCount + 1,
+      ...getCanonicalBalancePayload(balance - cost),
+    } : {}
     const avatarFields = {
       avatar: photoURL, photoURL, avatarId, equippedAvatar: avatarId,
       equipped: { avatar: photoURL, avatarId },
@@ -70,6 +93,6 @@ export async function savePlayerIdentity(input: { uid: string; displayName?: str
         displayName: publicName, avatar: photoURL, photoURL, updatedAt: timestamp,
       }, { merge: true })
     }
-    return { displayName, photoURL, avatarId }
+    return { displayName, photoURL, avatarId, nameChangeCount: nameChanged ? nameChangeCount + 1 : nameChangeCount, nameChangeCost: cost }
   })
 }
