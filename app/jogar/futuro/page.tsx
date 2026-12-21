@@ -4,12 +4,15 @@ import {useAuth} from '@/components/auth-provider'
 import {SiteHeader} from '@/components/site-header'
 import Link from 'next/link'
 import { FUTURE_CATEGORY } from '@/lib/future-entry'
+import { FutureDailyGateway } from '@/components/future/FutureDailyGateway'
 type Question={id:string;category:string;title:string;criteria:string;source:string;closesAt:number;resolvesBy:number;outcome:boolean|null;evidence:string|null;aiProbability:number|null;aiRationale:string|null}
 type EditionQuestion={id:string;category:string;title:string;options:string[];criteria:string;source:string;reviewBy:string;hypothesis:number|null}
 type Edition={id:string;title:string;status:'draft';launchAt:null;participationEnabled:false;cadences:{label:string;horizon:string;questions:number}[];questions:EditionQuestion[];choices:Record<string,number>}
 type Board={edition?:Edition;state:string;questions:Question[];predictions:{questionId:string;probability:number}[];scored:{questionId:string;points:number}[];average:number|null;aiAverage:number|null;now:number}
 export default function FuturoPreview(){
  const {user,authResolved}=useAuth()
+ const [dailyOpen,setDailyOpen]=useState(false)
+ const [playing,setPlaying]=useState(false)
  const [data,setData]=useState<Board|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[values,setValues]=useState<Record<string,number>>({})
  async function request(body?:Record<string,unknown>){
    if(!user)return
@@ -22,20 +25,23 @@ export default function FuturoPreview(){
      setData(result.state==='preview'?result:null)
    }catch(e){setError(e instanceof Error?e.message:'Erro na ligação.')}finally{setBusy(false)}
  }
- useEffect(()=>{setData(null);setValues({});if(user)void request()},[user])
+ useEffect(()=>{setData(null);setValues({});if(user&&!dailyOpen&&new URLSearchParams(location.search).get('laboratorio')==='1')void request()},[user,dailyOpen])
  const button='rounded-xl border border-cyan-400/40 bg-cyan-950 px-4 py-2 text-sm font-bold text-cyan-100 disabled:opacity-40'
  const field='w-full rounded-lg border border-slate-600 bg-slate-950 p-2 text-sm text-white'
- return <div className="relative min-h-screen text-white"><SiteHeader/><main className="mx-auto max-w-4xl space-y-5 px-4 pb-28 pt-6">
+ return <div className="relative min-h-screen text-white">{!playing&&<SiteHeader/>}<main className={playing?'min-h-screen':'mx-auto max-w-4xl space-y-5 px-4 pb-28 pt-6'}>
+ {!playing&&<>
  <Link href="/jogar?tab=categorias#categorias" className="text-sm text-cyan-300">← Categorias</Link>
  <header className="relative isolate overflow-hidden rounded-3xl border border-cyan-400/30 bg-slate-950 p-6 sm:p-9">
    <div aria-hidden="true" className="absolute inset-0 -z-10 bg-cover bg-center" style={{backgroundImage:`linear-gradient(90deg, #020617 13%, #020617cc 49%, #02061736), url(${FUTURE_CATEGORY.image})`}} />
    <p className="text-xs font-bold tracking-widest text-cyan-300">CATEGORIA {FUTURE_CATEGORY.number} · PREVISÕES DIÁRIAS</p>
    <h1 className="mt-2 text-3xl font-black sm:text-5xl">{FUTURE_CATEGORY.name}</h1>
    <p className="mt-3 max-w-md text-slate-200">Escolhe um tema e faz o teu palpite antes do fecho.</p>
-   <span className="mt-4 inline-block rounded-full border border-cyan-400/30 bg-slate-950/85 px-3 py-1 text-xs text-cyan-100">Em preparação · Participação fechada</span>
- </header>
+   <span className="mt-4 inline-block rounded-full border border-cyan-400/30 bg-slate-950/85 px-3 py-1 text-xs text-cyan-100">{dailyOpen?'Edição disponível':'Em preparação · Participação fechada'}</span>
+ </header></>}
+ <FutureDailyGateway user={user} authResolved={authResolved} onAvailability={setDailyOpen} onPlayingChange={setPlaying}/>
+ {!dailyOpen&&<>
  {error&&<p role="alert" className="rounded-lg bg-red-950 p-3 text-red-100">{error}</p>}
- {!data?<p className="rounded-xl bg-slate-900 p-5">{!authResolved||busy?'A verificar autorização…':'Previsões diárias em desenvolvimento.'}</p>:<>
+ {!data?<p className="rounded-xl bg-slate-900 p-5">{busy?'A verificar autorização…':'Previsões diárias em desenvolvimento.'}</p>:<>
  {data.edition&&<section className="space-y-4 rounded-3xl border border-cyan-400/30 bg-slate-950 p-5">
  <p className="text-xs font-black tracking-widest text-cyan-300">EDIÇÃO 001 · RASCUNHO PRIVADO</p>
  <h2 className="text-3xl font-black">{data.edition.title}</h2><p className="text-sm text-slate-300">O passado é conhecimento. O presente é informação. O futuro é o desafio.</p>
@@ -64,6 +70,7 @@ export default function FuturoPreview(){
  {!open&&q.outcome===null&&<form className="space-y-2" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void request({action:'resolve',questionId:q.id,outcome:f.get('outcome')==='yes',evidence:f.get('evidence')})}}><select name="outcome" className={field}><option value="yes">Sim</option><option value="no">Não</option></select><input name="evidence" required type="url" className={field} placeholder="Fonte HTTPS do resultado"/><button className={button} disabled={busy}>Validar resultado</button></form>}
  {q.outcome!==null&&<p className="text-emerald-300">Resultado: {q.outcome?'Sim':'Não'} · Pontuação: {points??'—'}{q.evidence&&<a href={q.evidence} target="_blank" rel="noreferrer" className="ml-2 underline">Evidência</a>}</p>}
  </article>})}
+ </>}
  </>}
  </main></div>
 }
