@@ -10,8 +10,7 @@ const config: CapacitorConfig = {
     SystemBars: {
       hidden: true,
       style: 'DARK',
-      insetsHandling: 'css',
-      initialViewportFitValueHint: 'cover'
+      insetsHandling: 'css'
     }
   },
   server: {
