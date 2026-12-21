@@ -40,3 +40,6 @@ assert.match(style,/\.stage\{position:fixed;inset:/)
 assert.match(style,/\.actionArea\{flex:none/)
 assert.match(style,/\.body\[data-many=true\] \.options\{grid-template-columns:repeat\(2/)
 console.log('PASS: subject-specific artwork, viewport-bound playing surface, dock clearance, pinned actions and multi-option layout.')
+
+assert.match(source,/new ResizeObserver\(fit\)/)
+assert.match(style,/\.body\[data-fit=tight\]/)

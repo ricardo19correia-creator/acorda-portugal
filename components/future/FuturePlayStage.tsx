@@ -170,6 +170,31 @@ function PredictionStage({theme,index,total,question,serverNow,onSave,onBack,onN
   const inFlight=useRef(false)
   const infoDialog=useRef<HTMLDialogElement>(null)
   const mediaDialog=useRef<HTMLDialogElement>(null)
+  const playingBody=useRef<HTMLDivElement>(null)
+  useEffect(()=>{
+    const body=playingBody.current
+    if(!body)return
+    let frame=0
+    let disposed=false
+    const fit=()=>{
+      if(disposed)return
+      cancelAnimationFrame(frame)
+      frame=requestAnimationFrame(()=>{
+        delete body.dataset.fit
+        if(body.scrollHeight>body.clientHeight+1)body.dataset.fit='compact'
+        if(body.scrollHeight>body.clientHeight+1)body.dataset.fit='tight'
+        // Extremely small viewports and enlarged accessibility text retain a
+        // scroll fallback, but the independent action area remains visible.
+      })
+    }
+    const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(fit)
+    observer?.observe(body)
+    window.addEventListener('resize',fit)
+    window.visualViewport?.addEventListener('resize',fit)
+    void document.fonts?.ready.then(fit)
+    fit()
+    return()=>{disposed=true;cancelAnimationFrame(frame);observer?.disconnect();window.removeEventListener('resize',fit);window.visualViewport?.removeEventListener('resize',fit)}
+  },[question.id])
   useEffect(()=>{
     const start=performance.now()
     const update=()=>setRemaining(Math.max(0,question.closesAt-serverNow-(performance.now()-start)))
@@ -204,7 +229,7 @@ function PredictionStage({theme,index,total,question,serverNow,onSave,onBack,onN
           <div><p className={s.kicker}>DESAFIA O FUTURO</p><p className={s.signal}><i data-open={status==='open'}/>{label[status]}</p></div>
           <div className={s.window}><Clock3 size={15}/><div><span>{status==='open'?'Fecha às':'Fecho'}</span><time dateTime={new Date(question.closesAt).toISOString()}>{closingFormat.format(question.closesAt)}</time></div></div>
         </header>
-        <div className={s.body} data-many={question.options.length>=4}>
+        <div ref={playingBody} className={s.body} data-many={question.options.length>=4}>
           <div className={s.questionArea}>
           <p className={s.overline}>Previsão {pad(index+1)}</p>
           <h1 id="future-question">{question.title}</h1>

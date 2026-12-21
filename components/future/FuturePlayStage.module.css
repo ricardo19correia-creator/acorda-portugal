@@ -129,3 +129,21 @@
 @media(max-height:550px) and (orientation:portrait){.body h1{font-size:clamp(15px,4vw,18px)}.scene,.visual{flex-basis:42px;max-height:70px;min-height:32px}.sceneCaption{font-size:7px}.option{min-height:38px}.options legend{font-size:10px}.details{min-height:25px;font-size:11px}.back{min-height:32px}.save,.next{min-height:40px}}
 @media(orientation:landscape) and (max-height:700px){.layout{width:min(100% - 16px,1050px)}.body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:10px}.questionArea{min-height:0}.answerArea{align-self:start}.body h1{font-size:clamp(14px,3.8dvh,20px)}.scene,.visual{max-height:135px}.option{min-height:34px;font-size:12px}.body[data-many=true] .option{font-size:11px}.options legend{font-size:11px}.details{min-height:25px}.save,.next{min-height:36px}}
 @media(prefers-reduced-motion:reduce){.artIcons span{animation:none}}
+
+/* Adapt to the measured space even when a WebView reports unusual safe areas,
+   a question has six long options or the XP receipt becomes visible. */
+.body[data-fit=compact]{gap:3px;padding-top:5px}
+.body[data-fit=compact] .questionArea{gap:3px;flex-basis:0}
+.body[data-fit=compact] h1{font-size:clamp(15px,4.2vw,21px)}
+.body[data-fit=compact] .scene,.body[data-fit=compact] .visual{flex-basis:46px;min-height:34px}
+.body[data-fit=compact] .answerArea{gap:3px}
+.body[data-fit=compact] .option{min-height:40px;padding-block:3px}
+.body[data-fit=tight]{gap:2px;padding-top:4px}
+.body[data-fit=tight] .questionArea{gap:2px;flex-basis:0}
+.body[data-fit=tight] h1{font-size:clamp(14px,3.8vw,19px)}
+.body[data-fit=tight] .scene,.body[data-fit=tight] .visual{flex-basis:34px;min-height:30px}
+.body[data-fit=tight] .options,.body[data-fit=tight] .answerArea{gap:3px}
+.body[data-fit=tight] .option{min-height:36px;font-size:12px;padding-block:2px}
+.body[data-fit=tight][data-many=true] .option{font-size:11px}
+.body[data-fit=tight] .details{min-height:26px;padding-block:3px}
+@media(orientation:landscape) and (max-height:700px){.body[data-fit=compact] h1,.body[data-fit=tight] h1{font-size:clamp(14px,3.7dvh,18px)}}
