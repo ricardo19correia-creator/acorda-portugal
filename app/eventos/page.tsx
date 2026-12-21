@@ -1,14 +1,11 @@
 'use client'
 
 import React, { Suspense } from 'react'
-import { BackgroundFx } from '@/components/background-fx'
 import { SiteHeader } from '@/components/site-header'
 
 export default function EventosPage() {
   return (
-    <div className="relative min-h-screen bg-transparent flex flex-col">
-      <BackgroundFx variant="challenges" />
-
+    <div className="relative min-h-screen bg-[#070d16] flex flex-col">
       <div className="relative z-20 flex-1 flex flex-col">
         <SiteHeader />
 
