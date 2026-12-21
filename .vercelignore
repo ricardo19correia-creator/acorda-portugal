@@ -19,5 +19,6 @@ scripts/*
 !scripts/test-royale.mjs
 !scripts/test-presenter-cast.cjs
 !scripts/test-title-art.cjs
+!scripts/test_future_play_stage.cjs
 *.log
 public/downloads/*.apk
