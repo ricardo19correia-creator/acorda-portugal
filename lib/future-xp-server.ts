@@ -1,3 +1,4 @@
+import { futureWeekStart } from './future-week'
 import { isOpenFutureQuestion } from './future-daily-edition'
 import { FieldValue, type Firestore } from 'firebase-admin/firestore'
 import { xpProgress } from '@/lib/xp-integrity'
@@ -28,6 +29,7 @@ export async function saveFuturePlayerPrediction(db:Firestore, uid:string, editi
   const player=db.collection('users').doc(uid)
   const day=player.collection('futurePredictions').doc(edition.id)
   const publicProfile=db.collection('publicProfiles').doc(uid)
+  const participation=db.collection('futureWeekParticipation').doc(futureWeekStart(edition.id)).collection('players').doc(uid)
   return db.runTransaction(async tx=>{
     const [profile,daySnapshot]=await tx.getAll(player,day)
     const savedAt=getNow()
@@ -42,6 +44,7 @@ export async function saveFuturePlayerPrediction(db:Firestore, uid:string, editi
     if(first||choices[questionId]!==choice){
       tx.set(day,{choices:{...choices,[questionId]:choice},edition:edition.id,updatedAt:FieldValue.serverTimestamp()})
     }
+    if(!daySnapshot.exists)tx.set(participation,{days:{[edition.id]:true}},{merge:true})
     if(first){
       const timestamp=FieldValue.serverTimestamp()
       tx.update(player,{xp:totalXp,'stats.totalXp':totalXp,level,updatedAt:timestamp})

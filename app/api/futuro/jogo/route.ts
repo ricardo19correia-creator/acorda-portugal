@@ -3,7 +3,7 @@ import type { Firestore } from 'firebase-admin/firestore'
 import { getAdminFirestore } from '@/lib/firebase-admin'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { browseableDay, FUTURE_TOPICS, lisbonDate, publicForecast } from '@/lib/future-daily-edition'
-import { loadPublishedFutureEdition } from '@/lib/future-catalog-count'
+import { loadCurrentFutureEdition, loadPublishedFutureEdition } from '@/lib/future-catalog-count'
 import { futureWeekStart, readWeeklyProjection, type WeeklyRow } from '@/lib/future-week'
 import { saveFuturePlayerPrediction, FutureSaveError } from '@/lib/future-xp-server'
 export const runtime='nodejs'
@@ -24,11 +24,12 @@ function rankingFor(week:string){
 }
 export async function GET(request:Request) {
   if(process.env.FUTURE_DAILY_ENABLED!=='1')return closed()
-  const now=Date.now(), today=lisbonDate(now), id=new URL(request.url).searchParams.get('dia')||today
-  if(!browseableDay(id,today))return json({error:'Edição inválida.'},400)
+  const now=Date.now(), today=lisbonDate(now), requested=new URL(request.url).searchParams.get('dia')
+  if(requested&&!browseableDay(requested,today))return json({error:'Edição inválida.'},400)
   try {
-    const edition=await loadPublishedFutureEdition(id)
+    const edition=requested?await loadPublishedFutureEdition(requested):await loadCurrentFutureEdition(now)
     if(!edition||now<edition.opensAt)return closed()
+    const id=edition.id
     const auth=request.headers.get('authorization')
     const user=auth?await verifyPlayerSession(request):null
     if(auth&&!user)return json({error:'Não foi possível confirmar a sessão.'},401)
