@@ -3,6 +3,7 @@ import React,{useEffect,useState} from 'react'
 import {useAuth} from '@/components/auth-provider'
 import {SiteHeader} from '@/components/site-header'
 import Link from 'next/link'
+import { FUTURE_CATEGORY } from '@/lib/future-entry'
 type Question={id:string;category:string;title:string;criteria:string;source:string;closesAt:number;resolvesBy:number;outcome:boolean|null;evidence:string|null;aiProbability:number|null;aiRationale:string|null}
 type EditionQuestion={id:string;category:string;title:string;options:string[];criteria:string;source:string;reviewBy:string;hypothesis:number|null}
 type Edition={id:string;title:string;status:'draft';launchAt:null;participationEnabled:false;cadences:{label:string;horizon:string;questions:number}[];questions:EditionQuestion[];choices:Record<string,number>}
@@ -25,8 +26,14 @@ export default function FuturoPreview(){
  const button='rounded-xl border border-cyan-400/40 bg-cyan-950 px-4 py-2 text-sm font-bold text-cyan-100 disabled:opacity-40'
  const field='w-full rounded-lg border border-slate-600 bg-slate-950 p-2 text-sm text-white'
  return <div className="relative min-h-screen text-white"><SiteHeader/><main className="mx-auto max-w-4xl space-y-5 px-4 pb-28 pt-6">
- <Link href="/jogar" className="text-sm text-cyan-300">← Jogar</Link>
- <header className="rounded-3xl border border-cyan-400/30 bg-slate-950 p-6"><p className="text-xs tracking-widest text-cyan-300">PREVISÕES DIÁRIAS · RANKING SEMANAL</p><h1 className="mt-2 text-4xl font-black">Desafia o Futuro</h1><p className="mt-2 text-slate-300">Modo permanente de previsões em preparação. Sem data de estreia. Por agora, a participação está fechada.</p></header>
+ <Link href="/jogar?tab=categorias#categorias" className="text-sm text-cyan-300">← Categorias</Link>
+ <header className="relative isolate overflow-hidden rounded-3xl border border-cyan-400/30 bg-slate-950 p-6 sm:p-9">
+   <div aria-hidden="true" className="absolute inset-0 -z-10 bg-cover bg-center" style={{backgroundImage:`linear-gradient(90deg, #020617 13%, #020617cc 49%, #02061736), url(${FUTURE_CATEGORY.image})`}} />
+   <p className="text-xs font-bold tracking-widest text-cyan-300">CATEGORIA {FUTURE_CATEGORY.number} · PREVISÕES DIÁRIAS</p>
+   <h1 className="mt-2 text-3xl font-black sm:text-5xl">{FUTURE_CATEGORY.name}</h1>
+   <p className="mt-3 max-w-md text-slate-200">Escolhe um tema e faz o teu palpite antes do fecho.</p>
+   <span className="mt-4 inline-block rounded-full border border-cyan-400/30 bg-slate-950/85 px-3 py-1 text-xs text-cyan-100">Em preparação · Participação fechada</span>
+ </header>
  {error&&<p role="alert" className="rounded-lg bg-red-950 p-3 text-red-100">{error}</p>}
  {!data?<p className="rounded-xl bg-slate-900 p-5">{!authResolved||busy?'A verificar autorização…':'Previsões diárias em desenvolvimento.'}</p>:<>
  {data.edition&&<section className="space-y-4 rounded-3xl border border-cyan-400/30 bg-slate-950 p-5">

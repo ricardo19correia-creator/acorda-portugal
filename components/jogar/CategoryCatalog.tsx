@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { ChevronDown, ChevronRight, Loader2, Search, X } from 'lucide-react'
-import { MAIN_CATEGORIES, type CategoryGroup } from '@/lib/categories-data'
+import Link from 'next/link'
+import { ChevronDown, ChevronRight, Loader2, Search, Sparkles, X } from 'lucide-react'
+import { MAIN_CATEGORIES, type CategoryGroup, type MainCategory } from '@/lib/categories-data'
+import { FUTURE_CATEGORY } from '@/lib/future-entry'
 import styles from './JogarHub.module.css'
 
 const GROUPS: { id: CategoryGroup | 'todos'; label: string }[] = [
@@ -37,9 +39,16 @@ const CATEGORY_ART: Record<string, { subtitle: string; accent: string; shortName
   'cinema-tv': { subtitle: 'Filmes, séries e televisão', accent: '#eba79f' },
   'desafio-visual': { subtitle: 'Imagens e observação', accent: '#9ddce8' },
   'modo-maluco': { subtitle: 'Lógica, caos e surpresas', accent: '#e8afd9' },
+  [FUTURE_CATEGORY.slug]: { subtitle: FUTURE_CATEGORY.subtitle, accent: '#86f0d7' },
 }
 const order = Object.keys(CATEGORY_ART)
-const categories = [...MAIN_CATEGORIES].sort((a, b) => {
+const futureDisplayCategory: MainCategory = {
+  id: FUTURE_CATEGORY.slug, slug: FUTURE_CATEGORY.slug, name: FUTURE_CATEGORY.name, emoji: '🔮',
+  group: 'especial_caos', tone: 'emerald', icon: Sparkles, description: FUTURE_CATEGORY.subtitle,
+  difficultyDefault: 'Variado', subcategories: [], tags: ['prever', 'previsões', 'futuro', 'palpites'],
+}
+// The prediction category is part of the visible catalog, not the static quiz registry.
+const categories = [...MAIN_CATEGORIES, futureDisplayCategory].sort((a, b) => {
   const rank = (slug: string) => order.includes(slug) ? order.indexOf(slug) : order.length
   return rank(a.slug) - rank(b.slug)
 })
@@ -118,22 +127,31 @@ export function CategoryCatalog({ loadingAction, onSelect }: {
         const Icon = cat.icon
         const count = counts[cat.slug]
         const selected = loadingAction === cat.slug
-        return <button key={cat.slug} type="button" className={styles.categoryCard} data-category={cat.slug}
-          style={{ '--category-accent': art?.accent || '#b9dfc4' } as React.CSSProperties}
-          onClick={() => onSelect(cat.slug)} disabled={!!loadingAction} aria-label={`Jogar ${cat.name}`} title={cat.description}>
+        const future = cat.slug === FUTURE_CATEGORY.slug
+        const appearance = {
+          className: styles.categoryCard,
+          'data-category': cat.slug,
+          style: { '--category-accent': art?.accent || '#b9dfc4' } as React.CSSProperties,
+          'aria-label': `Jogar ${cat.name}`,
+          title: cat.description,
+        }
+        const content = <>
           {/* Local art is decorative; the card's canonical title supplies its accessible name. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={styles.categoryArt} src={cat.slug === 'academia-acorda' ? '/images/categories/academia-acorda.svg' : `/images/categories/${cat.slug}.webp`} alt="" loading="lazy" decoding="async" width={768} height={432}/>
+          <img className={styles.categoryArt} src={future ? FUTURE_CATEGORY.image : cat.slug === 'academia-acorda' ? '/images/categories/academia-acorda.svg' : `/images/categories/${cat.slug}.webp`} alt="" loading="lazy" decoding="async" width={768} height={432}/>
           <span className={styles.categoryShade} aria-hidden="true"/>
           <span className={styles.categoryTop}>
             <span className={styles.categoryIcon}>{selected ? <Loader2 className={styles.spin} size={19} aria-hidden="true"/> : <Icon className={styles.categoryIconGlyph}/>}</span>
-            {Number.isInteger(count) ? <span className={styles.categoryCount}>{count.toLocaleString('pt-PT')} <small>perg.</small></span> : cat.special ? <span className={styles.categoryCount}>Especial</span> : null}
+            {future ? <span className={styles.categoryCount}>Categoria {FUTURE_CATEGORY.number}</span> : Number.isInteger(count) ? <span className={styles.categoryCount}>{count.toLocaleString('pt-PT')} <small>perg.</small></span> : cat.special ? <span className={styles.categoryCount}>Especial</span> : null}
           </span>
           <span className={styles.categoryBottom}>
             <span className={styles.categoryCopy}><strong>{art?.shortName || cat.name}</strong><small>{art?.subtitle || cat.description}</small></span>
             <ChevronRight className={styles.categoryArrow} size={18} aria-hidden="true"/>
           </span>
-        </button>
+        </>
+        return future
+          ? <Link key={cat.slug} href={FUTURE_CATEGORY.href} {...appearance}>{content}</Link>
+          : <button key={cat.slug} type="button" onClick={()=>onSelect(cat.slug)} disabled={!!loadingAction} {...appearance}>{content}</button>
       })}
     </div> : <div className={styles.categoryEmpty}><Search aria-hidden="true" size={22}/><strong>Nenhuma categoria encontrada</strong><span>Experimenta outro tema ou elimina os filtros.</span><button type="button" onClick={clearFilters}>Ver todas as categorias</button></div>}
   </section>

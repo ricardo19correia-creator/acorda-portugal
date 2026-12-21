@@ -1,5 +1,6 @@
 'use client'
 
+import { FUTURE_CATEGORY, isFutureCategory } from '@/lib/future-entry'
 import { canUseMeritArena } from '@/lib/merit-arenas'
 
 import React, { useState, useEffect, useRef, useMemo, useCallback, Suspense, Component, type ReactNode, type ErrorInfo } from 'react'
@@ -167,10 +168,12 @@ function JogarContainer() {
     searchParams?.get('arena_id')
 
   // Uma partida só começa após uma ação explícita do utilizador (parâmetros de partida presentes)
-  const isMatch = Boolean(rawCategoryParam || districtParam || cityParam || gameParam || playParam || isEventMatch)
+  const futureCategory = isFutureCategory(rawCategoryParam)
+  const isMatch = !futureCategory && Boolean(rawCategoryParam || districtParam || cityParam || gameParam || playParam || isEventMatch)
 
   // Read the operational switch once before each new match. Never interrupt a running quiz.
   const gateKey=isMatch?searchParams.toString():''
+  useEffect(() => { if (futureCategory) router.replace(FUTURE_CATEGORY.href) }, [router, futureCategory])
   const [gameGate,setGameGate]=useState<{key:string;blocked:string|null}|null>(null)
   const [gateRetry,setGateRetry]=useState(0)
   useEffect(()=>{
@@ -305,6 +308,10 @@ function JogarContainer() {
       </div>
     )
   }
+
+  if(futureCategory) return <main className="grid min-h-[50dvh] place-items-center text-white">
+    <a href={FUTURE_CATEGORY.href}>Abrir Desafia o Futuro</a>
+  </main>
 
   if(isMatch&&user&&(gameGate?.key!==gateKey||gameGate.blocked)){
     return <div className="min-h-[100dvh] grid place-items-center bg-slate-950 text-white p-5"><div className="max-w-md rounded-3xl border border-white/15 bg-slate-900 p-6 text-center space-y-4">
