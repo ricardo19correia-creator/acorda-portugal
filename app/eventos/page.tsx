@@ -3,7 +3,6 @@
 import React, { Suspense } from 'react'
 import { BackgroundFx } from '@/components/background-fx'
 import { SiteHeader } from '@/components/site-header'
-import { FuturoTeaser } from '@/components/events/futuro-teaser'
 
 export default function EventosPage() {
   return (
@@ -24,7 +23,7 @@ export default function EventosPage() {
           >
             <section className="mx-auto max-w-5xl space-y-5 px-4 py-8">
               <header><p className="text-xs font-bold uppercase tracking-widest text-cyan-300">Acorda Portugal</p><h1 className="mt-1 text-3xl font-black text-white">Eventos</h1></header>
-              <FuturoTeaser />
+              <p className="rounded-2xl border border-white/10 bg-slate-950/70 p-5 text-slate-300">Neste momento não há eventos ativos.</p>
             </section>
           </Suspense>
         </main>
