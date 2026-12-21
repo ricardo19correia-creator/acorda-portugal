@@ -34,6 +34,7 @@ public class MainActivity extends BridgeActivity {
     private int videoWidth = 1, videoHeight = 1;
     private ImageView openingBackdrop;
     private boolean destroyed;
+    private boolean activityReady;
     private final Runnable recover = () -> finishOpening();
 
     @Override
@@ -41,6 +42,7 @@ public class MainActivity extends BridgeActivity {
         SplashScreen splashScreen = SplashScreen.installSplashScreen(this);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         super.onCreate(savedInstanceState);
+        activityReady = true;
         enterImmersiveMode();
         splashScreen.setOnExitAnimationListener(provider -> provider.remove());
         getWindow().setBackgroundDrawable(new ColorDrawable(Color.BLACK));
@@ -55,6 +57,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void startOpening() {
+        if (opening != null || destroyed) return;
         opening = new FrameLayout(this);
         opening.setBackgroundColor(Color.BLACK);
         opening.setClickable(true);
@@ -167,7 +170,7 @@ public class MainActivity extends BridgeActivity {
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         // Explicit launcher re-entry can replay the intro; OAuth/deep links never do.
-        if (Intent.ACTION_MAIN.equals(intent.getAction()) && intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+        if (activityReady && intent != null && Intent.ACTION_MAIN.equals(intent.getAction()) && intent.hasCategory(Intent.CATEGORY_LAUNCHER)
                 && opening == null && !destroyed) startOpening();
     }
 
