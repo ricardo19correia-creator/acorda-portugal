@@ -20,6 +20,7 @@ async function main() {
     const run = args => execFileSync(ffmpeg,['-hide_banner','-loglevel','error','-y',...args],{stdio:'inherit'})
     const compat = path.join(dir,'inviktus-flow-compat-v8.mp4')
     run(['-i',source,'-c:v','libx264','-profile:v','baseline','-level','3.1','-pix_fmt','yuv420p','-crf','18','-c:a','aac','-b:a','128k','-movflags','+faststart',compat])
+    run(['-ss','4.2','-i',source,'-frames:v','1','-vf','scale=24:-1,scale=360:640:flags=bilinear','-c:v','libwebp','-quality','85',path.join(dir,'inviktus-opening-backdrop.webp')])
     run(['-i',source,'-f','null','-'])
     run(['-i',compat,'-f','null','-'])
     // Preserve release scripts' existing packaging contract; these all contain

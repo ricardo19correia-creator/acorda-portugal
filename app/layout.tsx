@@ -198,7 +198,9 @@ html.ap-launch-intro, html.ap-launch-intro body { background:#000 !important; ov
 html.ap-launch-intro #ap-launch-screen { display:block; }
 html.ap-launch-intro body > :not(#ap-launch-screen) { visibility:hidden !important; }
 #ap-launch-video { position:absolute; inset:0; width:100%; height:100%; max-width:none; max-height:none; object-fit:contain; object-position:center; background:#000; border:0; pointer-events:none; }
-#ap-launch-video[data-landscape="true"] { object-fit:cover; }
+#ap-launch-screen::before { content:''; position:absolute; inset:-5%; background:url('/videos/inviktus-opening-backdrop.webp') center / cover no-repeat; filter:blur(16px); transform:scale(1.05); }
+#ap-launch-video { background:transparent; }
+#ap-launch-video[data-landscape="true"] { object-fit:contain; }
 #ap-launch-video::-webkit-media-controls { display:none !important; }
 #ap-launch-video::-webkit-media-controls-start-playback-button { display:none !important; -webkit-appearance:none; }
 #ap-launch-video::-webkit-media-controls-overlay-play-button { display:none !important; -webkit-appearance:none; }
@@ -299,7 +301,7 @@ html.ap-arena-match #mobile-bottom-dock {
   media.controls = false;
   media.loop = false;
   if (landscape) media.setAttribute('data-landscape', 'true');
-  media.src = landscape ? '/videos/inviktus-landscape-v9.mp4' : '/videos/inviktus-flow-v8.mp4';
+  media.src = '/videos/inviktus-flow-v8.mp4';
   play();
 })();
         ` }} />

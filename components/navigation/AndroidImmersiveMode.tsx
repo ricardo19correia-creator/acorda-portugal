@@ -36,6 +36,10 @@ export function AndroidImmersiveMode() {
     const onResume = () => hideBars(true)
     const onVisibility = () => { if (!document.hidden) onResume() }
     const onGameTap = () => hideBars()
+    const onViewportChange = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => hideBars(true), 500)
+    }
     const onFocusOut = () => {
       clearTimeout(timer)
       timer = setTimeout(() => hideBars(true), 350)
@@ -43,6 +47,8 @@ export function AndroidImmersiveMode() {
 
     onResume()
     window.addEventListener('focus', onResume)
+    window.addEventListener('resize', onViewportChange)
+    window.visualViewport?.addEventListener('resize', onViewportChange)
     document.addEventListener('visibilitychange', onVisibility)
     document.addEventListener('click', onGameTap)
     document.addEventListener('focusout', onFocusOut)
@@ -61,6 +67,8 @@ export function AndroidImmersiveMode() {
       disposed = true
       clearTimeout(timer)
       window.removeEventListener('focus', onResume)
+      window.removeEventListener('resize', onViewportChange)
+      window.visualViewport?.removeEventListener('resize', onViewportChange)
       document.removeEventListener('visibilitychange', onVisibility)
       document.removeEventListener('click', onGameTap)
       document.removeEventListener('focusout', onFocusOut)

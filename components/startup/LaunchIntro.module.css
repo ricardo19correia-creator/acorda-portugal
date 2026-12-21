@@ -3,5 +3,6 @@
   overflow:hidden; isolation:isolate; background:#000;
 }
 :global(html.ap-launch-intro) .screen { display:grid; place-items:center; }
-.video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000; }
+.screen::before { content:''; position:absolute; inset:-5%; background:url('/videos/inviktus-opening-backdrop.webp') center / cover no-repeat; filter:blur(16px); transform:scale(1.05); }
+.video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:transparent; }
 @media(prefers-reduced-motion:reduce) { :global(html.ap-launch-intro) .screen { display:none; } }

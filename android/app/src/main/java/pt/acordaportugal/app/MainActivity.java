@@ -3,6 +3,11 @@ package pt.acordaportugal.app;
 import android.content.Intent;
 import android.content.res.AssetFileDescriptor;
 import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.media.MediaMetadataRetriever;
+import android.os.Build;
+import android.view.WindowManager;
+import android.widget.ImageView;
 import android.graphics.SurfaceTexture;
 import android.graphics.drawable.ColorDrawable;
 import android.media.MediaPlayer;
@@ -14,7 +19,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import androidx.core.splashscreen.SplashScreen;
-import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -28,13 +32,16 @@ public class MainActivity extends BridgeActivity {
     private boolean resumed;
     private boolean prepared;
     private int videoWidth = 1, videoHeight = 1;
-    private int restoreBars;
+    private ImageView openingBackdrop;
+    private boolean destroyed;
     private final Runnable recover = () -> finishOpening();
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         SplashScreen splashScreen = SplashScreen.installSplashScreen(this);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         super.onCreate(savedInstanceState);
+        enterImmersiveMode();
         splashScreen.setOnExitAnimationListener(provider -> provider.remove());
         getWindow().setBackgroundDrawable(new ColorDrawable(Color.BLACK));
         if (getBridge() != null && getBridge().getWebView() != null) {
@@ -51,9 +58,18 @@ public class MainActivity extends BridgeActivity {
         opening = new FrameLayout(this);
         opening.setBackgroundColor(Color.BLACK);
         opening.setClickable(true);
+        // Keep all original video pixels visible. Extend the picture behind the
+        // intact foreground, instead of cropping the logo or stretching it.
+        openingBackdrop = new ImageView(this);
+        openingBackdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        openingBackdrop.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        opening.addView(openingBackdrop, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        prepareBackdrop(opening, openingBackdrop);
         film = new TextureView(this);
         film.setOpaque(true);
-        opening.addView(film, new FrameLayout.LayoutParams(1, 1, Gravity.CENTER));
+        videoWidth = 360; videoHeight = 640;
+        opening.addView(film, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
         opening.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> fitFilm());
         film.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
             @Override public void onSurfaceTextureAvailable(SurfaceTexture texture, int w, int h) {
@@ -94,17 +110,65 @@ public class MainActivity extends BridgeActivity {
             }
             @Override public void onSurfaceTextureUpdated(SurfaceTexture texture) {}
         });
-        WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(getWindow().getDecorView());
-        restoreBars = 0;
-        if (insets == null || insets.isVisible(WindowInsetsCompat.Type.statusBars()))
-            restoreBars |= WindowInsetsCompat.Type.statusBars();
-        if (insets == null || insets.isVisible(WindowInsetsCompat.Type.navigationBars()))
-            restoreBars |= WindowInsetsCompat.Type.navigationBars();
-        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        controller.hide(WindowInsetsCompat.Type.systemBars());
+        enterImmersiveMode();
         addContentView(opening, new ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         opening.postDelayed(recover, 18000);
+    }
+
+    private void enterImmersiveMode() {
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            WindowManager.LayoutParams attributes = getWindow().getAttributes();
+            attributes.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(attributes);
+        }
+        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        controller.hide(WindowInsetsCompat.Type.systemBars());
+    }
+
+    private void prepareBackdrop(FrameLayout owner, ImageView target) {
+        new Thread(() -> {
+            Bitmap frame = null;
+            MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+            try (AssetFileDescriptor asset = getResources().openRawResourceFd(selectOpeningResource())) {
+                retriever.setDataSource(asset.getFileDescriptor(), asset.getStartOffset(), asset.getLength());
+                frame = retriever.getFrameAtTime(4200000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+                if (frame == null) return;
+                // Downsample then let ImageView upscale: a lightweight soft-focus
+                // extension that works even on Android versions without RenderEffect.
+                int w = 24;
+                int h = Math.max(1, Math.round(w * (float) frame.getHeight() / frame.getWidth()));
+                Bitmap soft = Bitmap.createScaledBitmap(frame, w, h, true);
+                if (soft != frame) frame.recycle();
+                frame = null;
+                runOnUiThread(() -> {
+                    if (!destroyed && opening == owner && openingBackdrop == target) {
+                        target.setImageBitmap(soft);
+                    } else { soft.recycle(); }
+                });
+            } catch (Exception ignored) {
+                // Intro still plays normally if the decorative backdrop cannot decode.
+            } finally {
+                if (frame != null) frame.recycle();
+                try { retriever.release(); } catch (Exception ignored) {}
+            }
+        }, "inviktus-opening-backdrop").start();
+    }
+
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && !destroyed) enterImmersiveMode();
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        // Explicit launcher re-entry can replay the intro; OAuth/deep links never do.
+        if (Intent.ACTION_MAIN.equals(intent.getAction()) && intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+                && opening == null && !destroyed) startOpening();
     }
 
     private int selectOpeningResource() {
@@ -136,17 +200,15 @@ public class MainActivity extends BridgeActivity {
         if (surface != null) { surface.release(); surface = null; }
         film = null;
         if (old.getParent() instanceof ViewGroup) ((ViewGroup) old.getParent()).removeView(old);
-        if (restoreBars != 0) {
-            WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).show(restoreBars);
-        }
+        openingBackdrop = null;
+        if (!destroyed) enterImmersiveMode();
     }
 
     @Override public void onResume() {
         super.onResume();
         resumed = true;
+        enterImmersiveMode();
         if (opening != null) {
-            WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())
-                .hide(WindowInsetsCompat.Type.systemBars());
             opening.removeCallbacks(recover);
             if (!prepared) opening.postDelayed(recover, 18000);
             if (prepared && player != null) player.start();
@@ -159,6 +221,7 @@ public class MainActivity extends BridgeActivity {
         super.onPause();
     }
     @Override public void onDestroy() {
+        destroyed = true;
         finishOpening();
         super.onDestroy();
     }
