@@ -1496,3 +1496,8 @@ html[data-ap-reduced-motion] *::after {
 @keyframes futureArtFloat{50%{transform:scale(1.045) translateX(-2px)}}
 @media(max-width:480px){.future-hero{padding:18px!important;min-height:190px}.future-hero>p{max-width:70%}.future-title{max-width:82%}.future-orb{right:1%;opacity:.8}.future-theme-card{min-height:92px;gap:9px}.future-theme-emblem{flex-basis:34px;height:34px;font-size:20px}.future-theme-copy strong{font-size:17px}}
 @media(prefers-reduced-motion:reduce){.future-hero::after,.future-edition::after,.future-ranking::after,.future-theme-card::after,.future-orb i,.future-orb span,.future-theme-art{animation:none}.future-theme-card{transition:none}}
+
+/* Future is a single screen; the global dock remains outside the fixed playing surface. */
+html:has([data-future-play="horizonte"]),html:has([data-future-play="horizonte"]) body{overflow:hidden;overscroll-behavior:none;height:100%}
+html:has([data-future-play="horizonte"]) #app-main-layout{min-height:0;height:100dvh;padding-bottom:0}
+.future-playing,.future-playing-main{min-height:0;height:0}

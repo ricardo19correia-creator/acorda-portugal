@@ -70,3 +70,80 @@
 @keyframes buttonShine{0%,55%{transform:translateX(-110%)}85%,100%{transform:translateX(110%)}}
 @media(max-width:370px){.instrument{grid-template-columns:30px minmax(0,1fr) auto;gap:6px;padding:10px}.body{padding:14px}.body h1{font-size:23px}.save,.next{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.console::before,.signal i,.sceneGrid,.holoRing,.holoRingTwo,.holoCore,.scanLine,.option::after,.save::after{animation:none}}
+
+/* Fit the real viewport, not a min-height page. The action area is never under the dock. */
+.stage{position:fixed;inset:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)) 0 calc(var(--ap-dock-height,64px) + var(--ap-dock-safe-bottom,0px));min-height:0;height:auto;z-index:20;overflow:hidden}
+.layout{display:flex;flex-direction:column;gap:6px;min-height:0;height:100%;width:min(100% - 16px,880px);padding:6px 0 7px;box-sizing:border-box}
+.nav{flex:none;gap:6px;margin:0;min-width:0}
+.back{flex:1;min-width:0;justify-content:flex-start;min-height:36px;padding:5px 8px;line-height:1.15;font-size:clamp(12px,3.8vw,16px);text-align:left}
+.back svg{flex:none}.back span{min-width:0;overflow-wrap:anywhere}
+.index{flex:none;white-space:nowrap;display:flex;align-items:baseline;gap:5px;padding:5px 8px;font-size:18px}.index span{font-size:12px;white-space:nowrap}
+.console{flex:1;min-height:0;display:flex;flex-direction:column}
+.instrument{flex:none;grid-template-columns:30px minmax(0,1fr) auto;gap:7px;padding:7px 10px}
+.glyph{width:30px}.glyph svg{width:17px}
+.kicker,.overline{font-size:10px;line-height:1.2}
+.signal{margin:3px 0 0;font-size:10px;line-height:1.2}
+.window time,.window span{white-space:nowrap;font-size:10px}
+.body{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;padding:8px 10px 0;overflow-y:auto;overscroll-behavior:contain}
+.questionArea{flex:1 1 auto;min-height:min-content;display:flex;flex-direction:column;gap:5px}
+.overline{flex:none}
+.body h1{flex:none;margin:0;font-size:clamp(17px,4.7vw,27px);line-height:1.12;max-width:none;overflow-wrap:anywhere;text-wrap:pretty}
+.scene,.visual{flex:1 1 95px;min-height:42px;height:auto;max-height:200px;margin:0;border-radius:9px;position:relative}
+.scenePhoto{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.5;mask-image:linear-gradient(90deg,transparent 0%,#000 38%,#000);pointer-events:none}
+.scene::before{content:'';position:absolute;inset:0;background:linear-gradient(100deg,#05221eaa,#04161333 55%,#04201966);pointer-events:none;z-index:0}
+.artIcons{position:absolute;inset:4px 10px 14px;display:flex;align-items:center;justify-content:center;gap:clamp(9px,5vw,36px);color:#e4ffeb;perspective:500px}
+.artIcons span{display:grid;place-items:center;position:relative;height:min(70%,65px);aspect-ratio:1;border:1px solid #65ffb17a;border-radius:10px;background:linear-gradient(145deg,#193c30dd,#06150fbb);box-shadow:0 0 16px #2affb64a,inset 0 0 10px #8affbd22;animation:holoFloat 5s ease-in-out infinite}
+.artIcons span:nth-child(3){animation-delay:-2s}
+.artIcons span svg{width:68%;height:68%;filter:drop-shadow(0 0 5px #5effc6)}
+.artIcons .artMain{height:min(88%,88px);border-color:#ffe19b;color:#ffe9aa;box-shadow:0 0 17px #e6c45b66,inset 0 0 14px #f4d57f22;animation-delay:-1s}
+.artIcons .artMain svg{filter:drop-shadow(0 0 6px #ffd879)}
+.sceneCaption{font-size:8px;bottom:3px;white-space:nowrap;max-width:95%;overflow:hidden;text-overflow:ellipsis}
+.visual{display:grid;place-items:center;overflow:hidden;isolation:isolate}
+.visual img,.visual video{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:contain}
+.mediaExpand{position:absolute;right:4px;bottom:4px;z-index:1;display:flex;align-items:center;gap:4px;padding:5px 7px;background:#051a17ef;color:#d4ffeb;border:1px solid #71ffc280;border-radius:5px;font-size:10px;line-height:1;min-height:27px}
+.answerArea{flex:none;display:flex;flex-direction:column;gap:5px}
+.options{gap:4px;margin:0}
+.options legend{margin:0 0 4px;font-size:12px;line-height:1.15}
+.option{grid-template-columns:25px minmax(0,1fr) auto;gap:6px;min-height:44px;padding:4px 7px;font-size:clamp(12px,3.8vw,16px);line-height:1.15}
+.option>span:nth-of-type(2){min-width:0;overflow-wrap:anywhere}
+.letter{min-height:25px;font-size:12px}
+.option small{font-size:9px}
+.body[data-many=true] .options{grid-template-columns:repeat(2,minmax(0,1fr))}
+.body[data-many=true] .option{grid-template-columns:22px minmax(0,1fr);font-size:clamp(11px,3.3vw,14px)}
+.body[data-many=true] .option small{grid-column:2}
+.details{margin:0;padding:5px 8px;min-height:30px;text-align:left;font-size:12px;color:#c1ffe3;line-height:1.1}
+.result{font-size:11px;line-height:1.15;margin:0}
+.actionArea{flex:none;padding:6px 10px 8px;background:linear-gradient(180deg,#071d17,#071811)}
+.footer{margin:0;gap:6px}
+.save,.next{min-height:44px;padding:5px 6px;font-size:clamp(11px,3.6vw,15px);line-height:1.1;white-space:normal}
+.save svg,.next svg{flex:none;width:15px}
+.live{min-height:0;margin:3px 0 0;line-height:1.1}.live:empty{display:none}
+.award,.receipt{font-size:11px;padding:3px 6px}.award svg,.receipt svg{width:14px;height:14px}
+.error{font-size:11px;margin:0 0 4px;line-height:1.15}
+.dialog{color:#e7fff3;border:1px solid #e6c984;border-radius:14px;background:linear-gradient(145deg,#12362a,#071610);padding:20px;max-width:min(90vw,540px);width:100%;max-height:80dvh;overflow:auto;box-shadow:0 0 30px #43ffad55;margin:auto}
+.dialog::backdrop{background:#000c}.dialog h2{font-size:18px;font-weight:800;margin:0 25px 12px 0}.dialog p{margin:10px 0;line-height:1.45;font-size:14px}.dialog a{color:#8cffd2;text-decoration:underline}
+.dialogClose{position:absolute;right:8px;top:8px;padding:5px;border:1px solid #e6c98466;border-radius:6px}
+.dialog img,.dialog video{display:block;width:100%;height:auto;max-height:58dvh;object-fit:contain;margin-top:22px}
+@media(min-width:1280px){.stage{bottom:0}.layout{padding:14px 0}.nav{gap:10px}.instrument{padding:12px}.body{padding:12px 18px 0;gap:10px}.actionArea{padding:10px 18px 14px}.option{min-height:46px}.scene,.visual{max-height:260px}}
+@media(max-height:700px){.layout{gap:4px;padding-block:4px}.instrument{padding:5px 8px}.glyph{width:26px}.body{padding:6px 8px 0;gap:4px}.questionArea{gap:4px}.scene,.visual{max-height:125px;flex-basis:70px}.body h1{font-size:clamp(16px,4.45vw,22px)}.actionArea{padding:5px 8px 6px}}
+@media(max-height:550px) and (orientation:portrait){.body h1{font-size:clamp(15px,4vw,18px)}.scene,.visual{flex-basis:42px;max-height:70px;min-height:32px}.sceneCaption{font-size:7px}.option{min-height:38px}.options legend{font-size:10px}.details{min-height:25px;font-size:11px}.back{min-height:32px}.save,.next{min-height:40px}}
+@media(orientation:landscape) and (max-height:700px){.layout{width:min(100% - 16px,1050px)}.body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:10px}.questionArea{min-height:0}.answerArea{align-self:start}.body h1{font-size:clamp(14px,3.8dvh,20px)}.scene,.visual{max-height:135px}.option{min-height:34px;font-size:12px}.body[data-many=true] .option{font-size:11px}.options legend{font-size:11px}.details{min-height:25px}.save,.next{min-height:36px}}
+@media(prefers-reduced-motion:reduce){.artIcons span{animation:none}}
+
+/* Adapt to the measured space even when a WebView reports unusual safe areas,
+   a question has six long options or the XP receipt becomes visible. */
+.body[data-fit=compact]{gap:3px;padding-top:5px}
+.body[data-fit=compact] .questionArea{gap:3px;flex-basis:0}
+.body[data-fit=compact] h1{font-size:clamp(15px,4.2vw,21px)}
+.body[data-fit=compact] .scene,.body[data-fit=compact] .visual{flex-basis:46px;min-height:34px}
+.body[data-fit=compact] .answerArea{gap:3px}
+.body[data-fit=compact] .option{min-height:40px;padding-block:3px}
+.body[data-fit=tight]{gap:2px;padding-top:4px}
+.body[data-fit=tight] .questionArea{gap:2px;flex-basis:0}
+.body[data-fit=tight] h1{font-size:clamp(14px,3.8vw,19px)}
+.body[data-fit=tight] .scene,.body[data-fit=tight] .visual{flex-basis:34px;min-height:30px}
+.body[data-fit=tight] .options,.body[data-fit=tight] .answerArea{gap:3px}
+.body[data-fit=tight] .option{min-height:36px;font-size:12px;padding-block:2px}
+.body[data-fit=tight][data-many=true] .option{font-size:11px}
+.body[data-fit=tight] .details{min-height:26px;padding-block:3px}
+@media(orientation:landscape) and (max-height:700px){.body[data-fit=compact] h1,.body[data-fit=tight] h1{font-size:clamp(14px,3.7dvh,18px)}}
