@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="432" viewBox="0 0 768 432">
+<rect width="768" height="432" rx="26" fill="#07181f"/><rect x="34" y="34" width="700" height="364" rx="18" fill="#0c2731" stroke="#61ddbb" stroke-opacity=".6"/>
+<g fill="none" stroke="#53bfaa" opacity=".22"><circle cx="645" cy="147" r="87"/><circle cx="645" cy="147" r="70"/><path d="M558 147h174M645 60v174"/></g>
+<g font-family="system-ui,sans-serif"><text x="75" y="92" fill="#79eccb" font-size="18" letter-spacing="3">BASQUETEBOL FEMININO</text><text x="75" y="155" fill="#f3fff9" font-size="37" font-weight="750">SC Coimbrões</text><text x="75" y="191" fill="#bbd3d4" font-size="20">frente a GDESSA Barreiro</text><text x="75" y="251" fill="#e1c68a" font-size="15" letter-spacing="2">LINHA A ALCANÇAR</text>
+<path d="M77 303h610" stroke="#62948c" stroke-width="2"/><path d="M308 269v59" stroke="#ffcc72" stroke-width="4"/><circle cx="308" cy="303" r="7" fill="#eac67e"/>
+<text x="308" y="352" text-anchor="middle" fill="#f8d38c" font-size="25" font-weight="700">69</text><text x="77" y="351" fill="#a5c9c4" font-size="15">50</text><text x="687" y="351" text-anchor="end" fill="#a5c9c4" font-size="15">100</text></g></svg>
