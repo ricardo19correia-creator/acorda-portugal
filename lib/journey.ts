@@ -1,10 +1,13 @@
 /** National Journey: separate from the historical prestige ranks. All thresholds are permanent. */
-export const JOURNEY_MAX = 1000
-export const JOURNEY_MAX_XP = 3_000_000
+export const JOURNEY_MAX = 2027
+const LEGACY_MAX_STEPS = 999
+const LEGACY_MAX_XP = 3_000_000
 export function journeyThreshold(level: number) {
-  const n = Math.min(999, Math.max(0, Math.floor(level || 1) - 1))
-  return Math.floor(250 * n + (JOURNEY_MAX_XP - 250 * 999) * n * n / (999 * 999))
+  const n = Math.min(JOURNEY_MAX - 1, Math.max(0, Math.floor(level || 1) - 1))
+  // Retain every existing threshold; extend the curve without changing past XP.
+  return Math.floor(250 * n + (LEGACY_MAX_XP - 250 * LEGACY_MAX_STEPS) * n * n / (LEGACY_MAX_STEPS * LEGACY_MAX_STEPS))
 }
+export const JOURNEY_MAX_XP = journeyThreshold(JOURNEY_MAX)
 export function journeyProgress(xp: number) {
   const total = Number.isFinite(xp) ? Math.max(0, Math.floor(xp)) : 0
   let low = 1, high = JOURNEY_MAX
@@ -77,7 +80,8 @@ export function recordMastery(state: JourneyState, answers: {id:string;category:
 export function eligibleRewards(state: JourneyState, xp: number) {
   const rewards: JourneyReward[] = []
   for (const [slug] of MASTERY_CATEGORIES) for (let l=1; l<=masteryLevel(state.correctIds[slug]?.length || 0); l++) rewards.push(masteryReward(slug,l))
-  for (const level of JOURNEY_MILESTONES) if (journeyProgress(xp).level >= level) rewards.push(journeyReward(level))
+  const earnedLevel = journeyProgress(xp).level
+  for (const level of JOURNEY_MILESTONES) if (earnedLevel >= level) rewards.push(journeyReward(level))
   return rewards.filter(r => !state.claimed.includes(r.id))
 }
 export const DIFFICULTY_NAMES = ['Fácil','Normal','Difícil','Especialista','Lendária'] as const

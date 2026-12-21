@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { Crown, ChevronRight, Check, Gift, Lock, Trophy } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
 import { SiteHeader } from '@/components/site-header'
-import { journeyProgress, MASTERY_CATEGORIES, MASTERY_TARGETS, masteryLevel, masteryReward, JOURNEY_MILESTONES, journeyReward, type JourneyReward } from '@/lib/journey'
+import { journeyProgress, JOURNEY_MAX, MASTERY_CATEGORIES, MASTERY_TARGETS, masteryLevel, masteryReward, JOURNEY_MILESTONES, journeyReward, type JourneyReward } from '@/lib/journey'
 import s from './Journey.module.css'
 type Snapshot={xp:number;coins:number;claimed:string[];ready:string[];categories:Record<string,number>}
 export default function JourneyBoard(){
@@ -33,16 +33,16 @@ export default function JourneyBoard(){
     data?.claimed.includes(reward.id)?<span className={s.state}><Check size={12} style={{display:'inline'}}/> Recebido</span>:
     data?.ready.includes(reward.id)?<button className={s.claim} disabled={!!busy} onClick={()=>void claim(reward)}>{busy===reward.id?'A recolher…':<><Gift size={14}/> Recolher</>}</button>:
     <span className={s.state}><Lock size={12} style={{display:'inline'}}/> {data?'Por desbloquear':'Por confirmar'}</span>
-  return <main className={s.page} data-journey-board="national-1000">
+  return <main className={s.page} data-journey-board={"national-"+JOURNEY_MAX}>
     <SiteHeader/>
     <div className={s.content}>
       <section className={s.hero}><div className={s.heroTop}><div><span className={s.kicker}>Acorda Portugal · Progressão oficial</span><h1>Jornada<br/>Nacional</h1><p>Conhece. Evolui. Deixa a tua marca.</p></div><div className={s.medal}><Crown aria-hidden="true"/></div></div>
-        {prog?<><div className={s.level}>{prog.level}<small> / 1000</small></div><div className={s.track} role="progressbar" aria-label="Progresso para o próximo nível" aria-valuenow={Math.round(prog.percent)}><i style={{width:prog.percent+'%'}}/></div><div className={s.info}><span>{prog.xp.toLocaleString('pt-PT')} XP</span><span>{prog.level===1000?'Nível máximo':prog.remaining.toLocaleString('pt-PT')+' XP para subir'}</span></div><div className={s.stats}><div className={s.stat}><b>{Object.values(data!.categories).filter(c=>c>=90).length}/18</b><span>Maestrias máximas</span></div><div className={s.stat}><b>{data!.ready.length}</b><span>Prémios disponíveis</span></div><div className={s.stat}><b>{data!.claimed.length}</b><span>Prémios recebidos</span></div></div></>:<p>{authResolved&&!user?'Inicia sessão para evoluíres e desbloqueares prémios.':'A confirmar o teu progresso…'}</p>}
+        {prog?<><div className={s.level}>{prog.level}<small> / {JOURNEY_MAX.toLocaleString('pt-PT')}</small></div><div className={s.track} role="progressbar" aria-label="Progresso para o próximo nível" aria-valuenow={Math.round(prog.percent)}><i style={{width:prog.percent+'%'}}/></div><div className={s.info}><span>{prog.xp.toLocaleString('pt-PT')} XP</span><span>{prog.level===JOURNEY_MAX?'Nível máximo':prog.remaining.toLocaleString('pt-PT')+' XP para subir'}</span></div><div className={s.stats}><div className={s.stat}><b>{Object.values(data!.categories).filter(c=>c>=90).length}/18</b><span>Maestrias máximas</span></div><div className={s.stat}><b>{data!.ready.length}</b><span>Prémios disponíveis</span></div><div className={s.stat}><b>{data!.claimed.length}</b><span>Prémios recebidos</span></div></div></>:<p>{authResolved&&!user?'Inicia sessão para evoluíres e desbloqueares prémios.':'A confirmar o teu progresso…'}</p>}
       </section>
       {notice&&<div className={s.notice} role="status">{notice}</div>}
       {error&&<div className={s.notice+' '+s.error} role="alert">{error} <button className={s.retry} onClick={()=>void refresh()}>Tentar novamente</button></div>}
       {authResolved&&!user&&<Link href="/entrar" className={s.claim}>Iniciar sessão <ChevronRight size={14}/></Link>}
-      <section><div className={s.sectionHeading}><h2>Prémios por nível</h2><small>14 prémios únicos</small></div><p className={s.muted}>O teu XP anterior conta integralmente. O prestígio histórico não muda.</p><div className={s.milestones}>{JOURNEY_MILESTONES.map(level=>{const r=journeyReward(level);return <article key={level} className={s.milestone}><span className={s.kicker}>Nível</span><strong>{level}</strong><p>{r.label}</p>{renderClaim(r)}</article>})}</div><div className={s.meritReward}><MeritArenaScene arena="arena_journey_1000"/><span>RECOMPENSA MÁXIMA · NÍVEL 1000</span></div></section>
+      <section><div className={s.sectionHeading}><h2>Prémios por nível</h2><small>14 prémios únicos</small></div><p className={s.muted}>O teu XP anterior conta integralmente. O prestígio histórico não muda.</p><div className={s.milestones}>{JOURNEY_MILESTONES.map(level=>{const r=journeyReward(level);return <article key={level} className={s.milestone}><span className={s.kicker}>Nível</span><strong>{level}</strong><p>{r.label}</p>{renderClaim(r)}</article>})}</div><div className={s.meritReward}><MeritArenaScene arena="arena_journey_1000"/><span>TRONO DA NAÇÃO · NÍVEL 1.000</span></div></section>
       <section><div className={s.sectionHeading}><h2>Maestrias</h2><small>18 categorias · 10 níveis</small></div><p className={s.muted}>Cada pergunta oficial acertada pela primeira vez desde esta atualização conta para a sua categoria. Os acertos repetidos não dão progresso adicional.</p>
         <div className={s.grid}>{MASTERY_CATEGORIES.map(([slug,name,icon,color])=>{
           const count=data?.categories[slug]??0, level=masteryLevel(count), active=selected===slug
