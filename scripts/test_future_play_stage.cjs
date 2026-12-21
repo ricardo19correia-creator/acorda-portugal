@@ -6,7 +6,10 @@ const style=fs.readFileSync('components/future/FuturePlayStage.module.css','utf8
 const mod={exports:{}}
 const css=new Proxy({},{get:(_,key)=>key==='__esModule'?false:String(key)})
 const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText
-new Function('module','exports','require',compiled)(mod,mod.exports,id=>id.endsWith('.module.css')?css:require(id))
+const sceneMod={exports:{}}
+const sceneCompiled=ts.transpileModule(fs.readFileSync('components/future/FutureSceneArt.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText
+new Function('module','exports','require',sceneCompiled)(sceneMod,sceneMod.exports,require)
+new Function('module','exports','require',compiled)(mod,mod.exports,id=>id.endsWith('.module.css')?css:id==='./FutureSceneArt'?sceneMod.exports:require(id))
 const base={id:'fixture-q',title:'Qual será o resultado?',options:['Sim','Não'],closesAt:2e6,criterion:'Usar o resultado oficial',source:'https://example.test',status:'open'}
 const render=(q)=>renderToStaticMarkup(React.createElement(mod.exports.FuturePlayStage,{theme:'Portugal',index:0,total:10,question:q,serverNow:1e6,onBack(){},onNext(){},onSave(){throw Error('SSR must not call save')}}))
 const open=render(base)
@@ -43,3 +46,7 @@ console.log('PASS: subject-specific artwork, viewport-bound playing surface, doc
 
 assert.match(source,/new ResizeObserver\(fit\)/)
 assert.match(style,/\.body\[data-fit=tight\]/)
+assert.doesNotMatch(style,/\.body\{[^}]*overflow-y:auto/)
+assert.match(source,/available\/required/)
+assert.match(source,/FutureSceneArt/)
+

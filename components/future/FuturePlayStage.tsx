@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Clock3, Radar, Zap, ShoppingCart, ShoppingBag, Euro, CloudRain, Wind, Droplet, Thermometer, Plane, Rocket, Satellite, Cpu, Monitor, BookOpen, Film, Music, Mic, Trophy, Landmark, Vote, Briefcase, Home, Coins, Fuel, Package, Ship, BarChart3, Users, GraduationCap, HeartPulse, Shield, Laptop, MapPin, CircleDot, Flag, Camera, CalendarDays, Building2, Radio, X, Maximize2 } from 'lucide-react'
 import s from './FuturePlayStage.module.css'
+import { FutureSceneArt } from './FutureSceneArt'
 
 export type FuturePlayableQuestion = {
   id:string
@@ -144,13 +145,12 @@ export function futureArtSubject(question:Pick<FuturePlayableQuestion,'title'|'i
 function QuestionArt({question,theme}:{question:FuturePlayableQuestion;theme:string}){
  const subject=futureArtSubject(question,theme)
  const art=subjects[subject]
- const [Left,Main,Right]=art.icons
  const seed=Array.from(question.id).reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,0)
  const hue=seed%31-15
  return <div className={s.scene} data-art-subject={subject} aria-hidden="true">
-   <div className={s.scenePhoto} style={{backgroundImage:`url(/images/categories/${art.asset}.webp)`,filter:`hue-rotate(${hue}deg)`}}/>
-   <div className={s.sceneGrid}/><div className={s.holoRing}/><div className={s.holoRingTwo}/>
-   <div className={s.artIcons}><span><Left strokeWidth={1.5}/></span><span className={s.artMain}><Main strokeWidth={1.7}/></span><span><Right strokeWidth={1.5}/></span></div>
+   <div className={s.scenePhoto} style={{backgroundImage:`url(/images/merit-v2/${art.asset}.webp)`,filter:`hue-rotate(${hue}deg)`}}/>
+   <div className={s.sceneGrid}/>
+   <div className={s.cinemaArt}><FutureSceneArt subject={subject} id={question.id}/></div>
    <div className={s.sceneCaption}>{art.label} · Ilustração temática</div><div className={s.scanLine}/>
  </div>
 }
@@ -171,9 +171,11 @@ function PredictionStage({theme,index,total,question,serverNow,onSave,onBack,onN
   const infoDialog=useRef<HTMLDialogElement>(null)
   const mediaDialog=useRef<HTMLDialogElement>(null)
   const playingBody=useRef<HTMLDivElement>(null)
+  const playingContent=useRef<HTMLDivElement>(null)
   useEffect(()=>{
     const body=playingBody.current
-    if(!body)return
+    const content=playingContent.current
+    if(!body||!content)return
     let frame=0
     let disposed=false
     const fit=()=>{
@@ -181,19 +183,25 @@ function PredictionStage({theme,index,total,question,serverNow,onSave,onBack,onN
       cancelAnimationFrame(frame)
       frame=requestAnimationFrame(()=>{
         delete body.dataset.fit
-        if(body.scrollHeight>body.clientHeight+1)body.dataset.fit='compact'
-        if(body.scrollHeight>body.clientHeight+1)body.dataset.fit='tight'
-        // Extremely small viewports and enlarged accessibility text retain a
-        // scroll fallback, but the independent action area remains visible.
+        content.style.transform='none'
+        const available=content.clientHeight
+        if(available<=0)return
+        if(content.scrollHeight>available+1)body.dataset.fit='compact'
+        if(content.scrollHeight>available+1)body.dataset.fit='tight'
+        const required=Math.max(available,content.scrollHeight)
+        const scale=Math.min(1,available/required)
+        content.style.transform=scale<1?`scale(${scale})`:'none'
       })
     }
     const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(fit)
     observer?.observe(body)
+    const changes=typeof MutationObserver==='undefined'?null:new MutationObserver(fit)
+    changes?.observe(content,{childList:true,subtree:true,characterData:true})
     window.addEventListener('resize',fit)
     window.visualViewport?.addEventListener('resize',fit)
     void document.fonts?.ready.then(fit)
     fit()
-    return()=>{disposed=true;cancelAnimationFrame(frame);observer?.disconnect();window.removeEventListener('resize',fit);window.visualViewport?.removeEventListener('resize',fit)}
+    return()=>{disposed=true;cancelAnimationFrame(frame);observer?.disconnect();changes?.disconnect();window.removeEventListener('resize',fit);window.visualViewport?.removeEventListener('resize',fit)}
   },[question.id])
   useEffect(()=>{
     const start=performance.now()
@@ -229,7 +237,7 @@ function PredictionStage({theme,index,total,question,serverNow,onSave,onBack,onN
           <div><p className={s.kicker}>DESAFIA O FUTURO</p><p className={s.signal}><i data-open={status==='open'}/>{label[status]}</p></div>
           <div className={s.window}><Clock3 size={15}/><div><span>{status==='open'?'Fecha às':'Fecho'}</span><time dateTime={new Date(question.closesAt).toISOString()}>{closingFormat.format(question.closesAt)}</time></div></div>
         </header>
-        <div ref={playingBody} className={s.body} data-many={question.options.length>=4}>
+        <div ref={playingBody} className={s.body} data-many={question.options.length>=4}><div ref={playingContent} className={s.bodyInner}>
           <div className={s.questionArea}>
           <p className={s.overline}>Previsão {pad(index+1)}</p>
           <h1 id="future-question">{question.title}</h1>
@@ -256,7 +264,7 @@ function PredictionStage({theme,index,total,question,serverNow,onSave,onBack,onN
           {status!=='open'&&question.aiChoice!==undefined&&<p className={s.result}>Palpite da IA: {question.options[question.aiChoice]}</p>}
           {status==='resolved'&&question.result&&<p className={s.result}>Resultado oficial: <strong>{question.options[question.result.choice]}</strong> <a href={question.result.evidence} target="_blank" rel="noreferrer">Ver fonte</a></p>}
           </div>
-        </div>
+        </div></div>
         <div className={s.actionArea}>
           {error&&<p className={s.error} role="alert">{error}</p>}
           <div className={s.footer}>

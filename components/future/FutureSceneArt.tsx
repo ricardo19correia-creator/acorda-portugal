@@ -1,0 +1,55 @@
+'use client'
+
+import { useId } from 'react'
+
+/** Layered, vector-rendered themed dioramas. Decorative, never outcome cues. */
+export function FutureSceneArt({subject,id}:{subject:string;id:string}){
+ const uid=useId().replace(/[^a-zA-Z0-9_-]/g,'')
+ const key=Array.from(id).reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,0)
+ const hue=({education:44,parliament:42,football:151,basketball:26,tennis:75,rocket:194,satellite:205,rain:203,temperature:23,energy:175,renewable:154,finance:43,musicChart:276,cinema:218} as Record<string,number>)[subject]??(155+key%70)
+ const g=(name:string)=>`url(#${uid}-${name})`
+ const metal=g('metal'),dark=g('dark'),gold=g('gold'),glass=g('glass'),white=g('paper')
+ const line='#bdfcf0'
+ const box=(x:number,y:number,w:number,h:number,d=12,fill=metal)=> <g><path d={`M${x} ${y}l${d} -${d/2}h${w}l-${d} ${d/2}Z`} fill={glass}/><path d={`M${x+w} ${y}l${d} -${d/2}v${h}l-${d} ${d/2}Z`} fill={dark}/><rect x={x} y={y} width={w} height={h} rx="2" fill={fill} stroke="#baf8db" strokeOpacity=".33"/></g>
+ const building=(school=false)=><g>{box(237,70,166,65,21,dark)}<path d="M225 72 320 24 419 72Z" fill={gold} stroke="#fff1ba" strokeWidth="1.5"/><path d="M244 69 320 36 397 69Z" fill={dark}/>{[255,285,315,345,375].map((x,i)=><g key={x}>{box(x,76,11,48,5,metal)}{school&&i%2===0&&<rect x={x+13} y="86" width="12" height="16" rx="2" fill={glass}/>}</g>)}<path d="M230 132h180l12 6H218Z" fill={gold}/><path d="M218 139h204l12 6H206Z" fill={metal}/>{school&&<g><circle cx="320" cy="58" r="10" fill={dark} stroke="#f8e6a1"/><path d="M320 52v6l4 2" stroke="#f8e6a1" fill="none"/></g>}</g>
+ const book=(x:number,y:number,w:number,fill:string)=><g><path d={`M${x} ${y}l17 -7h${w}l-17 7Z`} fill={fill}/><path d={`M${x} ${y}v12h${w}v-12Z`} fill={white} stroke={fill} strokeWidth="3"/><path d={`M${x+w} ${y}l17 -7v12l-17 7Z`} fill={dark}/><path d={`M${x+4} ${y+5}h${w-8}`} stroke="#657873" opacity=".6"/></g>
+ const cap=<g><path d="M289 53 320 39 351 53 320 67Z" fill={gold} stroke="#fff3b9"/><path d="M300 59v10q20 15 40 0V59l-20 9Z" fill={dark} stroke="#8ee6cd"/><path d="M350 54v23" stroke="#ffe294" strokeWidth="2"/><circle cx="350" cy="80" r="3" fill="#ffe294"/></g>
+ const bars=<g>{[30,48,73,55,96].map((h,i)=><g key={i}>{box(231+i*34,133-h,23,h,9,i%2?gold:metal)}</g>)}<path d="M226 115 272 95 306 105 352 49 397 62" fill="none" stroke="#91ffdf" strokeWidth="2" strokeDasharray="4 5"/></g>
+ const globe=<g><circle cx="320" cy="85" r="56" fill={glass} stroke="#a9f6ec"/><ellipse cx="320" cy="85" rx="29" ry="56" fill="none" stroke={line} opacity=".7"/><path d="M265 85h110M274 60q46 25 92 0M274 110q46-25 92 0" fill="none" stroke={line} opacity=".6"/><path d="m295 43 15 8 4 17 20 9 10 16-17 8-7 24-13-8-4-24-20-10 5-16-5-13Z" fill={gold} opacity=".8"/><ellipse cx="320" cy="85" rx="81" ry="24" transform="rotate(-23 320 85)" fill="none" stroke="#f7e4a5" strokeDasharray="4 7"/></g>
+ const device=(screen=false)=><g>{box(246,42,148,88,10,dark)}<rect x="254" y="49" width="132" height="71" rx="4" fill={glass}/>{screen?<path d="M263 109 291 76 314 100 345 64 379 93" fill="none" stroke="#b8ffe6" strokeWidth="3"/>:<g>{box(295,66,50,37,8,gold)}{Array.from({length:6},(_,i)=><path key={i} d={`M${299+i*8} 57v9m0 37v9`} stroke="#e5ffc7" strokeWidth="2"/>)}<text x="321" y="89" textAnchor="middle" fill="#102b30" fontSize="13" fontWeight="bold">AI</text></g>}<path d="M307 130h26v12h31v5h-88v-5h31Z" fill={metal}/></g>
+ const rocket=<g><path d="M320 20Q349 43 346 94l-13 22h-26l-13-22Q291 43 320 20Z" fill={white} stroke="#bff8e9"/><path d="M320 20Q349 43 346 94l-13 22h-13Z" fill={metal}/><circle cx="320" cy="62" r="12" fill={glass} stroke="#e8f9ea" strokeWidth="3"/><path d="m294 83-20 33 32-10m40-23 20 33-32-10" fill={gold}/><path d="M307 115 320 151 333 115" fill={gold}/><path d="M315 115 320 143 325 115" fill="#fff5c3"/></g>
+ const satellite=<g transform="rotate(-15 320 80)">{box(294,51,52,68,11,metal)}<path d="M294 82h-19m71 0h19" stroke="#d7f4ed" strokeWidth="4"/>{[218,365].map(x=><g key={x}>{box(x,56,57,51,5,glass)}<path d={`M${x+19} 56v51m19-51v51M${x} 73h57m-57 17h57`} stroke="#c7edff" opacity=".7"/></g>)}<path d="M320 51V35m-19 0q19 15 38 0" fill="none" stroke="#ffe4a8" strokeWidth="3"/></g>
+ const ball=(type:string)=><g><circle cx="320" cy="82" r="57" fill={type==='basketball'?gold:type==='tennis'?metal:white} stroke="#e9fff0" strokeWidth="1.5"/>{type==='football'?<g fill={dark}><path d="m320 61 19 14-7 22h-24l-7-22Z"/><path d="m310 26 10 15 20-9-10-6M265 68l17 4 7 20-17 10-9-18M360 47l-7 23 22 5-4-19M300 129l10-17 22 2 9 18-21 7Z"/><path d="m320 41 0 20m19 14 14-5m-21 27 0 17m-24-17-19-5m12-17-19-3" stroke="#263b40" fill="none" strokeWidth="2"/></g>:<g fill="none" stroke={type==='tennis'?'#f3ffe0':'#24312f'} strokeWidth="3"><path d="M320 25v114M263 82h114M280 42q65 40 0 80M360 42q-65 40 0 80"/></g>}<ellipse cx="302" cy="55" rx="16" ry="9" fill="#fff" opacity=".25"/></g>
+ const note=<g><path d="M302 42v72M302 48l51-15v66M302 63l51-15" stroke={gold} strokeWidth="12" strokeLinecap="round" fill="none"/><ellipse cx="289" cy="116" rx="24" ry="15" transform="rotate(-18 289 116)" fill={metal}/><ellipse cx="340" cy="101" rx="24" ry="15" transform="rotate(-18 340 101)" fill={metal}/></g>
+ const film=<g>{box(251,67,138,67,11,dark)}<path d="m250 66 137-30 6 22-138 29Z" fill={gold}/>{[0,1,2,3,4].map(i=><path key={i} d={`m${255+i*26} ${65-i*5.7} 11 -3 13 19 -11 3Z`} fill={dark}/>)}<path d="m309 88 0 29 28-14Z" fill={glass}/></g>
+ const weather=<g>{[0,1,2].map((i)=><ellipse key={i} cx={280+i*39} cy={63+(i%2)*-15} rx="36" ry="26" fill={white}/>)}<rect x="255" y="61" width="132" height="24" rx="12" fill={white}/>{subject==='temperature'?<g>{box(312,83,16,43,5,gold)}<circle cx="320" cy="129" r="11" fill={gold}/></g>:[0,1,2,3,4].map(i=><path key={i} d={`M${267+i*26} 92l-8 22`} stroke="#85defb" strokeWidth="4" strokeLinecap="round"/>)}</g>
+ const turbine=<g>{[0,1,2].map((i)=><g key={i} transform={`translate(${232+i*83} ${i===1?0:15}) scale(${i===1?1:.8})`}><path d="M-5 138 0 59 5 138Z" fill={metal}/><circle cx="0" cy="59" r="8" fill={gold}/>{[0,120,240].map(a=><path key={a} transform={`rotate(${a} 0 59)`} d="M0 59-4 23 0 12 7 42Z" fill={white}/>)}</g>)}</g>
+ const bolt=<g><path d="M333 23 274 91h39l-13 52 68-76h-42Z" fill={gold} stroke="#fff8d5" strokeWidth="2"/><path d="M333 23 326 67h42l-68 76 23-61h-31Z" fill="#d2a141" opacity=".7"/></g>
+ const plane=<g><path d="M320 22q10 9 10 27v25l52 32v9l-52-15v24l14 11v6l-24-7-24 7v-6l14-11v-24l-52 15v-9l52-32V49q0-18 10-27Z" fill={white} stroke="#c6fce9" strokeWidth="1.5"/><path d="M320 22v112l24 7v-6l-14-11v-24l52 15v-9l-52-32V49q0-18-10-27Z" fill={metal}/></g>
+ const trade=<g>{box(249,66,74,45,11,gold)}{box(323,66,57,45,11,metal)}<path d="M232 111h171l-28 25H260Z" fill={metal} stroke="#d8ffdf"/><path d="M221 141q20-9 40 0t40 0 40 0 40 0 40 0" fill="none" stroke="#78e6ec" strokeWidth="3"/></g>
+ const house=<g>{box(251,75,138,58,18,metal)}<path d="m235 75 84-49 90 49-18 11-72-38-68 39Z" fill={gold}/><rect x="305" y="98" width="29" height="35" rx="2" fill={dark}/>{[265,348].map(x=><rect key={x} x={x} y="89" width="25" height="21" rx="2" fill={glass} stroke="#d6f6e8"/>)}</g>
+ const vote=<g>{box(259,73,122,60,18,metal)}<path d="M285 70h68" stroke="#092029" strokeWidth="5"/><path d="m301 30 55 15-12 37-54-16Z" fill={white} stroke="#d0ffe5"/><path d="m310 53 10 11 19-16" fill="none" stroke="#1f936b" strokeWidth="4"/></g>
+ const shield=<g><path d="M320 26 368 44v39q0 35-48 61-48-26-48-61V44Z" fill={metal} stroke="#d7fbe5" strokeWidth="2"/><path d="M320 36 357 50v32q0 28-37 51-37-23-37-51V50Z" fill={dark}/><path d="M313 57h14v22h22v14h-22v22h-14V93h-22V79h22Z" fill={gold}/></g>
+ const trophy=<g><path d="M287 38h66v35q0 30-33 42-33-12-33-42Z" fill={gold}/><path d="M287 46h-18q-5 46 32 43m52-43h18q5 46-32 43" fill="none" stroke="#f5d992" strokeWidth="7"/><path d="M314 111h12v19h19v10h-50v-10h19Z" fill={metal}/></g>
+ const people=<g>{[0,1,2].map(i=><g key={i} transform={`translate(${260+i*60} ${i===1?0:12})`}><circle cy="61" r="20" fill={i===1?gold:metal}/><path d="M-34 132V111q0-25 34-25t34 25v21Z" fill={i===1?gold:metal}/></g>)}</g>
+ const books=<g>{book(232,113,151,metal)}{book(241,97,145,gold)}{book(227,81,151,metal)}{cap}</g>
+ const education=<g transform="translate(-32 0)">{building(true)}<g transform="translate(78 37) scale(.74)">{books}</g></g>
+ const objects:Record<string,React.ReactNode>={education,parliament:building(),election:vote,defence:shield,health:shield,diplomacy:globe,retail:trade,consumer:people,energy:bolt,renewable:turbine,rain:weather,temperature:weather,climate:weather,jobs:people,housing:house,aviation:plane,trade,oil:trade,inflation:bars,banking:building(),finance:bars,market:bars,rocket,satellite,telescope:satellite,chip:device(),screen:device(true),computer:device(),tech:device(),football:ball('football'),basketball:ball('basketball'),tennis:ball('tennis'),sports:trophy,exhibit:building(),theatre:film,literature:books,concert:note,musicAward:note,musicChart:note,cinema:film,boxoffice:film,screenAward:trophy,people,geography:globe,portugal:building(),world:globe,news:device(true),culture:books,visual:device(true)}
+ return <svg viewBox="0 0 640 174" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+ <defs>
+ <linearGradient id={uid+'-metal'} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#e0fff5"/><stop offset=".25" stopColor={`hsl(${hue} 72% 61%)`}/><stop offset=".63" stopColor={`hsl(${hue} 62% 29%)`}/><stop offset="1" stopColor="#071822"/></linearGradient>
+ <linearGradient id={uid+'-dark'} x2="1" y2="1"><stop stopColor="#32555b"/><stop offset=".65" stopColor="#102532"/><stop offset="1" stopColor="#030a12"/></linearGradient>
+ <linearGradient id={uid+'-gold'} x2="1" y2="1"><stop stopColor="#fff5c7"/><stop offset=".26" stopColor="#e9cb76"/><stop offset=".68" stopColor="#9b6829"/><stop offset="1" stopColor="#50341c"/></linearGradient>
+ <linearGradient id={uid+'-glass'} x2="1" y2="1"><stop stopColor="#a1fff1" stopOpacity=".84"/><stop offset=".45" stopColor={`hsl(${hue} 77% 37%)`}/><stop offset="1" stopColor="#081d32"/></linearGradient>
+ <linearGradient id={uid+'-paper'} x2="1" y2="1"><stop stopColor="#fff"/><stop offset=".5" stopColor="#c9e8e4"/><stop offset="1" stopColor="#567779"/></linearGradient>
+ <radialGradient id={uid+'-halo'}><stop stopColor={`hsl(${hue} 80% 56%)`} stopOpacity=".37"/><stop offset="1" stopColor="#061322" stopOpacity="0"/></radialGradient>
+ </defs>
+ <ellipse cx="320" cy="92" rx="232" ry="87" fill={g('halo')}/>
+ <path d="M86 147 188 93M554 147 452 93M104 159h432" stroke="#8effdf" strokeOpacity=".23" fill="none"/>
+ <ellipse cx="320" cy="151" rx="152" ry="17" fill="#02070c" opacity=".85"/>
+ <ellipse cx="320" cy="145" rx="144" ry="14" fill={dark} stroke="#7cf9d5" strokeOpacity=".8"/>
+ <ellipse cx="320" cy="144" rx="125" ry="10" fill={glass} opacity=".47"/>
+ <ellipse cx="320" cy="145" rx="165" ry="21" stroke="#edcd7e" strokeOpacity=".55" fill="none" strokeDasharray="8 8"/>
+ <g className="future-object">{objects[subject]??device(true)}</g>
+ </svg>
+}
