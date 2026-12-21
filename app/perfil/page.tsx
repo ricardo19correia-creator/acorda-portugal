@@ -8,6 +8,8 @@ import { JourneyPocket } from '@/components/journey/JourneyPocket'
 import { AidArtwork } from '@/components/aid-artwork'
 import { formatPosition } from '@/lib/format-position'
 import { savePlayerIdentity, validatePlayerName } from '@/lib/profile-identity'
+import { parseUsername, usernameKey, USERNAME_RENAME_COST } from '@/lib/username-policy'
+import { requestUsername } from '@/lib/username-client'
 import { SiteHeader } from '@/components/site-header'
 import styles from '@/components/settings/PlayerConsole.module.css'
 
@@ -594,6 +596,10 @@ function PerfilContent() {
 
   // Formulário do Modal de Edição
   const [editName, setEditName] = useState('')
+  const [confirmRename, setConfirmRename] = useState(false)
+  const managedUsername = profile?.usernameChosen === true
+  const renameRequested = managedUsername && usernameKey(editName) !== usernameKey(displayName)
+
   const [editAvatar, setEditAvatar] = useState(DEFAULT_AVATAR.image)
   const [editAvatarId, setEditAvatarId] = useState(DEFAULT_AVATAR.id)
 
@@ -980,6 +986,7 @@ function PerfilContent() {
   }
 
   const openEditModal = () => {
+    setConfirmRename(false)
     setEditName(displayName)
     setEditAvatar(avatar)
     setEditAvatarId(equippedAvatarId)
@@ -994,6 +1001,7 @@ function PerfilContent() {
     const wantsEdit = searchParams.get('editar') === '1'
     if (wantsEdit && !handledEditLink.current) {
       handledEditLink.current = true
+      setConfirmRename(false)
       setEditName(profile.displayName || user.displayName || 'Jogador')
       setEditAvatar(profile.photoURL || avatar)
       setEditAvatarId(equippedAvatarId)
@@ -1056,19 +1064,29 @@ function PerfilContent() {
     }
     setIsSavingEdit(true)
     try {
-      const name = validatePlayerName(editName)
-      const saved = await savePlayerIdentity({ uid: currentUser.uid, displayName: name, ...(avatarTouched ? { avatarId: editAvatarId } : {}) })
-      if (auth.currentUser?.uid !== currentUser.uid) return
-      applySavedIdentity(saved, currentUser.uid)
-      // Firestore is authoritative. A failed Auth fallback must not undo a committed profile.
-      void updateProfile(currentUser, { displayName: saved.displayName, photoURL: new URL(saved.photoURL, 'https://acordaportugal.pt').href }).catch(() => {})
+      if (renameRequested) {
+        if (avatarTouched) throw new Error('Guarda a mudança de nome e a mudança de avatar separadamente.')
+        if (!confirmRename) throw new Error('Confirma que aceitas gastar 1.000 acordas.')
+        const saved = await requestUsername(currentUser,{name:parseUsername(editName).name,expectedCurrentName:displayName,confirmCost:USERNAME_RENAME_COST})
+        if (auth.currentUser?.uid !== currentUser.uid) return
+        setDisplayName(saved.displayName)
+        updateProfileLocally(prev=>prev?.uid===currentUser.uid?{...prev,displayName:saved.displayName,username:saved.displayName}:prev)
+        void updateProfile(currentUser,{displayName:saved.displayName}).catch(()=>{})
+      } else {
+        const name = managedUsername ? undefined : validatePlayerName(editName)
+        const saved = await savePlayerIdentity({uid:currentUser.uid,...(name===undefined?{}:{displayName:name}),...(avatarTouched?{avatarId:editAvatarId}:{})})
+        if (auth.currentUser?.uid !== currentUser.uid) return
+        applySavedIdentity(saved,currentUser.uid)
+        void updateProfile(currentUser,{displayName:saved.displayName,photoURL:new URL(saved.photoURL,'https://acordaportugal.pt').href}).catch(()=>{})
+      }
       setIsEditModalOpen(false)
+      setConfirmRename(false)
       if (searchParams.get('editar') === '1') {
         const params = new URLSearchParams(searchParams.toString())
         params.delete('editar')
         router.replace(params.size ? `/perfil?${params}` : '/perfil', { scroll: false })
       }
-      showToast('Perfil guardado e sincronizado no jogo.')
+      showToast(renameRequested ? 'Nome de utilizador guardado.' : 'Perfil guardado e sincronizado no jogo.')
     } catch (error) {
       setEditError(error instanceof Error && !('code' in error) ? error.message : 'Não foi possível guardar. Confirma a ligação e tenta novamente.')
     } finally { setIsSavingEdit(false) }
@@ -2994,9 +3012,12 @@ function PerfilContent() {
                 </div>
               </div>
 
-              <label className={styles.formLabel} htmlFor="edit-player-name">Nome público <span>{editName.length}/24</span></label>
-              <input id="edit-player-name" type="text" value={editName} onChange={event => setEditName(event.target.value)} maxLength={24} required autoComplete="nickname" disabled={isSavingEdit} placeholder="O teu nome no jogo" className={styles.editInput} />
+              <label className={styles.formLabel} htmlFor="edit-player-name">Nome de utilizador <span>{editName.length}/24</span></label>
+              <input id="edit-player-name" type="text" value={editName} onChange={event => { setEditName(event.target.value); setConfirmRename(false) }} maxLength={24} required autoComplete="nickname" disabled={isSavingEdit} placeholder="O teu nome no jogo" className={styles.editInput} />
 
+              {managedUsername && <p className={styles.formHint}>Mudar o nome custa 1.000 acordas. Alterar apenas o avatar é grátis.</p>}
+              {renameRequested && <label className={styles.formHint}><input type="checkbox" checked={confirmRename}
+                onChange={event=>setConfirmRename(event.target.checked)} disabled={isSavingEdit}/> Confirmo o débito de 1.000 acordas se o nome for guardado.</label>}
               <div className={styles.lockedTerritories}>
                 <div><span><MapPin size={13} /> DISTRITO</span><strong>{district || 'Portugal'}</strong><small><Lock size={11} /> Fixo</small></div>
                 <div><span><Building2 size={13} /> CIDADE</span><strong>{city || profile?.city || 'Não definida'}</strong><small><Lock size={11} /> Fixa</small></div>

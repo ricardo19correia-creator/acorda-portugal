@@ -24,6 +24,7 @@ import {
 
 import { restoreUserSession, checkUserSession, getSessionConfirmedAt, getVerifiedSessionId, isVerifiedSession, markSessionTerminated, forgetVerifiedSession, isSessionTerminated, terminateLocalSession } from '@/lib/session-manager'
 import { SESSION_CHECK_INTERVAL_MS, SESSION_OFFLINE_DEBOUNCE_MS, sessionConfirmationRemaining, sessionRetryDelay, sessionNextCheckDelay, shouldCheckSessionOnForeground, createVisibleSessionPoll } from '@/lib/session-recovery'
+import { UsernameOnboarding } from '@/components/username-onboarding'
 import { SessionConnectionNotice, type SessionGate } from '@/components/session-connection-notice'
 
 import {
@@ -514,6 +515,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               email: currentUser.email || data.email || '',
               displayName: nameVal,
               username: data.username || nameVal,
+              usernamePending: data.usernamePending === true,
+              usernameChosen: data.usernameChosen === true,
               district: districtVal,
               districtLocked: districtLockedVal,
               city: cityVal,
@@ -880,6 +883,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user?.uid, invalidateExclusiveSession])
 
   const pathname = usePathname()
+  const choosingFirstUsername = Boolean(user && profile?.uid === user.uid && profile?.usernamePending && !sessionGate && pathname !== '/entrar' && pathname !== '/login' && pathname !== '/registar')
   const isGameOrProfileRoute = Boolean(
     pathname?.startsWith('/jogar') ||
     pathname?.startsWith('/perfil') ||
@@ -1010,7 +1014,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         refreshProfile,
       }}
     >
-      <div style={{ display: 'contents' }} inert={Boolean(sessionGate)} aria-busy={Boolean(sessionGate)}>{children}</div>
+      <div style={{ display: 'contents' }} inert={Boolean(sessionGate) || choosingFirstUsername} aria-busy={Boolean(sessionGate)}>{children}</div>
       <SessionConnectionNotice
         gate={sessionGate}
         onRetry={() => retrySessionRef.current()}
@@ -1018,7 +1022,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       />
 
       {/* MODAL DE SELEÇÃO DE DISTRITO APENAS PARA UTILIZADORES AUTENTICADOS EM /jogar OU /perfil */}
-      {needsDistrictSelection && user && isGameOrProfileRoute && (
+      {choosingFirstUsername && user && <UsernameOnboarding key={user.uid} user={user} suggestedName={user.displayName}
+        onSaved={name=>setProfile(prev=>prev?.uid===user.uid?{...prev,usernamePending:false,usernameChosen:true,username:name,displayName:name}:prev)}
+        onLogout={()=>void performLogout('/entrar')}/>}
+      {needsDistrictSelection && !choosingFirstUsername && user && isGameOrProfileRoute && (
         <div className="fixed inset-0 z-[9999] bg-slate-950/98 backdrop-blur-xl flex items-center justify-center p-4">
           <div className="bg-slate-900 border-2 border-emerald-500 rounded-3xl p-8 max-w-md w-full text-center shadow-[0_0_50px_rgba(16,185,129,0.3)] space-y-6 animate-in fade-in duration-200">
             <div className="w-16 h-16 bg-emerald-500/20 border border-emerald-500/40 rounded-2xl flex items-center justify-center mx-auto text-3xl">

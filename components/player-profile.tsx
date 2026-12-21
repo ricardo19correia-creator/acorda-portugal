@@ -567,6 +567,7 @@ export function PlayerProfile() {
             <button
               type="button"
               onClick={() => {
+                if (user) { router.push('/perfil?editar=1'); return }
                 setEditing(!editing)
                 setSaveError(null)
               }}

@@ -63,11 +63,11 @@ export async function savePlayerIdentity(input: { uid: string; displayName?: str
       wins1v1: typeof data.wins1v1 === 'number' ? data.wins1v1 : (data.stats?.duelsWon || 0),
     }
     tx.set(publicRef, publicSnap.exists() ? {
-      displayName: publicName, name: publicName, photoURL, avatar: photoURL, avatarId, equippedAvatar: avatarId, equipped: { avatar: photoURL, avatarId }, updatedAt: timestamp,
+      ...(name === undefined ? {} : {displayName:publicName,name:publicName}), photoURL, avatar: photoURL, avatarId, equippedAvatar: avatarId, equipped: { avatar: photoURL, avatarId }, updatedAt: timestamp,
     } : { ...publicIdentity, updatedAt: timestamp }, { merge: true })
     if (presenceSnap.exists()) {
       tx.set(presenceRef, {
-        displayName: publicName, avatar: photoURL, photoURL, updatedAt: timestamp,
+        ...(name===undefined?{}:{displayName:publicName}), avatar: photoURL, photoURL, updatedAt: timestamp,
       }, { merge: true })
     }
     return { displayName, photoURL, avatarId }

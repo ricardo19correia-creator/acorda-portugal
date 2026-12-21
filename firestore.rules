@@ -43,6 +43,38 @@ service cloud.firestore {
         && request.resource.data.get('level', user.get('level', 1)) == user.get('level', 1);
     }
 
+    function usernameRegistryEnforced() {
+      let state = /databases/$(database)/documents/runtimeConfig/usernames;
+      return exists(state) && get(state).data.get('enforce', false) == true;
+    }
+    function usernameFields() {
+      return ['name','displayName','username','usernameKey','usernameChosen','usernamePending'];
+    }
+    function protectedUsernameFields() {
+      return ['usernameKey','usernameChosen','usernamePending'];
+    }
+    function safePrivateIdentityUpdate() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return !changed.hasAny(protectedUsernameFields())
+        && (!changed.hasAny(usernameFields()) || !usernameRegistryEnforced());
+    }
+    function canonicalPublicName(uid) {
+      let owner = getAfter(/databases/$(database)/documents/users/$(uid)).data;
+      let name = owner.get('displayName', owner.get('name', ''));
+      return request.resource.data.get('displayName', name) == name
+        && request.resource.data.get('name', name) == name
+        && request.resource.data.get('username', name) == name
+        && !request.resource.data.keys().hasAny(protectedUsernameFields());
+    }
+    function safePublicIdentityUpdate(uid) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return !changed.hasAny(protectedUsernameFields())
+        && (!changed.hasAny(usernameFields()) || !usernameRegistryEnforced() || canonicalPublicName(uid));
+    }
+
+    match /playerUsernames/{document=**} { allow read, write: if false; }
+    match /runtimeConfig/usernames { allow read, write: if false; }
+
     // Server-only competition: clients never get the answer key, queue or reward records.
     match /competitionMatches/{document=**} { allow read, write: if false; }
     match /competitionTickets/{document=**} { allow read, write: if false; }
@@ -63,9 +95,10 @@ service cloud.firestore {
     match /users/{userId} {
       // Private account, wallet and identity; rankings use publicProfiles.
       allow read: if isOwner(userId) || isAdmin();
-      allow create: if isAuthenticated() && (isAdmin() || (isOwner(userId) && initialXpIsZero(request.resource.data))) && !exists(/databases/$(database)/documents/deleted_accounts/$(userId));
+      allow create: if isAuthenticated() && (isAdmin() || (isOwner(userId) && initialXpIsZero(request.resource.data)
+        && !request.resource.data.keys().hasAny(protectedUsernameFields()) && !usernameRegistryEnforced())) && !exists(/databases/$(database)/documents/deleted_accounts/$(userId));
       allow update: if isAuthenticated() && !exists(/databases/$(database)/documents/deleted_accounts/$(userId)) && (
-        (isOwner(userId) && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['vipEntitlements', 'dailyVault', 'exclusiveSessionId'])) && xpUnchanged()) ||
+        (isOwner(userId) && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['vipEntitlements', 'dailyVault', 'exclusiveSessionId'])) && xpUnchanged() && safePrivateIdentityUpdate()) ||
         isAdmin()
       );
       allow delete: if isOwner(userId) || isAdmin();
@@ -87,6 +120,11 @@ service cloud.firestore {
       match /match_rewards/{matchId} {
         allow read: if isOwner(userId) || isAdmin();
         allow write: if isAdmin();
+      }
+
+      match /usernameChanges/{txId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow write: if false;
       }
 
       match /walletTransactions/{txId} {
@@ -143,15 +181,21 @@ service cloud.firestore {
     // Perfis públicos para Rankings Nacionais e Disputa Distrital
     match /publicProfiles/{profileId} {
       allow read: if true;
-      allow create: if isAuthenticated() && (isAdmin() || (isOwner(profileId) && canonicalPublicXp(profileId))) && !exists(/databases/$(database)/documents/deleted_accounts/$(profileId));
-      allow update: if isAuthenticated() && (isAdmin() || (isOwner(profileId) && (xpUnchanged() || canonicalPublicXp(profileId)))) && !exists(/databases/$(database)/documents/deleted_accounts/$(profileId));
+      allow create: if isAuthenticated() && (isAdmin() || (isOwner(profileId) && canonicalPublicXp(profileId)
+        && !request.resource.data.keys().hasAny(protectedUsernameFields()) && (!usernameRegistryEnforced() || canonicalPublicName(profileId)))) && !exists(/databases/$(database)/documents/deleted_accounts/$(profileId));
+      allow update: if isAuthenticated() && (isAdmin() || (isOwner(profileId) && (xpUnchanged() || canonicalPublicXp(profileId)) && safePublicIdentityUpdate(profileId))) && !exists(/databases/$(database)/documents/deleted_accounts/$(profileId));
       allow delete: if isOwner(profileId) || isAdmin();
     }
 
     // Presença pública em tempo real (100% Utilizadores Humanos Reais Autenticados)
     match /publicPresence/{userId} {
       allow read: if true;
-      allow create, update: if isAuthenticated() && (isOwner(userId) || isAdmin()) && !exists(/databases/$(database)/documents/deleted_accounts/$(userId));
+      allow create: if isAuthenticated() && (isAdmin() || (isOwner(userId)
+        && !request.resource.data.keys().hasAny(protectedUsernameFields())
+        && (!request.resource.data.keys().hasAny(usernameFields()) || !usernameRegistryEnforced() || canonicalPublicName(userId))))
+        && !exists(/databases/$(database)/documents/deleted_accounts/$(userId));
+      allow update: if isAuthenticated() && (isAdmin() || (isOwner(userId) && safePublicIdentityUpdate(userId)))
+        && !exists(/databases/$(database)/documents/deleted_accounts/$(userId));
       allow delete: if isOwner(userId) || isAdmin();
     }
 
