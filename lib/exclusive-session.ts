@@ -116,8 +116,8 @@ function privateAuthEmail(identity: VerifiedPlayerIdentity): string {
   return linked.length === 1 ? linked[0] || '' : ''
 }
 
-function initialPlayerDocuments(identity: VerifiedPlayerIdentity, record: SessionRecord) {
-  const name = (identity.name || identity.email?.split('@')[0] || 'Jogador').trim().slice(0, 100) || 'Jogador'
+function initialPlayerDocuments(identity: VerifiedPlayerIdentity, record: SessionRecord, usernamePending: boolean) {
+  const name = usernamePending ? 'Novo jogador' : (identity.name || identity.email?.split('@')[0] || 'Jogador').trim().slice(0, 100) || 'Jogador'
   const avatar = DEFAULT_AVATAR.image
   const avatarId = STARTER_AVATAR_ID
   const titleId = 'tit_novico'
@@ -132,7 +132,7 @@ function initialPlayerDocuments(identity: VerifiedPlayerIdentity, record: Sessio
   }
   return {
     private: {
-      ...common, email: privateAuthEmail(identity), districtLocked: false, cityLocked: false,
+      ...common, ...(usernamePending ? {usernamePending:true} : {}), email: privateAuthEmail(identity), districtLocked: false, cityLocked: false,
       representedDistrict: '', representedCity: '',
       coins, acordas: coins, euros: coins, moedas: coins,
       streak: 0, gamesPlayed: 0, wins: 0, losses: 0, draws: 0, questionsAnswered: 0,
@@ -187,9 +187,12 @@ export async function openPlayerSession(identity: VerifiedPlayerIdentity, secret
       console.warn('[SESSION] Missing private profile with existing public history')
       throw new Error('PROFILE_RECOVERY_REQUIRED')
     }
+    // Only new profiles read the registry configuration. Session polling is unchanged.
+    const usernamePending = !user.exists && !deleted.exists
+      && (await tx.get(db.collection('runtimeConfig').doc('usernames'))).data()?.enforce === true
     const provision = (record: SessionRecord) => {
       if (user.exists) return
-      const initial = initialPlayerDocuments(identity, record)
+      const initial = initialPlayerDocuments(identity, record, usernamePending)
       tx.set(userRef, initial.private)
       tx.set(publicRef, initial.public)
     }

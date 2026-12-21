@@ -1,5 +1,7 @@
 'use client'
 
+import { parseUsername } from '@/lib/username-policy'
+import { requestUsername, UsernameRequestError } from '@/lib/username-client'
 import { withExclusiveLogin } from '@/lib/session-manager'
 
 import { Suspense, useState, useEffect, type ReactNode, type InputHTMLAttributes } from 'react'
@@ -120,7 +122,11 @@ export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'lo
     setError(null)
     setSuccessMessage(null)
 
-    const cleanName = typeof name === 'string' ? name.trim() : ''
+    let cleanName: string
+    try { cleanName = parseUsername(name).name } catch (error) {
+      setError(error instanceof Error ? error.message : 'Escolhe um nome de utilizador válido.')
+      return
+    }
     const cleanEmail = typeof email === 'string' ? email.trim() : ''
     const cleanPassword = typeof password === 'string' ? password : ''
     const cleanConfirmPassword = typeof confirmPassword === 'string' ? confirmPassword : ''
@@ -176,7 +182,18 @@ export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'lo
       })
       const registeredUser = auth.currentUser
       if (!registeredUser) throw new Error('Não foi possível confirmar a nova conta.')
+      // Territory remains independent of the chosen name. If a simultaneous signup
+      // grabbed the name, continue into the first-name dialog without recreating Auth.
       await createNewUserDocument(registeredUser, cleanDistrict, cleanCity, cleanName)
+      try {
+        await requestUsername(registeredUser,{name:cleanName,initial:true})
+      } catch (error) {
+        if (!(error instanceof UsernameRequestError && error.reason === 'inactive')) {
+          router.replace(error instanceof UsernameRequestError && error.reason === 'taken' ? '/jogar?nome=ocupado' : '/jogar')
+          setLoading(false)
+          return
+        }
+      }
       setVerificationResult(sent ? 'sent' : 'failed')
       setLoading(false)
     } catch (err: any) {
@@ -262,7 +279,7 @@ export function EntrarPageContent({ defaultMode = 'login' }: { defaultMode?: 'lo
           </form>}
           {!verificationResult&&mode==='register'&&<form className={styles.form} onSubmit={handleRegister}>
             <div className={styles.formSection}><span>01</span> PERFIL DE JOGADOR</div>
-            <Field label="Nome de jogador" id="register-name" icon={<User size={18}/>} type="text" autoComplete="nickname" required value={name} onChange={e=>setName(e.target.value)} placeholder="Ex.: Viriato_PT"/>
+            <Field label="Nome de utilizador" id="register-name" maxLength={24} icon={<User size={18}/>} type="text" autoComplete="nickname" required value={name} onChange={e=>setName(e.target.value)} placeholder="Ex.: Viriato_PT"/>
             <div className={styles.twoFields}>
               <div className={styles.field}><label htmlFor="register-district">Distrito / arquipélago <span>*</span></label><div className={styles.inputWrap}><MapPin size={18}/><select id="register-district" required value={district} onChange={e=>{const next=e.target.value;setDistrict(next);setCity(getDistrictCities(next)[0]||next)}}><option value="" disabled>Escolher distrito</option>{PORTUGAL_DISTRICTS.map(d=><option key={d} value={d}>{d}</option>)}</select><ChevronDown size={16} className={styles.chevron}/></div></div>
               <div className={styles.field}><label htmlFor="register-city">Cidade / município <span>*</span></label><div className={styles.inputWrap}><Building2 size={18}/><select id="register-city" required disabled={!district} value={city} onChange={e=>setCity(e.target.value)}><option value="" disabled>{district?'Escolher município':'Escolhe o distrito'}</option>{district&&getDistrictCities(district).map(c=><option key={c} value={c}>{c}</option>)}</select><ChevronDown size={16} className={styles.chevron}/></div></div>
