@@ -215,3 +215,53 @@
 .resultPresenter{width:min(100%,310px);margin:2px auto 0;flex-shrink:0;display:block}
 .resultPresenter>section{height:clamp(52px,8.2dvh,72px);padding:0}
 @media(max-height:730px){.hero:has(.resultPresenter){padding-block:5px;gap:3px}.hero:has(.resultPresenter) .medal{width:clamp(38px,7.5dvh,59px)}.hero:has(.resultPresenter) .score strong{font-size:clamp(35px,10vw,62px)}}
+
+/* INVIKTUS — cinematic national results with thematic heraldic artwork */
+.stage{--metal:#ffd980;--metal-dark:#78501c;--neon:#54ffe0;background:#030b0f}
+.stage[data-theme='visual']{--neon:#49ddff;--metal:#9ef5ff;--metal-dark:#1b778f}
+.stage[data-theme='academy']{--neon:#bba1ff;--metal:#e4caff;--metal-dark:#614491}
+.stage[data-theme='future']{--neon:#70f9ff;--metal:#8af6ff;--metal-dark:#176789}
+.stage[data-theme='duel'],.stage[data-theme='competitive']{--neon:#57d6ff;--metal:#ffdc87;--metal-dark:#a95b28}
+.stage[data-theme='chaos']{--neon:#ff85cf;--metal:#ffc4e9;--metal-dark:#8c386c}
+.stage[data-theme='random']{--neon:#c4f984;--metal:#e4ffb4;--metal-dark:#617a27}
+.backdrop{opacity:.59;background-position:center 25%}
+.atmosphere{background:radial-gradient(ellipse at 50% 22%,transparent 5%,#04151844 43%,#030b0ff0 85%),linear-gradient(180deg,#06151b77 0%,transparent 23%,#051316aa 56%,#030b0f 95%)}
+.masthead{border-bottom-color:#f5d17b66;box-shadow:0 6px 16px -12px #ffd06a}
+.mode{border-color:var(--metal);border-radius:8px;background:linear-gradient(145deg,#153f43,#061015);box-shadow:inset 0 0 10px #39c9b827,0 0 9px #ffcd5c39}
+.hero{gap:4px}
+.hero::before{inset:8% 2% 2%;background:radial-gradient(ellipse at 50% 24%,#ffb83b29,transparent 58%),radial-gradient(ellipse at 50% 82%,#17b5b620,transparent 68%)}
+.heroOrbits i{width:98%;border-color:#ffc76580;box-shadow:0 0 8px #ffc76529,inset 0 0 7px #ffc76520;transform:rotate(-9deg)}
+.heroOrbits i:nth-child(2){border-style:solid;border-color:var(--neon);opacity:.28;transform:rotate(12deg)}
+.heroOrbits i:nth-child(3){border-color:#e1ae5440}
+.medal{width:clamp(72px,12dvh,122px);margin:0;filter:drop-shadow(0 6px 9px #000b);isolation:isolate}
+.laurel{position:absolute;width:158%;height:123%;object-fit:contain;inset:-9% -29%;z-index:-1;pointer-events:none;filter:drop-shadow(0 0 5px #ffcb5080)}
+.crest{width:107%;height:107%;object-fit:contain;filter:drop-shadow(0 0 7px #ffd06480);animation:rs-crest-float 4s ease-in-out infinite}
+.medalInner{width:76%;height:76%;background:conic-gradient(from 25deg,#f9e5ad,var(--metal-dark),#322711,var(--metal),#fff1bf,var(--metal-dark),var(--metal));box-shadow:0 3px 0 #63431c,0 6px 0 #201509,0 0 20px #ffbc5170}
+.medalInner svg{width:56%;height:56%;color:var(--metal);filter:drop-shadow(0 2px 1px #000) drop-shadow(0 0 9px var(--neon))}
+.heroTitle h1{font-style:italic;letter-spacing:-.025em;color:#ffe7a7;background:linear-gradient(180deg,#fffef2 6%,#ffe8b0 38%,#e0ad5a 65%,#fff0c4 80%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 0 #7e4c19) drop-shadow(0 4px 5px #000a)}
+.score strong{color:#ffe7ad;background:linear-gradient(175deg,#fffef5 8%,#fce2a4 40%,#e2a543 69%,#fff2c2 85%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 0 #855213) drop-shadow(0 0 10px #ffc34c70)}
+.scoreLines{background:linear-gradient(90deg,transparent,var(--neon));box-shadow:0 0 6px var(--neon)}
+.scoreLabel{padding:3px 12px;border-block:1px solid #e6ba6b7d;background:linear-gradient(90deg,transparent,#052c30de,transparent);color:#e2fff7;text-shadow:0 0 7px var(--neon)}
+.panel,.secondaryButton{border:1px solid #d5ab608c;border-radius:10px;background:linear-gradient(142deg,#154348e6,#051319f8 67%);box-shadow:inset 0 1px 1px #fff3bd39,inset 0 -2px 5px #36f8db15,0 3px 10px #0008}
+.panel::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(105deg,transparent 13%,#fff3 17%,transparent 22%) no-repeat;background-size:230% 1px;background-position:0 0;animation:rs-edge 5s linear infinite}
+.metric svg{filter:drop-shadow(0 0 6px var(--neon))}
+.accuracyBar i{background:linear-gradient(90deg,#17a798,var(--neon));box-shadow:0 0 7px var(--neon)}
+.reward{border-color:#36f8ba94;background:linear-gradient(145deg,#0d493b,#08251e);box-shadow:inset 0 0 12px #09c18b1f,0 0 7px #10ff9a20}
+.reward:nth-child(2){border-color:#ffc76d95;background:linear-gradient(145deg,#5d4017,#241a0c);box-shadow:inset 0 0 12px #ffb63828,0 0 7px #ffd36a22}
+.reward:nth-child(3){border-color:#ff675f99;background:linear-gradient(145deg,#5a2224,#210b14);box-shadow:inset 0 0 12px #ff54362a,0 0 7px #ff543620}
+.reward svg{filter:drop-shadow(0 0 6px currentColor)}
+.evolution,.progress{border-color:#e9ba68b3;background:linear-gradient(150deg,#12383be8,#05181ef5);box-shadow:inset 0 0 12px #dca8551a,0 0 9px #ffb93b26}
+.levelBadge{border-radius:6px 6px 15px 15px;box-shadow:inset 0 1px 4px #aafbea66,0 0 7px #29d9c040}
+.primaryButton{border:2px solid #fff0b5;border-radius:12px;background:linear-gradient(110deg,#b67819,#ffedab 42%,#ffd477 64%,#ad7019);box-shadow:inset 0 0 0 2px #c38b3477,inset 0 1px 4px #fff5c9,0 0 13px #ffbc5170,0 4px 0 #79511f;color:#201605}
+.secondaryButton{border-color:#c5ab6a9c;color:#f4fffc;box-shadow:inset 0 -2px 4px #3bf4da28,0 0 6px #39ecce17}
+.duelPlayer:first-child{border-color:#55dcff9e}.duelPlayer:nth-child(2){border-color:#ff6d779e;background:linear-gradient(135deg,#40232d,#121d2b)}
+.duelPlayer[data-winner='true']{border-color:#ffd980;box-shadow:0 0 15px #ffd16b60,inset 0 1px 2px #ffdf97}
+@keyframes rs-edge{0%{background-position:0 0}100%{background-position:160% 0}}
+@keyframes rs-crest-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@media(min-height:741px) and (orientation:portrait){.hero{padding-block:12px}.medal{width:clamp(82px,13dvh,126px)}}
+@media(max-height:740px) and (orientation:portrait){.medal{width:clamp(45px,9dvh,68px)}}
+@media(max-height:590px) and (orientation:portrait){.medal{width:42px}.scoreLabel{padding-block:1px}}
+@media(orientation:landscape) and (max-height:540px){.medal{width:46px}.scoreLabel{padding-block:1px}}
+.stage[data-theme='event'] .medal{width:clamp(42px,8dvh,65px)}
+@media(prefers-reduced-motion:reduce){.stage .crest,.stage .panel::after{animation:none!important}}
+:global(html[data-ap-reduced-motion]) .stage *,:global(html[data-ap-reduced-motion]) .stage *::before,:global(html[data-ap-reduced-motion]) .stage *::after{animation:none!important;transition:none!important}

@@ -48,7 +48,7 @@ export function DuelResultScreen({ duel, uid, profile, me, reward, rewardError, 
   const incoming = duel.rematch?.status === 'pending' && duel.rematch.toUid === uid
   const outgoing = duel.rematch?.status === 'pending' && duel.rematch.fromUid === uid
   const declined = duel.rematch?.status === 'declined' && duel.rematch.fromUid === uid
-  return <MatchResultStage tone={tone} mode="MODO LIVRE · NÃO CLASSIFICATIVO" arena={arena} matchKey={duel.id}>
+  return <MatchResultStage tone={tone} theme="duel" mode="MODO LIVRE · NÃO CLASSIFICATIVO" arena={arena} matchKey={duel.id}>
     <main className={s.main}>
       <div className={s.duelSpotlight}>
         <ResultDuelHero tone={tone} title={title} caption={caption}/>

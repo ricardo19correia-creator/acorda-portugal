@@ -7,16 +7,17 @@ import { useAuth } from '@/components/auth-provider'
 import { calculateLevelProgress } from '@/lib/progression'
 import { journeyProgress, JOURNEY_MAX } from '@/lib/journey'
 import type { MatchRewardOutcome } from '@/lib/xp-service'
-import { MatchResultStage, ResultHero, useResultCount, resultStyles as s, type ResultTone } from './match-result-stage'
+import { MatchResultStage, ResultHero, useResultCount, resultStyles as s, type ResultTone, resolveResultTheme, resultModeLabels } from './match-result-stage'
 
 export type QuizResult = { score: number; correct: number; total: number; xp: number; euros: number; bestStreak: number }
 type LevelUpInfo = { from: number; to: number }
 type EventOutcome = { success?: boolean; eventPointsAdded?: number; dailyMatchesToday?: number; maxDailyMatches?: number; dailyLimitReached?: boolean; message?: string; team?: 'porto' | 'lisboa' | null; teamName?: string; teamPointsAdded?: number }
 const num = (n: number) => n.toLocaleString('pt-PT')
 
-export function ResultScreen({ result, gameId, onReplay, onRestart, onGameEnd, levelUpInfo, rewardOutcome, savingReward, syncError, categoryTitle, onExit, eventOutcome, gameType = 'normal', eventId, eventSlug, arena }: {
-  result: QuizResult; gameId: string; onReplay?: () => void; onRestart?: () => void; onGameEnd?: (gameId: string, result: QuizResult) => Promise<void>; levelUpInfo?: LevelUpInfo; rewardOutcome?: MatchRewardOutcome | null; savingReward?: boolean; syncError?: string | null; categoryTitle?: string; difficultyLabel?: string; answers?: unknown; onExit?: () => void; gameType?: 'normal' | 'event' | '1v1' | 'multiplayer'; eventId?: string | null; eventSlug?: string | null; eventOutcome?: EventOutcome | null; arena?: string
+export function ResultScreen({ result, gameId, onReplay, onRestart, onGameEnd, levelUpInfo, rewardOutcome, savingReward, syncError, categoryTitle, categorySlug, onExit, eventOutcome, gameType = 'normal', eventId, eventSlug, arena }: {
+  result: QuizResult; gameId: string; onReplay?: () => void; onRestart?: () => void; onGameEnd?: (gameId: string, result: QuizResult) => Promise<void>; levelUpInfo?: LevelUpInfo; rewardOutcome?: MatchRewardOutcome | null; savingReward?: boolean; syncError?: string | null; categoryTitle?: string; categorySlug?: string; difficultyLabel?: string; answers?: unknown; onExit?: () => void; gameType?: 'normal' | 'event' | '1v1' | 'multiplayer'; eventId?: string | null; eventSlug?: string | null; eventOutcome?: EventOutcome | null; arena?: string
 }) {
+  const theme = resolveResultTheme(categorySlug, gameType, eventSlug || '')
   const accuracy = result.total > 0 ? Math.max(0, Math.min(100, Math.round(result.correct / result.total * 100))) : 0
   const tone: ResultTone = accuracy >= 80 ? 'gold' : accuracy >= 50 ? 'jade' : 'ember'
   const title = accuracy === 100 ? 'PARTIDA PERFEITA!' : accuracy >= 80 ? 'GRANDE PARTIDA!' : accuracy >= 50 ? 'BOA PARTIDA!' : 'VOLTA MAIS FORTE!'
@@ -48,10 +49,10 @@ export function ResultScreen({ result, gameId, onReplay, onRestart, onGameEnd, l
   const eventLimit = eventOutcome?.dailyLimitReached && eventPoints === 0
   const streak = hasReward ? rewardOutcome?.newStreak : undefined
 
-  return <MatchResultStage tone={tone} mode={gameType === 'event' ? 'EVENTO OFICIAL' : 'PARTIDA SOLO'} arena={arena} matchKey={gameId}>
+  return <MatchResultStage tone={tone} mode={resultModeLabels[theme]} theme={theme} arena={arena} matchKey={gameId}>
     <main className={s.main}>
       <div className={s.spotlight}>
-        <ResultHero tone={tone} title={title} caption={caption} score={gameType === 'event' ? eventOutcome?.eventPointsAdded ?? result.correct * 100 : result.score} matchKey={gameId} category={categoryTitle} />
+        <ResultHero theme={theme} tone={tone} title={title} caption={caption} score={gameType === 'event' ? eventOutcome?.eventPointsAdded ?? result.correct * 100 : result.score} matchKey={gameId} category={categoryTitle} />
         <section className={s.metrics} aria-label="Estatísticas da partida">
           <div className={`${s.panel} ${s.metric}`}><CheckCircle2/><div><small>Respostas certas</small><b>{result.correct} <span>/ {result.total}</span></b></div></div>
           <div className={`${s.panel} ${s.metric}`}><Target/><div style={{flex:1}}><small>Precisão</small><b aria-label={`${accuracy}%`}>{animatedAccuracy}%</b><div className={s.accuracyBar} role="progressbar" aria-label="Precisão" aria-valuenow={accuracy} aria-valuemax={100}><i style={{width:`${accuracy}%`}}/></div></div></div>

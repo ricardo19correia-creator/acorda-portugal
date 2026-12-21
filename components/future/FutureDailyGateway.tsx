@@ -4,6 +4,7 @@ import { useEffect,useState } from 'react'
 import Link from 'next/link'
 import type { User } from 'firebase/auth'
 import { FuturePlayStage } from './FuturePlayStage'
+import { MatchResultStage, ResultHero, resultStyles as rs } from '@/components/quiz/match-result-stage'
 import type { WeeklyRow } from '@/lib/future-week'
 import { futureArchiveStart,lisbonDate,type PublicForecast } from '@/lib/future-daily-edition'
 
@@ -18,11 +19,12 @@ export function FutureDailyGateway({user,authResolved,onAvailability,onPlayingCh
   const [retry,setRetry]=useState(0)
   const [theme,setTheme]=useState<string|null>(null)
   const [index,setIndex]=useState(0)
+  const [completed,setCompleted]=useState(false)
   const [selectedDay,setSelectedDay]=useState('')
   useEffect(()=>{
     if(!authResolved)return
     const controller=new AbortController()
-    setBoard(null);setTheme(null);setIndex(0);setError('');onPlayingChange(false)
+    setBoard(null);setTheme(null);setIndex(0);setCompleted(false);setError('');onPlayingChange(false)
     if(!selectedDay)onAvailability(false)
     void (async()=>{
       try{
@@ -61,9 +63,15 @@ export function FutureDailyGateway({user,authResolved,onAvailability,onPlayingCh
   }
   const estimatedServerNow=board.serverNow+Math.max(0,performance.now()-board.clientSeenAt)
   const today=lisbonDate(estimatedServerNow)
+  if(completed&&theme&&user){
+    const saved=active.filter(q=>q.chosen!==undefined).length
+    const resolved=active.filter(q=>q.chosen!==undefined&&q.status==='resolved').length
+    const leave=()=>{setCompleted(false);setTheme(null);onPlayingChange(false)}
+    return <MatchResultStage tone="jade" theme="future" mode="DESAFIA O FUTURO" matchKey={board.day+theme}><main className={rs.main}><div className={rs.spotlight}><ResultHero theme="future" tone="jade" title={saved===active.length?'PREVISÕES REGISTADAS!':'SESSÃO CONCLUÍDA'} caption="Os acertos só contam depois da confirmação oficial." category={themeName} score={saved} label="PREVISÕES GUARDADAS" matchKey={board.day+theme}/><section className={rs.metrics}><div className={rs.panel+' '+rs.metric}><div><small>Guardadas</small><b>{saved} / {active.length}</b></div></div><div className={rs.panel+' '+rs.metric}><div><small>Já verificadas</small><b>{resolved}</b></div></div></section></div></main><footer className={rs.actions}><button className={rs.primaryButton} onClick={leave}>Voltar aos temas</button><div className={rs.actionRow}><button className={rs.secondaryButton} onClick={()=>{setCompleted(false);setIndex(0)}}>Rever previsões</button><Link className={rs.secondaryButton} href="/jogar">Jogar</Link><Link className={rs.secondaryButton} href="/">Menu</Link></div></footer></MatchResultStage>
+  }
   if(current&&user)return <FuturePlayStage theme={themeName} index={index} total={active.length} question={current}
     serverNow={estimatedServerNow} onBack={()=>{setTheme(null);onPlayingChange(false)}}
-    onNext={()=>{if(index+1<active.length)setIndex(index+1);else {setTheme(null);onPlayingChange(false)}}} onSave={save}/>
+    onNext={()=>{if(index+1<active.length)setIndex(index+1);else {setCompleted(true)}}} onSave={save}/>
 
   return <section className="future-gateway space-y-5" aria-labelledby="temas-do-futuro">
     <div className="future-edition p-4">

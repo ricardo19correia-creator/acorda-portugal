@@ -1394,6 +1394,7 @@ export function QuizScreen({
         gameId={gameId}
         onRestart={restart}
         categoryTitle={category?.name || 'Desafio Nacional'}
+        categorySlug={districtParam ? 'o-meu-distrito' : cityParam ? 'cidade' : categorySlug}
         difficultyLabel={diffLevel >= 4 ? 'DIFÍCIL' : diffLevel === 3 ? 'MÉDIO' : 'NORMAL'}
         rewardOutcome={rewardOutcome}
         onGameEnd={processMatchCompletion}
