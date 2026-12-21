@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { Trophy, Flame, Sparkles, Coins, RotateCcw, ArrowLeft, ArrowRight, CheckCircle2, AlertCircle, RefreshCw, Target, Home, Gift, ChevronRight, Flag, X, Zap, Crown } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
 import { calculateLevelProgress } from '@/lib/progression'
-import { journeyProgress } from '@/lib/journey'
+import { journeyProgress, JOURNEY_MAX } from '@/lib/journey'
 import type { MatchRewardOutcome } from '@/lib/xp-service'
 import { MatchResultStage, ResultHero, useResultCount, resultStyles as s, type ResultTone } from './match-result-stage'
 
@@ -75,7 +75,7 @@ export function ResultScreen({ result, gameId, onReplay, onRestart, onGameEnd, l
           {hasReward && <Link href="/jornada" className={`${s.evolutionRow} ${s.journeyRow}`} data-journey-pocket>
             <div className={s.journeyBadge}><Crown aria-hidden="true"/></div>
             <div className={s.evolutionBody}>
-              <div className={s.evolutionTitle}><span><small>JORNADA NACIONAL</small><b>Nível {journey.level}<em> / 1000</em></b></span><span className={s.nextLevel}>{masteryAdded>0 ? `+${masteryAdded} na maestria` : journey.level===1000 ? 'Concluída' : `Faltam ${num(journey.remaining)} XP`}</span></div>
+              <div className={s.evolutionTitle}><span><small>JORNADA NACIONAL</small><b>Nível {journey.level}<em> / {JOURNEY_MAX.toLocaleString('pt-PT')}</em></b></span><span className={s.nextLevel}>{masteryAdded>0 ? `+${masteryAdded} na maestria` : journey.level===JOURNEY_MAX ? 'Concluída' : `Faltam ${num(journey.remaining)} XP`}</span></div>
               <div className={s.progressTrack} role="progressbar" aria-label="Progresso da Jornada Nacional" aria-valuenow={Math.round(journey.percent)} aria-valuemin={0} aria-valuemax={100}><span style={{width:`${journey.percent}%`}}/></div>
             </div><ChevronRight className={s.journeyArrow} aria-hidden="true"/>
           </Link>}
