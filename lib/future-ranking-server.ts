@@ -42,13 +42,19 @@ export async function registerFutureResult(db:Firestore, payload:unknown,now=Dat
   }
   const questions=edition.questions.map(q=>q.id===questionId?{...q,outcome}:q)
   const editions=existing.flatMap(doc=>{const parsed=parseOfficialEdition(doc.data(),doc.id);return parsed?[doc.id===day?{...parsed,questions}:parsed]:[]})
-  const matches=await db.collectionGroup('futurePredictions').where('edition','in',days).limit(limit+1).get()
-  if(matches.size>limit)throw new FutureResultError(409,'O ranking excede o limite seguro deste processamento; nenhum resultado foi escrito.')
-  const selections=matches.docs.flatMap(doc=>{
-    const holder=doc.ref.parent.parent,data=doc.data()
-    if(!holder||holder.parent.path!=='users'||!days.includes(doc.id)||data.edition!==doc.id||!data.choices||typeof data.choices!=='object')return []
-    return [{uid:holder.id,day:doc.id,choices:data.choices as Record<string,number>}]
-  })
+  const members=await db.collection('futureWeekParticipation').doc(week).collection('players').limit(limit+1).get()
+  if(members.size>limit)throw new FutureResultError(409,'O ranking excede o limite seguro deste processamento; nenhum resultado foi escrito.')
+  const readRefs=members.docs.flatMap(member=>days.filter(day=>member.get('days')?.[day]===true)
+    .map(day=>db.collection('users').doc(member.id).collection('futurePredictions').doc(day)))
+  const selections:{uid:string;day:string;choices:Record<string,number>}[]=[]
+  for(let i=0;i<readRefs.length;i+=100){
+    const reads=await db.getAll(...readRefs.slice(i,i+100),{fieldMask:['edition','choices']})
+    for(const doc of reads){
+      const holder=doc.ref.parent.parent,data=doc.data()
+      if(holder&&data?.edition===doc.id&&data.choices&&typeof data.choices==='object')
+        selections.push({uid:holder.id,day:doc.id,choices:data.choices as Record<string,number>})
+    }
+  }
   // Read only the public display names of players who could score, never load unrelated profiles.
   const possible=new Map<string,Set<string>>()
   for(const e of editions)possible.set(e.id,new Set(e.questions.filter(q=>q.outcome?.type==='official'&&q.closesAt<=now&&q.outcome.recordedAt<=now).map(q=>q.id)))
