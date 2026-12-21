@@ -23,3 +23,13 @@ export function useLivePresence(): RealCommunityState {
   return state
 }
 
+
+/** One app-lifetime subscription. Headers and pages are only consumers. */
+export function LivePresenceRoot() {
+  const { user, authResolved } = useAuth()
+  useEffect(() => {
+    if (!authResolved) return
+    return presenceManager.subscribe(() => {}, user?.uid)
+  }, [authResolved, user?.uid])
+  return null
+}

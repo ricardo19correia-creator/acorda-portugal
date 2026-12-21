@@ -24,6 +24,11 @@ import s from './ranking-arena.module.css'
 
 export type RankingFilterMode = ArenaMode
 type Board = {players:RankingPlayer[]; timestamp:string; partial:boolean}
+// Public official standings only; in-memory cache survives internal navigation.
+// A new document load or an expired snapshot always fetches fresh data.
+let lastBoard: {data:Board; receivedAt:number}|null = null
+const BOARD_CACHE_MS=30_000
+function recentBoard(){return lastBoard&&Date.now()-lastBoard.receivedAt<BOARD_CACHE_MS?lastBoard.data:null}
 const tabs = [
   { id: 'nacional', label: 'Nacional', icon: Trophy },
   { id: 'distrito', label: 'Distritos', icon: Flag },
@@ -172,7 +177,7 @@ function Rows({players,mode,uid,onSelect}:{players:RankingPlayer[];mode:ArenaMod
 
 export default function RankingsPage() {
   const {user,profile,authResolved}=useAuth()
-  const [board,setBoard]=useState<Board|null>(null)
+  const [board,setBoard]=useState<Board|null>(()=>recentBoard())
   const [error,setError]=useState(false)
   const [refreshing,setRefreshing]=useState(false)
   const [mode,setMode]=useState<ArenaMode>('nacional')
@@ -207,8 +212,8 @@ export default function RankingsPage() {
         const res=await fetch('/api/rankings?mode=arena',{cache:'no-store',signal:controller.signal})
         const data=await res.json()
         if(!res.ok||!data.success||!Array.isArray(data.players))throw new Error('Ranking indisponível')
-        if(!controller.signal.aborted){setBoard(data);setError(false)}
-      }catch{if(!controller.signal.aborted)setError(true)}
+        if(!controller.signal.aborted){lastBoard={data,receivedAt:Date.now()};setBoard(data);setError(false)}
+      }catch{if(!controller.signal.aborted){lastBoard=null;setError(true)}}
       finally{running=false;if(!controller.signal.aborted)setRefreshing(false)}
     }
     refreshRef.current=refresh;void refresh()

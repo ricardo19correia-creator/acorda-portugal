@@ -895,11 +895,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const getPathActivity = useCallback((): RealUserActivity => {
     // A games menu or completed match is not a match in progress.
     if (!getImperativeMatchActive()) return 'browsing'
-    const path=typeof window!=='undefined'?window.location.pathname:pathname
+    const path=typeof window!=='undefined'?window.location.pathname:'/'
     if (path?.startsWith('/jogar/duelo')) return 'duel'
     if (path?.startsWith('/jogar') || path?.startsWith('/jogo')) return 'playing'
     return 'browsing'
-  }, [pathname])
+  }, [])
 
   const getActiveGameId = useCallback((): string | null => {
     if (typeof window === 'undefined' || !getImperativeMatchActive()) return null
@@ -914,7 +914,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     } catch {}
     return null
-  }, [pathname])
+  }, [])
 
   const triggerHeartbeat = useCallback((force = false) => {
     const currentUser = userRef.current
@@ -928,14 +928,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     lastHeartbeatTimeRef.current = now
     const activity = getPathActivity()
     const currentGameId = getActiveGameId()
-    const currentPage = typeof window !== 'undefined' ? window.location.pathname : pathname || '/'
+    const currentPage = typeof window !== 'undefined' ? window.location.pathname : '/'
 
     sendRealHeartbeat(currentUser, profileRef.current, {
       activity,
       currentPage,
       currentGameId,
     })
-  }, [getPathActivity, getActiveGameId, pathname])
+  }, [getPathActivity, getActiveGameId])
 
   // Heartbeat imediato quando a rota ou perfil mudam
   useEffect(() => {
@@ -974,7 +974,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const matchChanged=()=>triggerHeartbeat(true)
     const pageHidden=()=>{void markRealOffline(userRef.current?.uid)}
     window.addEventListener('ap_match_state_change',matchChanged)
-    window.addEventListener('ap_route_change',matchChanged)
     window.addEventListener('pagehide',pageHidden)
     document.addEventListener('visibilitychange', handleVisibilityOrFocus)
     window.addEventListener('focus', handleVisibilityOrFocus)
@@ -983,7 +982,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       clearInterval(interval)
       window.removeEventListener('ap_match_state_change',matchChanged)
-      window.removeEventListener('ap_route_change',matchChanged)
       window.removeEventListener('pagehide',pageHidden)
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus)
       window.removeEventListener('focus', handleVisibilityOrFocus)

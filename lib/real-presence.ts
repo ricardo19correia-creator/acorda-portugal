@@ -65,6 +65,7 @@ class PresenceSubscriptionManager {
   private receivedAt=0
   private suppressed=new Map<string,number>()
   private generation=0
+  private idleTimer:ReturnType<typeof setTimeout>|null=null
 
   private now(){return this.serverTime?this.serverTime+Math.max(0,performance.now()-this.receivedAt):Date.now()}
   public getState():RealCommunityState{
@@ -74,9 +75,17 @@ class PresenceSubscriptionManager {
     return {...filterActiveRealPlayers(docs,this.currentUid,now),loading:this.loading,unavailable:this.unavailable}
   }
   public subscribe(cb:(state:RealCommunityState)=>void,uid?:string){
+    if(this.idleTimer!==null){clearTimeout(this.idleTimer);this.idleTimer=null}
     this.currentUid=uid;this.subscribers.add(cb);cb(this.getState())
     if(this.subscribers.size===1)this.start()
-    return ()=>{this.subscribers.delete(cb);if(this.subscribers.size===0)this.stopListening()}
+    return ()=>{
+      this.subscribers.delete(cb)
+      // A route change may briefly unmount all consumers. Never discard a verified
+      // snapshot or abort an in-flight poll merely because a header is remounting.
+      if(this.subscribers.size===0&&this.idleTimer===null){
+        this.idleTimer=setTimeout(()=>{this.idleTimer=null;if(!this.subscribers.size)this.stopListening()},3000)
+      }
+    }
   }
   public updateCurrentUid(uid?:string){this.currentUid=uid;this.notify()}
   public suppress(uid:string,lease:string|null){
@@ -122,6 +131,7 @@ class PresenceSubscriptionManager {
     }
   }
   private stopListening(){
+    if(this.idleTimer!==null){clearTimeout(this.idleTimer);this.idleTimer=null}
     this.generation++;this.controller?.abort();this.controller=null
     if(this.timer)clearInterval(this.timer);if(this.ticker)clearInterval(this.ticker)
     this.timer=null;this.ticker=null;this.rawDocs=[];this.loading=true;this.unavailable=false
