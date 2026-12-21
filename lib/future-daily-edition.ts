@@ -7,6 +7,12 @@ export const FUTURE_TOPICS = [
  ['desafio-visual','Desafio Visual'],
 ] as const
 export const FORECASTS_PER_TOPIC=10
+const DAY_MS=86_400_000
+export const FUTURE_ARCHIVE_DAYS=180
+export const FUTURE_RESULT_WINDOW_DAYS=150
+export function futureArchiveStart(today:string):string {
+  return new Date(Date.parse(today+'T00:00:00Z')-FUTURE_ARCHIVE_DAYS*DAY_MS).toISOString().slice(0,10)
+}
 type Topic=typeof FUTURE_TOPICS[number][0]
 type Visual={kind:'image'|'video';url:string;source:string;rights:string;accessibleClue:string}
 type Outcome={type:'official';choice:number;evidence:string;recordedAt:number}|{type:'cancelled';reason:string}
@@ -19,7 +25,7 @@ export function browseableDay(id:string,today:string) {
   if(!/^\d{4}-\d{2}-\d{2}$/.test(id))return false
   const proposed=Date.parse(id), current=Date.parse(today)
   return Number.isFinite(proposed)&&Number.isFinite(current)&&new Date(proposed).toISOString().slice(0,10)===id
-    && proposed<=current && current-proposed<=27*864e5
+    && proposed<=current && current-proposed<=FUTURE_ARCHIVE_DAYS*DAY_MS
 }
 const bounded=(s:unknown,n:number):s is string=>typeof s==='string'&&s.trim().length>0&&s.length<=n
 const safeURL=(s:unknown):s is string=>{try{if(!bounded(s,500))return false;const u=new URL(s);return u.protocol==='https:'&&!!u.hostname&&!u.username&&!u.password}catch{return false}}
@@ -38,7 +44,7 @@ export function parseOfficialEdition(value:unknown,expected:string):PublishedEdi
   for(const q of raw.questions){
     if(!q||!counts.has(q.category)||!bounded(q.id,80)||!/^[-a-z0-9]+$/.test(q.id)||ids.has(q.id)||!bounded(q.title,300)||titles.has(key(q.title))
       ||!Array.isArray(q.options)||q.options.length<2||q.options.length>6||q.options.some(t=>!bounded(t,160))||new Set(q.options.map(key)).size!==q.options.length
-      ||!bounded(q.criterion,850)||!safeURL(q.source)||!int(q.closesAt)||!int(q.resolveBy)||!(raw.opensAt<q.closesAt&&q.closesAt<q.resolveBy&&q.resolveBy<8e15)
+      ||!bounded(q.criterion,850)||!safeURL(q.source)||!int(q.closesAt)||!int(q.resolveBy)||!(raw.opensAt<q.closesAt&&q.closesAt<q.resolveBy&&q.resolveBy<=raw.opensAt+FUTURE_RESULT_WINDOW_DAYS*DAY_MS)
       ||!q.aiBaseline||!opt(q.aiBaseline.choice,q.options)||!bounded(q.aiBaseline.rationale,950))return null
     if(q.category==='desafio-visual'&&!q.visual)return null
     if(q.visual&&(!['image','video'].includes(q.visual.kind)||!safeURL(q.visual.url)||!safeURL(q.visual.source)||!bounded(q.visual.rights,250)||!bounded(q.visual.accessibleClue,350)))return null

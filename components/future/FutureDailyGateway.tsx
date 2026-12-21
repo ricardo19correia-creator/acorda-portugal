@@ -5,7 +5,7 @@ import Link from 'next/link'
 import type { User } from 'firebase/auth'
 import { FuturePlayStage } from './FuturePlayStage'
 import type { WeeklyRow } from '@/lib/future-week'
-import type { PublicForecast } from '@/lib/future-daily-edition'
+import { futureArchiveStart,lisbonDate,type PublicForecast } from '@/lib/future-daily-edition'
 
 type Board={state:'daily';day:string;serverNow:number;clientSeenAt:number;themes:[string,string][];questions:PublicForecast[];week:string;ranking:WeeklyRow[]}
 type SaveReceipt={questionId:string;choice:number;xpEarned:number;totalXp:number}
@@ -60,6 +60,7 @@ export function FutureDailyGateway({user,authResolved,onAvailability,onPlayingCh
     return data
   }
   const estimatedServerNow=board.serverNow+Math.max(0,performance.now()-board.clientSeenAt)
+  const today=lisbonDate(estimatedServerNow)
   if(current&&user)return <FuturePlayStage theme={themeName} index={index} total={active.length} question={current}
     serverNow={estimatedServerNow} onBack={()=>{setTheme(null);onPlayingChange(false)}}
     onNext={()=>{if(index+1<active.length)setIndex(index+1);else {setTheme(null);onPlayingChange(false)}}} onSave={save}/>
@@ -67,7 +68,8 @@ export function FutureDailyGateway({user,authResolved,onAvailability,onPlayingCh
   return <section className="space-y-5" aria-labelledby="temas-do-futuro">
     <div className="rounded-2xl border border-cyan-500/30 bg-slate-950 p-4">
       <h2 id="temas-do-futuro" className="text-xl font-bold">Temas da edição</h2>
-      <label className="mt-2 flex items-center gap-2 text-sm text-slate-300">Data <input aria-label="Data da edição" className="rounded border border-cyan-500/30 bg-slate-900 p-1" type="date" value={selectedDay||board.day} onChange={e=>setSelectedDay(e.currentTarget.value)}/></label>
+      <label className="mt-2 flex items-center gap-2 text-sm text-slate-300">Data <input aria-label="Data da edição" className="rounded border border-cyan-500/30 bg-slate-900 p-1" type="date" min={futureArchiveStart(today)} max={today} value={selectedDay||board.day} onChange={e=>setSelectedDay(e.currentTarget.value)}/></label>
+      {selectedDay&&selectedDay!==today&&<button type="button" className="mt-2 text-sm text-cyan-200 underline" onClick={()=>setSelectedDay('')}>Voltar à edição de hoje</button>}
       <p className="mt-1 text-sm text-slate-300">O primeiro palpite em cada pergunta dá XP. Os acertos contam quando sair o resultado oficial.</p>
       {user?<p className="mt-2 text-sm text-emerald-300">{acertos} acertos confirmados nesta edição · {pendentes} à espera de resultado</p>:
         <Link href="/entrar?redirect=%2Fjogar%2Ffuturo" className="mt-3 inline-block rounded-lg bg-emerald-300 px-4 py-2 font-bold text-slate-950">Entrar para jogar</Link>}

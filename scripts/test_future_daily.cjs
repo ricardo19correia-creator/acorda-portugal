@@ -9,7 +9,7 @@ function load(filename){
  new Function('module','exports','require',code)(mod,mod.exports,id=>id.startsWith('.')?load(path.join(path.dirname(filename),id+'.ts')):require(id))
  return mod.exports
 }
-const {FUTURE_TOPICS,lisbonDate,browseableDay,parseOfficialEdition,publicForecast}=load('lib/future-daily-edition.ts')
+const {FUTURE_TOPICS,lisbonDate,browseableDay,futureArchiveStart,parseOfficialEdition,publicForecast}=load('lib/future-daily-edition.ts')
 const {futureWeekStart,buildWeeklyForecastRanking,readWeeklyProjection}=load('lib/future-week.ts')
 const opensAt=Date.parse('2026-12-29T00:00:00Z'),day=lisbonDate(opensAt),closesAt=opensAt+3600_000
 const fixture={id:day,opensAt,status:'open',editorialStatus:'approved',questions:FUTURE_TOPICS.flatMap(([category],c)=>Array.from({length:10},(_,i)=>({
@@ -35,6 +35,14 @@ assert.equal(publicForecast(fixture.questions[1],fixture.questions[1].resolveBy)
 assert.equal(browseableDay('2026-12-30',day),false)
 assert.equal(browseableDay('2026-12-03',day),true)
 assert.equal(browseableDay('2026-02-31',day),false)
+assert.equal(browseableDay(futureArchiveStart(day),day),true)
+assert.equal(browseableDay('2026-05-01',day),false)
+assert.equal(browseableDay(day,'2027-05-17'),true)
+const long=structuredClone(fixture)
+long.questions[1].resolveBy=Date.parse('2027-05-16T23:59:00Z')
+assert.ok(parseOfficialEdition(long,day))
+long.questions[1].resolveBy=Date.parse('2027-07-01T00:00:00Z')
+assert.equal(parseOfficialEdition(long,day),null)
 assert.equal(futureWeekStart(day),'2026-12-28')
 const users=[{uid:'a',displayName:'Ana'},{uid:'b',displayName:'Bia'},{uid:'c',displayName:'Clara'}]
 const entries=[{uid:'a',day,choices:{[q.id]:1}},{uid:'b',day,choices:{[q.id]:0}},{uid:'c',day,choices:{[q.id]:1}}]
