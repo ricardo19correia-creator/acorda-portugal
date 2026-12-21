@@ -25,3 +25,23 @@ export function shouldCheckSessionOnForeground(confirmedAt:number,locked:boolean
 export function sessionNextCheckDelay(confirmedAt:number,now=Date.now()) {
   return Math.max(0,sessionConfirmationRemaining(confirmedAt,now) - (SESSION_MAX_CONFIRMATION_AGE_MS - SESSION_CHECK_INTERVAL_MS))
 }
+
+/** Suppress only background polling. It does not extend or confirm a lease. */
+export function createVisibleSessionPoll(isVisible:()=>boolean, verify:()=>void) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  function stop() {
+    clearTimeout(timer)
+    timer = undefined
+  }
+  return {
+    stop,
+    schedule(delay:number) {
+      stop()
+      if (!isVisible()) return
+      timer=setTimeout(()=>{
+        timer=undefined
+        if(isVisible())verify()
+      },delay)
+    },
+  }
+}

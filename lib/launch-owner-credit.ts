@@ -16,9 +16,13 @@ export async function grantLaunchOwnerCredit(identity: VerifiedPlayerIdentity): 
   const tombstone = db.collection('deleted_accounts').doc(identity.uid)
   const receipt = user.collection('transactions').doc(RESET_ID)
   return db.runTransaction(async (tx:any) => {
-    const [reset, profile, deleted, previous] = await Promise.all([tx.get(marker),tx.get(user),tx.get(tombstone),tx.get(receipt)])
+    // Check the permanent marker first. A completed one-time credit does not
+    // need three more reads on every session check. Never trust a local cache.
+    const reset = await tx.get(marker)
     const operation = reset.data()
-    if (!reset.exists || operation?.status !== 'complete' || operation?.ownerEmail !== OWNER_EMAIL || operation?.creditAmount !== LAUNCH_OWNER_CREDIT || operation?.creditClaimedBy || !profile.exists || deleted.exists || previous.exists) return false
+    if (!reset.exists || operation?.status !== 'complete' || operation?.ownerEmail !== OWNER_EMAIL || operation?.creditAmount !== LAUNCH_OWNER_CREDIT || operation?.creditClaimedBy) return false
+    const [profile, deleted, previous] = await Promise.all([tx.get(user),tx.get(tombstone),tx.get(receipt)])
+    if (!profile.exists || deleted.exists || previous.exists) return false
     const balance = extractUserCoins(profile.data()) + LAUNCH_OWNER_CREDIT
     tx.update(user, getCanonicalBalancePayload(balance, () => FieldValue.serverTimestamp()))
     tx.create(receipt,{id:RESET_ID,userId:identity.uid,type:'ADMIN_CREDIT',amount:LAUNCH_OWNER_CREDIT,reason:'Crédito único de lançamento do proprietário',createdAt:FieldValue.serverTimestamp()})

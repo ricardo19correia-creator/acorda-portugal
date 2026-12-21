@@ -36,6 +36,23 @@ const bad=code=>Response.json({error:{message:code}},{status:400})
   assert.equal(recovery.sessionNextCheckDelay(1000,6000),5000)
   assert.equal(recovery.sessionNextCheckDelay(1000,20000),0)
   assert.deepEqual([1,2,3,4,8,9,20].map(recovery.sessionRetryDelay),[800,1600,3200,6400,102400,120000,120000])
+  // Background tabs stop polling without granting a new confirmation.
+  const real={setTimeout:global.setTimeout,clearTimeout:global.clearTimeout}
+  const tasks=new Map()
+  let visible=true, ticks=0, timerId=0
+  global.setTimeout=(run)=>{tasks.set(++timerId,run);return timerId}
+  global.clearTimeout=id=>tasks.delete(id)
+  try {
+    const poll=recovery.createVisibleSessionPoll(()=>visible,()=>ticks++)
+    poll.schedule(10000);assert.equal(tasks.size,1)
+    visible=false;poll.stop();assert.equal(tasks.size,0)
+    poll.schedule(10000);assert.equal(tasks.size,0)
+    visible=true;poll.schedule(10000)
+    const stale=tasks.get(timerId);tasks.delete(timerId)
+    visible=false;stale();assert.equal(ticks,0)
+    visible=true;poll.schedule(10000)
+    const fresh=tasks.get(timerId);tasks.delete(timerId);fresh();assert.equal(ticks,1)
+  } finally {Object.assign(global,real)}
   // A transient verifier outage may never authorize an unverified identity.
   let calls=0
   global.fetch=async()=>{calls++;return calls===1?Response.json({}, {status:503}):good()}

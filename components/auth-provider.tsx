@@ -23,7 +23,7 @@ import {
 } from '@/lib/avatars'
 
 import { restoreUserSession, checkUserSession, getSessionConfirmedAt, getVerifiedSessionId, isVerifiedSession, markSessionTerminated, forgetVerifiedSession, isSessionTerminated, terminateLocalSession } from '@/lib/session-manager'
-import { SESSION_CHECK_INTERVAL_MS, SESSION_OFFLINE_DEBOUNCE_MS, sessionConfirmationRemaining, sessionRetryDelay, sessionNextCheckDelay, shouldCheckSessionOnForeground } from '@/lib/session-recovery'
+import { SESSION_CHECK_INTERVAL_MS, SESSION_OFFLINE_DEBOUNCE_MS, sessionConfirmationRemaining, sessionRetryDelay, sessionNextCheckDelay, shouldCheckSessionOnForeground, createVisibleSessionPoll } from '@/lib/session-recovery'
 import { SessionConnectionNotice, type SessionGate } from '@/components/session-connection-notice'
 
 import {
@@ -796,7 +796,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user?.uid) return
     let checking = false, disposed = false, failures = 0
-    let nextCheck: ReturnType<typeof setTimeout> | undefined
     let deadline: ReturnType<typeof setTimeout> | undefined
     let offlineTimer: ReturnType<typeof setTimeout> | undefined
     const current = () => !disposed && auth.currentUser?.uid === user.uid && !isSessionTerminated()
@@ -813,13 +812,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // was armed. Re-read the authoritative confirmation before blocking.
       else deadline=setTimeout(armDeadline,remaining)
     }
-    const schedule=(delay:number)=>{
-      clearTimeout(nextCheck)
-      if(current())nextCheck=setTimeout(()=>void verify(),delay)
-    }
+    const isVisible = () => document.visibilityState === 'visible'
+    const poll = createVisibleSessionPoll(isVisible, () => { void verify() })
     const verify = async () => {
-      if (checking || !current()) return
-      clearTimeout(nextCheck)
+      if (checking || !current() || !isVisible()) return
+      poll.stop()
       checking = true
       // A focus event is not a logout. Keep the currently verified device
       // interactive until its existing short confirmation window expires.
@@ -833,17 +830,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if(navigator.onLine===false)block()
         else{sessionLockedRef.current=false;setSessionGate(null)}
         armDeadline()
-        schedule(SESSION_CHECK_INTERVAL_MS)
+        poll.schedule(SESSION_CHECK_INTERVAL_MS)
       }else{
         failures++
         if(navigator.onLine===false||sessionConfirmationRemaining(getSessionConfirmedAt(user.uid))===0)block()
         // Back off during sustained outages. No new permission is granted
         // locally; the private lease is still checked by the server.
-        schedule(sessionRetryDelay(failures))
+        poll.schedule(sessionRetryDelay(failures))
       }
     }
     const foreground = () => {
-      if (document.visibilityState === 'visible' && shouldCheckSessionOnForeground(getSessionConfirmedAt(user.uid), sessionLockedRef.current)) void verify()
+      if (isVisible() && shouldCheckSessionOnForeground(getSessionConfirmedAt(user.uid), sessionLockedRef.current)) void verify()
+    }
+    const visibilityChanged = () => {
+      if (!isVisible()) {
+        poll.stop()
+        return
+      }
+      if (!current() || checking) return
+      const confirmedAt = getSessionConfirmedAt(user.uid)
+      if (shouldCheckSessionOnForeground(confirmedAt, sessionLockedRef.current)) void verify()
+      else poll.schedule(sessionNextCheckDelay(confirmedAt))
     }
     const online = () => {
       clearTimeout(offlineTimer)
@@ -854,18 +861,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       offlineTimer=setTimeout(()=>{if(navigator.onLine===false)block()},SESSION_OFFLINE_DEBOUNCE_MS)
     }
     armDeadline()
-    schedule(sessionNextCheckDelay(getSessionConfirmedAt(user.uid)))
+    poll.schedule(sessionNextCheckDelay(getSessionConfirmedAt(user.uid)))
     retrySessionRef.current = () => { void verify() }
-    document.addEventListener('visibilitychange', foreground)
+    document.addEventListener('visibilitychange', visibilityChanged)
     window.addEventListener('focus', foreground)
     window.addEventListener('online', online)
     window.addEventListener('offline', offline)
     return () => {
       disposed = true
-      clearTimeout(nextCheck)
+      poll.stop()
       clearTimeout(deadline)
       clearTimeout(offlineTimer)
-      document.removeEventListener('visibilitychange', foreground)
+      document.removeEventListener('visibilitychange', visibilityChanged)
       window.removeEventListener('focus', foreground)
       window.removeEventListener('online', online)
       window.removeEventListener('offline', offline)
