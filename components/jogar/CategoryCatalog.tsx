@@ -142,7 +142,7 @@ export function CategoryCatalog({ loadingAction, onSelect }: {
           <span className={styles.categoryShade} aria-hidden="true"/>
           <span className={styles.categoryTop}>
             <span className={styles.categoryIcon}>{selected ? <Loader2 className={styles.spin} size={19} aria-hidden="true"/> : <Icon className={styles.categoryIconGlyph}/>}</span>
-            {future ? <span className={styles.categoryCount}>Categoria {FUTURE_CATEGORY.number}</span> : Number.isInteger(count) ? <span className={styles.categoryCount}>{count.toLocaleString('pt-PT')} <small>perg.</small></span> : cat.special ? <span className={styles.categoryCount}>Especial</span> : null}
+            {typeof count === 'number' ? <span className={styles.categoryCount}>{count.toLocaleString('pt-PT')} <small>perg.</small></span> : cat.special ? <span className={styles.categoryCount}>Especial</span> : null}
           </span>
           <span className={styles.categoryBottom}>
             <span className={styles.categoryCopy}><strong>{art?.shortName || cat.name}</strong><small>{art?.subtitle || cat.description}</small></span>
