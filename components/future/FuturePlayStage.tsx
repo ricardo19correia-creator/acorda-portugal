@@ -1,11 +1,12 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Clock3, Radar, Zap } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Clock3, Radar, Zap, ShoppingCart, ShoppingBag, Euro, CloudRain, Wind, Droplet, Thermometer, Plane, Rocket, Satellite, Cpu, Monitor, BookOpen, Film, Music, Mic, Trophy, Landmark, Vote, Briefcase, Home, Coins, Fuel, Package, Ship, BarChart3, Users, GraduationCap, HeartPulse, Shield, Laptop, MapPin, CircleDot, Flag, Camera, CalendarDays, Building2, Radio, X, Maximize2 } from 'lucide-react'
 import s from './FuturePlayStage.module.css'
 
 export type FuturePlayableQuestion = {
   id:string
+  category?:string
   title:string
   options:readonly string[]
   closesAt:number
@@ -28,6 +29,133 @@ const closingFormat=new Intl.DateTimeFormat('pt-PT',{timeZone:timezone,dateStyle
 const label={open:'Previsão aberta',pending:'À espera do resultado',resolved:'Resultado confirmado',cancelled:'Previsão anulada'}
 const pad=(n:number)=>String(n).padStart(2,'0')
 
+// Illustration is selected from the actual subject, not a prediction or its answers.
+// All categories have their own artwork; recognized subjects receive specific motifs.
+const subjects = {
+ retail:{label:'Comércio a retalho',asset:'empresas-portuguesas',icons:[ShoppingCart,ShoppingBag,Euro]},
+ consumer:{label:'Confiança dos consumidores',asset:'empresas-portuguesas',icons:[Users,ShoppingBag,Euro]},
+ energy:{label:'Rede elétrica',asset:'ciencia-tecnologia',icons:[Zap,Building2,BarChart3]},
+ renewable:{label:'Energia hídrica e eólica',asset:'geografia',icons:[Droplet,Wind,Zap]},
+ rain:{label:'Precipitação',asset:'geografia',icons:[CloudRain,Droplet,MapPin]},
+ temperature:{label:'Temperatura e clima',asset:'geografia',icons:[Thermometer,Wind,MapPin]},
+ climate:{label:'Fenómenos climáticos',asset:'geografia',icons:[Wind,Thermometer,Droplet]},
+ jobs:{label:'Emprego e mercado de trabalho',asset:'empresas-portuguesas',icons:[Briefcase,Users,BarChart3]},
+ housing:{label:'Habitação',asset:'portugal',icons:[Home,Building2,Coins]},
+ aviation:{label:'Aviação e rotas aéreas',asset:'geografia',icons:[Plane,MapPin,CalendarDays]},
+ trade:{label:'Comércio internacional',asset:'mundo',icons:[Ship,Package,Coins]},
+ oil:{label:'Mercado petrolífero',asset:'empresas-portuguesas',icons:[Fuel,Ship,BarChart3]},
+ inflation:{label:'Inflação e preços',asset:'empresas-portuguesas',icons:[Euro,ShoppingBag,BarChart3]},
+ banking:{label:'Banca e taxas de juro',asset:'empresas-portuguesas',icons:[Landmark,Coins,BarChart3]},
+ finance:{label:'Economia e finanças',asset:'empresas-portuguesas',icons:[Euro,Coins,BarChart3]},
+ market:{label:'Mercado bolsista',asset:'empresas-portuguesas',icons:[Building2,BarChart3,Coins]},
+ election:{label:'Eleições e participação',asset:'portugal-politico',icons:[Vote,Users,Flag]},
+ education:{label:'Educação e escolas',asset:'cultura',icons:[GraduationCap,BookOpen,CalendarDays]},
+ parliament:{label:'Assembleia e legislação',asset:'portugal-politico',icons:[Landmark,BookOpen,CalendarDays]},
+ defence:{label:'Defesa nacional',asset:'portugal-politico',icons:[Shield,Flag,Landmark]},
+ health:{label:'Saúde internacional',asset:'mundo',icons:[HeartPulse,Users,Landmark]},
+ diplomacy:{label:'Relações internacionais',asset:'mundo',icons:[Flag,Landmark,Users]},
+ rocket:{label:'Missões e lançamentos espaciais',asset:'ciencia-tecnologia',icons:[Rocket,Satellite,CalendarDays]},
+ satellite:{label:'Satélites e exploração espacial',asset:'ciencia-tecnologia',icons:[Satellite,CircleDot,Rocket]},
+ telescope:{label:'Observação espacial',asset:'ciencia-tecnologia',icons:[Satellite,Camera,CircleDot]},
+ chip:{label:'Processadores e inteligência artificial',asset:'ciencia-tecnologia',icons:[Cpu,Laptop,Monitor]},
+ screen:{label:'Televisores e ecrãs',asset:'ciencia-tecnologia',icons:[Monitor,Cpu,Radio]},
+ computer:{label:'Computadores e inovação',asset:'ciencia-tecnologia',icons:[Laptop,Monitor,Cpu]},
+ tech:{label:'Ciência e tecnologia',asset:'ciencia-tecnologia',icons:[Cpu,Satellite,Radio]},
+ football:{label:'Futebol',asset:'futebol-portugues',icons:[CircleDot,Trophy,Flag]},
+ basketball:{label:'Basquetebol',asset:'desporto',icons:[CircleDot,Trophy,Users]},
+ tennis:{label:'Ténis · United Cup',asset:'desporto',icons:[CircleDot,Trophy,Users]},
+ sports:{label:'Competição desportiva',asset:'desporto',icons:[Trophy,Flag,CalendarDays]},
+ exhibit:{label:'Exposições e património',asset:'cultura',icons:[Camera,Landmark,CalendarDays]},
+ theatre:{label:'Teatro e espetáculos',asset:'cultura',icons:[Mic,Landmark,CalendarDays]},
+ literature:{label:'Literatura e prémios',asset:'cultura',icons:[BookOpen,Trophy,CalendarDays]},
+ concert:{label:'Concertos e música ao vivo',asset:'musica',icons:[Music,Mic,CalendarDays]},
+ musicAward:{label:'Música e festivais',asset:'musica',icons:[Mic,Music,Trophy]},
+ musicChart:{label:'Música e classificações',asset:'musica',icons:[Music,Radio,BarChart3]},
+ cinema:{label:'Cinema e estreias',asset:'cinema-tv',icons:[Film,Camera,CalendarDays]},
+ boxoffice:{label:'Cinema e bilheteira',asset:'cinema-tv',icons:[Film,Users,BarChart3]},
+ screenAward:{label:'Cinema e prémios',asset:'cinema-tv',icons:[Film,Trophy,Camera]},
+ people:{label:'Personalidades',asset:'personalidades',icons:[Users,Camera,CalendarDays]},
+ geography:{label:'Território e geografia',asset:'geografia',icons:[MapPin,Flag,CloudRain]},
+ portugal:{label:'Portugal',asset:'portugal',icons:[Flag,Landmark,MapPin]},
+ world:{label:'Mundo',asset:'mundo',icons:[Flag,MapPin,Radio]},
+ news:{label:'Atualidade',asset:'atualidade',icons:[Radio,CalendarDays,Camera]},
+ culture:{label:'Cultura e património',asset:'cultura',icons:[Landmark,BookOpen,Camera]},
+ visual:{label:'Desafio visual',asset:'desafio-visual',icons:[Camera,MapPin,CalendarDays]},
+} as const
+type Subject=keyof typeof subjects
+export function futureArtSubject(question:Pick<FuturePlayableQuestion,'title'|'id'|'category'>,theme=''):Subject {
+ const title=question.title.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+ const category=question.category||''
+ const id=question.id
+ if(/retalho|faturacao.*sonae/.test(title))return 'retail'
+ if(/confianca dos consumidores/.test(title))return 'consumer'
+ if(/hidric|eolic|fonte abastecera/.test(title))return 'renewable'
+ if(/eletricidade|eletrico|rede eletrica/.test(title))return 'energy'
+ if(/precipitacao|chuvoso|chuva/.test(title))return 'rain'
+ if(/mais quente|temperatura/.test(title))return 'temperature'
+ if(/el nino|climatico/.test(title))return 'climate'
+ if(/desemprego|vagas de emprego|taxa de emprego/.test(title))return 'jobs'
+ if(/habitac/.test(title))return 'housing'
+ if(/voos?|aviacao|\btap\b/.test(title))return 'aviation'
+ if(/petroleo/.test(title))return 'oil'
+ if(/inflacao/.test(title))return 'inflation'
+ if(/exportac|defice comercial|balanca de bens/.test(title))return 'trade'
+ if(/reserva federal|taxa diretora|millennium|credito/.test(title))return 'banking'
+ if(/bolsa|bolsista|acoes na primeira sessao/.test(title))return 'market'
+ if(/financiamento|excedente externo|divida publica|rendibilidade|\bpib\b|crescimento mundial|lucro anual|regime fiscal/.test(title))return 'finance'
+ if(/eleicao intercalar|mais votos/.test(title))return 'election'
+ if(/escolas|escolaridade/.test(title))return 'education'
+ if(/defesa nacional/.test(title))return 'defence'
+ if(/oms nomeara/.test(title))return 'health'
+ if(/conselho de seguranca|cerimonia de posse/.test(title))return 'diplomacy'
+ if(/starliner|descolara.*abril/.test(title))return /telescopio/.test(title)?'telescope':'rocket'
+ if(/telescopio/.test(title))return 'telescope'
+ if(/satelite|minissatelite|orbitador|bepicolombo|nave/.test(title))return 'satellite'
+ if(/processador|unidade dedicada a ia/.test(title))return 'chip'
+ if(/televisao comercial|micro rgb/.test(title))return 'screen'
+ if(/computador/.test(title))return 'computer'
+ if(id.startsWith('liga-')||category==='futebol-portugues')return 'football'
+ if(id.startsWith('fpb-')||id.startsWith('visual-fpb-')||/basquetebol/.test(title))return 'basketball'
+ if(id.startsWith('pers-uc27-')||/united cup|primeiro set|perder um set/.test(title))return 'tennis'
+ if(/booker|poetry|que livro/.test(title))return 'literature'
+ if(/exposic|museu imaginario/.test(title))return 'exhibit'
+ if(/festival da cancao|grammy|eurovisao|sanremo/.test(title))return 'musicAward'
+ if(/top 10 britanico|singles/.test(title))return 'musicChart'
+ if(/orquestra|concerto|gulbenkian.*apresenta|agrupamento/.test(title)&&category==='musica')return 'concert'
+ if(/oscar|globo de ouro|critics choice/.test(title))return 'screenAward'
+ if(/espectadores|rankings de fim de semana|bilheteira/.test(title))return 'boxoffice'
+ if(category==='cinema-tv')return 'cinema'
+ if(category==='cultura'&&/espetaculo|teatro|memorial|dressing room|fantasma/.test(title))return 'theatre'
+ if(category==='portugal-politico'||/plenari|votacao final|primeiro-ministro/.test(title))return 'parliament'
+ switch(category){
+  case 'cultura':return 'culture'
+  case 'musica':return 'concert'
+  case 'geografia':return 'geography'
+  case 'ciencia-tecnologia':return 'tech'
+  case 'empresas-portuguesas':return 'finance'
+  case 'personalidades':return 'people'
+  case 'desporto':return 'sports'
+  case 'desafio-visual':return 'visual'
+  case 'portugal':return 'portugal'
+  case 'mundo':return 'world'
+ }
+ return theme==='Portugal'?'portugal':'news'
+}
+function QuestionArt({question,theme}:{question:FuturePlayableQuestion;theme:string}){
+ const subject=futureArtSubject(question,theme)
+ const art=subjects[subject]
+ const [Left,Main,Right]=art.icons
+ const seed=Array.from(question.id).reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,0)
+ const hue=seed%31-15
+ return <div className={s.scene} data-art-subject={subject} aria-hidden="true">
+   <div className={s.scenePhoto} style={{backgroundImage:`url(/images/categories/${art.asset}.webp)`,filter:`hue-rotate(${hue}deg)`}}/>
+   <div className={s.sceneGrid}/><div className={s.holoRing}/><div className={s.holoRingTwo}/>
+   <div className={s.artIcons}><span><Left strokeWidth={1.5}/></span><span className={s.artMain}><Main strokeWidth={1.7}/></span><span><Right strokeWidth={1.5}/></span></div>
+   <div className={s.sceneCaption}>{art.label} · Ilustração temática</div><div className={s.scanLine}/>
+ </div>
+}
+
+
 export function FuturePlayStage(props:Props){
   return <PredictionStage key={props.question.id} {...props}/>
 }
@@ -40,6 +168,8 @@ function PredictionStage({theme,index,total,question,serverNow,onSave,onBack,onN
   const [error,setError]=useState('')
   const [remaining,setRemaining]=useState(Math.max(0,question.closesAt-serverNow))
   const inFlight=useRef(false)
+  const infoDialog=useRef<HTMLDialogElement>(null)
+  const mediaDialog=useRef<HTMLDialogElement>(null)
   useEffect(()=>{
     const start=performance.now()
     const update=()=>setRemaining(Math.max(0,question.closesAt-serverNow-(performance.now()-start)))
@@ -65,7 +195,7 @@ function PredictionStage({theme,index,total,question,serverNow,onSave,onBack,onN
     <div className={s.backdrop} aria-hidden="true"><div className={s.radar}/><div className={s.sweep}/></div>
     <div className={s.layout}>
       <nav className={s.nav} aria-label="Navegação da previsão">
-        <button type="button" className={s.back} onClick={onBack} disabled={busy}><ArrowLeft size={17}/> {theme}</button>
+        <button type="button" className={s.back} onClick={onBack} disabled={busy}><ArrowLeft size={17}/><span>{theme}</span></button>
         <span className={s.index}>{pad(index+1)} <span>/ {pad(total)}</span></span>
       </nav>
       <section className={s.console} aria-labelledby="future-question">
@@ -74,17 +204,20 @@ function PredictionStage({theme,index,total,question,serverNow,onSave,onBack,onN
           <div><p className={s.kicker}>DESAFIA O FUTURO</p><p className={s.signal}><i data-open={status==='open'}/>{label[status]}</p></div>
           <div className={s.window}><Clock3 size={15}/><div><span>{status==='open'?'Fecha às':'Fecho'}</span><time dateTime={new Date(question.closesAt).toISOString()}>{closingFormat.format(question.closesAt)}</time></div></div>
         </header>
-        <div className={s.body}>
+        <div className={s.body} data-many={question.options.length>=4}>
+          <div className={s.questionArea}>
           <p className={s.overline}>Previsão {pad(index+1)}</p>
           <h1 id="future-question">{question.title}</h1>
-          {!question.visual&&<div className={s.scene} aria-hidden="true"><div className={s.sceneGrid}/><div className={s.holoRing}/><div className={s.holoRingTwo}/><div className={s.holoCore}><svg viewBox="0 0 320 150" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="future-gold" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fff4b1"/><stop offset="1" stopColor="#cb8a2c"/></linearGradient></defs>{/eletricidade|energia|consumo elétrico/i.test(question.title)?<g stroke="#ffda79" strokeWidth="1.5" strokeLinejoin="round">{[48,155,264].map((x,i)=><g key={x} transform={`translate(${x} ${i===1?4:24}) scale(${i===1?1:.76})`}><path d="M0 10 -32 48 32 48 0 10M0 10 -18 88 -33 127M0 10 18 88 33 127M-12 38 12 38 -18 88 18 88 -33 127 33 127M-40 56H40M-32 48V63M32 48V63M-40 56V68M40 56V68"/></g>)}<path d="M24 64 Q100 108 123 61 Q205 101 240 65M26 70 Q100 120 123 68 Q205 110 240 72" stroke="#63ffd1"/><path d="M161 22l-14 20h13l-6 17 20-25h-13z" fill="#ffe5a0"/></g>:<g stroke="#68ffd6" strokeWidth="1.4"><circle cx="160" cy="74" r="52"/><ellipse cx="160" cy="74" rx="23" ry="52"/><ellipse cx="160" cy="74" rx="52" ry="18"/><path d="M108 74h104M160 22v104M122 39q38 29 76 0M122 109q38-29 76 0"/><circle cx="160" cy="74" r="67" stroke="#efcc77" strokeDasharray="5 9"/><circle cx="205" cy="37" r="5" fill="#fff0b0"/></g>}</svg></div><div className={s.sceneCaption}>VISUALIZAÇÃO CONCEPTUAL</div><div className={s.scanLine}/></div>}
+          {!question.visual&&<QuestionArt question={question} theme={theme}/>}
           {question.visual&&<figure className={s.visual}>
             {question.visual.kind==='image'
               // eslint-disable-next-line @next/next/no-img-element
               ?<img src={question.visual.url} alt={question.visual.accessibleClue} decoding="async" referrerPolicy="no-referrer"/>
-              :<video src={question.visual.url} aria-label={question.visual.accessibleClue} controls playsInline preload="none"/>}
-            <figcaption>{question.visual.accessibleClue} · <a href={question.visual.source} target="_blank" rel="noreferrer">{question.visual.rights}</a></figcaption>
+              :<video src={question.visual.url} aria-label={question.visual.accessibleClue} playsInline muted preload="metadata"/>}
+            <button type="button" className={s.mediaExpand} onClick={()=>mediaDialog.current?.showModal()}><Maximize2 size={14}/> Ver imagem / vídeo</button>
           </figure>}
+          </div>
+          <div className={s.answerArea}>
           <fieldset className={s.options} disabled={busy||status!=='open'}>
             <legend>Escolhe o teu palpite</legend>
             {question.options.map((option,i)=><label className={s.option} data-picked={picked===i} key={i}>
@@ -94,9 +227,12 @@ function PredictionStage({theme,index,total,question,serverNow,onSave,onBack,onN
               {i===saved&&<small>Guardado</small>}
             </label>)}
           </fieldset>
-          <details className={s.details}><summary>Como será confirmado?</summary><p>{question.criterion}</p><a href={question.source} target="_blank" rel="noreferrer">Fonte de referência</a></details>
+          <button type="button" className={s.details} onClick={()=>infoDialog.current?.showModal()}>▸ Como será confirmado?</button>
           {status!=='open'&&question.aiChoice!==undefined&&<p className={s.result}>Palpite da IA: {question.options[question.aiChoice]}</p>}
           {status==='resolved'&&question.result&&<p className={s.result}>Resultado oficial: <strong>{question.options[question.result.choice]}</strong> <a href={question.result.evidence} target="_blank" rel="noreferrer">Ver fonte</a></p>}
+          </div>
+        </div>
+        <div className={s.actionArea}>
           {error&&<p className={s.error} role="alert">{error}</p>}
           <div className={s.footer}>
             <button type="button" className={s.save} disabled={!canSave} onClick={()=>void save()}>{busy?'A guardar…':saved===undefined?'Guardar previsão':'Atualizar palpite'}<ArrowRight size={17}/></button>
@@ -108,5 +244,18 @@ function PredictionStage({theme,index,total,question,serverNow,onSave,onBack,onN
         </div>
       </section>
     </div>
+    <dialog ref={infoDialog} className={s.dialog} aria-labelledby="future-confirm-title">
+      <button type="button" className={s.dialogClose} onClick={()=>infoDialog.current?.close()} aria-label="Fechar"><X size={20}/></button>
+      <h2 id="future-confirm-title">Como será confirmado?</h2>
+      <p>{question.criterion}</p><a href={question.source} target="_blank" rel="noreferrer">Fonte de referência</a>
+    </dialog>
+    {question.visual&&<dialog ref={mediaDialog} className={s.dialog} aria-label="Imagem ou vídeo da pergunta">
+      <button type="button" className={s.dialogClose} onClick={()=>mediaDialog.current?.close()} aria-label="Fechar"><X size={20}/></button>
+      {question.visual.kind==='image'
+        // eslint-disable-next-line @next/next/no-img-element
+        ?<img src={question.visual.url} alt={question.visual.accessibleClue} referrerPolicy="no-referrer"/>
+        :<video src={question.visual.url} controls playsInline preload="none" aria-label={question.visual.accessibleClue}/>}
+      <p>{question.visual.accessibleClue} · <a href={question.visual.source} target="_blank" rel="noreferrer">{question.visual.rights}</a></p>
+    </dialog>}
   </section>
 }

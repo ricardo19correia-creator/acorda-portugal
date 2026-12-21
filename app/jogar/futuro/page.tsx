@@ -28,7 +28,7 @@ export default function FuturoPreview(){
  useEffect(()=>{setData(null);setValues({});if(user&&!dailyOpen&&new URLSearchParams(location.search).get('laboratorio')==='1')void request()},[user,dailyOpen])
  const button='rounded-xl border border-cyan-400/40 bg-cyan-950 px-4 py-2 text-sm font-bold text-cyan-100 disabled:opacity-40'
  const field='w-full rounded-lg border border-slate-600 bg-slate-950 p-2 text-sm text-white'
- return <div className="future-neon relative min-h-screen text-white">{!playing&&<SiteHeader/>}<main className={playing?'min-h-screen':'future-lobby mx-auto max-w-4xl space-y-5 px-4 pb-28 pt-6'}>
+ return <div className={playing?'future-neon future-playing relative text-white':'future-neon relative min-h-screen text-white'}>{!playing&&<SiteHeader/>}<main className={playing?'future-playing-main':'future-lobby mx-auto max-w-4xl space-y-5 px-4 pb-28 pt-6'}>
  {!playing&&<>
  <Link href="/jogar?tab=categorias#categorias" className="text-sm text-cyan-300">← Categorias</Link>
  <header className="future-hero relative isolate overflow-hidden p-6 sm:p-9">
