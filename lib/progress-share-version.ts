@@ -1,1 +1,1 @@
-export const SHARE_ART_VERSION = 'national-v3'
+export const SHARE_ART_VERSION = 'national-v4'

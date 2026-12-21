@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { amount } from '../app/rankings/arena-data'
 import { formatPosition } from './format-position'
-import { journeyProgress } from './journey'
+import { JOURNEY_MAX, journeyProgress } from './journey'
 import type { ProgressShare } from './progress-share'
 
 /** One visual language for the downloadable 4:5 poster and the social link cover. */
@@ -102,7 +102,7 @@ export function ProgressPoster({p,assets}:{p:ProgressShare;assets:ShareArtworkAs
       <div style={{display:'flex',width:2,height:145,background:'#b6b47155'}}/>
       <div style={{display:'flex',flex:1,flexDirection:'column',alignItems:'center',justifyContent:'center',gap:6}}>
         <div style={{display:'flex',color:MINT,fontSize:19,fontWeight:800,letterSpacing:2}}>JORNADA</div>
-        <div style={{display:'flex',alignItems:'baseline',gap:6,color:GOLD,fontSize:60,fontWeight:800}}>{journey.level}<span style={{fontSize:22,color:MUTED,fontWeight:800}}>/1000</span></div>
+        <div style={{display:'flex',alignItems:'baseline',gap:6,color:GOLD,fontSize:60,fontWeight:800}}>{journey.level}<span style={{fontSize:22,color:MUTED,fontWeight:800}}>/{JOURNEY_MAX}</span></div>
         <div style={{display:'flex',color:MUTED,fontSize:22,fontWeight:800}}>PRESTÍGIO {amount(p.level)}</div>
       </div>
     </div>
@@ -133,7 +133,7 @@ export function ProgressLinkCover({p,assets}:{p:ProgressShare;assets:ShareArtwor
       <div style={{display:'flex',flexDirection:'column',color:WHITE,fontSize:name.size,fontWeight:800,lineHeight:1.05}}>{name.lines.map((line,i)=><div key={i} style={{display:'flex'}}>{line}</div>)}</div>
       <div style={{display:'flex',color:MUTED,fontSize:textSize(p.district||'Portugal',770,23),fontWeight:400}}>{p.district||'Portugal'}</div>
       <div style={{display:'flex',alignItems:'baseline',gap:15}}><div style={{display:'flex',color:GOLD,fontSize:textSize(xp,560,73,30),fontWeight:800,lineHeight:1.1}}>{xp}</div><span style={{fontSize:27,color:MINT,fontWeight:800}}>XP</span></div>
-      <div style={{display:'flex',color:MINT,letterSpacing:1,fontSize:19,fontWeight:800}}>JORNADA {journey.level}/1000 · PRESTÍGIO {amount(p.level)}</div>
+      <div style={{display:'flex',color:MINT,letterSpacing:1,fontSize:19,fontWeight:800}}>JORNADA {journey.level}/{JOURNEY_MAX} · PRESTÍGIO {amount(p.level)}</div>
     </div>
     <div style={{...placer(46,390,1108,122),gap:10}}>{ranks(p).map(v=><Plate key={v.label} {...v} width={257} height={122}/>)}<div style={{display:'flex',width:307,height:122,padding:'14px 18px',flexDirection:'column',justifyContent:'center',gap:9,background:panel,border:'1px solid #8eae98',borderRadius:15}}>{[['PARTIDAS',p.games],['VITÓRIAS 1V1',p.wins]].map(([label,n])=><div key={label} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,color:MUTED,fontSize:16,fontWeight:800}}><span>{label}</span><span style={{color:GOLD,fontSize:textSize(amount(Number(n)),120,28,15),fontWeight:800}}>{amount(Number(n))}</span></div>)}</div></div>
     <div style={{...placer(46,522,1108,62),alignItems:'center',justifyContent:'space-between',padding:'0 24px',borderRadius:13,background:goldMetal,color:'#12201b'}}><span style={{fontSize:28,fontWeight:800}}>O PRÓXIMO DESAFIO É TEU.</span><span style={{fontSize:26,fontWeight:800}}>acordaportugal.pt</span></div>

@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { verifyProgressShare } from '@/lib/progress-share-token'
 import { amount } from '@/app/rankings/arena-data'
 import { SHARE_ART_VERSION } from '@/lib/progress-share-version'
-import { journeyProgress } from '@/lib/journey'
+import { JOURNEY_MAX, journeyProgress } from '@/lib/journey'
 import { ProgressSharePanel } from '@/components/progress-share-panel'
 import styles from '@/components/progress-share-panel.module.css'
 
@@ -16,7 +16,7 @@ export async function generateMetadata({params}:Props):Promise<Metadata> {
   const p=verifyProgressShare(token)
   if(!p)return {title:'Partilha indisponível — Acorda Portugal',robots:{index:false,follow:false}}
   const title=`${p.name} · ${amount(p.xp)} XP | Acorda Portugal`
-  const description=`Jornada ${journeyProgress(p.xp).level}/1000 · Prestígio ${amount(p.level)} · ${p.district||'Portugal'} · Progresso no Desafio Nacional. Consegues superar esta marca?`
+  const description=`Jornada ${journeyProgress(p.xp).level}/${JOURNEY_MAX} · Prestígio ${amount(p.level)} · ${p.district||'Portugal'} · Progresso no Desafio Nacional. Consegues superar esta marca?`
   const url=`https://acordaportugal.pt/progresso/${token}`
   const image=`https://acordaportugal.pt/progresso/${token}/imagem?v=${SHARE_ART_VERSION}`
   return {

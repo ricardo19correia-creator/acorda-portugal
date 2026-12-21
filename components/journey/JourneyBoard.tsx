@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { Crown, ChevronRight, Check, Gift, Lock, Trophy } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
 import { SiteHeader } from '@/components/site-header'
-import { journeyProgress, JOURNEY_MAX, MASTERY_CATEGORIES, MASTERY_TARGETS, masteryLevel, masteryReward, JOURNEY_MILESTONES, journeyReward, type JourneyReward } from '@/lib/journey'
+import { journeyProgress, JOURNEY_FINAL_ARENA_ID, JOURNEY_MAX, MASTERY_CATEGORIES, MASTERY_TARGETS, masteryLevel, masteryReward, JOURNEY_MILESTONES, journeyReward, type JourneyReward } from '@/lib/journey'
 import s from './Journey.module.css'
 type Snapshot={xp:number;coins:number;claimed:string[];ready:string[];categories:Record<string,number>}
 export default function JourneyBoard(){
@@ -42,7 +42,7 @@ export default function JourneyBoard(){
       {notice&&<div className={s.notice} role="status">{notice}</div>}
       {error&&<div className={s.notice+' '+s.error} role="alert">{error} <button className={s.retry} onClick={()=>void refresh()}>Tentar novamente</button></div>}
       {authResolved&&!user&&<Link href="/entrar" className={s.claim}>Iniciar sessão <ChevronRight size={14}/></Link>}
-      <section><div className={s.sectionHeading}><h2>Prémios por nível</h2><small>14 prémios únicos</small></div><p className={s.muted}>O teu XP anterior conta integralmente. O prestígio histórico não muda.</p><div className={s.milestones}>{JOURNEY_MILESTONES.map(level=>{const r=journeyReward(level);return <article key={level} className={s.milestone}><span className={s.kicker}>Nível</span><strong>{level}</strong><p>{r.label}</p>{renderClaim(r)}</article>})}</div><div className={s.meritReward}><MeritArenaScene arena="arena_journey_1000"/><span>TRONO DA NAÇÃO · NÍVEL 1.000</span></div></section>
+      <section><div className={s.sectionHeading}><h2>Prémios por nível</h2><small>{JOURNEY_MILESTONES.length} prémios únicos</small></div><p className={s.muted}>O teu XP anterior conta integralmente. O prestígio histórico não muda.</p><div className={s.milestones}>{JOURNEY_MILESTONES.map(level=>{const r=journeyReward(level);return <article key={level} className={s.milestone}><span className={s.kicker}>Nível</span><strong>{level}</strong><p>{r.label}</p>{renderClaim(r)}</article>})}</div><div className={s.meritReward}><MeritArenaScene arena={JOURNEY_FINAL_ARENA_ID}/><span>TRONO DA NAÇÃO · NÍVEL {JOURNEY_MAX}</span></div></section>
       <section><div className={s.sectionHeading}><h2>Maestrias</h2><small>18 categorias · 10 níveis</small></div><p className={s.muted}>Cada pergunta oficial acertada pela primeira vez desde esta atualização conta para a sua categoria. Os acertos repetidos não dão progresso adicional.</p>
         <div className={s.grid}>{MASTERY_CATEGORIES.map(([slug,name,icon,color])=>{
           const count=data?.categories[slug]??0, level=masteryLevel(count), active=selected===slug
