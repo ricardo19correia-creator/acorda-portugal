@@ -5,7 +5,7 @@ import type { Question } from '@/src/types/quiz'
 import photos from '@/lib/data/visual-photos.json'
 
 export const VISUAL_CATEGORY = 'desafio-visual'
-export const VISUAL_SUBTHEMES = ['que-lugar-e-este', 'bandeiras', 'gastronomia-visual', 'monumentos-visual', 'onde-fica-visual', 'encontra-detalhe', 'imagens-animais', 'desafio-visual-maluco'] as const
+export const VISUAL_SUBTHEMES = ['que-lugar-e-este', 'bandeiras', 'gastronomia-visual', 'monumentos-visual', 'onde-fica-visual', 'imagens-animais'] as const
 export const DISTRICTS = ['Aveiro','Beja','Braga','Bragança','Castelo Branco','Coimbra','Évora','Faro','Guarda','Leiria','Lisboa','Portalegre','Porto','Santarém','Setúbal','Viana do Castelo','Vila Real','Viseu']
 export const ISLANDS = ['Ilha das Flores','Ilha do Corvo','Ilha Terceira','Ilha da Graciosa','Ilha de São Jorge','Ilha do Pico','Ilha do Faial','Ilha de Santa Maria','Ilha de São Miguel']
 export const DIAGRAM_COUNT = 24
@@ -16,7 +16,7 @@ export function isVisualCategory(category?: string | null): boolean {
 
 export function isPlayableVisualQuestion(q: { category?: string; image?: string }): boolean {
   return isVisualCategory(q.category) && typeof q.image === 'string' &&
-    /^\/visual\/(?:apv-\d{3}\.webp|diagram\/v1-(?:district|island|count|odd|sequence)-\d{2})$/.test(q.image)
+    /^\/visual\/(?:apv-\d{3}\.webp|diagram\/v1-(?:district|island)-\d{2})$/.test(q.image)
 }
 
 export function visualRandom(seed: number) {
@@ -94,7 +94,9 @@ const panelOptions = ['Painel 1', 'Painel 2', 'Painel 3', 'Painel 4']
 const oddQuestions = Array.from({ length: DIAGRAM_COUNT }, (_, i) => question(diagramId('odd', i), 'encontra-detalhe', 'Qual dos quatro painéis é diferente?', panelOptions[oddChallenge(i).odd], panelOptions, `/visual/diagram/${diagramId('odd', i)}`, 8000 + i * 31, 'Ilustração original Acorda Portugal'))
 const sequenceQuestions = Array.from({ length: DIAGRAM_COUNT }, (_, i) => question(diagramId('sequence', i), 'desafio-visual-maluco', 'Qual é a próxima imagem da sequência?', panelOptions[sequenceChallenge(i).answer - 1], panelOptions, `/visual/diagram/${diagramId('sequence', i)}`, 9000 + i * 31, 'Ilustração original Acorda Portugal'))
 
-export const VISUAL_QUESTIONS: Question[] = [...photoQuestions, ...mapQuestions, ...observationQuestions, ...oddQuestions, ...sequenceQuestions]
+// Retired IDs remain resolvable for in-flight matches, never for new rounds.
+export const RETIRED_VISUAL_QUESTIONS: Question[] = [...observationQuestions, ...oddQuestions, ...sequenceQuestions]
+export const VISUAL_QUESTIONS: Question[] = [...photoQuestions, ...mapQuestions]
 
 /** Old deep links always stay in the visual mode rather than silently switching to text trivia. */
 export function visualQuestionPool(subcategory?: string | null, pool: Question[] = VISUAL_QUESTIONS): Question[] {

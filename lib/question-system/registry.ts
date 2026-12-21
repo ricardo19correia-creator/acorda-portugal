@@ -9,7 +9,7 @@ import type { Question, QuizDifficulty, OfficialQuestion } from '@/src/types/qui
 import { validateQuestion } from '@/lib/question-system/validator'
 import { normalizeText } from '@/lib/question-system/deduplicator'
 import { eligibleQuestion, questionIdentity } from '@/lib/question-system/fresh-selection'
-import { VISUAL_QUESTIONS, isPlayableVisualQuestion, isVisualCategory } from '@/lib/visual-questions'
+import { VISUAL_QUESTIONS, RETIRED_VISUAL_QUESTIONS, isPlayableVisualQuestion, isVisualCategory } from '@/lib/visual-questions'
 import { PORTO_LISBOA_QUESTIONS } from '@/lib/data/porto-lisboa-questions'
 
 // Importações dos bancos de dados do ecossistema
@@ -153,7 +153,7 @@ export class QuestionRegistry {
       }
     }
 
-    rawList.push(...VISUAL_QUESTIONS)
+    rawList.push(...VISUAL_QUESTIONS, ...RETIRED_VISUAL_QUESTIONS)
 
     // Validação e normalização de cada pergunta com deduplicação rigorosa
     const seenIds = new Set<string>()

@@ -285,16 +285,14 @@ export const MAIN_CATEGORIES: MainCategory[] = [
     special: true,
     isVisual: true,
     tags: ['visual', 'imagem', 'desafio-visual', 'bandeiras', 'mapas', 'reconhecimento'],
-    questionCountEstimate: 189,
+    questionCountEstimate: 117,
     subcategories: [
       { id: 'que-lugar-e-este', name: 'Que lugar é este?', tags: ['paisagens', 'reconhecimento'] },
       { id: 'bandeiras', name: 'Bandeiras', tags: ['paises', 'municipios'] },
       { id: 'gastronomia-visual', name: 'Gastronomia', tags: ['pratos', 'doces-visuais'] },
       { id: 'monumentos-visual', name: 'Monumentos', tags: ['castelos', 'patrimonio-foto'] },
       { id: 'onde-fica-visual', name: 'Onde fica?', tags: ['localizacao', 'mapa-visual'] },
-      { id: 'encontra-detalhe', name: 'Encontra o detalhe', tags: ['percepcao', 'olho-clinico'] },
       { id: 'imagens-animais', name: 'Imagens de Animais', tags: ['fauna', 'especies'] },
-      { id: 'desafio-visual-maluco', name: 'Sequências visuais', tags: ['padroes', 'logica-visual'] },
     ],
   },
 
