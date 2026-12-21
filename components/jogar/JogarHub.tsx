@@ -212,6 +212,11 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
         <JourneyPocket xp={profile?.xp}/>
         <section className={styles.explore} aria-label="Mais desafios">
           <CategoryCatalog loadingAction={loadingAction} onSelect={slug => handleAction('/jogar?cat=' + slug, true, slug)} />
+          <Link href="/jogar/futuro" className={styles.event}>
+            <span className={styles.eventIcon}><Sparkles size={23}/></span>
+            <span className={styles.eventCopy}><small>Modo permanente · Em desenvolvimento</small><b>Desafia o Futuro</b><span>Previsões diárias · Ranking semanal</span></span>
+            <span className={styles.eventArrow}>Ver modo <ArrowRight size={17}/></span>
+          </Link>
           <Link href="/eventos" className={styles.event}>
             <span className={styles.eventIcon}><Swords size={23}/></span>
             <span className={styles.eventCopy}><small>Eventos nacionais</small><b>Eventos</b><span>Consulta os desafios do Acorda Portugal</span></span>
