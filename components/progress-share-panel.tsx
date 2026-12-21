@@ -5,6 +5,7 @@ import { Capacitor } from '@capacitor/core'
 import { ArrowUpRight, Check, Copy, Download, Globe, ImageDown, Camera, Loader2, Mail, MessageCircle, Send, Share2, ShieldCheck, X } from 'lucide-react'
 import { browserShareUrl, shareCaption, shareLinks, SHARE_FILE, SHARE_TITLE, SHARE_URL, type ProgressShare } from '@/lib/progress-share'
 import { renderProgressCard } from '@/lib/progress-share-image'
+import { SHARE_ART_VERSION } from '@/lib/progress-share-version'
 import styles from './progress-share-panel.module.css'
 
 export async function openShareDestination(url: string) {
@@ -124,7 +125,7 @@ export function ProgressSharePanel({progress, shareUrl = SHARE_URL, browserPage 
       <p>{progress?(isPublic?'Um registo oficial do percurso deste jogador.':'Lança o desafio ao mundo com o teu cartão oficial.'):'Convida quem quiseres a competir contigo no desafio nacional.'}</p>
     </div>
     <div className={progress?styles.studio:styles.guestStudio}>
-      {progress && <div className={styles.preview} data-share-artwork="national-v3">
+      {progress && <div className={styles.preview} data-share-artwork={SHARE_ART_VERSION}>
         <div className={styles.artFrame}>
           {preview?<img src={preview} alt={`Cartão de progresso de ${progress.name}: ${progress.xp} XP, prestígio ${progress.level}`}/>:<div className={styles.placeholder}>{cardFailed?<><ImageDown size={29}/><span>Não conseguimos preparar o cartão.</span><button type="button" className={styles.retry} onClick={()=>setAttempt(n=>n+1)}>Tentar novamente</button></>:<><Loader2 className={styles.spinner} size={29}/><span>A preparar o cartão oficial…</span></>}</div>}
         </div>

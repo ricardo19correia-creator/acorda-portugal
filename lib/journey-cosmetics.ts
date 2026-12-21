@@ -1,4 +1,4 @@
-import { MASTERY_CATEGORIES } from './journey'
+import { JOURNEY_FINAL_ARENA_ID, JOURNEY_MAX, MASTERY_CATEGORIES } from './journey'
 import { getMeritArena, meritPoster } from './merit-arenas'
 export const JOURNEY_FRAMES = [
   ...MASTERY_CATEGORIES.flatMap(([slug,name,,color],i)=>[
@@ -13,5 +13,5 @@ export const JOURNEY_TITLES = [
 ]
 export const JOURNEY_ARENAS = [
   ...MASTERY_CATEGORIES.map(([slug,name,icon,color])=>({id:'arena_mastery_'+slug,name:'Santuário — '+name,icon,color,condition:'Maestria 10 · '+name,image:meritPoster(slug),design:getMeritArena('arena_mastery_'+slug)!})),
-  {id:'arena_journey_1000',name:'Trono da Nação',icon:'👑',color:'#f9d376',condition:'Jornada · nível 1000',image:meritPoster('trono'),design:getMeritArena('arena_journey_1000')!},
+  {id:JOURNEY_FINAL_ARENA_ID,name:'Trono da Nação',icon:'👑',color:'#f9d376',condition:'Jornada · nível '+JOURNEY_MAX,image:meritPoster('trono'),design:getMeritArena(JOURNEY_FINAL_ARENA_ID)!},
 ]

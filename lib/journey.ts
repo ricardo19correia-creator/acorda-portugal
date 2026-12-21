@@ -1,5 +1,8 @@
 /** National Journey: separate from the historical prestige ranks. All thresholds are permanent. */
 export const JOURNEY_MAX = 2027
+// Keep the stored claim and inventory IDs: previous winners keep the reward and cannot claim it twice.
+export const JOURNEY_FINAL_REWARD_ID = 'journey_1000'
+export const JOURNEY_FINAL_ARENA_ID = 'arena_journey_1000'
 const LEGACY_MAX_STEPS = 999
 const LEGACY_MAX_XP = 3_000_000
 export function journeyThreshold(level: number) {
@@ -46,10 +49,10 @@ export const masteryReward = (slug: string, level: number): JourneyReward => {
   ]
   return { id, ...rewards[level - 1] }
 }
-export const JOURNEY_MILESTONES = [5,10,25,50,100,200,300,400,500,600,700,800,900,1000] as const
+export const JOURNEY_MILESTONES = [5,10,25,50,100,200,300,400,500,600,700,800,900,JOURNEY_MAX] as const
 export function journeyReward(level: number): JourneyReward {
   const id = 'journey_' + level
-  if (level === 1000) return { id, label: 'Arena Trono da Nação + 25.000 Acordas', coins: 25000, cosmetic: 'arenas', item: 'arena_journey_1000' }
+  if (level === JOURNEY_MAX) return { id: JOURNEY_FINAL_REWARD_ID, label: 'Arena Trono da Nação + 25.000 Acordas', coins: 25000, cosmetic: 'arenas', item: JOURNEY_FINAL_ARENA_ID }
   if ([100,300,500,700,900].includes(level)) return {id, label: 'Moldura exclusiva da Jornada + Acordas', coins: level * 10, cosmetic:'frames', item:'frame_journey_' + level}
   if ([200,400,600,800].includes(level)) return {id, label:'Título exclusivo da Jornada + Acordas', coins:level * 10, cosmetic:'titles', item:'title_journey_' + level}
   return { id, label: (level * 20).toLocaleString('pt-PT') + ' Acordas', coins: level * 20 }
