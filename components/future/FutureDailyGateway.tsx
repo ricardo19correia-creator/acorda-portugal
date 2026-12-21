@@ -65,28 +65,28 @@ export function FutureDailyGateway({user,authResolved,onAvailability,onPlayingCh
     serverNow={estimatedServerNow} onBack={()=>{setTheme(null);onPlayingChange(false)}}
     onNext={()=>{if(index+1<active.length)setIndex(index+1);else {setTheme(null);onPlayingChange(false)}}} onSave={save}/>
 
-  return <section className="space-y-5" aria-labelledby="temas-do-futuro">
-    <div className="rounded-2xl border border-cyan-500/30 bg-slate-950 p-4">
+  return <section className="future-gateway space-y-5" aria-labelledby="temas-do-futuro">
+    <div className="future-edition p-4">
       <h2 id="temas-do-futuro" className="text-xl font-bold">Temas da edição</h2>
       <label className="mt-2 flex items-center gap-2 text-sm text-slate-300">Data <input aria-label="Data da edição" className="rounded border border-cyan-500/30 bg-slate-900 p-1" type="date" min={futureArchiveStart(today)} max={today} value={selectedDay||board.day} onChange={e=>setSelectedDay(e.currentTarget.value)}/></label>
       {selectedDay&&selectedDay!==today&&<button type="button" className="mt-2 text-sm text-cyan-200 underline" onClick={()=>setSelectedDay('')}>Voltar à edição de hoje</button>}
       <p className="mt-1 text-sm text-slate-300">O primeiro palpite em cada pergunta dá XP. Os acertos contam quando sair o resultado oficial.</p>
-      {user?<p className="mt-2 text-sm text-emerald-300">{acertos} acertos confirmados nesta edição · {pendentes} à espera de resultado</p>:
+      {user?<p className="future-confirmation mt-3 text-sm text-emerald-300">{acertos} acertos confirmados nesta edição · {pendentes} à espera de resultado</p>:
         <Link href="/entrar?redirect=%2Fjogar%2Ffuturo" className="mt-3 inline-block rounded-lg bg-emerald-300 px-4 py-2 font-bold text-slate-950">Entrar para jogar</Link>}
     </div>
-    <details className="rounded-2xl border border-cyan-500/30 bg-slate-950 p-4">
+    <details className="future-ranking p-4">
       <summary className="cursor-pointer font-bold">Ranking semanal</summary>
       {board.ranking.length?<ol className="mt-3 space-y-2">{board.ranking.map((r,i)=><li key={i} className="flex items-center justify-between gap-2 text-sm"><span>{r.rank}. {r.displayName}</span><strong>{r.points} acertos</strong></li>)}</ol>:
         <p className="mt-2 text-sm text-slate-300">Ainda não há resultados publicados nesta semana.</p>}
     </details>
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="future-theme-list grid gap-3 sm:grid-cols-2">
       {board.themes.map(([id,name])=>{
         const entries=board.questions.filter(q=>q.category===id), selected=entries.filter(q=>q.chosen!==undefined).length
         const open=entries.filter(q=>q.status==='open').length
         const first=entries.findIndex(q=>q.status==='open'&&q.chosen===undefined)
         return <button type="button" key={id} disabled={!user} onClick={()=>{setIndex(first<0?0:first);setTheme(id);onPlayingChange(true)}}
-          className="min-h-24 rounded-xl border border-emerald-400/25 bg-slate-900 p-4 text-left text-white hover:border-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-300 disabled:opacity-70">
-          <strong className="block">{name}</strong><span className="text-sm text-emerald-200">{selected}/{entries.length} previstas · {open} abertas</span>
+          className="future-theme-card min-h-24 p-4 text-left text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-300 disabled:opacity-70">
+          <span aria-hidden="true" className="future-theme-art" style={{backgroundImage:`url(/images/categories/${id}.webp)`}}/><span aria-hidden="true" className="future-theme-emblem">{({portugal:"✦","futebol-portugues":"⚽",geografia:"◎",atualidade:"▤",cultura:"❖","portugal-politico":"⚜"} as Record<string,string>)[id]||"✧"}</span><span className="future-theme-copy"><strong className="block">{name}</strong><span className="text-sm text-emerald-200">{selected}/{entries.length} previstas · {open} abertas</span><span aria-hidden="true" className="future-mini-progress"><i style={{width:`${entries.length?selected/entries.length*100:0}%`}}/></span></span>
         </button>
       })}
     </div>
