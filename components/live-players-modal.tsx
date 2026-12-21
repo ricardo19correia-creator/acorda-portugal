@@ -5,8 +5,6 @@ import { X, Flame, Swords, Compass, MapPin, Shield } from 'lucide-react'
 import type { RealPlayerPresence } from '@/lib/real-presence'
 import { UserAvatar } from '@/components/ui/UserAvatar'
 import { cn } from '@/lib/utils'
-import { useVirtualOpponents } from '@/hooks/use-virtual-opponents'
-import { VirtualProfileDetails } from '@/components/presence/VirtualProfileDetails'
 
 interface LivePlayersModalProps {
   isOpen: boolean
@@ -21,8 +19,7 @@ export function LivePlayersModal({
   players,
   currentUid,
 }: LivePlayersModalProps) {
-  const {opponents,unavailable}=useVirtualOpponents(isOpen)
-  const roster=[...players,...opponents].sort((a,b)=>a.userId===currentUid?-1:b.userId===currentUid?1:a.displayName.localeCompare(b.displayName,'pt-PT'))
+  const roster=[...players].sort((a,b)=>a.userId===currentUid?-1:b.userId===currentUid?1:a.displayName.localeCompare(b.displayName,'pt-PT'))
   // Fechar com tecla ESC
   useEffect(() => {
     if (!isOpen) return
@@ -62,10 +59,10 @@ export function LivePlayersModal({
                 id="modal-live-players-title"
                 className="font-display text-lg sm:text-xl font-black uppercase tracking-wider text-white"
               >
-                Adversários disponíveis
+                Jogadores online
               </h2>
               <p className="text-xs text-muted-foreground font-medium">
-                {players.length} online · {opponents.length} adversários virtuais disponíveis
+                {roster.length} online
               </p>
             </div>
           </div>
@@ -89,7 +86,6 @@ export function LivePlayersModal({
             </div>
           ) : (
             roster.map((player) => {
-              const virtual='kind' in player
               const isMe = currentUid && player.userId === currentUid
               return (
                 <div
@@ -108,7 +104,7 @@ export function LivePlayersModal({
                         playerId={player.userId}
                         src={player.photoURL}
                         alt={player.displayName}
-                        activeFrame={virtual?undefined:player.equippedFrame}
+                        activeFrame={player.equippedFrame}
                         size="sm"
                         isCurrentUser={Boolean(isMe)}
                         showBadge={false}
@@ -140,13 +136,12 @@ export function LivePlayersModal({
                           Nv. {player.level || 1}
                         </span>
                       </div>
-                      {virtual&&<VirtualProfileDetails player={player}/>}
                     </div>
                   </div>
 
                   {/* Estado da Atividade */}
                   <div className="shrink-0">
-                    {virtual ? <span className="text-xs font-semibold text-emerald-300">Disponível</span> : player.activity === 'playing' ? (
+                    {player.activity === 'playing' ? (
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
                         <Flame className="h-3.5 w-3.5 text-amber-400 animate-pulse" />
                         <span className="hidden sm:inline">A responder</span>
@@ -171,7 +166,7 @@ export function LivePlayersModal({
 
         {/* Rodapé Informativo */}
         <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-muted-foreground">
-          <span>{unavailable?'Lista virtual indisponível.':'Humanos online e perfis virtuais do modo livre.'}</span>
+          <span>A lista apresenta apenas jogadores reais.</span>
           <button
             type="button"
             onClick={onClose}

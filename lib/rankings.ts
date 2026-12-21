@@ -1,3 +1,4 @@
+import { isSyntheticPlayer } from '@/lib/synthetic-player'
 import { collection, query, limit, getDocs, onSnapshot } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { calculateLevelProgress } from '@/lib/progression'
@@ -253,7 +254,7 @@ export async function fetchRankings(
     const pubRef = collection(db, 'publicProfiles')
     const pubSnap = await getDocs(query(pubRef, limit(200)))
     pubSnap.docs.forEach((d) => {
-      humanList.push(mapDocToRankingPlayer(d.id, d.data()))
+      if (!isSyntheticPlayer(d.id, d.data())) humanList.push(mapDocToRankingPlayer(d.id, d.data()))
     })
   } catch (error) {
     console.warn('[RANKINGS] Erro ao carregar publicProfiles do Firestore:', error)
@@ -348,7 +349,7 @@ export function subscribeRankings(
         const nextHumans: RankingPlayer[] = []
         snapshot.docs.forEach((doc) => {
           try {
-            nextHumans.push(mapDocToRankingPlayer(doc.id, doc.data()))
+            if (!isSyntheticPlayer(doc.id, doc.data())) nextHumans.push(mapDocToRankingPlayer(doc.id, doc.data()))
           } catch (docErr) {
             console.warn('[RANKINGS] Erro ao mapear jogador:', doc.id, docErr)
           }
@@ -364,7 +365,7 @@ export function subscribeRankings(
             const nextHumans: RankingPlayer[] = []
             snapshot.docs.forEach((doc) => {
               try {
-                nextHumans.push(mapDocToRankingPlayer(doc.id, doc.data()))
+                if (!isSyntheticPlayer(doc.id, doc.data())) nextHumans.push(mapDocToRankingPlayer(doc.id, doc.data()))
               } catch (docErr) {
                 console.warn('[RANKINGS] Erro no fallback ao mapear jogador:', doc.id, docErr)
               }
@@ -389,7 +390,7 @@ export function subscribeRankings(
               const nextHumans: RankingPlayer[] = []
               snapshot.docs.forEach((doc) => {
                 try {
-                  nextHumans.push(mapDocToRankingPlayer(doc.id, doc.data()))
+                  if (!isSyntheticPlayer(doc.id, doc.data())) nextHumans.push(mapDocToRankingPlayer(doc.id, doc.data()))
                 } catch (docErr) {}
               })
               currentHumans = nextHumans

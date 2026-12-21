@@ -1,3 +1,5 @@
+import { isSyntheticPlayer } from '@/lib/synthetic-player'
+
 /** Shared protocol. The active-presence collection is server-owned (Admin SDK only). */
 export const VERIFIED_PRESENCE_COLLECTION = 'verifiedPlayerPresence'
 export const HEARTBEAT_INTERVAL_MS = 20_000
@@ -50,7 +52,7 @@ export function extractDocTimestamp(d:any):number {
 export function filterActiveRealPlayers(rawDocs:any[],currentUid?:string,now=Date.now()):RealCommunityState{
   const active=new Map<string,RealPlayerPresence>()
   for(const d of rawDocs||[]){
-    if(!d||typeof d.userId!=='string'||!d.userId||d.online!==true||d.isOnline!==true)continue
+    if(!d||typeof d.userId!=='string'||!d.userId||isSyntheticPlayer(d.userId,d)||d.online!==true||d.isOnline!==true)continue
     const seen=extractDocTimestamp(d)
     if(!Number.isFinite(seen)||seen<=0||seen>now+5_000)continue
     const expiry=Math.min(seen+OFFLINE_TTL_MS,typeof d.expiresAt==='number'?d.expiresAt:0)

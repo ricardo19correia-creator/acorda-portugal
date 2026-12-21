@@ -1,3 +1,4 @@
+import { isSyntheticPlayer } from '@/lib/synthetic-player'
 import { NextResponse } from 'next/server'
 import { verifyAdminRequest } from '@/lib/admin-auth'
 import { getAdminFirestore } from '@/lib/firebase-admin'
@@ -22,7 +23,10 @@ export async function GET(req: Request) {
       .limit(50)
       .get()
 
-    const activeDuels = duelsSnap.docs.map((d: any) => {
+    const activeDuels = duelsSnap.docs.filter(d => {
+      const room = d.data()
+      return ![room.playerA || room.player1, room.playerB || room.player2].some(p => p && isSyntheticPlayer(p.uid, p))
+    }).map((d: any) => {
       const room = d.data()
       const player = (p: any) => p ? {
         uid: p.uid, displayName: p.displayName, district: p.district, score: p.score, isNpc: p.isNpc === true,

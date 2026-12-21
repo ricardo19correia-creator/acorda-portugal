@@ -35,6 +35,7 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import { doc, updateDoc, arrayUnion, addDoc, collection, query, orderBy, limit, onSnapshot, serverTimestamp } from 'firebase/firestore'
+import { isSyntheticPlayer } from '@/lib/synthetic-player'
 import { db, auth } from '@/lib/firebase'
 import { useAuth } from '@/components/auth-provider'
 import { AuthWallView } from '@/components/auth-wall-modal'
@@ -446,6 +447,11 @@ export function DuelArena({
         setErrorMsg('Duelo não encontrado ou expirou.')
         return
       }
+      if ([updatedDuel.playerA, updatedDuel.playerB].some(p => p && isSyntheticPlayer(p.uid, p))) {
+        setDuel(null)
+        setErrorMsg('Este duelo já não está disponível. O modo livre aceita apenas jogadores reais.')
+        return
+      }
       console.log(
         '[DUEL SYNC]',
         updatedDuel.id,
@@ -756,14 +762,13 @@ export function DuelArena({
       busy=true
       try {
         const token=await auth.currentUser?.getIdToken()
-        const virtual=duel?.playerA?.isNpc===true||duel?.playerB?.isNpc===true
-        if(token) await fetch(virtual?'/api/duel/virtual':'/api/duel/cancel',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({duelId,action:virtual?'tick':'heartbeat'})})
+        if(token) await fetch('/api/duel/cancel',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({duelId,action:'heartbeat'})})
       } catch {} finally {busy=false}
     }
     void heartbeat()
     const timer=setInterval(heartbeat,3000)
     return ()=>clearInterval(timer)
-  },[duelId,currentPlayer.uid,duel?.status,duel?.playerA?.isNpc,duel?.playerB?.isNpc])
+  },[duelId,currentPlayer.uid,duel?.status])
 
   const handleConfirmSurrender = async () => {
     if (isSurrendering) return

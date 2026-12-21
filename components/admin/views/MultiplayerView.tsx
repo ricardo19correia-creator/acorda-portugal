@@ -1,7 +1,6 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { VirtualOpponentsPanel } from './VirtualOpponentsPanel'
 import {
   Swords,
   Users,
@@ -97,7 +96,6 @@ export function MultiplayerView({ getIdToken }: MultiplayerViewProps) {
 
   return (
     <div className="space-y-6">
-      <VirtualOpponentsPanel getIdToken={getIdToken}/>
       {/* Toast */}
       {toastMessage && (
         <div className="fixed bottom-10 right-10 z-50 rounded-2xl border border-emerald-500/40 bg-slate-950 px-5 py-3 text-xs font-black text-emerald-300 shadow-2xl backdrop-blur-xl animate-in zoom-in-95">
@@ -115,7 +113,7 @@ export function MultiplayerView({ getIdToken }: MultiplayerViewProps) {
             </span>
           </div>
           <p className="mt-1 text-xs text-slate-400">
-            Monitorização de duelos ativos, progresso de perguntas, jogadores humanos vs bots e fila de matchmaking.
+            Monitorização de duelos ativos, progresso de perguntas, jogadores reais e fila de matchmaking.
           </p>
         </div>
 

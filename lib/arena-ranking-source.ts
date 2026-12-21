@@ -1,3 +1,4 @@
+import { isSyntheticPlayer } from '@/lib/synthetic-player'
 import { createHash } from 'node:crypto'
 import { lookupRegistrations, isRegistered, registrationOf } from '@/lib/account-registration'
 import { getAdminApp, getAdminCredentials } from '@/lib/firebase-admin'
@@ -8,7 +9,7 @@ import { mapDocToRankingPlayer, officialCompetitiveStats, type RankingPlayer } f
 
 type ArenaDoc = { id: string; data: () => Record<string, any> }
 export const isArenaHuman = (uid: string, data: Record<string, any>) =>
-  !/^(bot_|npc_|guest_)/i.test(uid) && !data.mergedIntoUid && !data.banned && !data.suspended && !data.isNpc && !data.isBot && (!data.playerType || data.playerType === 'human')
+  !/^guest_/i.test(uid) && !isSyntheticPlayer(uid, data) && !data.mergedIntoUid && !data.banned && !data.suspended
 
 // Exactly the same eligible players and canonical XP feed the visible ranking and the award checks.
 // Private user records take precedence for XP; deleted/automated accounts never appear.

@@ -20,12 +20,12 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import { auth } from '@/lib/firebase'
+import { isSyntheticPlayer } from '@/lib/synthetic-player'
 import { useAuth } from '@/components/auth-provider'
 import { AuthWallModal } from '@/components/auth-wall-modal'
 import { PlayerAvatar } from '@/components/player-avatar'
 import {
   type MatchmakingTicket,
-  type DuelPlayerData,
   findOrCreateMatchmakingRoom,
   checkAndJoinWaitingRoom,
   subscribeToWaitingRoom,
@@ -132,6 +132,8 @@ export function DuelMatchmakingModal({ isOpen, onClose, onMatchStart }: DuelMatc
     incomingTicket?: MatchmakingTicket,
   ) => {
     if (matchedDuelIdRef.current) return
+    const candidate = opponentInfo as (typeof opponentInfo & { uid?: string; id?: string; isNpc?: boolean })
+    if (candidate && isSyntheticPlayer(candidate.uid || candidate.id, candidate)) return
     console.log('[Matchmaking] Room joined:', duelId, 'Adversário:', opponentInfo?.displayName)
     matchedDuelIdRef.current = duelId
     setMatchedDuelId(duelId)
@@ -165,8 +167,8 @@ export function DuelMatchmakingModal({ isOpen, onClose, onMatchStart }: DuelMatc
         null
       const normalizedOpponent = {
         uid: (opponentInfo as any).uid || (opponentInfo as any).id || 'opponent_id',
-        playerType: (opponentInfo as DuelPlayerData).isNpc ? 'virtual' : 'human',
-        isNpc: (opponentInfo as DuelPlayerData).isNpc === true,
+        playerType: 'human',
+        isNpc: false,
         displayName: opponentInfo.displayName,
         photoURL: oppPhoto,
         level: opponentInfo.level ?? 1,
@@ -192,7 +194,7 @@ export function DuelMatchmakingModal({ isOpen, onClose, onMatchStart }: DuelMatc
     }
   }
 
-  // 1. Procurar humanos primeiro, depois permitir adversário virtual no modo livre.
+  // 1. Procurar apenas jogadores reais no modo livre.
   useEffect(() => {
     if (!isOpen || activeView !== 'matchmaking' || !authResolved || !canEnterMatchmaking || !playerUid) {
       return
@@ -220,8 +222,7 @@ export function DuelMatchmakingModal({ isOpen, onClose, onMatchStart }: DuelMatc
     console.log('[Matchmaking] A iniciar busca de partida para:', playerUid, `(${playerObj.displayName})`)
 
     let isSubscribed = true
-    const searchStartedAt = Date.now()
-    let checkingRoom = false
+      let checkingRoom = false
 
     const startMatchFlow = async () => {
       if (!isSubscribed || matchedDuelIdRef.current) return
@@ -279,13 +280,6 @@ export function DuelMatchmakingModal({ isOpen, onClose, onMatchStart }: DuelMatc
                 console.log('[Matchmaking] Host resolvido em tempo real -> Sala:', checkRes.roomId, 'Adversário:', checkRes.opponent.displayName)
                 waitingRoomIdRef.current = null
                 handleMatchFound(checkRes.roomId, checkRes.opponent)
-              } else if (Date.now()-searchStartedAt>=15000 && isSubscribed && !matchedDuelIdRef.current && waitingRoomIdRef.current) {
-                const roomId=waitingRoomIdRef.current
-                const token=await auth.currentUser?.getIdToken()
-                if(token){
-                  const response=await fetch('/api/duel/virtual',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'join',duelId:roomId})})
-                  if(response.ok){const result=await response.json();if(isSubscribed && !matchedDuelIdRef.current && result.matched && result.opponent)handleMatchFound(roomId,result.opponent)}
-                }
               }
             } catch (pollErr) {
               console.warn('[Matchmaking] Notice na verificação de sala:', pollErr)
@@ -602,7 +596,7 @@ export function DuelMatchmakingModal({ isOpen, onClose, onMatchStart }: DuelMatc
                   À Procura de Adversário...
                 </h2>
                 <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground font-medium">
-                  Procuramos primeiro jogadores reais. Após 15 segundos, podem entrar adversários virtuais no modo livre, sem classificação.
+                  À procura de outro jogador. No modo livre, os duelos não contam para a classificação.
                 </p>
 
                 {/* TU 🆚 ??? ARENA STAGE WITH RADAR SONAR */}

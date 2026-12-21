@@ -2,8 +2,16 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typ
 const read=p=>fs.readFileSync(p,'utf8')
 function compile(src){return ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText}
 async function main(){
- const core={exports:{}}
- new Function('module','exports',compile(read('lib/presence-core.ts')))(core,core.exports)
+ const flags={exports:{}},core={exports:{}}
+ new Function('module','exports',compile(read('lib/synthetic-player.ts')))(flags,flags.exports)
+ new Function('module','exports','require',compile(read('lib/presence-core.ts')))(core,core.exports,id=>{assert.equal(id,'@/lib/synthetic-player');return flags.exports})
+ const live={online:true,isOnline:true,lastSeen:1700000000000,expiresAt:1700000045000}
+ const mixed=core.exports.filterActiveRealPlayers([
+  {...live,userId:'real-person',displayName:'Dragão do Douro'},
+  {...live,userId:'virtual_01'}, {...live,userId:'bot_1'}, {...live,userId:'ghost_old'},
+  {...live,userId:'retired-bot',isBot:true}, {...live,userId:'retired-npc',playerType:'virtual'},
+ ],undefined,1700000000000)
+ assert.deepEqual(mixed.players.map(p=>p.userId),['real-person'],'Only synthetic identity markers exclude a player; names do not')
  let requests=0,now=1700000000000,fail=false,players=[{userId:'real',sessionId:'lease',displayName:'Real',district:'Porto',online:true,isOnline:true,lastSeen:now,expiresAt:now+45000}]
  const events=new Map(),timeouts=new Map(),intervals=new Map();let seq=0
  const win={addEventListener:(k,fn)=>events.set(k,fn),removeEventListener:k=>events.delete(k)}
