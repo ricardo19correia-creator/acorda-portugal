@@ -89,7 +89,7 @@ export function ResultHero({ tone, title, caption, score, label = 'PONTOS CONQUI
   tone: ResultTone; title: string; caption: string; score: number; label?: string; matchKey: string; category?: string; presenter?: ReactNode; theme?: ResultTheme
 }) {
   const shown = useResultCount(score, matchKey)
-  return <section className={styles.hero} aria-label={`${title}. ${score.toLocaleString('pt-PT')} pontos.`}>
+  return <section className={styles.hero} aria-label={`${title}. ${score.toLocaleString('pt-PT')} ${label.toLowerCase()}.`}>
     <div className={styles.heroOrbits} aria-hidden="true"><i/><i/><i/></div>
     <ResultEmblem theme={theme}/>
     <div className={styles.heroTitle}><span className={styles.kicker}><span/> {category || 'PARTIDA CONCLUÍDA'} <span/></span><h1>{title}</h1></div>
