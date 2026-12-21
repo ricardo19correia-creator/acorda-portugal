@@ -29,3 +29,44 @@
 .visual{margin:0 0 15px;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#071014}
 .visual img,.visual video{display:block;width:100%;max-height:300px;object-fit:contain}
 .visual figcaption{font-size:12px;padding:8px 11px;color:#b1cec5}.visual a{color:var(--mint)}
+
+/* Neon Horizon — cinematic materials; live controls remain semantic. */
+.stage{--line:#cba76388;--gold:#ffdf8a;--mint:#76ffcf;background:radial-gradient(ellipse at 9% 30%,#06584666,transparent 58%),radial-gradient(ellipse at 100% 9%,#842b2749,transparent 42%),#030b0c}
+.backdrop{background:repeating-linear-gradient(130deg,#ffffff06 0 1px,transparent 1px 5px),repeating-radial-gradient(ellipse at 50% 20%,transparent 0 46px,#48f5b015 48px,#d8bb6330 50px,transparent 52px 83px)}
+.layout{padding-top:clamp(12px,3vw,34px);padding-bottom:calc(var(--ap-dock-height,64px) + 32px);width:min(100% - 24px,880px)}
+.nav{margin-bottom:14px}.back,.next{border-color:#e4c477;background:linear-gradient(145deg,#24463b,#061610 70%);box-shadow:inset 0 1px #fff3,0 0 10px #e6bb6040;color:#ffedc5;font-weight:800;border-radius:10px}
+.index{border:1px solid #53f5bb88;padding:7px 16px;border-radius:12px;background:#051a17;text-shadow:0 0 12px #22ffb7;box-shadow:inset 0 0 18px #3dffb719}
+.console{border:1px solid #f1cf82;border-radius:17px;background:linear-gradient(150deg,#14382ef2,#051914f9 52%,#091014f9);box-shadow:0 0 0 2px #513d2466,0 0 24px #31ffb534,inset 0 0 28px #20f4a211;position:relative}
+.console::before{content:'';position:absolute;inset:0 0 auto;height:2px;pointer-events:none;background:linear-gradient(90deg,transparent,#42ffc3,#fff0b0,#ff6464,transparent);background-size:230% 100%;animation:neonTravel 5s linear infinite}
+.instrument{background:linear-gradient(105deg,#0d3228,#031713 70%,#352319);border-bottom-color:#cfad5b88}
+.glyph{box-shadow:inset 0 0 15px #8affc833,0 0 15px #00ffa63a;border-color:#50ffba99}
+.body h1{font-size:clamp(24px,4.6vw,42px);line-height:1.13;text-shadow:0 2px 2px #000,0 0 18px #82ffb51c}
+.overline{color:#ffe0a0;letter-spacing:.14em}.signal i[data-open=true]{animation:signalGlow 2.8s ease-in-out infinite}
+.scene{height:clamp(145px,36vw,230px);margin:0 0 18px;position:relative;isolation:isolate;overflow:hidden;border:1px solid #8cc9ad55;border-radius:12px;background:radial-gradient(ellipse at 50% 65%,#0d684e88,transparent 66%),linear-gradient(180deg,#061210,#0b2822);perspective:500px;box-shadow:inset 0 0 20px #0008}
+.sceneGrid{position:absolute;inset:40% -50% -70%;transform:rotateX(58deg);transform-origin:center top;background:repeating-linear-gradient(90deg,#43efba44 0 1px,transparent 1px 28px),repeating-linear-gradient(0deg,#43efba44 0 1px,transparent 1px 28px);mask-image:linear-gradient(transparent,#000 25%,#000);animation:gridFlow 8s linear infinite}
+.holoRing,.holoRingTwo{position:absolute;width:72%;height:42%;left:14%;bottom:4%;border:2px solid #50ffd8;border-radius:50%;box-shadow:0 0 15px #50ffd8,inset 0 0 14px #50ffd8;transform:rotateX(57deg);animation:ringPulse 4s ease-in-out infinite}
+.holoRingTwo{width:53%;left:23.5%;bottom:8%;border:1px dashed #ffdc80;box-shadow:0 0 12px #ffdc80;animation-delay:-2s}
+.holoCore{position:absolute;inset:0 8% 10%;display:grid;place-items:center;filter:drop-shadow(0 0 6px #64ffc68c);animation:holoFloat 5s ease-in-out infinite}
+.holoCore svg{height:100%;width:100%;max-width:420px;overflow:visible}
+.sceneCaption{position:absolute;bottom:5px;left:8px;font-size:8px;letter-spacing:.12em;color:#c0e8d0}
+.scanLine{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent 45%,#88ffcc40 49%,#b5ffe145 50%,transparent 52%);background-size:100% 190%;animation:scan 7s linear infinite;opacity:.5}
+.options legend{color:#e1f8eb;font-size:14px;font-weight:700}
+.option{border-color:#42f9bb80;border-radius:9px;background:linear-gradient(145deg,#133a2c,#071c18 60%,#0a2b23);box-shadow:inset 0 1px #acffdb30,0 0 11px #1cffad1e;overflow:hidden;min-height:50px}
+.option::after,.save::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 25%,#e0ffce28 45%,transparent 65%);transform:translateX(-110%);animation:buttonShine 7s ease-in-out infinite}
+.option[data-picked=true]{border-color:#baffdb;background:linear-gradient(135deg,#237c50,#12402c);box-shadow:inset 0 0 18px #65ffbd38,0 0 14px #45ffba66}
+.letter{border-color:#83ffc6;color:#bcffde;background:#06281e}
+.details{padding:10px 12px;border:1px solid #60caa43d;background:#062019;border-radius:8px}
+.footer{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.save{position:relative;overflow:hidden;gap:6px;border-color:#b9ffcf;background:linear-gradient(140deg,#d2ffc5,#51ed9b 50%,#b6f387);box-shadow:inset 0 1px 2px white,0 0 16px #47ff9b72;color:#09291b;border-radius:10px;padding-inline:9px}
+.next{justify-content:center;gap:5px;padding-inline:8px}.save:disabled{box-shadow:none}
+.award{background:#123d25;border:1px solid #74ffb2;border-radius:9px;padding:8px 12px;box-shadow:0 0 20px #3dffac55}
+.visual{border-color:#c5a65f88;box-shadow:0 0 12px #49e5ac29}
+@keyframes neonTravel{to{background-position:230% 0}}
+@keyframes signalGlow{50%{box-shadow:0 0 18px #76ffc9;opacity:.65}}
+@keyframes gridFlow{to{background-position:0 28px,0 28px}}
+@keyframes ringPulse{50%{opacity:.55;transform:rotateX(57deg) scale(.92)}}
+@keyframes holoFloat{50%{transform:translateY(-7px) rotateY(8deg)}}
+@keyframes scan{to{background-position:0 190%}}
+@keyframes buttonShine{0%,55%{transform:translateX(-110%)}85%,100%{transform:translateX(110%)}}
+@media(max-width:370px){.instrument{grid-template-columns:30px minmax(0,1fr) auto;gap:6px;padding:10px}.body{padding:14px}.body h1{font-size:23px}.save,.next{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.console::before,.signal i,.sceneGrid,.holoRing,.holoRingTwo,.holoCore,.scanLine,.option::after,.save::after{animation:none}}

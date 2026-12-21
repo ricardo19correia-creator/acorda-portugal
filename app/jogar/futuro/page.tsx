@@ -28,15 +28,16 @@ export default function FuturoPreview(){
  useEffect(()=>{setData(null);setValues({});if(user&&!dailyOpen&&new URLSearchParams(location.search).get('laboratorio')==='1')void request()},[user,dailyOpen])
  const button='rounded-xl border border-cyan-400/40 bg-cyan-950 px-4 py-2 text-sm font-bold text-cyan-100 disabled:opacity-40'
  const field='w-full rounded-lg border border-slate-600 bg-slate-950 p-2 text-sm text-white'
- return <div className="relative min-h-screen text-white">{!playing&&<SiteHeader/>}<main className={playing?'min-h-screen':'mx-auto max-w-4xl space-y-5 px-4 pb-28 pt-6'}>
+ return <div className="future-neon relative min-h-screen text-white">{!playing&&<SiteHeader/>}<main className={playing?'min-h-screen':'future-lobby mx-auto max-w-4xl space-y-5 px-4 pb-28 pt-6'}>
  {!playing&&<>
  <Link href="/jogar?tab=categorias#categorias" className="text-sm text-cyan-300">← Categorias</Link>
- <header className="relative isolate overflow-hidden rounded-3xl border border-cyan-400/30 bg-slate-950 p-6 sm:p-9">
+ <header className="future-hero relative isolate overflow-hidden p-6 sm:p-9">
    <div aria-hidden="true" className="absolute inset-0 -z-10 bg-cover bg-center" style={{backgroundImage:`linear-gradient(90deg, #020617 13%, #020617cc 49%, #02061736), url(${FUTURE_CATEGORY.image})`}} />
-   <p className="text-xs font-bold tracking-widest text-cyan-300">PREVISÕES DIÁRIAS</p>
-   <h1 className="mt-2 text-3xl font-black sm:text-5xl">{FUTURE_CATEGORY.name}</h1>
-   <p className="mt-3 max-w-md text-slate-200">Escolhe um tema e faz o teu palpite antes do fecho.</p>
-   <span className="mt-4 inline-block rounded-full border border-cyan-400/30 bg-slate-950/85 px-3 py-1 text-xs text-cyan-100">{dailyOpen?'Edição disponível':'Em preparação · Participação fechada'}</span>
+   <div className="future-orb" aria-hidden="true"><i/><i/><i/><span/></div>
+   <p className="relative text-xs font-bold tracking-widest text-cyan-300">PREVISÕES DIÁRIAS</p>
+   <h1 className="future-title relative mt-2 text-3xl font-black sm:text-5xl">{FUTURE_CATEGORY.name}</h1>
+   <p className="relative mt-3 max-w-md text-slate-200">Escolhe um tema e faz o teu palpite antes do fecho.</p>
+   <span className="future-edition-chip relative mt-4 inline-block px-3 py-2 text-xs font-bold">{dailyOpen?'Edição disponível':'Em preparação · Participação fechada'}</span>
  </header></>}
  <FutureDailyGateway user={user} authResolved={authResolved} onAvailability={setDailyOpen} onPlayingChange={setPlaying}/>
  {!dailyOpen&&<>
