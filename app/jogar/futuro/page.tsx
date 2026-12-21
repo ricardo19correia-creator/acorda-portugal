@@ -29,7 +29,7 @@ export default function FuturoPreview(){
  <Link href="/jogar?tab=categorias#categorias" className="text-sm text-cyan-300">← Categorias</Link>
  <header className="relative isolate overflow-hidden rounded-3xl border border-cyan-400/30 bg-slate-950 p-6 sm:p-9">
    <div aria-hidden="true" className="absolute inset-0 -z-10 bg-cover bg-center" style={{backgroundImage:`linear-gradient(90deg, #020617 13%, #020617cc 49%, #02061736), url(${FUTURE_CATEGORY.image})`}} />
-   <p className="text-xs font-bold tracking-widest text-cyan-300">CATEGORIA {FUTURE_CATEGORY.number} · PREVISÕES DIÁRIAS</p>
+   <p className="text-xs font-bold tracking-widest text-cyan-300">PREVISÕES DIÁRIAS</p>
    <h1 className="mt-2 text-3xl font-black sm:text-5xl">{FUTURE_CATEGORY.name}</h1>
    <p className="mt-3 max-w-md text-slate-200">Escolhe um tema e faz o teu palpite antes do fecho.</p>
    <span className="mt-4 inline-block rounded-full border border-cyan-400/30 bg-slate-950/85 px-3 py-1 text-xs text-cyan-100">Em preparação · Participação fechada</span>
