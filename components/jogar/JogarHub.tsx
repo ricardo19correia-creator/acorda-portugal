@@ -204,11 +204,6 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
           </div>
         </section>
 
-        <Link href="/competicao" className={styles.event}>
-          <span className={styles.eventIcon}><Trophy size={24}/></span>
-          <span className={styles.eventCopy}><small>Campeonato oficial</small><b>Competição Nacional</b><span>Desafio Diário · Liga 1v1 · Guerra dos Distritos · Amigos</span></span>
-          <span className={styles.eventArrow}>Competir <ArrowRight size={17}/></span>
-        </Link>
         <JourneyPocket xp={profile?.xp}/>
         <section className={styles.explore} aria-label="Mais desafios">
           <CategoryCatalog loadingAction={loadingAction} onSelect={slug => handleAction('/jogar?cat=' + slug, true, slug)} />
