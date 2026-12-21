@@ -5,6 +5,15 @@ const config: CapacitorConfig = {
   appName: 'Acorda Portugal — Desafio Nacional',
   webDir: 'android-web',
   appendUserAgent: 'InviktusNativeIntro/1',
+  // Start immersed before JavaScript or the first web route loads.
+  plugins: {
+    SystemBars: {
+      hidden: true,
+      style: 'DARK',
+      insetsHandling: 'css',
+      initialViewportFitValueHint: 'cover'
+    }
+  },
   server: {
     url: 'https://acordaportugal.pt',
     cleartext: false
