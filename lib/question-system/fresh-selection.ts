@@ -18,15 +18,23 @@ export function eligibleQuestion(q:Question, now=Date.now()):boolean {
   return true
 }
 function shuffle<T>(values:T[]):T[]{const a=[...values];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-export function selectFreshQuestions(pool:Question[],count:number,history:ReadonlySet<string>=new Set(),balanceThemes=true):Question[]{
+/** Identical eligibility and duplicate rules for the catalog and round selection. */
+export function uniquePlayableQuestions(pool:Question[],history:ReadonlySet<string>=new Set(),now=Date.now()):Question[]{
   const seen=new Set(history),ids=new Set<string>(),keys=new Set<string>(),prompts=new Set<string>()
+  const valid:Question[]=[]
   for(const q of pool)if(seen.has(q.id)){seen.add(questionIdentity(q));seen.add('prompt:'+normalizeText(q.question)+(q.image||''))}
-  const buckets=new Map<number,Question[]>()
-  for(const q of shuffle(pool)){
-    if(!eligibleQuestion(q))continue
+  for(const q of pool){
+    if(!eligibleQuestion(q,now))continue
     const key=questionIdentity(q),prompt='prompt:'+normalizeText(q.question)+(q.image||'')
     if(seen.has(q.id)||seen.has(key)||seen.has(prompt)||ids.has(q.id)||keys.has(key)||prompts.has(prompt))continue
-    ids.add(q.id);keys.add(key);prompts.add(prompt)
+    ids.add(q.id);keys.add(key);prompts.add(prompt);valid.push(q)
+  }
+  return valid
+}
+
+export function selectFreshQuestions(pool:Question[],count:number,history:ReadonlySet<string>=new Set(),balanceThemes=true):Question[]{
+  const buckets=new Map<number,Question[]>()
+  for(const q of uniquePlayableQuestions(shuffle(pool),history)){
     const level=q.difficulty>=1&&q.difficulty<=5?q.difficulty:2
     const list=buckets.get(level)||[];list.push(q);buckets.set(level,list)
   }

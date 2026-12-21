@@ -1,3 +1,4 @@
+import { isOpenFutureQuestion } from './future-daily-edition'
 import { FieldValue, type Firestore } from 'firebase-admin/firestore'
 import { xpProgress } from '@/lib/xp-integrity'
 import { verifiedDifficultyXp } from '@/lib/journey'
@@ -6,7 +7,7 @@ import { FUTURE_CATEGORY } from '@/lib/future-entry'
 const FIRST_PREDICTION_XP = verifiedDifficultyXp([1])
 type ApprovedEdition = Readonly<{
   id:string; opensAt:number; status:'open'|'draft';
-  questions: readonly Readonly<{ id:string; options:readonly string[]; closesAt:number }>[];
+  questions: readonly Readonly<{ id:string; options:readonly string[]; closesAt:number; outcome?:{type:string} }>[];
 }>
 
 export class FutureSaveError extends Error {
@@ -30,7 +31,7 @@ export async function saveFuturePlayerPrediction(db:Firestore, uid:string, editi
   return db.runTransaction(async tx=>{
     const [profile,daySnapshot]=await tx.getAll(player,day)
     const savedAt=getNow()
-    if(edition.status!=='open'||!Number.isSafeInteger(savedAt)||savedAt<edition.opensAt||savedAt>=q.closesAt)
+    if(edition.status!=='open'||!Number.isSafeInteger(savedAt)||savedAt<edition.opensAt||!isOpenFutureQuestion(q,savedAt))
       throw new FutureSaveError('closed')
     const data=profile.data()
     if(!data||data.banned===true||data.suspended===true)throw new FutureSaveError('account')

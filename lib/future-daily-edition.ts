@@ -49,10 +49,13 @@ export function parseOfficialEdition(value:unknown,expected:string):PublishedEdi
   if([...counts.values()].some(n=>n!==FORECASTS_PER_TOPIC))return null
   return {id:expected,opensAt:raw.opensAt,status:'open',questions:raw.questions}
 }
+export function isOpenFutureQuestion(q:{closesAt:number;outcome?:{type:string}}, now:number):boolean {
+  return now<q.closesAt && q.outcome?.type!=='cancelled'
+}
 export function publicForecast(q:EditionQuestion,now:number,choice?:number):PublicForecast {
   const closed=now>=q.closesAt
   const result=closed&&q.outcome?.type==='official'&&q.outcome.recordedAt<=now?{choice:q.outcome.choice,evidence:q.outcome.evidence}:undefined
-  const cancelled=closed&&(q.outcome?.type==='cancelled'||now>=q.resolveBy&&!result)
+  const cancelled=q.outcome?.type==='cancelled'||closed&&now>=q.resolveBy&&!result
   return {
     id:q.id,category:q.category,title:q.title,options:q.options,criterion:q.criterion,source:q.source,closesAt:q.closesAt,resolveBy:q.resolveBy,
     ...(q.visual?{visual:{kind:q.visual.kind,url:q.visual.url,source:q.visual.source,rights:q.visual.rights,accessibleClue:q.visual.accessibleClue}}:{}),
