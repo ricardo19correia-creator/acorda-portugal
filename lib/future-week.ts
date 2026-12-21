@@ -44,6 +44,6 @@ export function readWeeklyProjection(raw:unknown):WeeklyRow[] {
   const rows=(raw as {rows?:unknown})?.rows
   if(!Array.isArray(rows))return []
   return rows.slice(0,25).flatMap(r=>r&&Number.isSafeInteger(r.rank)&&r.rank>=1&&r.rank<=25&&typeof r.displayName==='string'&&
-    r.displayName.trim()&&r.displayName.length<=60&&Number.isSafeInteger(r.points)&&r.points>0&&r.points<=980
+    r.displayName.trim()&&!r.displayName.includes('@')&&r.displayName.length<=60&&Number.isSafeInteger(r.points)&&r.points>0&&r.points<=980
     ?[{rank:r.rank,displayName:r.displayName,points:r.points}]:[])
 }

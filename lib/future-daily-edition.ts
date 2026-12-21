@@ -42,7 +42,7 @@ export function parseOfficialEdition(value:unknown,expected:string):PublishedEdi
       ||!q.aiBaseline||!opt(q.aiBaseline.choice,q.options)||!bounded(q.aiBaseline.rationale,950))return null
     if(q.category==='desafio-visual'&&!q.visual)return null
     if(q.visual&&(!['image','video'].includes(q.visual.kind)||!safeURL(q.visual.url)||!safeURL(q.visual.source)||!bounded(q.visual.rights,250)||!bounded(q.visual.accessibleClue,350)))return null
-    if(q.outcome&&!(q.outcome.type==='official'&&opt(q.outcome.choice,q.options)&&safeURL(q.outcome.evidence)&&int(q.outcome.recordedAt)&&q.outcome.recordedAt>=q.closesAt
+    if(q.outcome&&!(q.outcome.type==='official'&&opt(q.outcome.choice,q.options)&&safeURL(q.outcome.evidence)&&int(q.outcome.recordedAt)&&q.outcome.recordedAt>=q.closesAt&&q.outcome.recordedAt<=q.resolveBy
       ||q.outcome.type==='cancelled'&&bounded(q.outcome.reason,350)))return null
     ids.add(q.id);titles.add(key(q.title));counts.set(q.category,counts.get(q.category)!+1)
   }
