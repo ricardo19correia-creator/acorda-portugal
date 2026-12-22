@@ -43,6 +43,11 @@ for(const [input,intent] of [['Olá','greeting'],['Qual é a resposta?','help'],
  assert.equal(quickCallIntent(input),intent)
  assert.ok(venturaGameReply(q,advice,intent))
 }
+assert.equal(moduleExports.VENTURA_CALL_GUIDE.length,8)
+for(const example of moduleExports.VENTURA_CALL_GUIDE) {
+  assert.equal(quickCallIntent(example.example),example.intent)
+  assert.ok(VENTURA_ARCHIVE_CLIPS[venturaArchiveForIntent(example.intent)])
+}
 assert.match(venturaGameReply(q,advice,'help'),/^Sugestão do jogo: opção B/)
 assert.match(venturaGameReply(q,advice,'reason'),/atravessa a região/)
 assert.match(venturaGameReply(q,{...advice,expert:false},'confirm'),/palpite/)

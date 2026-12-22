@@ -162,6 +162,17 @@ export function callGoodbye(contact:CallContact,name:string,variant=0) {
 export const CALL_QUESTION_SHORTCUT='Ajuda-me com a pergunta atual. Qual das quatro opções escolherias e porquê?'
 export type CallIntent='help'|'reason'|'confirm'|'greeting'|'thanks'|'goodbye'|'identity'|'offtopic'|'banter'
 export const CALL_INTENTS:readonly CallIntent[]=['help','reason','confirm','greeting','thanks','goodbye','identity','offtopic','banter']
+// These examples are intentionally limited to the currently recognised requests.
+export const VENTURA_CALL_GUIDE: readonly { label:string; example:string; intent:CallIntent }[] = [
+  {label:'Cumprimentar',example:'Olá, tudo bem?',intent:'greeting'},
+  {label:'Pedir uma pista',example:'Qual é a resposta?',intent:'help'},
+  {label:'Pedir uma explicação',example:'Porque essa opção?',intent:'reason'},
+  {label:'Confirmar uma pista',example:'Tens a certeza?',intent:'confirm'},
+  {label:'Brincar',example:'Estou a brincar!',intent:'banter'},
+  {label:'Saber como funciona',example:'És uma pessoa real?',intent:'identity'},
+  {label:'Agradecer',example:'Obrigado pela ajuda!',intent:'thanks'},
+  {label:'Despedir-se',example:'Até logo!',intent:'goodbye'},
+]
 // Fast exact/short common turns. More complex text/audio is classified by the
 // gateway with only the question preview, NEVER the hidden correct answer.
 export function quickCallIntent(text:string):CallIntent|undefined {

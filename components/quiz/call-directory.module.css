@@ -170,3 +170,23 @@
 .storeCard[data-coming-soon=true] .storeArt img,.contactRow[data-coming-soon=true] img,.selectedCard[data-coming-soon=true] .selectedArt img{filter:saturate(.55) brightness(.78)}
 .storeCard[data-coming-soon=true] .storeTag,.contactRow[data-coming-soon=true] .rowStock,.selectedCard[data-coming-soon=true] .selectedStatus{color:#ffd78a;background:#382b15;border-color:#bb8b42}
 .storeCard[data-coming-soon=true] .storeAction button{opacity:.85;color:#ffd78a;background:#382b15;border:1px solid #bb8b42;cursor:not-allowed}
+
+/* Expandable help remains compact before purchase and before dialling. */
+.callGuide{border:1px solid #78c4a147;border-radius:12px;background:linear-gradient(145deg,#193a30,#12251f);min-width:0;color:#e3f3eb;overflow:hidden}
+.callGuide[data-placement=store]{margin:0 10px 9px}
+.callGuide summary{display:flex;align-items:center;gap:7px;min-height:44px;padding:8px;list-style:none;cursor:pointer;color:#bce9d3;outline-offset:-3px}
+.callGuide summary::-webkit-details-marker{display:none}
+.callGuide summary>svg{flex:none}
+.callGuide summary>svg:last-child{margin-left:auto;transition:transform .16s ease}
+.callGuide[open] summary>svg:last-child{transform:rotate(180deg)}
+.callGuide summary>span{display:flex;flex-direction:column;min-width:0;gap:3px}
+.callGuide summary b{font-size:12px;line-height:1.2;overflow-wrap:anywhere}
+.callGuide summary small{font-size:10px;font-weight:500;line-height:1.25;color:#a8cfc0}
+.guideContent{padding:0 9px 10px;display:grid;gap:8px}
+.guideContent p{margin:0;font-size:11px;line-height:1.5;color:#c5ded1;overflow-wrap:anywhere}
+.guideContent ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:5px;margin:0;padding:0;list-style:none}
+.guideContent li{display:grid;gap:3px;padding:6px;border:1px solid #8ad1ac26;border-radius:7px;background:#0b211b;overflow-wrap:anywhere}
+.guideContent li b{font-size:10px;color:#a6e2c3;font-weight:750}
+.guideContent li span{font-size:11px;color:#f5fff9;line-height:1.35}
+@media(max-width:600px){.callGuide[data-placement=store]{margin:0 8px 8px}.callGuide summary{padding:7px;gap:5px}.callGuide summary>svg:first-child{width:14px}.callGuide summary>svg:last-child{width:13px}}
+@media(prefers-reduced-motion:reduce){.callGuide summary>svg:last-child{transition:none}}
