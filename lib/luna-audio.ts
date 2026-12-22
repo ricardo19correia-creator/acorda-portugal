@@ -104,7 +104,7 @@ function loadVenturaArchiveClip(ctx:AudioContext,id:VenturaArchiveClip) {
 export async function prepareVenturaArchive() {
   const ctx=getContext()
   if(ctx.state!=='running')await activateLunaAudio()
-  await Promise.all(['obrigado-convite','fazer-escolha'].map(id=>loadVenturaArchiveClip(ctx,id as VenturaArchiveClip)))
+  await Promise.all(['obrigado-convite','fazer-escolha','letra-a','letra-b','letra-c','letra-d'].map(id=>loadVenturaArchiveClip(ctx,id as VenturaArchiveClip)))
   // Optional variants never prevent the hint itself from working.
   void Promise.allSettled((Object.keys(VENTURA_ARCHIVE_CLIPS) as VenturaArchiveClip[]).map(id=>loadVenturaArchiveClip(ctx,id)))
 }

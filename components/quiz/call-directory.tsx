@@ -24,7 +24,7 @@ function VenturaCallGuide({placement}:{placement:'store'|'chooser'}) {
     <div className={styles.guideContent}>
       <p>Durante a chamada podes falar ou escrever. Estas são frases que tu, jogador, podes dizer:</p>
       <ul>{VENTURA_CALL_GUIDE.map(({label,example})=><li key={label}><b>{label}</b><span>«{example}»</span></li>)}</ul>
-      <p>As interações reproduzem excertos de arquivo de André Ventura. A pista e a explicação são geradas pelo jogo, não pela pessoa real. Não é uma conversa real nem uma resposta política.</p>
+      <p>As interações reproduzem excertos de arquivo de André Ventura. A letra sugerida é escolhida pelo jogo e ouvida num excerto original. A pista e a explicação são do jogo, não da pessoa real. Não é uma conversa real nem uma resposta política.</p>
     </div>
   </details>
 }

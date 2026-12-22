@@ -48,6 +48,15 @@ for(const example of moduleExports.VENTURA_CALL_GUIDE) {
   assert.equal(quickCallIntent(example.example),example.intent)
   assert.ok(VENTURA_ARCHIVE_CLIPS[venturaArchiveForIntent(example.intent)])
 }
+for(const letter of 'ABCD'){
+  for(const intent of ['help','reason','confirm']) {
+    assert.equal(moduleExports.venturaArchiveForGameHint(intent,{key:letter,expert:true}),'letra-'+letter.toLowerCase())
+    assert.equal(moduleExports.venturaArchiveForGameHint(intent,{key:letter,expert:false}),'letra-'+letter.toLowerCase())
+  }
+}
+assert.equal(moduleExports.venturaArchiveForGameHint('greeting',advice),'obrigado-convite')
+assert.equal(moduleExports.venturaArchiveForGameHint('offtopic',advice),'nao-sei-dizer')
+assert.equal(quickCallIntent('É A, B, C ou D?'),'help')
 assert.match(venturaGameReply(q,advice,'help'),/^Sugestão do jogo: opção B/)
 assert.match(venturaGameReply(q,advice,'reason'),/atravessa a região/)
 assert.match(venturaGameReply(q,{...advice,expert:false},'confirm'),/palpite/)

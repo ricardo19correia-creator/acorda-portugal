@@ -56,6 +56,15 @@ export function venturaArchiveForIntent(intent:CallIntent, morning=false): Ventu
   if(intent==='banter')return 'um-pouco-talvez'
   return null
 }
+// A standalone original letter is selected by the quiz engine, never represented
+// as an answer actually given by the speaker. Never concatenate archived words.
+export function venturaArchiveForGameHint(intent:CallIntent,advice:CallAdvice): VenturaArchiveClip|null {
+  if(intent==='help'||intent==='reason'||intent==='confirm'){
+    const letters:Record<string,VenturaArchiveClip>={A:'letra-a',B:'letra-b',C:'letra-c',D:'letra-d'}
+    return letters[advice.key]??null
+  }
+  return venturaArchiveForIntent(intent)
+}
 const VENTURA_ARCHIVE_VARIANTS: Partial<Record<VenturaArchiveClip,readonly VenturaArchiveClip[]>> = {
   'um-pouco-talvez':['um-pouco-talvez','provavelmente','o-futuro-o-dira'],
   'fazer-escolha':['fazer-escolha','deixe-me-so-dizer-isto','deixe-me-dizer-uma-coisa','questao-faz-sentido','nao-gosto-de-fugir'],
@@ -178,6 +187,7 @@ export const VENTURA_CALL_GUIDE: readonly { label:string; example:string; intent
 export function quickCallIntent(text:string):CallIntent|undefined {
   const t=fold(text)
   if(text===CALL_QUESTION_SHORTCUT)return 'help'
+  if(/^(?:e |qual e |qual delas |qual escolhes )?a b c (?:ou )?d$/.test(t))return 'help'
   if(/^(adeus|xau|chau|ate logo|ate ja|ate a proxima|desliga|vou desligar|obrigad[oa] adeus|obrigad[oa] ate logo|obrigad[oa] xau|obrigad[oa] chau|obrigad[oa] um abraco|abraco|um abraco|beijinho|ate breve)$/.test(t))return 'goodbye'
   if(/^(ola|viva|bom dia|boa tarde|boa noite|tudo bem|tudo bem contigo|como estas|como vais|como andas|como tens andado|estas bem|eu estou bem|estou bem|estou bem e tu|bem e tu|ola tudo bem|ola tudo bem contigo|ola como estas)$/.test(t))return 'greeting'
   if(/^(obrigad[oa]|muito obrigad[oa]|obrigad[oa] pela ajuda|valeu|agradeco|fixe obrigad[oa]|boa obrigad[oa])$/.test(t))return 'thanks'

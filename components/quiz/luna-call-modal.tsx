@@ -184,7 +184,7 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
               {showQuestion&&<div className={styles.questionBody}><h3>{session.question.question}</h3><div className={styles.options}>{session.question.options.map(o=><div key={o.key} className={styles.option}><b>{o.key}</b><span>{o.text}</span></div>)}</div></div>}
               <button type="button" className={styles.shareQuestion} disabled={locked||voiceActive} onClick={askQuestion}><PhoneCall size={17}/>{politicalAid||live?'Pedir ajuda com a pergunta':'Ouvir pista gravada'}</button>
             </div>
-            {politicalAid&&archiveNow&&<p role="status">Gravação de arquivo: «{VENTURA_ARCHIVE_CLIPS[archiveNow].caption}»</p>}
+            {politicalAid&&archiveNow&&<p role="status">{archiveNow.startsWith('letra-')?'Letra selecionada pelo jogo · excerto de arquivo: ':'Gravação de arquivo: '}«{VENTURA_ARCHIVE_CLIPS[archiveNow].caption}»</p>}
             {politicalAid&&<div className={styles.transcript}>
               <label className={styles.captionTitle} htmlFor="ventura-archive-choice">Gravações originais</label>
               <select id="ventura-archive-choice" value={archiveChoice} onChange={event=>{if(isVenturaArchiveClip(event.target.value))setArchiveChoice(event.target.value)}} disabled={ringing||closing||busy||voiceLoading||speaking} className={styles.archiveSelect}>
@@ -207,7 +207,7 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
             {live&&voiceInput&&<button type="button" className={styles.control} aria-pressed={showText} onClick={()=>setShowText(v=>!v)}><span><Send size={22}/></span><small>Escrever</small></button>}
             <button type="button" className={`${styles.control} ${styles.hangup}`} onClick={closing?finalize:close} aria-label="Desligar e voltar ao jogo"><span><PhoneOff size={26}/></span><small>{closing?'Terminar já':'Desligar'}</small></button>
           </div>
-          <p className={styles.disclosure}>{politicalAid?'Excerto original de arquivo, gravado fora do jogo. Não é uma chamada real. A pista é do jogo.':contact.caricature?'Personagem IA não oficial · Não é a pessoa real nem a sua voz.':'Avatar IA oficial do fundador · voz sintética.'}{live&&voiceInput?' O microfone é processado pela IA.':''}</p>
+          <p className={styles.disclosure}>{politicalAid?'Excerto original de arquivo, gravado fora do jogo. A letra é selecionada pelo jogo, não pelo Ventura. Não é uma chamada real.':contact.caricature?'Personagem IA não oficial · Não é a pessoa real nem a sua voz.':'Avatar IA oficial do fundador · voz sintética.'}{live&&voiceInput?' O microfone é processado pela IA.':''}</p>
         </footer>
       </div>
     </div>,document.body)

@@ -72,7 +72,7 @@ async function run(){
     pcm.write('RIFF',0);pcm.writeUInt32LE(pcm.length-8,4);pcm.write('WAVEfmt ',8);pcm.writeUInt32LE(16,16);pcm.writeUInt16LE(1,20);pcm.writeUInt16LE(1,22);pcm.writeUInt32LE(16000,24);pcm.writeUInt16LE(16,34);pcm.write('data',36);pcm.writeUInt32LE(pcm.length-44,40)
     const audio=await request({action:'live-turn',callId:first.callId,audio:pcm.toString('base64')})
     assert.equal(audio.status,200);assert.equal(audio.heard,'Qual é a resposta?');assert.match(audio.text,/^Sugestão do jogo: opção A/)
-    assert.equal(audio.audio,undefined);assert.equal(audio.archiveClip,'fazer-escolha')
+    assert.equal(audio.audio,undefined);assert.equal(audio.archiveClip,'letra-a')
     noSpeech=true
     const unclear=await request({action:'live-turn',callId:first.callId,audio:pcm.toString('base64')})
     assert.equal(unclear.status,200);assert.equal(unclear.heard,'');assert.equal(unclear.archiveClip,'nao-sei-dizer')
@@ -81,7 +81,7 @@ async function run(){
     noSpeech=false
     const explain=await request({action:'live-turn',callId:first.callId,text:'Porque essa opção?'})
     assert.match(explain.text,/Lisboa é a capital/)
-    assert.equal(explain.audio,undefined)
+    assert.equal(explain.audio,undefined);assert.equal(explain.archiveClip,'letra-a')
     const bye=await request({action:'live-turn',callId:first.callId,text:'Até logo'})
     assert.equal(bye.finished,true)
     assert.equal(bye.audio,undefined);assert.equal(bye.archiveClip,'so-para-terminar')
