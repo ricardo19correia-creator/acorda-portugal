@@ -60,6 +60,7 @@ import { getMeritArena } from '@/lib/merit-arenas'
 import { MeritArenaScene } from '@/components/merit-arena-scene'
 import { googlePlayBillingService, type BillingProductDisplay, type BillingPurchaseState } from '@/lib/google-play-billing'
 import { GOOGLE_PLAY_PRODUCTS } from '@/config/google-play-products'
+import { REAL_MONEY_PURCHASES_ENABLED, REAL_MONEY_PURCHASES_UNAVAILABLE } from '@/config/real-money-purchases'
 
 type Category = StoreTab
 
@@ -322,7 +323,6 @@ function LojaContent() {
   })
   const [isPurchasingId, setIsPurchasingId] = useState<string | null>(null)
   const [isRestoring, setIsRestoring] = useState<boolean>(false)
-  const [isNativeAndroidPlatform, setIsNativeAndroidPlatform] = useState<boolean>(false)
   const [purchaseModalState, setPurchaseModalState] = useState<{
     open: boolean
     state: BillingPurchaseState
@@ -334,7 +334,6 @@ function LojaContent() {
 
   useEffect(() => {
     let active = true
-    setIsNativeAndroidPlatform(googlePlayBillingService.isNativeAndroid())
     googlePlayBillingService.getProductCatalog().then((prods) => {
       if (active && prods && prods.length > 0) {
         setBillingProducts(prods)
@@ -346,6 +345,10 @@ function LojaContent() {
   }, [])
 
   const handleBuyCoinPack = async (prod: BillingProductDisplay) => {
+    if (!REAL_MONEY_PURCHASES_ENABLED) {
+      showToast(REAL_MONEY_PURCHASES_UNAVAILABLE, 'error')
+      return
+    }
     if (!user) {
       showToast('Inicia sessão para adquirires Acordas.', 'error')
       return
@@ -355,8 +358,8 @@ function LojaContent() {
       setPurchaseModalState({
         open: true,
         state: 'ERROR',
-        title: 'Disponível na App Android',
-        message: `A compra de ${prod.name} (${prod.priceString}) é processada de forma oficial através do Google Play Billing na aplicação Android do Acorda Portugal. Transfere a app para realizares compras protegidas e diretas!`,
+        title: 'Compras na aplicação Android',
+        message: 'A compra é processada através do Google Play na aplicação Android do Acorda Portugal.',
       })
       return
     }
@@ -1455,9 +1458,13 @@ function LojaContent() {
         </div>}
 
         <StoreHeader tab={activeTab} navigate={navigateShop} signedIn={signedIn} authResolved={authResolved} loading={!walletLoaded} balance={userBalance}/>
-        {process.env.NEXT_PUBLIC_OFFICIAL_QUESTIONS_ENABLED === '1' && activeTab === 'destaques' &&
-          <Link className={storeStyles.goalShortcut} href="/loja/pergunta-oficial"><span>A Tua Pergunta Oficial</span><b>Propõe uma curiosidade</b><ChevronRight size={17}/></Link>}
-
+        {!REAL_MONEY_PURCHASES_ENABLED && <aside className={storeStyles.testNotice} aria-label="Estado do teste fechado">
+          <ShieldCheck aria-hidden="true" size={22}/>
+          <div>
+            <strong>Teste fechado do Google Play</strong>
+            <p>O Acorda Portugal — Desafio Nacional encontra-se em teste fechado no Google Play. As compras com dinheiro real ainda não estão disponíveis e serão ativadas numa futura atualização. Podes continuar a utilizar as tuas Acordas na loja.</p>
+          </div>
+        </aside>}
 
         {selectedGoal && activeTab!=='destaques' && <button className={storeStyles.goalShortcut} type="button" onClick={()=>navigateShop('destaques')}><span><Check size={15}/> Objetivo guardado</span><b>{selectedGoal.name}</b><ChevronRight size={17}/></button>}
 
@@ -1755,8 +1762,8 @@ function LojaContent() {
         {activeTab === 'comprar_acordas' ? (
           <div className="w-full max-w-6xl flex flex-col items-center animate-fade-in">
             <div className="w-full">
-              <StoreSectionTitle eyebrow="MOEDA VIRTUAL" title="Recarregar Acordas" description="Compra apenas o que precisares. Também podes ganhar Acordas gratuitamente nas partidas, missões e cofre diário."/>
-              <div className={storeStyles.billingStatus}><ShieldCheck size={19}/><div><b>{isNativeAndroidPlatform?'Compras pela Google Play':'Disponível na aplicação Android'}</b><p>{isNativeAndroidPlatform?'Confirma o preço final na Google Play.':'Preços indicativos na Web. Compra disponível na aplicação Android.'}</p></div><button type="button" onClick={handleRestorePurchases} disabled={isRestoring}><RotateCw className={isRestoring?'animate-spin':''} size={15}/>{isRestoring?'A restaurar…':'Restaurar'}</button></div>
+              <StoreSectionTitle eyebrow="MOEDA VIRTUAL" title="Recarregar Acordas" description="Também podes ganhar Acordas gratuitamente nas partidas, missões e cofre diário."/>
+              <div className={storeStyles.billingStatus}><ShieldCheck size={19}/><div><b>{REAL_MONEY_PURCHASES_ENABLED?'Compras pela Google Play':'Compras com dinheiro real em breve'}</b><p>{REAL_MONEY_PURCHASES_ENABLED?'Confirma o preço final na aplicação Android.':'Preços indicativos durante o teste fechado do Google Play.'}</p></div><button type="button" onClick={handleRestorePurchases} disabled={isRestoring}><RotateCw className={isRestoring?'animate-spin':''} size={15}/>{isRestoring?'A restaurar…':'Restaurar'}</button></div>
               <div className={storeStyles.coinGrid}>
                 {billingProducts.map(prod => <article key={prod.productId} className={storeStyles.coinCard} data-pack={prod.productId}>
                   <div className={storeStyles.coinArt}>
@@ -1765,7 +1772,8 @@ function LojaContent() {
                   <div className={storeStyles.coinCopy}>
                     <h3>{formatAcordas(prod.acordas)} <span>Acordas</span></h3>
                     <p>{prod.subtitle || 'Pacote de moeda virtual'}</p>
-                    <button type="button" onClick={()=>handleBuyCoinPack(prod)} disabled={Boolean(isPurchasingId)}>{isPurchasingId===prod.productId?<><Loader2 size={16} className="animate-spin"/> A processar…</>:<><b>{prod.priceString}</b><ChevronRight size={16}/></>}</button>
+                    {!REAL_MONEY_PURCHASES_ENABLED && <p>Preço indicativo: {prod.priceString}</p>}
+                    <button type="button" onClick={()=>handleBuyCoinPack(prod)} disabled={!REAL_MONEY_PURCHASES_ENABLED || Boolean(isPurchasingId)}>{!REAL_MONEY_PURCHASES_ENABLED?'Em breve':isPurchasingId===prod.productId?<><Loader2 size={16} className="animate-spin"/> A processar…</>:<><b>{prod.priceString}</b><ChevronRight size={16}/></>}</button>
                   </div>
                 </article>)}
               </div>
@@ -1775,10 +1783,10 @@ function LojaContent() {
             <div className="w-full max-w-3xl mt-10 p-5 rounded-2xl bg-slate-950/60 border border-slate-800 text-center space-y-2 text-xs text-slate-400">
               <div className="flex items-center justify-center gap-2 text-emerald-400 font-bold">
                 <ShieldCheck className="w-4 h-4" />
-                <span>Pagamento Oficial Google Play Store</span>
+                <span>Pagamentos através do Google Play</span>
               </div>
               <p>
-                As Acordas são moeda virtual de uso exclusivo no jogo, sem valor monetário real. Confirma sempre o preço e a quantidade antes de comprar.
+                As Acordas são moeda virtual de uso exclusivo no jogo, sem valor monetário real. {!REAL_MONEY_PURCHASES_ENABLED && 'As compras com dinheiro real serão disponibilizadas numa futura atualização.'}
               </p>
             </div>
           </div>

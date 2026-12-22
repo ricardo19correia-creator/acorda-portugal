@@ -4,6 +4,7 @@ import { getStripeInstance, isStripeConfigured } from '@/lib/stripe'
 import { getVipProductById } from '@/src/data/vipCatalog'
 import { getShopCatalogItem } from '@/lib/shop-catalog'
 import { getAdminFirestore, getAdminAuth } from '@/lib/firebase-admin'
+import { REAL_MONEY_PURCHASES_ENABLED, REAL_MONEY_PURCHASES_UNAVAILABLE } from '@/config/real-money-purchases'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,6 +23,9 @@ async function resolveAuthenticatedUserId(req: NextRequest): Promise<{ uid: stri
 
 export async function POST(req: NextRequest) {
   const requestId = generateRequestId()
+  if (!REAL_MONEY_PURCHASES_ENABLED) {
+    return NextResponse.json({ ok: false, success: false, error: { code: 'REAL_MONEY_PURCHASES_DISABLED', message: REAL_MONEY_PURCHASES_UNAVAILABLE }, requestId }, { status: 503 })
+  }
 
   try {
     // 1. Autenticação Segura e Estrita: Obter UID a partir do Token Server-Side

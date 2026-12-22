@@ -19,6 +19,8 @@ import {
   type GooglePlayProduct,
 } from '@/config/google-play-products'
 
+import { REAL_MONEY_PURCHASES_ENABLED, REAL_MONEY_PURCHASES_UNAVAILABLE } from '@/config/real-money-purchases'
+
 export type BillingPurchaseState = 'IDLE' | 'PENDING' | 'PURCHASING' | 'VERIFYING' | 'SUCCESS' | 'CANCELED' | 'ERROR'
 
 export interface BillingProductDisplay {
@@ -164,6 +166,11 @@ class GooglePlayBillingService {
     userId: string,
     onStateChange?: (state: BillingPurchaseState, msg?: string) => void
   ): Promise<PurchaseVerificationResult> {
+    if (!REAL_MONEY_PURCHASES_ENABLED) {
+      onStateChange?.('ERROR', REAL_MONEY_PURCHASES_UNAVAILABLE)
+      return { success: false, productId, acordasGranted: 0, state: 'ERROR', message: REAL_MONEY_PURCHASES_UNAVAILABLE }
+    }
+
     // 1. Proteção estrita contra múltiplos cliques rápidos
     if (this.isPurchasing) {
       const msg = 'Existe uma transação em curso. Aguarda a conclusão.'

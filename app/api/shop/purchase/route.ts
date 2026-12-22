@@ -14,6 +14,7 @@ import {
 } from '@/lib/shop-catalog'
 import { getVipProductById } from '@/src/data/vipCatalog'
 import { extractUserCoins, getCanonicalBalancePayload } from '@/lib/economy-helpers'
+import { REAL_MONEY_PURCHASES_ENABLED, REAL_MONEY_PURCHASES_UNAVAILABLE } from '@/config/real-money-purchases'
 
 export const dynamic = 'force-dynamic'
 
@@ -395,6 +396,14 @@ export async function POST(req: NextRequest) {
     // 4. Validação Estrita de Moeda e Fluxo de Pagamentos
     if (item.currency === 'real_eur' || item.unlockType === 'vip') {
       auditLog.catalogPrice = item.priceEur || 0
+
+      if (!REAL_MONEY_PURCHASES_ENABLED) {
+        auditLog.errorCode = 'REAL_MONEY_PURCHASES_DISABLED'
+        auditLog.errorMessage = REAL_MONEY_PURCHASES_UNAVAILABLE
+        safeLogAudit(auditLog)
+        safeLogPurchaseStep('PURCHASE_FAILURE', { requestId, errorCode: 'REAL_MONEY_PURCHASES_DISABLED' })
+        return NextResponse.json({ ok: false, success: false, error: { code: 'REAL_MONEY_PURCHASES_DISABLED', message: REAL_MONEY_PURCHASES_UNAVAILABLE }, requestId }, { status: 503 })
+      }
 
       if (!process.env.STRIPE_SECRET_KEY) {
         auditLog.errorCode = 'PAYMENT_PROVIDER_NOT_CONFIGURED'
