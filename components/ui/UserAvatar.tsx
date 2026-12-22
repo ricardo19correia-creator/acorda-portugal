@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import type { UserProfile } from '@/lib/game-data';
 import { getAvatarImage, DEFAULT_AVATAR } from '@/lib/avatars';
-import { TechnicianPortrait } from '@/components/ui/TechnicianPortrait';
+import { AvatarMedia } from '@/components/ui/TechnicianPortrait';
 import { getEquippedAvatarImage } from '@/lib/inventory';
 import { getFrameById } from '@/data/frames';
 import { AnimatedFrameWrapper } from '@/components/ui/AnimatedFrameWrapper';
@@ -189,17 +189,7 @@ export function UserAvatar({
         {/* Moldura Viva Concêntrica com Presença AAA */}
         <AnimatedFrameWrapper frameId={effectiveFrameId} size={size} className="w-full h-full">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {imageSrc.split('?')[0] === '/images/avatars/avatar_15.png' ? <TechnicianPortrait alt={effectiveName} /> : (<img
-            src={imageSrc}
-            alt={effectiveName}
-            className="w-full h-full object-cover object-center rounded-full pointer-events-none"
-            onError={(e) => {
-              const target = e.currentTarget;
-              if (target.getAttribute('src') !== DEFAULT_AVATAR.image) {
-                target.src = DEFAULT_AVATAR.image;
-              }
-            }}
-          />)}
+          <AvatarMedia src={imageSrc} alt={effectiveName} className="w-full h-full object-cover object-center rounded-full pointer-events-none" />
         </AnimatedFrameWrapper>
 
         {/* Crachá 'TU' independente e elegante */}
@@ -250,17 +240,7 @@ export function UserAvatar({
         style={borderGlowColor ? { borderColor: borderGlowColor } : undefined}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {imageSrc.split('?')[0] === '/images/avatars/avatar_15.png' ? <TechnicianPortrait alt={effectiveName} /> : (<img
-          src={imageSrc}
-          alt={effectiveName}
-          className="w-full h-full object-cover object-center rounded-full pointer-events-none"
-          onError={(e) => {
-            const target = e.currentTarget;
-            if (target.getAttribute('src') !== DEFAULT_AVATAR.image) {
-              target.src = DEFAULT_AVATAR.image;
-            }
-          }}
-        />)}
+        <AvatarMedia src={imageSrc} alt={effectiveName} className="w-full h-full object-cover object-center rounded-full pointer-events-none" />
       </div>
 
       {/* Crachá 'TU' independente e elegante */}

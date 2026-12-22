@@ -4,8 +4,9 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { X, ZoomIn, ShoppingBag } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/components/auth-provider';
-import { DEFAULT_AVATAR, getAvatarById } from '@/lib/avatars';
+import { getAvatarById } from '@/lib/avatars';
 import styles from './avatar-prestige.module.css';
+import { AvatarMedia } from '@/components/ui/TechnicianPortrait';
 
 interface AvatarPreviewData {
   src: string;
@@ -54,7 +55,7 @@ export function AvatarPreviewProvider({ children }: { children: React.ReactNode 
             </header>
             <div className={styles.preview} data-avatar-rarity={item.rarity || 'comum'}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={item.image} alt={item.name} className="mx-auto block w-full max-h-[52dvh] rounded-2xl object-contain" onError={event => { if (event.currentTarget.getAttribute('src') !== DEFAULT_AVATAR.image) event.currentTarget.src = DEFAULT_AVATAR.image; }} />
+              <AvatarMedia src={item.image} alt={item.name} className="mx-auto block w-full max-h-[52dvh] rounded-2xl object-contain" />
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
               <div><p className="text-[10px] font-bold uppercase tracking-widest text-amber-300">{rarity} · {item.currency === 'merit' ? 'Por mérito' : item.currency === 'free' ? 'Coleção inicial' : 'Coleção oficial'}</p><p className="text-sm font-bold text-white">{item.name}</p></div>

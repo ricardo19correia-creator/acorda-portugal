@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import Image from 'next/image';
+import { AvatarMedia } from '@/components/ui/TechnicianPortrait';
 import Link from 'next/link';
 import { GlobalBackButton } from '@/components/navigation/GlobalBackButton';
 import { REAL_AVATARS, AvatarItem } from '@/lib/avatars';
@@ -117,13 +117,7 @@ export default function AdminAvatarsPage() {
 
                   {/* Avatar Circular Preview */}
                   <div className="relative aspect-square w-full rounded-full overflow-hidden border-2 border-slate-800 group-hover:border-slate-600 transition mb-2 shadow-inner bg-slate-950">
-                    <Image
-                      src={avatar.image}
-                      alt={avatar.name}
-                      fill
-                      sizes="(max-width: 768px) 150px, 200px"
-                      className="object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
+                    <AvatarMedia src={avatar.image} alt={avatar.name} className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                   </div>
 
                   {/* Avatar Info */}
@@ -151,14 +145,7 @@ export default function AdminAvatarsPage() {
                 {/* 128px Preview */}
                 <div className="text-center">
                   <div className="relative w-32 h-32 mx-auto rounded-full overflow-hidden border-4 border-amber-400/80 shadow-2xl shadow-amber-500/20 bg-slate-950">
-                    <Image
-                      src={selectedAvatar.image}
-                      alt={selectedAvatar.name}
-                      fill
-                      sizes="128px"
-                      className="object-cover"
-                      priority
-                    />
+                    <AvatarMedia src={selectedAvatar.image} alt={selectedAvatar.name} className="absolute inset-0 w-full h-full object-cover" />
                   </div>
                   <h3 className="text-lg font-black text-white mt-3">{selectedAvatar.name}</h3>
                   <p className="text-xs font-mono text-amber-400">{selectedAvatar.id}</p>
@@ -182,7 +169,7 @@ export default function AdminAvatarsPage() {
                   <div>
                     <span className="text-slate-500 block text-[10px]">PREÇO</span>
                     <span className="text-emerald-400">
-                      {selectedAvatar.currency === 'free' ? 'Grátis' : `${selectedAvatar.price} Moedas`}
+                      {selectedAvatar.currency === 'free' ? 'Grátis' : selectedAvatar.currency === 'real_money' || selectedAvatar.currency === 'eur' ? selectedAvatar.price : `${selectedAvatar.price} Moedas`}
                     </span>
                   </div>
                   <div>
@@ -200,7 +187,7 @@ export default function AdminAvatarsPage() {
                     {/* 96px */}
                     <div className="text-center">
                       <div className="relative w-16 h-16 rounded-full overflow-hidden border border-slate-700 mx-auto">
-                        <Image src={selectedAvatar.image} alt="96px" fill className="object-cover" />
+                        <AvatarMedia src={selectedAvatar.image} alt="96px" className="absolute inset-0 w-full h-full object-cover" />
                       </div>
                       <span className="text-[10px] text-slate-500 block mt-1">64px</span>
                     </div>
@@ -208,7 +195,7 @@ export default function AdminAvatarsPage() {
                     {/* 48px */}
                     <div className="text-center">
                       <div className="relative w-12 h-12 rounded-full overflow-hidden border border-slate-700 mx-auto">
-                        <Image src={selectedAvatar.image} alt="48px" fill className="object-cover" />
+                        <AvatarMedia src={selectedAvatar.image} alt="48px" className="absolute inset-0 w-full h-full object-cover" />
                       </div>
                       <span className="text-[10px] text-slate-500 block mt-1">48px</span>
                     </div>
@@ -216,7 +203,7 @@ export default function AdminAvatarsPage() {
                     {/* 32px */}
                     <div className="text-center">
                       <div className="relative w-8 h-8 rounded-full overflow-hidden border border-slate-700 mx-auto">
-                        <Image src={selectedAvatar.image} alt="32px" fill className="object-cover" />
+                        <AvatarMedia src={selectedAvatar.image} alt="32px" className="absolute inset-0 w-full h-full object-cover" />
                       </div>
                       <span className="text-[10px] text-slate-500 block mt-1">32px</span>
                     </div>
