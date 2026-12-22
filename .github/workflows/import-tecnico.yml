@@ -1,0 +1,28 @@
+name: Import approved Técnico avatar
+on:
+  push:
+    branches: [tecnico-animado-049]
+    paths: ['.github/workflows/import-tecnico.yml']
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Fetch and verify the approved original video
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error --max-time 120 'https://v3b.fal.media/files/b/0ab77800/TZUu7SqY1FGwG1qOkFpMe_Man_dancing_in_futuristic_arena_fc94a14d.mp4' -o /tmp/tecnico-source.mp4
+          echo 'b192684c8aad7a24935c400fe8f6874879a2bb18f6f7df28cd4c5bcaa86d07b2  /tmp/tecnico-source.mp4' | sha256sum --check
+          mkdir -p public/images/avatars
+          ffmpeg -hide_banner -loglevel error -y -i /tmp/tecnico-source.mp4 -an -vf 'crop=min(iw\,ih):min(iw\,ih),scale=384:384,setsar=1' -c:v libx264 -pix_fmt yuv420p -crf 25 -movflags +faststart public/images/avatars/avatar_15.mp4
+          test -s public/images/avatars/avatar_15.mp4
+          ffprobe -v error -show_entries stream=codec_type,width,height:format=duration public/images/avatars/avatar_15.mp4
+      - name: Save approved avatar to feature branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/images/avatars/avatar_15.mp4
+          git commit -m 'Add approved silent looping Técnico avatar video'
+          git push origin HEAD:tecnico-animado-049
