@@ -260,6 +260,22 @@ const ACORDAS_CHEST_IMAGES: Record<string, string> = {
   acordas_15000: '/assets/shop/acordas/acordas_15000.webp',
 }
 
+const shopDayFormatter = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Lisbon', year: 'numeric', month: 'numeric', day: 'numeric',
+})
+
+function shopDayIndex(now = new Date()) {
+  const parts = shopDayFormatter.formatToParts(now)
+  const value = (type: string) => Number(parts.find(part => part.type === type)?.value)
+  return Math.floor(Date.UTC(value('year'), value('month') - 1, value('day')) / 86400000)
+}
+
+function dailyFeatured(items: ShopItem[], day: number): ShopItem | undefined {
+  const pool = items.filter(item => item.priceValue > 0 && !item.isExclusive && Boolean(item.image || item.shopImage))
+    .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  return pool.length ? pool[((day % pool.length) + pool.length) % pool.length] : undefined
+}
+
 function LojaContent() {
   const { coins: userBalance, formattedCoins, deductCoins, isBalancePulsing, isLoaded: walletLoaded } = useEconomy()
   const { user, authResolved, updateProfileLocally } = useAuth()
@@ -267,6 +283,24 @@ function LojaContent() {
   const router = useRouter()
   const tabParam = searchParams.get('tab')
   const [mounted, setMounted] = useState(false)
+  const [featuredDay, setFeaturedDay] = useState(shopDayIndex)
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>
+    const refresh = () => {
+      clearTimeout(timer)
+      setFeaturedDay(shopDayIndex())
+      timer = setTimeout(refresh, 60000 - (Date.now() % 60000))
+    }
+    refresh()
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [])
+
   const [activeTab, setActiveTab] = useState<Category>(() => {
     if (isStoreTab(tabParam)) {
       return tabParam
@@ -1352,7 +1386,7 @@ function LojaContent() {
       if (next) localStorage.setItem('ap_shop_goal_v1:' + ownerId, next)
       else localStorage.removeItem('ap_shop_goal_v1:' + ownerId)
       setSavedGoal(next ? { owner: ownerId, id: next } : null)
-      showToast(next ? 'Objetivo guardado. Consulta-o nos Destaques.' : 'Objetivo removido.')
+      showToast(next ? 'Objetivo guardado neste dispositivo.' : 'Objetivo removido.')
     } catch {
       showToast('Não foi possível guardar a preferência neste dispositivo.', 'error')
     }
@@ -1437,8 +1471,8 @@ function LojaContent() {
       <div className={storeStyles.aidBottom}><div><b><Coins size={15}/>{formatAcordas(item.priceValue)} <small>Acordas</small></b><small>{formatAcordas(item.priceValue / qty)+' Acordas por uso'+(signedIn ? ' · '+used+'/'+limit+' compras/24h' : '')}</small></div><button type="button" disabled={disabled} onClick={()=>signedIn?void handleAction(item):router.push('/entrar')}>{!signedIn?'Iniciar sessão':buyingAid===item.id?'A comprar…':!walletLoaded?'A carregar…':full?'Sem espaço':limitReached?'Limite de compras':!enough?'Saldo insuficiente':'Comprar 1 unidade'}{signedIn&&!disabled&&<ChevronRight size={14}/>}</button></div>
     </article>
   })}</div>
-  const featuredArena = ARENA_SHOP_ITEMS.find(item=>item.id==='arena_solarpunk_lisboa') || ARENA_SHOP_ITEMS.find(eligibleGoal)
-  const featuredAvatar = AVATAR_SHOP_ITEMS.filter(item=>eligibleGoal(item)&&Boolean(item.image)&&!isItemUnlocked(item)).sort((a,b)=>b.priceValue-a.priceValue)[0] || AVATAR_SHOP_ITEMS.filter(item=>eligibleGoal(item)&&Boolean(item.image)).sort((a,b)=>b.priceValue-a.priceValue)[0]
+  const featuredArena = dailyFeatured(ARENA_SHOP_ITEMS, featuredDay)
+  const featuredAvatar = dailyFeatured(AVATAR_SHOP_ITEMS, featuredDay)
   const categoryCopy: Partial<Record<StoreTab,{title:string;description:string}>> = {
     todos:{title:'Catálogo completo',description:'Encontra o próximo item e filtra pelo que procuras.'},
     avatars:{title:'Avatares',description:'Escolhe a identidade com que te apresentas nas partidas.'},
