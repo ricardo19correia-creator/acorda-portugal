@@ -63,9 +63,13 @@ const VENTURA_BANTER_EXACT: Record<string,VenturaArchiveClip> = {
   'posso fugir a pergunta':'nao-gosto-de-fugir',
   'vais facilitar me a vida':'provavelmente',
   'posso pedir desconto':'nao-concordo',
+  'tens a mania':'provavelmente',
+  'essa pista foi pessima':'nao-concordo',
+  'estas a fugir a pergunta':'nao-gosto-de-fugir',
+  'nao acredito em ti':'eu-vou-ser-sincero',
 }
 export function venturaBanterArchive(input:string):VenturaArchiveClip|undefined {
-  const key=fold(input)
+  const key=fold(input).replace(/^(?:ola |oh |o )?(?:andre ventura|ventura|andre) /,'').replace(/ (?:andre ventura|ventura|andre)$/,'')
   return Object.hasOwn(VENTURA_BANTER_EXACT,key)?VENTURA_BANTER_EXACT[key]:undefined
 }
 export function venturaArchiveForGameHint(intent:CallIntent,advice:CallAdvice,heard=''): VenturaArchiveClip|null {
@@ -194,6 +198,10 @@ export const VENTURA_CALL_GUIDE: readonly { label:string; example:string; intent
   {label:'Fugir à pergunta',example:'Posso fugir à pergunta?',intent:'banter'},
   {label:'Pedir uma facilidade',example:'Vais facilitar-me a vida?',intent:'banter'},
   {label:'Pedir desconto na brincadeira',example:'Posso pedir desconto?',intent:'banter'},
+  {label:'Provocar na brincadeira',example:'Tens a mania!',intent:'banter'},
+  {label:'Criticar a pista',example:'Essa pista foi péssima!',intent:'banter'},
+  {label:'Desafiar o contacto',example:'Estás a fugir à pergunta!',intent:'banter'},
+  {label:'Mostrar desconfiança',example:'Não acredito em ti!',intent:'banter'},
   {label:'Questionar a escolha',example:'Porque essa opção?',intent:'reason'},
   {label:'Agradecer',example:'Obrigado pela ajuda!',intent:'thanks'},
   {label:'Despedir-se',example:'Até logo!',intent:'goodbye'},

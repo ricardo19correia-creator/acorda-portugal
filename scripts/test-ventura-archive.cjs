@@ -43,7 +43,7 @@ for(const [input,intent] of [['Olá','greeting'],['Qual é a resposta?','help'],
  assert.equal(quickCallIntent(input),intent)
  assert.ok(venturaGameReply(q,advice,intent))
 }
-assert.equal(moduleExports.VENTURA_CALL_GUIDE.length,12)
+assert.equal(moduleExports.VENTURA_CALL_GUIDE.length,16)
 for(const example of moduleExports.VENTURA_CALL_GUIDE) {
   assert.equal(quickCallIntent(example.example),example.intent)
   assert.ok(VENTURA_ARCHIVE_CLIPS[venturaArchiveForIntent(example.intent)])
@@ -58,6 +58,14 @@ assert.equal(moduleExports.venturaArchiveForGameHint('reason',advice),'nao-sei-d
 assert.equal(moduleExports.venturaArchiveForGameHint('greeting',advice),'obrigado-convite')
 assert.equal(moduleExports.venturaArchiveForGameHint('offtopic',advice),'nao-sei-dizer')
 assert.equal(quickCallIntent('É A, B, C ou D?'),'help')
+for(const [phrase,clip] of [['Tens a mania!','provavelmente'],['Essa pista foi péssima!','nao-concordo'],['Estás a fugir à pergunta!','nao-gosto-de-fugir'],['Não acredito em ti!','eu-vou-ser-sincero']]){
+  assert.equal(quickCallIntent(phrase),'banter')
+  assert.equal(moduleExports.venturaArchiveForGameHint('banter',advice,phrase),clip)
+  assert.equal(quickCallIntent('Ó Ventura, '+phrase),'banter')
+  assert.ok(!clip.startsWith('letra-'))
+}
+assert.equal(moduleExports.venturaBanterArchive('És um idiota, vai morrer'),undefined)
+
 for(const [phrase,clip] of [['Achas que vou ganhar?','o-futuro-o-dira'],['Posso fugir à pergunta?','nao-gosto-de-fugir'],['Vais facilitar-me a vida?','provavelmente'],['Posso pedir desconto?','nao-concordo']]){
   assert.equal(quickCallIntent(phrase),'banter')
   assert.equal(moduleExports.venturaArchiveForGameHint('banter',advice,phrase),clip)
