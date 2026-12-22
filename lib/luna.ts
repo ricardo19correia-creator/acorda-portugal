@@ -59,7 +59,8 @@ export function venturaArchiveForIntent(intent:CallIntent, morning=false): Ventu
 // A standalone original letter is selected by the quiz engine, never represented
 // as an answer actually given by the speaker. Never concatenate archived words.
 export function venturaArchiveForGameHint(intent:CallIntent,advice:CallAdvice): VenturaArchiveClip|null {
-  if(intent==='help'||intent==='reason'||intent==='confirm'){
+  if(intent==='reason')return 'nao-sei-dizer'
+  if(intent==='help'||intent==='confirm'){
     const letters:Record<string,VenturaArchiveClip>={A:'letra-a',B:'letra-b',C:'letra-c',D:'letra-d'}
     return letters[advice.key]??null
   }
@@ -173,12 +174,12 @@ export type CallIntent='help'|'reason'|'confirm'|'greeting'|'thanks'|'goodbye'|'
 export const CALL_INTENTS:readonly CallIntent[]=['help','reason','confirm','greeting','thanks','goodbye','identity','offtopic','banter']
 // These examples are intentionally limited to the currently recognised requests.
 export const VENTURA_CALL_GUIDE: readonly { label:string; example:string; intent:CallIntent }[] = [
-  {label:'Cumprimentar',example:'Olá, tudo bem?',intent:'greeting'},
+  {label:'Cumprimentar',example:'Olá!',intent:'greeting'},
   {label:'Pedir uma pista',example:'Qual é a resposta?',intent:'help'},
-  {label:'Pedir uma explicação',example:'Porque essa opção?',intent:'reason'},
+  {label:'Pedir a escolha',example:'Qual escolherias?',intent:'help'},
   {label:'Confirmar uma pista',example:'Tens a certeza?',intent:'confirm'},
-  {label:'Brincar',example:'Estou a brincar!',intent:'banter'},
-  {label:'Saber como funciona',example:'És uma pessoa real?',intent:'identity'},
+  {label:'Brincar',example:'Achas que tenho sorte?',intent:'banter'},
+  {label:'Questionar a escolha',example:'Porque essa opção?',intent:'reason'},
   {label:'Agradecer',example:'Obrigado pela ajuda!',intent:'thanks'},
   {label:'Despedir-se',example:'Até logo!',intent:'goodbye'},
 ]

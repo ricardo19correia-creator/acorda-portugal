@@ -81,7 +81,7 @@ async function run(){
     noSpeech=false
     const explain=await request({action:'live-turn',callId:first.callId,text:'Porque essa opção?'})
     assert.match(explain.text,/Lisboa é a capital/)
-    assert.equal(explain.audio,undefined);assert.equal(explain.archiveClip,'letra-a')
+    assert.equal(explain.audio,undefined);assert.equal(explain.archiveClip,'nao-sei-dizer')
     const bye=await request({action:'live-turn',callId:first.callId,text:'Até logo'})
     assert.equal(bye.finished,true)
     assert.equal(bye.audio,undefined);assert.equal(bye.archiveClip,'so-para-terminar')

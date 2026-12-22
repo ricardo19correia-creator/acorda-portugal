@@ -21,7 +21,7 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
   const [ringing,setRinging]=useState(true),[closing,setClosing]=useState(false),[busy,setBusy]=useState(false),[speaking,setSpeaking]=useState(false)
   const [text,setText]=useState(''),[turns,setTurns]=useState(maxTurns)
   const [voiceLoading,setVoiceLoading]=useState(false), playbackGeneration=useRef(0)
-  const [reply,setReply]=useState(''),[error,setError]=useState(''),[showCaptions,setShowCaptions]=useState(politicalAid),[showText,setShowText]=useState(!voiceInput),[showQuestion,setShowQuestion]=useState(true)
+  const [reply,setReply]=useState(''),[error,setError]=useState(''),[showCaptions,setShowCaptions]=useState(false),[showText,setShowText]=useState(!voiceInput),[showQuestion,setShowQuestion]=useState(true)
   const replyAudio=useRef<string|undefined>(session.greetingAudio), replyClip=useRef<LunaClip>('hello'), controller=useRef<AbortController|null>(null)
   const alive=useRef(true), closed=useRef(false), working=useRef(false)
   const dialog=useRef<HTMLDivElement|null>(null), focusBefore=useRef<HTMLElement|null>(null)
@@ -42,7 +42,7 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
     const generation=++playbackGeneration.current, caption=spokenText.current
     const valid=()=>alive.current&&!closed.current&&generation===playbackGeneration.current
     if(politicalAid){
-      setReply(caption);setShowCaptions(true);setAudioError('');setVoiceLoading(false);setSpeaking(false)
+      setReply(caption);setAudioError('');setVoiceLoading(false);setSpeaking(false)
       speakingNow.current=false
       onComplete?.()
       return
@@ -115,7 +115,7 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
       if(!alive.current||closed.current||endingNow.current)return
       replyAudio.current=data.audio||undefined;replyClip.current=LUNA_CLIPS.includes(data.voiceClip)?data.voiceClip:'hello';setHeard(data.heard||input);spokenText.current=data.text;setTurns(data.finished?0:data.turnsLeft)
       if(politicalAid){
-        setReply(data.text);setShowCaptions(true)
+        setReply(data.text)
         if(isVenturaArchiveClip(data.archiveClip))archivePlayer.current(data.archiveClip,true)
         if(data.finished){
           endingNow.current=true;setClosing(true);stopInput()
@@ -130,7 +130,7 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
       }else if(data.finished){
         void say(replyClip.current,data.audio,false,close)
       }else void say(replyClip.current,data.audio)
-    }catch(e){if(alive.current&&!closed.current&&!endingNow.current){setShowCaptions(true);setError(e instanceof Error&&e.name!=='AbortError'?e.message:'Não foi possível obter a pista. Toca novamente em Pedir ajuda.')}}
+    }catch(e){if(alive.current&&!closed.current&&!endingNow.current){if(!politicalAid)setShowCaptions(true);setError(e instanceof Error&&e.name!=='AbortError'?e.message:'Não foi possível obter a pista. Toca novamente em Pedir ajuda.')}}
     finally{clearTimeout(requestTimer);working.current=false;if(alive.current)setBusy(false)}
   }
   autoSend.current=audio=>{if(listenAllowed.current&&!speakingNow.current)void send('',audio)}
@@ -151,7 +151,7 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
     const valid=()=>alive.current&&!closed.current&&generation===playbackGeneration.current
     const done=()=>{if(valid()){speakingNow.current=false;setSpeaking(false);setVoiceLoading(false);setArchiveNow(null)}}
     try{const playing=await playVenturaArchive(id,done);if(valid()&&playing){playedArchives.current.add(id);setArchiveNow(id);setVoiceLoading(false);setSpeaking(true)}else done()}
-    catch{if(valid()){done();setAudioError('Não foi possível reproduzir o excerto. A pista continua disponível no ecrã.')}}
+    catch{if(valid()){done();setAudioError('Não foi possível reproduzir o excerto. Podes repetir o áudio ou ativar as legendas.')}}
   }
   archivePlayer.current=(id,auto)=>{
     const selected=auto?nextVenturaArchive(id,playedArchives.current):id
@@ -184,8 +184,8 @@ export function LunaCallModal({session,onClose}:{session:LunaSession;onClose:()=
               {showQuestion&&<div className={styles.questionBody}><h3>{session.question.question}</h3><div className={styles.options}>{session.question.options.map(o=><div key={o.key} className={styles.option}><b>{o.key}</b><span>{o.text}</span></div>)}</div></div>}
               <button type="button" className={styles.shareQuestion} disabled={locked||voiceActive} onClick={askQuestion}><PhoneCall size={17}/>{politicalAid||live?'Pedir ajuda com a pergunta':'Ouvir pista gravada'}</button>
             </div>
-            {politicalAid&&archiveNow&&<p role="status">{archiveNow.startsWith('letra-')?'Letra selecionada pelo jogo · excerto de arquivo: ':'Gravação de arquivo: '}«{VENTURA_ARCHIVE_CLIPS[archiveNow].caption}»</p>}
-            {politicalAid&&<div className={styles.transcript}>
+            {politicalAid&&showCaptions&&archiveNow&&<p role="status">{archiveNow.startsWith('letra-')?'Letra selecionada pelo jogo · excerto de arquivo: ':'Gravação de arquivo: '}«{VENTURA_ARCHIVE_CLIPS[archiveNow].caption}»</p>}
+            {politicalAid&&showCaptions&&<div className={styles.transcript}>
               <label className={styles.captionTitle} htmlFor="ventura-archive-choice">Gravações originais</label>
               <select id="ventura-archive-choice" value={archiveChoice} onChange={event=>{if(isVenturaArchiveClip(event.target.value))setArchiveChoice(event.target.value)}} disabled={ringing||closing||busy||voiceLoading||speaking} className={styles.archiveSelect}>
                 {Object.entries(VENTURA_ARCHIVE_CLIPS).map(([id,clip])=><option key={id} value={id}>{clip.caption}</option>)}

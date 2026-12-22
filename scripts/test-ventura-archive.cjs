@@ -49,11 +49,12 @@ for(const example of moduleExports.VENTURA_CALL_GUIDE) {
   assert.ok(VENTURA_ARCHIVE_CLIPS[venturaArchiveForIntent(example.intent)])
 }
 for(const letter of 'ABCD'){
-  for(const intent of ['help','reason','confirm']) {
+  for(const intent of ['help','confirm']) {
     assert.equal(moduleExports.venturaArchiveForGameHint(intent,{key:letter,expert:true}),'letra-'+letter.toLowerCase())
     assert.equal(moduleExports.venturaArchiveForGameHint(intent,{key:letter,expert:false}),'letra-'+letter.toLowerCase())
   }
 }
+assert.equal(moduleExports.venturaArchiveForGameHint('reason',advice),'nao-sei-dizer')
 assert.equal(moduleExports.venturaArchiveForGameHint('greeting',advice),'obrigado-convite')
 assert.equal(moduleExports.venturaArchiveForGameHint('offtopic',advice),'nao-sei-dizer')
 assert.equal(quickCallIntent('É A, B, C ou D?'),'help')
@@ -66,4 +67,10 @@ for(const intent of ['help','confirm','reason']){
  const main=venturaArchiveForIntent(intent)
  for(let turn=0;turn<10;turn++){ const id=nextVenturaArchive(main,used);assert.notEqual(id,'nao-tenho-duvidas');assert.ok(!id.startsWith('letra-'));used.add(id) }
 }
-console.log('Passou: arquivo separado, 22 gravações e pista atribuída ao jogo.')
+const modalSource=fs.readFileSync('components/quiz/luna-call-modal.tsx','utf8')
+assert.ok(modalSource.includes('[showCaptions,setShowCaptions]=useState(false)'))
+assert.ok(modalSource.includes('politicalAid&&showCaptions&&archiveNow'))
+assert.ok(modalSource.includes('politicalAid&&showCaptions&&<div'))
+assert.ok(modalSource.includes('setReply(data.text)'))
+assert.ok(!modalSource.includes('setReply(data.text);setShowCaptions(true)'))
+console.log('Passou: arquivo separado, 22 gravações e pista atribuída ao jogo; legendas opcionais.')
