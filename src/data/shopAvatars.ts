@@ -8,7 +8,8 @@ export interface ShopAvatar {
   image: string
   category: string
   rarity: ShopAvatarRarity
-  price: number
+  price: number | null
+  priceEur?: number
   isAchievementOnly?: boolean
   unlockRequirement?: string
 }
@@ -20,6 +21,7 @@ export interface AvatarItem {
   categoryTitle: string
   rarity: AvatarRarity
   price: number | null
+  priceEur?: number
   unlockCondition?: string
   description: string
   image: string
@@ -180,7 +182,8 @@ export const OFFICIAL_SHOP_AVATARS: ShopAvatar[] = [
     image: '/images/avatars/avatar_15.png',
     category: 'Cidadania',
     rarity: 'EPICO',
-    price: 1800,
+    price: null,
+    priceEur: 0.49,
   },
   {
     id: 'avatar_16',
@@ -438,6 +441,7 @@ export const avatarShopList: AvatarItem[] = OFFICIAL_SHOP_AVATARS.map((av) => {
     categoryTitle: av.category,
     rarity: rarityMap[av.rarity] || 'Comum',
     price: av.isAchievementOnly ? null : av.price,
+    priceEur: av.priceEur,
     unlockCondition: av.unlockRequirement,
     description: av.description,
     image: av.image,
