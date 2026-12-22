@@ -24,7 +24,7 @@ import {
 import { TITLE_SHOP_CATALOG, type TitleItem, type TitleGroup, type TitleRarity, getTitleRarityBadge } from '@/data/shopTitles'
 import { shopArenas, ARENA_SHOP_CATALOG, ARENA_CATEGORIES_LIST, type ArenaItem, type ArenaRarity, type ArenaEffect, getArenaRarityBadge } from '@/data/shopArenas'
 import { ArenaEffectsLayer } from '@/components/ArenaEffectsLayer'
-import { StoreHeader, StoreGoal, StoreSectionTitle, StoreSearch, CallAidShortcut, FeaturedCollection, GoalButton, isStoreTab, formatAcordas, foldShopSearch, type StoreTab, type StoreSort, type StoreAvailability } from '@/components/shop/storefront'
+import { StoreHeader, StoreSectionTitle, StoreSearch, CallAidShortcut, FeaturedCollection, GoalButton, isStoreTab, formatAcordas, foldShopSearch, type StoreTab, type StoreSort, type StoreAvailability } from '@/components/shop/storefront'
 import storeStyles from '@/components/shop/storefront.module.css'
 import { SiteHeader } from '@/components/site-header'
 import { TAUNT_PACKS } from '@/data/tauntPacks'
@@ -1343,7 +1343,6 @@ function LojaContent() {
   if (!mounted) return <div className="min-h-screen bg-transparent" />
 
   const eligibleGoal = (item: ShopItem) => item.priceValue > 0 && !item.isExclusive
-  const selectedGoal = SHOP_ITEMS.find(item => item.id === goalId && eligibleGoal(item)) || null
   function selectGoal(id: string) {
     const item = SHOP_ITEMS.find(product => product.id === id)
     if (!item || !eligibleGoal(item)) return
@@ -1466,7 +1465,6 @@ function LojaContent() {
           </div>
         </aside>}
 
-        {selectedGoal && activeTab!=='destaques' && <button className={storeStyles.goalShortcut} type="button" onClick={()=>navigateShop('destaques')}><span><Check size={15}/> Objetivo guardado</span><b>{selectedGoal.name}</b><ChevronRight size={17}/></button>}
 
         {categoryCopy[activeTab] && <>
           <StoreSectionTitle title={categoryCopy[activeTab]!.title} description={categoryCopy[activeTab]!.description}/>
@@ -1801,8 +1799,6 @@ function LojaContent() {
               <button type="button" onClick={()=>navigateShop('molduras')}><Sparkles size={24}/><span><b>Molduras vivas</b><small>Experimenta os efeitos no teu avatar</small></span><ChevronRight size={17}/></button>
               <button type="button" onClick={()=>navigateShop('titulos')}><Trophy size={24}/><span><b>Títulos e mérito</b><small>Distingue-te no perfil e ranking</small></span><ChevronRight size={17}/></button>
             </div>
-            <StoreGoal item={selectedGoal} balance={userBalance} ready={walletLoaded} signedIn={signedIn} owned={Boolean(selectedGoal && isItemUnlocked(selectedGoal))}
-              onOpen={()=>selectedGoal&&openProduct(selectedGoal)} onClear={()=>selectedGoal&&selectGoal(selectedGoal.id)} onBrowse={()=>navigateShop('todos')}/>
             <StoreSectionTitle eyebrow="ARSENAL" title="Prepara a tua partida" description="Ajudas consumíveis para o modo clássico e duelos 1v1." onMore={()=>navigateShop('ajudas')}/>
             {aidCards}
             <div className={storeStyles.earnBar}><Trophy size={22}/><div><b>Conquista em jogo</b><p>Joga partidas, completa missões diárias e recolhe recompensas no cofre.</p></div><Link href="/jogar?tab=missoes">Missões diárias <ChevronRight size={15}/></Link><Link href="/cofre">Cofre <ChevronRight size={15}/></Link></div>
