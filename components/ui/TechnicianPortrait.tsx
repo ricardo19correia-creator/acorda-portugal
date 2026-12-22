@@ -1,9 +1,8 @@
 'use client'
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import { findOfficialAvatar, DEFAULT_AVATAR } from '@/lib/avatars'
 
-const POSTER = '/images/avatars/avatar_15.png'
 const VIDEO = '/images/avatars/avatar_15.mp4'
 
 type MediaProps = {
@@ -14,14 +13,13 @@ type MediaProps = {
 }
 
 /** Every visible instance plays the same muted loop. Offscreen instances pause
- * without changing to an image; a static poster is used only on media failure. */
+ * without changing to an image. The video is the only visual source. */
 export function TechnicianPortrait({ alt, className = 'block w-full h-full object-cover rounded-full pointer-events-none', style }: MediaProps) {
   const video = useRef<HTMLVideoElement>(null)
-  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     const el = video.current
-    if (!el || failed) return
+    if (!el) return
     let visible = true
     const sync = () => {
       if (visible && !document.hidden) {
@@ -42,15 +40,11 @@ export function TechnicianPortrait({ alt, className = 'block w-full h-full objec
       el.removeEventListener('canplay', sync)
       el.pause()
     }
-  }, [failed])
+  }, [])
 
-  if (failed) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={POSTER} alt={alt} className={className} style={style} />
-  }
-  return <video ref={video} src={VIDEO} poster={POSTER} autoPlay muted loop playsInline
-    preload="metadata" role="img" aria-label={alt} data-animated-avatar="avatar_15"
-    className={className} style={style} onError={() => setFailed(true)} />
+  return <video ref={video} src={VIDEO} autoPlay muted loop playsInline
+    preload="auto" role="img" aria-label={alt} data-animated-avatar="avatar_15"
+    className={className} style={style} />
 }
 
 /** Media-only avatar renderer. Accepts catalogue IDs and legacy official URLs.
