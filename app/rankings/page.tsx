@@ -58,23 +58,59 @@ function Podium({players,mode,uid,onSelect}:{players:RankingPlayer[];mode:ArenaM
           
           <div className="ap-finalist-label"><span>{rank===1?'CAMPEÃO':rank===2?'VICE-CAMPEÃO':'TERCEIRO LUGAR'}</span></div>
           <div className="ap-portrait-scene">
-            <div className="ap-energy-plane" aria-hidden="true"><i/><i/><i/></div>
-            <svg className="ap-laurel" viewBox="0 0 160 120" aria-hidden="true"><g fill="currentColor">{[0,1].map(side=><g key={side} transform={side?"translate(160 0) scale(-1 1)":undefined}><path d="M56 108Q7 82 22 17" fill="none" stroke="currentColor" strokeWidth="1.5"/>{[0,1,2,3,4,5].map(j=><g key={j} transform={`translate(${22+j*j*1.1} ${24+j*12}) rotate(${-25+j*9})`}><path d="M0 0Q-16 -4 -13 -18Q0 -14 0 0Z"/><path d="M0 0Q14 -4 12 -15Q1 -13 0 0Z"/></g>)}</g>)}</g></svg>
+            <div className="ap-royal-set" aria-hidden="true">
+              <svg className="ap-royal-architecture" viewBox="0 0 240 245" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id={'ap-metal-'+rank} x1="0" x2="1" y1="0" y2="1"><stop stopColor="#fff8da"/><stop offset=".18" stopColor={tint}/><stop offset=".38" stopColor={rank===1?'#8f4e0a':rank===2?'#355a78':'#743318'}/><stop offset=".56" stopColor="#fff9ec"/><stop offset=".71" stopColor={tint}/><stop offset="1" stopColor="#32231d"/></linearGradient>
+                  <linearGradient id={'ap-leaf-'+rank} x1="0" x2="1" y1="0" y2=".6"><stop stopColor="#fffce8"/><stop offset=".28" stopColor={tint}/><stop offset=".68" stopColor={rank===1?'#b4771c':rank===2?'#52738b':'#9b4e29'}/><stop offset="1" stopColor="#fff4d8"/></linearGradient>
+                  <linearGradient id={'ap-marble-'+rank} x1="0" x2="1" y1="0" y2=".25"><stop stopColor="#282a2d"/><stop offset=".13" stopColor="#9b9d9a"/><stop offset=".27" stopColor="#ded9cb"/><stop offset=".42" stopColor="#8a8982"/><stop offset=".6" stopColor="#4a4b4b"/><stop offset=".79" stopColor="#b7afa0"/><stop offset="1" stopColor="#3a3633"/></linearGradient>
+                  <linearGradient id={'ap-fabric-'+rank} x1="0" x2="1" y1="0" y2=".1"><stop stopColor="#100b12"/><stop offset=".16" stopColor={rank===2?'#164da1':'#71111c'}/><stop offset=".34" stopColor={rank===2?'#67adf9':'#da4140'}/><stop offset=".48" stopColor={rank===2?'#0c2958':'#4e0b13'}/><stop offset=".67" stopColor={rank===1?'#146341':rank===2?'#428ce1':'#8e2228'}/><stop offset=".86" stopColor={rank===1?'#09291c':rank===2?'#09244c':'#3e080e'}/><stop offset="1" stopColor="#120d13"/></linearGradient>
+                  <radialGradient id={'ap-halo-'+rank}><stop stopColor={tint} stopOpacity=".4"/><stop offset=".75" stopColor={tint} stopOpacity=".13"/><stop offset="1" stopColor={tint} stopOpacity="0"/></radialGradient>
+                  <filter id={'ap-gem-'+rank} x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                </defs>
+                <ellipse cx="120" cy="111" rx="112" ry="104" fill={'url(#ap-halo-'+rank+')'}/>
+                <g className="ap-royal-wreath">
+                  {[0,1].map(side=><g key={side} transform={side?'translate(240 0) scale(-1 1)':undefined}>
+                    <path d="M101 165Q36 150 25 72" stroke={'url(#ap-metal-'+rank+')'} strokeWidth="3"/>
+                    {[0,1,2,3,4,5,6,7].map(j=><g key={j} transform={'translate('+(25+j*j*1.12)+' '+(60+j*13)+') rotate('+(-30+j*7)+')'}>
+                      <path d="M0 19Q-20 7 -15 -19Q7 -9 0 19Z" fill={'url(#ap-leaf-'+rank+')'} stroke={tint} strokeWidth=".55"/>
+                      <path d="M0 19Q-7 0 -15 -19" stroke="#fff9e8" strokeOpacity=".65" strokeWidth=".7"/>
+                      <path d="M0 19Q18 7 15 -14Q1 -6 0 19Z" fill={'url(#ap-metal-'+rank+')'} stroke={tint} strokeWidth=".55"/>
+                      <path d="M0 19Q9 0 15 -14" stroke="#fff8e0" strokeOpacity=".52" strokeWidth=".6"/>
+                    </g>)}
+                  </g>)}
+                </g>
+                <circle cx="120" cy="101" r="67" stroke="#090e17" strokeWidth="12"/>
+                <circle cx="120" cy="101" r="66" stroke={'url(#ap-metal-'+rank+')'} strokeWidth="8"/>
+                <circle cx="120" cy="101" r="71" stroke={tint} strokeWidth="1.5"/>
+                <circle cx="120" cy="101" r="59" stroke={tint} strokeWidth="1.5"/>
+                <circle cx="120" cy="101" r="63" stroke="#fff9e7" strokeWidth=".8" opacity=".8"/>
+                {rank===1?<g className="ap-royal-crown" stroke={'url(#ap-metal-'+rank+')'} strokeLinejoin="round">
+                  <path d="M86 34Q82 22 89 19Q101 9 120 25Q139 9 151 19Q158 22 154 34Z" fill="#650d1b" strokeWidth="3"/>
+                  <path d="M85 28L91 42H149L155 28L141 34L131 15L120 31L109 15L99 34Z" fill={'url(#ap-metal-'+rank+')'} strokeWidth="1.7"/>
+                  <rect x="91" y="39" width="58" height="6" rx="2" fill="#b78125" strokeWidth="2"/>
+                  <path d="M120 18V5M113 11H127" strokeWidth="3"/>
+                  {[98,109,120,131,142].map((x,i)=><circle key={x} cx={x} cy={i%2===0?37:30} r="2.5" fill={i%2===0?'#d81c39':'#eafff3'} stroke="#fff1ba" strokeWidth=".6"/>)}
+                </g>:<path d="M120 26L128 35L120 44L112 35Z" fill={'url(#ap-metal-'+rank+')'} stroke="#fff6d7" strokeWidth="1"/>}
+                <ellipse cx="120" cy="231" rx="113" ry="10" fill="#02070c" opacity=".7"/>
+                <ellipse cx="120" cy="231" rx="105" ry="7" stroke={tint} strokeWidth="1.4" className="ap-stage-ring"/>
+                <g className="ap-stone-podium">
+                  <path d="M29 211H211L229 221V235H11V221Z" fill={'url(#ap-marble-'+rank+')'} stroke={'url(#ap-metal-'+rank+')'} strokeWidth="2"/>
+                  <path d="M22 218H218L229 225H11Z" fill={'url(#ap-metal-'+rank+')'}/>
+                  <path d="M35 173H205V214H35Z" fill={'url(#ap-marble-'+rank+')'} stroke={tint} strokeWidth="1.5"/>
+                  <path d="M35 173Q120 155 205 173L202 181Q120 165 38 181Z" fill={'url(#ap-metal-'+rank+')'}/>
+                  {[46,70,170,194].map(x=><g key={x}><rect x={x-8} y="177" width="16" height="37" rx="3" fill={'url(#ap-marble-'+rank+')'} stroke="#dfcfac" strokeOpacity=".5"/><path d={'M'+(x-10)+' 178h20M'+(x-10)+' 211h20'} stroke={'url(#ap-metal-'+rank+')'} strokeWidth="3"/><path d={'M'+(x-4)+' 181v28M'+x+' 181v28M'+(x+4)+' 181v28'} stroke="#191d23" strokeOpacity=".34" strokeWidth="1"/></g>)}
+                  <path d="M84 173Q119 182 155 173L164 229Q137 235 123 225Q101 236 77 230Z" fill={'url(#ap-fabric-'+rank+')'} stroke={tint} strokeWidth="1.2" className="ap-royal-drape"/>
+                  {rank===1?<g transform="translate(103 187)"><path d="M0 0H34V18Q17 32 0 18Z" fill="#b41d29" stroke="#eacb65" strokeWidth="1.4"/><path d="M7 5H27V17Q17 25 7 17Z" fill="#fff5d5"/>{[[17,7],[11,12],[23,12],[17,12],[17,18]].map(([x,y],i)=><rect key={i} x={x-2} y={y-2} width="4" height="5" rx=".7" fill="#17477f"/>)}</g>:<g transform="translate(120 201)"><path d="M-3 -14H3V-4H13V3H3V14H-3V3H-13V-4H-3Z" fill={rank===2?'#e7f6ff':'#f3bf6d'} stroke="#fff6d4" strokeWidth=".8"/></g>}
+                  <path d="M14 234H226" stroke={tint} strokeWidth="2" className="ap-prism-light"/>
+                </g>
+                <g className="ap-royal-sparks" fill={tint} filter={'url(#ap-gem-'+rank+')'}><path d="M47 48L49 55L56 57L49 59L47 66L45 59L38 57L45 55Z"/><path d="M186 146L188 153L195 155L188 157L186 164L184 157L177 155L184 153Z"/><path d="M65 177L67 183L73 185L67 187L65 193L63 187L57 185L63 183Z"/></g>
+              </svg>
+              <div className="ap-royal-orbit-trail"/>
+            </div>
             <div className="ap-avatar-orbit">
               {p?<UserAvatar playerId={p.uid} src={p.photoURL} name={p.displayName} equippedFrame={p.equippedFrame} rank={rank} size={rank===1?'lg':'md'} className="ap-portrait" isCurrentUser={current} showBadge={false}/>:<div className="ap-empty-portrait"><Shield size={29}/></div>}
             </div>
-            <svg className="ap-prism" viewBox="0 0 240 88" aria-hidden="true">
-              <defs>
-                <linearGradient id={'ap-surface-'+rank} x1="0" x2="1" y1="0" y2="1"><stop stopColor={tint}/><stop offset=".25" stopColor="#263644"/><stop offset=".58" stopColor="#0d131c"/><stop offset="1" stopColor={tint}/></linearGradient>
-                <linearGradient id={'ap-front-'+rank} x1="0" x2="0" y1="0" y2="1"><stop stopColor="#26313d"/><stop offset="1" stopColor="#070a10"/></linearGradient>
-              </defs>
-              <path d="M22 30 55 9 185 9 218 30 218 53 187 76 53 76 22 53Z" fill="#06080e" opacity=".8"/>
-              <path d="M22 30 53 52 187 52 218 30 218 51 187 73 53 73 22 51Z" fill={'url(#ap-front-'+rank+')'} stroke={tint} strokeOpacity=".42"/>
-              <path d="M22 30 55 9 185 9 218 30 187 52 53 52Z" fill={'url(#ap-surface-'+rank+')'} stroke={tint} strokeWidth="1.5"/>
-              <path d="M48 30 71 17 169 17 192 30 169 43 71 43Z" fill="#090d15" stroke={tint} strokeOpacity=".7"/>
-              <path d="M58 62H182" stroke={tint} strokeWidth="2" className="ap-prism-light"/>
-              <path d="M28 34 53 52H187L213 34" stroke={tint} fill="none" strokeWidth="1.5"/>
-            </svg>
           </div>
           <div className="ap-finalist-info">
             {p?<button type="button" className="ap-finalist-name" onClick={()=>onSelect(p)} title={p.displayName}>{p.displayName}</button>:<span className="ap-finalist-name">Lugar livre</span>}
@@ -216,6 +252,54 @@ function FinalsStyles(){
     @keyframes apLuxuryEdge{from{transform:translateX(-55%);opacity:.6}to{transform:translateX(15%);opacity:1}}
     @media(max-width:380px){.${s.arena} .${s.rows}{padding-inline:4px}.${s.arena} .${s.row}{gap:6px;padding-inline:6px}.ap-laurel{width:min(100%,145px)}}
     @media(prefers-reduced-motion:reduce){.${s.arena} *, .${s.arena} *::before,.${s.arena} *::after{animation:none!important;transition:none!important}}
+
+    /* Os Imortais — national heritage artwork and composited animated depth. */
+    .ap-finals{background:radial-gradient(ellipse at 70% 0%,#07574450,transparent 35%),linear-gradient(145deg,#08272c,#07171e 74%);border-color:#52d3c5a0}
+    .ap-finalist,.ap-finalist[data-rank="1"],.ap-finalist[data-rank="2"],.ap-finalist[data-rank="3"]{--ap-energy:#f6c559;position:relative;overflow:hidden;isolation:isolate;border-radius:16px;border:1px solid var(--ap-metal);background:#091820;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ap-metal) 35%,transparent),0 0 13px color-mix(in srgb,var(--ap-metal) 18%,transparent),0 9px 22px #0009;padding:12px 9px 9px;grid-template-rows:auto auto 1fr auto;align-content:stretch;perspective:650px}
+    .ap-finalist[data-rank="1"]{--ap-art:url('/images/lobby-armilar-landscape.webp');--ap-energy:#ffcc5e;--ap-scene-position:65% center;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);grid-template-rows:auto 1fr auto;min-height:242px;gap:6px 6px}
+    .ap-finalist[data-rank="2"]{--ap-art:url('/arenas/Caravelas%20do%20Infante.jpg');--ap-energy:#5fcaff;--ap-scene-position:55% center}
+    .ap-finalist[data-rank="3"]{--ap-art:url('/arenas/Cidadela%20de%20Guimar%C3%A3es.jpg');--ap-energy:#ff9049;--ap-scene-position:70% center}
+    .ap-finalist-back{position:absolute;inset:-5%;z-index:-2;mask-image:none;opacity:1;background-image:linear-gradient(180deg,#07131a38 0%,#08141a15 37%,#07111cd9 80%,#070d14f7 100%),var(--ap-art);background-position:var(--ap-scene-position);background-size:cover;animation:apRoyalCamera 14s ease-in-out infinite alternate;will-change:transform;transform-origin:center}
+    .ap-finalist[data-rank="1"] .ap-finalist-back{background-image:linear-gradient(90deg,#08131c3b 0%,#08131c30 42%,#08131c90 58%,#08131c20 100%),linear-gradient(0deg,#070e18d9,transparent 38%,#07141b18),var(--ap-art);background-size:cover}
+    .ap-finalist[data-rank="2"] .ap-finalist-back{animation-delay:-4s}
+    .ap-finalist[data-rank="3"] .ap-finalist-back{animation-delay:-8s}
+    .ap-finalist::before{content:"";position:absolute;inset:-15%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 78% 12%,color-mix(in srgb,var(--ap-energy) 32%,transparent),transparent 40%),conic-gradient(from 220deg at 88% 4%,transparent 0deg,color-mix(in srgb,var(--ap-energy) 19%,transparent) 12deg,transparent 18deg,transparent 30deg,color-mix(in srgb,var(--ap-energy) 22%,transparent) 36deg,transparent 45deg);animation:apRoyalRays 7s ease-in-out infinite alternate}
+    .ap-finalist[data-rank="1"]::before{background:radial-gradient(ellipse at 80% 6%,#26e8b94f,transparent 45%),conic-gradient(from 208deg at 60% 0%,transparent 0deg,#ffe6a43b 12deg,transparent 18deg,transparent 30deg,#ffcb5b42 38deg,transparent 45deg)}
+    .ap-finalist::after{z-index:-1;background:linear-gradient(125deg,transparent 30%,color-mix(in srgb,var(--ap-energy) 22%,transparent) 45%,transparent 55%);animation:apLuxurySweep 9s ease-in-out infinite}
+    .ap-finalist-label{position:relative;z-index:3;justify-content:center;text-shadow:0 2px 6px #000,0 0 8px var(--ap-energy);letter-spacing:.045em;font-size:clamp(9px,2.4vw,12px);min-height:19px}
+    .ap-finalist[data-rank="1"] .ap-finalist-label{justify-content:flex-start;padding-inline:4px}
+    .ap-finalist-label::before,.ap-finalist-label::after{content:"";display:inline-block;width:10px;height:12px;background:linear-gradient(140deg,#fff8dc,var(--ap-metal),#644927);clip-path:polygon(0 95%,15% 50%,35% 58%,38% 18%,65% 35%,100% 0%,78% 48%,100% 45%,56% 80%,52% 100%);opacity:.88}
+    .ap-finalist-label::after{transform:scaleX(-1)}
+    .ap-portrait-scene,.ap-finalist[data-rank="1"] .ap-portrait-scene{position:relative;display:block;width:100%;max-width:245px;aspect-ratio:240/245;min-height:0;align-self:center;justify-self:center;perspective:650px;isolation:isolate}
+    .ap-royal-set{position:absolute;inset:0;transform-style:preserve-3d;pointer-events:none;animation:apRoyalDepth 7s ease-in-out infinite}
+    .ap-royal-architecture{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 7px 6px #000b) drop-shadow(0 0 6px color-mix(in srgb,var(--ap-energy) 33%,transparent))}
+    .ap-royal-wreath{filter:drop-shadow(0 1px 2px #0009)}
+    .ap-royal-orbit-trail{position:absolute;left:5%;right:5%;top:43%;height:35%;border:1.6px solid var(--ap-energy);border-radius:50%;box-shadow:0 0 6px var(--ap-energy),inset 0 0 4px var(--ap-energy);transform:rotateX(58deg) rotateZ(-14deg);animation:apRoyalTrail 5s ease-in-out infinite;mask-image:linear-gradient(100deg,#000,transparent 47%,#000 85%);z-index:4}
+    .ap-royal-sparks{animation:apRoyalSparks 5s ease-in-out infinite}
+    .ap-stage-ring{animation:apPower 4s ease-in-out infinite}
+    .ap-avatar-orbit,.ap-finalist[data-rank="1"] .ap-avatar-orbit{position:absolute;left:50%;top:41.22%;width:48%;height:auto;aspect-ratio:1;margin:0;transform:translate(-50%,-50%);z-index:3;animation:none;border:0;background:#0a1a26;box-shadow:0 0 8px var(--ap-energy);overflow:visible}
+    .ap-avatar-orbit .ap-portrait{width:100%;height:100%;min-width:0;min-height:0;z-index:3}
+    .ap-avatar-orbit::before{inset:-4%;border:1px solid transparent;border-top-color:#fff8df;border-right-color:var(--ap-metal);animation:apOrbit 8s linear infinite;filter:drop-shadow(0 0 3px var(--ap-energy))}
+    .ap-avatar-orbit::after{display:none}
+    .ap-finalist-info{position:relative;z-index:3;min-width:0;align-self:center;padding:1px 0;gap:5px;text-shadow:0 2px 5px #000}
+    .ap-finalist-name{font-size:clamp(13px,3.7vw,21px);text-shadow:0 2px 5px #000,0 0 9px #000;white-space:normal;overflow-wrap:anywhere;line-height:1.18}
+    .ap-finalist[data-rank="1"] .ap-finalist-name{font-size:clamp(17px,5vw,32px)}
+    .ap-finalist-meta{color:#e0e7e9;text-shadow:0 1px 4px #000}
+    .ap-finalist-score strong{color:#fff7d6;text-shadow:0 2px 1px #543416,0 0 10px var(--ap-energy)}
+    .ap-finalist[data-rank="2"] .ap-finalist-score strong{color:#f3faff;text-shadow:0 2px 1px #123b65,0 0 10px #50bfff}
+    .ap-finalist[data-rank="3"] .ap-finalist-score strong{color:#fff0d6;text-shadow:0 2px 1px #7f3316,0 0 10px #ff8b42}
+    .ap-finalist-foot{border-top:0;min-height:34px;padding-top:4px;position:relative;z-index:3}
+    .ap-finalist-foot>span{padding:5px 8px;border:1px solid color-mix(in srgb,var(--ap-metal) 46%,transparent);border-radius:5px;background:#060d16c9;text-shadow:0 0 7px var(--ap-energy)}
+    .ap-finalist-foot button{background:#071822c9;border-color:var(--ap-metal)}
+    .ap-finalist[data-vacant="true"] .ap-royal-set,.ap-finalist[data-vacant="true"] .ap-royal-orbit-trail,.ap-finalist[data-vacant="true"] .ap-finalist-back,.ap-finalist[data-vacant="true"] .ap-royal-sparks,.ap-finalist[data-vacant="true"]::before{animation:none}
+    @keyframes apRoyalCamera{from{transform:scale(1.015) translate3d(-1%,0,0)}to{transform:scale(1.075) translate3d(1%,-1%,0)}}
+    @keyframes apRoyalDepth{0%,100%{transform:rotateY(-1deg) translateZ(0)}50%{transform:rotateY(1deg) translateZ(3px)}}
+    @keyframes apRoyalRays{from{opacity:.55;transform:rotate(-3deg)}to{opacity:.95;transform:rotate(3deg)}}
+    @keyframes apRoyalTrail{0%,100%{opacity:.4;transform:rotateX(58deg) rotateZ(-12deg)}50%{opacity:.95;transform:rotateX(49deg) rotateZ(9deg)}}
+    @keyframes apRoyalSparks{0%,100%{opacity:.45}50%{opacity:1}}
+    @media(min-width:1000px){.ap-finalist[data-rank="1"]{grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto;min-height:360px}.ap-finalist[data-rank="1"] .ap-finalist-label{justify-content:center}.ap-finalist[data-rank="1"] .ap-finalist-info{align-items:center}}
+    @media(max-width:350px){.ap-finalist,.ap-finalist[data-rank="1"]{padding:8px 5px;gap:4px}.ap-finalist-label{font-size:8px}.ap-finalist-label::before,.ap-finalist-label::after{width:6px}.ap-finalist[data-rank="1"]{min-height:210px}.ap-finalist-foot>span{padding:4px}.ap-finalist-name{font-size:12px}}
+    @media(prefers-reduced-motion:reduce){.ap-finals *,.ap-finals *::before,.ap-finals *::after,.ap-finalist::before,.ap-finalist::after{animation:none!important;transition:none!important}}
   `}</style>
 }
 
@@ -311,7 +395,7 @@ export default function RankingsPage() {
   }
 
   return <div className={s.shell}><SiteHeader/>
-    <main className={s.arena} data-ranking-design="hall-finals-aaa-v5"><FinalsStyles/>
+    <main className={s.arena} data-ranking-design="hall-finals-royal-v6"><FinalsStyles/>
       <header className={s.hero}>
         <div className={s.heroImage} aria-hidden="true"/>
         <div className={s.flagRail} aria-hidden="true"/>
