@@ -237,7 +237,7 @@ export const REAL_AVATARS: AvatarItem[] = [
     subtitle: 'Precisão algorítmica e raciocínio lógico infalível.',
     image: '/images/avatars/avatar_15.png',
     category: 'geral',
-    price: '0,49 €',
+    price: '0,99 €',
     currency: 'real_money',
     badge: 'Épico',
     rarity: 'epico',

@@ -39,6 +39,7 @@ import { useAuth } from '@/components/auth-provider'
 import { VaultSessionOnly } from '@/components/vault/VaultSessionOnly'
 import { performLogout, handleGoogleLogin } from '@/lib/auth-helpers'
 import { UserAvatar } from '@/components/user-avatar'
+import { AvatarMedia } from '@/components/ui/TechnicianPortrait'
 import { avatarShopList, type AvatarItem } from '@/data/shopAvatars'
 import {
   getAvatarById,
@@ -1978,7 +1979,7 @@ function PerfilContent() {
                           <div className={cn("w-full rounded-xl bg-black/40 border border-slate-800 flex items-center justify-center mb-3 relative", item.category === 'molduras' ? 'overflow-visible p-4' : 'overflow-hidden')}>
                             {item.category === 'avatars' && item.image ? (
                               <div className="w-full h-36 flex items-center justify-center p-2">
-                                <img src={item.image} alt={item.name} className="w-24 h-24 rounded-2xl object-cover border border-slate-700 shadow-md" />
+                                <AvatarMedia src={item.image} alt={item.name} className="w-24 h-24 rounded-full object-cover border border-slate-700 shadow-md" />
                               </div>
                             ) : item.category === 'molduras' ? (
                               <div className="w-full h-36 flex flex-col items-center justify-center p-2 overflow-visible">
@@ -2999,7 +3000,7 @@ function PerfilContent() {
             </header>
             <form onSubmit={handleSaveProfile} className={styles.editForm}>
               <div className={styles.editPortrait}>
-                <img src={avatarTouched ? editAvatar : avatar} alt="Avatar selecionado" onError={e => { if (!e.currentTarget.src.endsWith(DEFAULT_AVATAR.image)) e.currentTarget.src = DEFAULT_AVATAR.image }} />
+                <AvatarMedia src={avatarTouched ? editAvatar : avatar} alt="Avatar selecionado" />
                 <div><strong>{editName.trim() || displayName}</strong><span>Avatar de jogo</span>
                   <small>Escolhe um dos teus avatares oficiais abaixo. Desbloqueia mais na loja ou por mérito.</small>
                 </div>
@@ -3022,7 +3023,7 @@ function PerfilContent() {
                   const currentImage = avatarTouched ? editAvatar : avatar
                   const isSelected = currentImage === item.image || ((avatarTouched ? editAvatarId : equippedAvatarId) === item.id)
                   return <button type="button" key={item.id} disabled={isSavingEdit} aria-pressed={isSelected} title={item.name} className={styles.avatarChoice} onClick={() => { setEditAvatar(item.image); setEditAvatarId(item.id); setAvatarTouched(true) }}>
-                    <img src={item.image} alt="" onError={event => { if (!event.currentTarget.src.endsWith(DEFAULT_AVATAR.image)) event.currentTarget.src = DEFAULT_AVATAR.image }} />
+                    <AvatarMedia src={item.image} alt="" />
                     <span>{item.name}</span>{isSelected && <Check size={14} className={styles.selectedCheck} aria-hidden="true" />}
                   </button>
                 })}

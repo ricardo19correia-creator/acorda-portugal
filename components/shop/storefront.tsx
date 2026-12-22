@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { AvatarMedia } from '@/components/ui/TechnicianPortrait'
 import { ArrowDownUp, ArrowRight, Bookmark, ChevronRight, Coins, Compass, Crown, Gamepad2, Grid2X2, Headphones, Layers, MessageSquare, PhoneCall, Search, Sparkles, Target, Trophy, User, X, Zap } from 'lucide-react'
 import styles from './storefront.module.css'
 
@@ -81,7 +82,7 @@ export function StoreGoal({ item, balance, ready, owned, signedIn, onOpen, onCle
   return <section className={styles.goal} aria-label="O teu objetivo de compra">
     <div className={styles.goalHeader}><div className={styles.goalIcon}><Target size={23}/></div><div><span className={styles.kicker}>A TUA PRÓXIMA CONQUISTA</span><h2>O teu objetivo</h2></div>{item&&<button type="button" className={styles.clearGoal} onClick={onClear} aria-label="Remover objetivo"><X size={18}/></button>}</div>
     {item&&progress ? <>
-      <div className={styles.goalItem}>{item.image&&<img src={item.image} alt="" loading="lazy"/>}<div><b>{item.name}</b><small>{formatAcordas(item.priceValue)} Acordas</small></div><button type="button" onClick={onOpen} aria-label="Ver item"><ChevronRight size={19}/></button></div>
+      <div className={styles.goalItem}>{item.image&&(item.category==='avatars'?<AvatarMedia src={item.image} alt="" loading="lazy"/>:<img src={item.image} alt="" loading="lazy"/>)}<div><b>{item.name}</b><small>{formatAcordas(item.priceValue)} Acordas</small></div><button type="button" onClick={onOpen} aria-label="Ver item"><ChevronRight size={19}/></button></div>
       {ready ? <><div className={styles.goalStatus}><span>{owned?'Já faz parte da tua coleção':progress.missing===0?'Saldo suficiente':`Faltam ${formatAcordas(progress.missing)} Acordas`}</span><b>{owned?100:progress.percent}%</b></div><div className={styles.progress} role="progressbar" aria-label="Progresso do objetivo" aria-valuenow={owned?100:progress.percent} aria-valuemin={0} aria-valuemax={100}><i style={{width:`${owned?100:progress.percent}%`}}/></div></>:<p className={styles.goalDescription}>A carregar o saldo da tua conta…</p>}
       <div className={styles.goalActions}>{owned ? <button type="button" onClick={onClear}>Escolher outro objetivo <ArrowRight size={15}/></button> : ready&&progress.missing===0 ? <button type="button" onClick={onBuy??onOpen}>{onBuy?'Ver compra':'Ver objetivo'} <ArrowRight size={15}/></button> : <Link href="/jogar">Jogar e ganhar <ArrowRight size={15}/></Link>}<Link className={styles.secondaryLink} href="/cofre">Cofre diário</Link></div>
     </> : <><p className={styles.goalDescription}>{signedIn?'Marca um item com o símbolo de favorito e acompanha quanto falta para o poderes adquirir.':'Explora o catálogo. Inicia sessão para guardares o teu próximo objetivo.'}</p><div className={styles.goalActions}><button type="button" onClick={onBrowse}>Escolher objetivo <ArrowRight size={15}/></button><Link className={styles.secondaryLink} href="/jogar">Ganhar Acordas</Link></div></>}
@@ -90,7 +91,7 @@ export function StoreGoal({ item, balance, ready, owned, signedIn, onOpen, onCle
 }
 
 export function FeaturedCollection({ item, eyebrow, description, onOpen, selected, onSelect, image }: { item: StoreGoalItem; eyebrow: string; description: string; onOpen: () => void; selected: boolean; onSelect: (id:string)=>void; image?: string }) {
-  return <article className={styles.featuredCard}><div className={styles.featureArt}><img src={image||item.image} alt="" loading="lazy"/><div className={styles.featureGradient}/><span>{eyebrow}</span><GoalButton id={item.id} name={item.name} selected={selected} onSelect={onSelect}/></div><div className={styles.featureBody}><h3>{item.name}</h3><p>{description}</p><div><b><Coins size={15}/>{formatAcordas(item.priceValue)} <small>Acordas</small></b><button type="button" onClick={onOpen}>Ver <ChevronRight size={16}/></button></div></div></article>
+  return <article className={styles.featuredCard}><div className={styles.featureArt}>{item.category==='avatars'&&item.id==='avatar_15'?<AvatarMedia src={item.image} alt=""/>:<img src={image||item.image} alt="" loading="lazy"/>}<div className={styles.featureGradient}/><span>{eyebrow}</span><GoalButton id={item.id} name={item.name} selected={selected} onSelect={onSelect}/></div><div className={styles.featureBody}><h3>{item.name}</h3><p>{description}</p><div><b><Coins size={15}/>{formatAcordas(item.priceValue)} <small>Acordas</small></b><button type="button" onClick={onOpen}>Ver <ChevronRight size={16}/></button></div></div></article>
 }
 /** The phone is a gameplay aid; the contact catalogue is only its purchase flow. */
 export function CallAidShortcut({ contactCount, fromPrice, ownedCalls }: {

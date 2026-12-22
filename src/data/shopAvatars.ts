@@ -183,7 +183,7 @@ export const OFFICIAL_SHOP_AVATARS: ShopAvatar[] = [
     category: 'Cidadania',
     rarity: 'EPICO',
     price: null,
-    priceEur: 0.49,
+    priceEur: 0.99,
   },
   {
     id: 'avatar_16',

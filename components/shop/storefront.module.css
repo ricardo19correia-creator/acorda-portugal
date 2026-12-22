@@ -47,7 +47,7 @@
 .goalIcon{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:11px;background:#d3d4a812;border:1px solid #7d7651;color:#e7ce90}
 .clearGoal{margin-left:auto;display:grid;place-items:center;width:34px;height:34px;border-radius:7px;color:#c0cbc3;background:#1c2a29;cursor:pointer}
 .goalItem{display:flex;align-items:center;gap:11px;margin:13px 0;padding:8px;background:#0b1417;border:1px solid #303e3b;border-radius:10px;min-width:0}
-.goalItem img{width:52px;height:52px;object-fit:contain;border-radius:8px;background:#101b1c;flex:none}
+.goalItem img,.goalItem video{width:52px;height:52px;object-fit:contain;border-radius:8px;background:#101b1c;flex:none}
 .goalItem div{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}.goalItem b{font-size:14px;overflow-wrap:anywhere;line-height:1.2}.goalItem small{font-size:11px;color:#e9d39f}.goalItem button{display:grid;place-items:center;align-self:stretch;width:32px;color:#b6dfcb;cursor:pointer}
 .goalDescription{font-size:12px;color:#c0cec6;line-height:1.5;margin:12px 0}
 .goalStatus{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;font-weight:750;color:#cce9d5;margin-bottom:6px}
@@ -60,7 +60,7 @@
 .featureGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .featuredCard{min-width:0;display:flex;flex-direction:column;border:1px solid #3c5149;border-radius:13px;overflow:hidden;background:#101c20;box-shadow:0 4px 12px #0004}
 .featureArt{position:relative;aspect-ratio:1.3;overflow:hidden;background:#0f1b1b}
-.featureArt img{width:100%;height:100%;object-fit:cover;display:block}.featureGradient{position:absolute;inset:0;background:linear-gradient(0deg,#07101090,transparent 62%)}.featureArt>span{position:absolute;top:8px;left:8px;max-width:calc(100% - 51px);font-size:9px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;background:#0a1a1ce8;border:1px solid #7d927e;border-radius:6px;padding:5px 6px;color:#e4ebd6;line-height:1.25}
+.featureArt :is(img,video){width:100%;height:100%;object-fit:cover;display:block}.featureGradient{position:absolute;inset:0;background:linear-gradient(0deg,#07101090,transparent 62%)}.featureArt>span{position:absolute;top:8px;left:8px;max-width:calc(100% - 51px);font-size:9px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;background:#0a1a1ce8;border:1px solid #7d927e;border-radius:6px;padding:5px 6px;color:#e4ebd6;line-height:1.25}
 .featureArt .goalButton{position:absolute;right:7px;top:7px;width:32px;height:32px}
 .featureBody{padding:10px;display:flex;flex:1;flex-direction:column;min-width:0}.featureBody h3{margin:0;color:#f5f3e8;font-size:14px;line-height:1.2;font-weight:850;overflow-wrap:anywhere}.featureBody p{margin:5px 0 11px;color:#aebfba;font-size:11px;line-height:1.4;flex:1}
 .featureBody>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}.featureBody b{display:flex;align-items:center;gap:4px;color:#e4ce95;font-size:12px;font-weight:850}.featureBody b small{font-weight:650;font-size:10px}.featureBody button{display:flex;align-items:center;gap:3px;font-size:11px;font-weight:800;min-height:30px;padding:4px 7px;border-radius:7px;background:#273c35;color:#d8f1df;cursor:pointer}
@@ -247,7 +247,7 @@
 .shopPage .sectionTitle p{color:#b4c9c4;font-size:12px}.shopPage .sectionTitle button{background:#16322e;border-color:#4b8975;color:#c8f2db}
 .shopPage .featuredCard,.shopPage .goal,.shopPage .aidCard,.shopPage .coinCard,.shopPage .billingStatus,.shopPage .earnBar{border:1px solid #769c8166;background:linear-gradient(150deg,#173630,#08191e);border-radius:12px;box-shadow:0 4px 14px #0006,inset 0 1px 0 #ddf5d31a}
 .shopPage .featuredCard{border-color:#d6b97588}
-.shopPage .featureArt{aspect-ratio:1.15;background:#0d2525}.shopPage .featureArt img{width:100%;height:100%;object-fit:cover}.shopPage .featureArt>span{font-size:10px;color:#fff1c8;background:#10221deb;border:1px solid #e6c78b88}
+.shopPage .featureArt{aspect-ratio:1.15;background:#0d2525}.shopPage .featureArt :is(img,video){width:100%;height:100%;object-fit:cover}.shopPage .featureArt>span{font-size:10px;color:#fff1c8;background:#10221deb;border:1px solid #e6c78b88}
 .shopPage .featureBody{padding:10px}.shopPage .featureBody h3{font-size:clamp(14px,4vw,20px);line-height:1.15}.shopPage .featureBody p{font-size:11px;color:#c1d0ca}
 .shopPage .featureBody>div{flex-wrap:wrap;gap:7px}.shopPage .featureBody>div>b{color:#f7d88e;font-size:14px}.shopPage .featureBody>div>b small{font-size:9px}.shopPage .featureBody button{min-height:33px;padding:5px 9px}
 .prestigeLinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 14px}
