@@ -24,7 +24,7 @@ import {
 import { TITLE_SHOP_CATALOG, type TitleItem, type TitleGroup, type TitleRarity, getTitleRarityBadge } from '@/data/shopTitles'
 import { shopArenas, ARENA_SHOP_CATALOG, ARENA_CATEGORIES_LIST, type ArenaItem, type ArenaRarity, type ArenaEffect, getArenaRarityBadge } from '@/data/shopArenas'
 import { ArenaEffectsLayer } from '@/components/ArenaEffectsLayer'
-import { StoreHeader, StoreHero, StoreGoal, StoreSectionTitle, StoreSearch, CallAidShortcut, FeaturedCollection, GoalButton, isStoreTab, formatAcordas, foldShopSearch, type StoreTab, type StoreSort, type StoreAvailability } from '@/components/shop/storefront'
+import { StoreHeader, StoreGoal, StoreSectionTitle, StoreSearch, CallAidShortcut, FeaturedCollection, GoalButton, isStoreTab, formatAcordas, foldShopSearch, type StoreTab, type StoreSort, type StoreAvailability } from '@/components/shop/storefront'
 import storeStyles from '@/components/shop/storefront.module.css'
 import { SiteHeader } from '@/components/site-header'
 import { TAUNT_PACKS } from '@/data/tauntPacks'
@@ -1792,7 +1792,6 @@ function LojaContent() {
           </div>
         ) : activeTab === 'destaques' ? (
           <section aria-label="Destaques da loja">
-            <StoreHero navigate={navigateShop} image={featuredArena ? getArenaPresentation(featuredArena.image || featuredArena.shopImage).stage : undefined}/>
             <StoreSectionTitle eyebrow="IDENTIDADE & PRESTÍGIO" title="Peças de destaque" description="Personaliza a tua presença no jogo com artigos permanentes." onMore={()=>navigateShop('todos')} moreLabel="Ver coleção"/>
             <div className={storeStyles.featureGrid}>
               {featuredArena && <FeaturedCollection item={featuredArena} eyebrow={featuredArena.rarity || "Arena"} description="Experimenta a arena antes de a adquirir." image={getArenaPresentation(featuredArena.image || featuredArena.shopImage).stage} onOpen={()=>openProduct(featuredArena)} selected={goalId===featuredArena.id} onSelect={selectGoal}/>}
