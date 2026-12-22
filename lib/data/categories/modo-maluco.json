@@ -14578,5 +14578,5465 @@
     "status": "approved",
     "ativa": true,
     "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-9f030272128c06",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "O revisor vê duas passagens de uma história: «o cão ladrou à noite» e «o cão não ladrou durante o dia». As duas frases podem ser verdadeiras ao mesmo tempo porquê?",
+    "options": [
+      "Um cão nunca ladra",
+      "Referem momentos diferentes",
+      "As duas referem o mesmo instante",
+      "Uma frase elimina a noite"
+    ],
+    "correctAnswer": 1,
+    "explanation": "A primeira refere a noite e a segunda o dia, sem que se contradigam.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-f0de7d724f7d18",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "A placa diz: «Não é verdade que todos os jogadores falharam». Que conclusão é obrigatória se houve pelo menos um jogador?",
+    "options": [
+      "Todos acertaram",
+      "Pelo menos um não falhou",
+      "Nenhum jogou",
+      "Todos falharam"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Negar que todos falharam implica a existência de pelo menos um caso diferente.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-1c4174c6c68c1a",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "Num jogo, «ou a caixa vermelha ou a azul contém a chave, mas não ambas». Abres a azul e confirmas que contém a chave. O que sabes sobre a vermelha?",
+    "options": [
+      "É de cor verde",
+      "Contém outra cópia necessariamente",
+      "Está vazia de todos os objetos",
+      "Não contém a chave"
+    ],
+    "correctAnswer": 3,
+    "explanation": "O «mas não ambas» exclui que a chave esteja também na vermelha.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-94b74f034f5ad2",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "Um bilhete diz «todos os que entraram têm um selo, mas nem todos os que têm selo entraram». Que pessoa é excluída pelas regras?",
+    "options": [
+      "Uma pessoa que tem selo e não entrou",
+      "Uma pessoa que não entrou nem tem selo",
+      "Uma pessoa que entrou sem selo",
+      "Uma pessoa que tem selo e entrou"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Nenhuma pessoa entrou sem o selo.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-2393f1cee9e514",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 4,
+    "question": "Num baralho inventado, todo o cartão roxo é raro, mas cartões raros podem ter outras cores. Se observares um cartão não raro, de que cor seguramente não é?",
+    "options": [
+      "Azul",
+      "Verde",
+      "Branco",
+      "Roxo"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Se fosse roxo seria raro, contrariamente ao enunciado.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-569e9cb8c12baa",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "A Paula compra bilhetes só para peças de comédia. Hoje viu uma comédia, mas recebeu o convite sem comprar bilhete. Que regra foi violada?",
+    "options": [
+      "A regra que exige compra em qualquer espetáculo",
+      "A regra que obriga a ver tragédias",
+      "Nenhuma das mencionadas",
+      "A regra que proíbe comédias"
+    ],
+    "correctAnswer": 2,
+    "explanation": "A restrição aplica-se a bilhetes que compra, não a convites.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-fa6b92e400c54e",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "Um mágico promete nunca usar duas luvas iguais. Hoje usou duas luvas das quais só viste uma. Qual afirmação não podes confirmar apenas pelo que viste?",
+    "options": [
+      "Que são diferentes",
+      "Que uma luva existe",
+      "Que uma apareceu no teu campo de visão",
+      "Que viste uma luva"
+    ],
+    "correctAnswer": 0,
+    "explanation": "É necessário observar a outra ou confiar na promessa.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-ddf9628ffeae11",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "Um anúncio diz «os bilhetes podem ser esgotados». Estão disponíveis agora. Qual interpretação é compatível com as duas frases?",
+    "options": [
+      "A disponibilidade atual é impossível",
+      "Nunca poderão esgotar",
+      "Já não existe bilhete disponível",
+      "Podem esgotar no futuro sem estarem esgotados agora"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Uma possibilidade futura não afirma uma situação atual.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-7c933b0197fac5",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 4,
+    "question": "Uma mensagem é válida quando a primeira palavra indica uma cor e a segunda um animal, nesta ordem. Qual frase cumpre?",
+    "options": [
+      "Casa gato",
+      "Polvo azul",
+      "Azul polvo",
+      "Verde limão"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Azul é cor e polvo é um animal.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-67fc9b0f659d22",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 4,
+    "question": "O programa elimina apenas a última palavra de cada linha. Recebe «O sol nasceu». Que texto guarda?",
+    "options": [
+      "Nasceu",
+      "O sol",
+      "O nasceu",
+      "Sol nasceu"
+    ],
+    "correctAnswer": 1,
+    "explanation": "A última palavra é nasceu e é a única retirada.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-003e8fbd2f8d81",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 4,
+    "question": "Uma palavra tem de acabar com as mesmas duas letras com que começa, sem ser necessariamente palíndroma. Qual cadeia fictícia cumpre?",
+    "options": [
+      "XABAB",
+      "ABXAC",
+      "ABXBA",
+      "ABXAB"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Os dois primeiros e os dois últimos caracteres de ABXAB são AB.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-1bfae69011cc01",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 4,
+    "question": "A regra manda conservar a ordem das vogais e inverter só a das consoantes. Que resultado obtém de «PATO»?",
+    "options": [
+      "TAPO",
+      "OTAP",
+      "POTA",
+      "PATO"
+    ],
+    "correctAnswer": 0,
+    "explanation": "As vogais A e O ficam nos seus lugares; P e T trocam.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-4a71607acb2e36",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 4,
+    "question": "O código permite apenas duas palavras em que ambas começam com consoante, mas a primeira termina em vogal e a segunda em consoante. Qual serve?",
+    "options": [
+      "Ave mar",
+      "Casa lua",
+      "Casa sol",
+      "Sol casa"
+    ],
+    "correctAnswer": 2,
+    "explanation": "CASA começa com C e acaba em A; SOL começa com S e acaba em L.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-026f0072398a0a",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 4,
+    "question": "Um programa escolhe a palavra com maior número de vogais DIFERENTES; repetições não contam. Qual escolhe?",
+    "options": [
+      "Europa",
+      "Banana",
+      "Ovo",
+      "Selo"
+    ],
+    "correctAnswer": 0,
+    "explanation": "EUROPA contém E, U, O e A; as restantes têm menos de quatro vogais distintas.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-a891066513b1f0",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 4,
+    "question": "A máquina só aceita uma palavra em que a primeira vogal aparece novamente na última posição. Qual palavra cumpre?",
+    "options": [
+      "Sapo",
+      "Tigre",
+      "Pera",
+      "Casa"
+    ],
+    "correctAnswer": 3,
+    "explanation": "CASA tem A como primeira vogal e última letra.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-a759af58a514f6",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Absurdas",
+    "difficulty": 3,
+    "question": "Um gigante tenta guardar uma melodia numa caixa de sapatos. Qual tecnologia permite guardar uma representação reproduzível da melodia?",
+    "options": [
+      "Gravação de áudio",
+      "Uma régua",
+      "Uma folha totalmente em branco",
+      "Uma pedra"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Uma gravação pode conservar a informação sonora para posterior reprodução.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-26239a3fc3ecb1",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Absurdas",
+    "difficulty": 3,
+    "question": "A escola dos monstros proíbe falar enquanto se dorme, mas um aluno só fala durante os sonhos que descreve depois de acordar. A regra afirma que ele falou durante o sono?",
+    "options": [
+      "Sim, todos os sonhos são gravações",
+      "Sim, qualquer sonho produz voz audível",
+      "Não, descreveu o sonho depois",
+      "Sim, acordar é dormir"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Relatar um sonho ao acordar não equivale a falar fisicamente enquanto dorme.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-df9d73e2ec504b",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Absurdas",
+    "difficulty": 3,
+    "question": "Um reino fictício decide trocar o nome «água» por «fogo». O que continua sem mudar por causa dessa decisão linguística?",
+    "options": [
+      "A palavra usada nos cartazes",
+      "O nome oficial no reino",
+      "As propriedades físicas da água verdadeira",
+      "O vocabulário definido pelo rei"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Mudar nomes não altera a constituição física da substância.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-e698ff158d7fe3",
+    "category": "Modo Maluco",
+    "subcategory": "Modo Caos",
+    "difficulty": 5,
+    "question": "Um bilhete de saída só funciona se disser exatamente «aberto» e estiver assinado pelo guardião. O bilhete diz «aberto» mas tem uma assinatura falsa. Que condição falta cumprir?",
+    "options": [
+      "Assinatura genuína do guardião",
+      "Ter a palavra aberto",
+      "Ter um suporte para o texto",
+      "Apresentar letras"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A assinatura exigida tem de ser a do guardião.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-367f4ace90e714",
+    "category": "Modo Maluco",
+    "subcategory": "Modo Caos",
+    "difficulty": 4,
+    "question": "O cofre falante só responde a perguntas formuladas como ordens, mas recebeu uma afirmação sem pedido. Qual efeito é esperado?",
+    "options": [
+      "Contar uma história",
+      "Não responder segundo a regra",
+      "Responder a todas as afirmações",
+      "Abrir sozinho"
+    ],
+    "correctAnswer": 1,
+    "explanation": "A mensagem não satisfaz o formato exigido.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-3f8616ff4caab7",
+    "category": "Modo Maluco",
+    "subcategory": "Modo Caos",
+    "difficulty": 5,
+    "question": "O mapa maluco troca os nomes de duas ruas, mas afirma que o traçado não muda. Que informação de navegação permanece válida?",
+    "options": [
+      "A geometria das ruas",
+      "Os nomes anteriores das duas ruas",
+      "As etiquetas antigas",
+      "A associação antiga entre rua e nome"
+    ],
+    "correctAnswer": 0,
+    "explanation": "As ruas continuam com o mesmo traçado, embora os nomes mudem.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-80ec02f9583a90",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Tenho dentes muito juntos, passo pelo cabelo e nunca mordo. O que sou?",
+    "options": [
+      "Escova de dentes",
+      "Garfo",
+      "Pente",
+      "Serrote"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Os dentes de um pente servem para pentear.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-77895d7b2bc5fb",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Tenho um olho por onde passa um fio, mas não consigo ver. O que sou?",
+    "options": [
+      "Binóculos",
+      "Botão",
+      "Lanterna",
+      "Agulha"
+    ],
+    "correctAnswer": 3,
+    "explanation": "O orifício da agulha é chamado olho.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-3303ab2a3ec448",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Tenho uma língua debaixo dos atacadores, mas nunca falo. O que sou?",
+    "options": [
+      "Cão",
+      "Relógio",
+      "Boca",
+      "Sapato"
+    ],
+    "correctAnswer": 3,
+    "explanation": "A língua do sapato é a parte situada sob os atacadores.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-9e15cbaebd38ac",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Tenho uma lombada, muitas folhas e nenhuma árvore. O que sou?",
+    "options": [
+      "Livro",
+      "Vaso",
+      "Estante",
+      "Pasta de dentes"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A lombada une as partes encadernadas e as folhas são páginas.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-f09dabf8780569",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Tenho um pescoço e uma rolha no lugar onde esperarias uma cabeça. O que sou?",
+    "options": [
+      "Copos empilhados",
+      "Garrafa",
+      "Taça",
+      "Panela"
+    ],
+    "correctAnswer": 1,
+    "explanation": "O gargalo da garrafa é comparável a um pescoço, tapado pela rolha.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-9df2a72d02284a",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Tenho braços, mas não consigo abraçar; são apenas apoios para quem se senta. O que sou?",
+    "options": [
+      "Almofada",
+      "Poltrona",
+      "Cama",
+      "Tapete"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Os braços da poltrona são apoios laterais.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-038d130e5406e9",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Tenho uma cabeça de metal e entro na madeira a golpes de martelo. O que sou?",
+    "options": [
+      "Lápis",
+      "Balde",
+      "Prego",
+      "Placa"
+    ],
+    "correctAnswer": 2,
+    "explanation": "O prego é golpeado pela cabeça para penetrar na madeira.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-a7631c46afcc7c",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Tenho uma boca que se abre para receber cartas, mas não me alimento. O que sou?",
+    "options": [
+      "Marco de correio",
+      "Frigorífico",
+      "Mesa",
+      "Lago"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A abertura do marco de correio recebe correspondência.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-487d907ca54a68",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Tenho pernas, mas normalmente fico no mesmo sítio e ajudo a servir a refeição. O que sou?",
+    "options": [
+      "Caminho",
+      "Prato",
+      "Telefone",
+      "Mesa"
+    ],
+    "correctAnswer": 3,
+    "explanation": "As pernas são suportes da mesa, e não órgãos de locomoção.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-4f228a158590d9",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Tenho uma ponte, não atravesso um rio e sou tocada com cordas. O que sou?",
+    "options": [
+      "Rádio",
+      "Guitarra",
+      "Cadeira",
+      "Panela"
+    ],
+    "correctAnswer": 1,
+    "explanation": "A ponte apoia as cordas na guitarra, transmitindo vibrações.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-63675b5aa51624",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Tenho um pé de metal e sustento um microfone no palco, sem caminhar. O que sou?",
+    "options": [
+      "Banqueta",
+      "Cortina",
+      "Coluna de som",
+      "Suporte de microfone"
+    ],
+    "correctAnswer": 3,
+    "explanation": "O pé é a base de sustentação do suporte.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-a1267b90319be6",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Tenho pele, não tenho vida e protejo o assento de um sofá. O que sou?",
+    "options": [
+      "Alicate",
+      "Almofada de ar",
+      "Tábua de madeira",
+      "Revestimento de couro"
+    ],
+    "correctAnswer": 3,
+    "explanation": "A pele tratada pode ser usada como couro de revestimento.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-39cf4d3518b1e0",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Tenho um bico, verto água e fico sobre o fogão. O que sou?",
+    "options": [
+      "Pássaro",
+      "Relógio",
+      "Martelo",
+      "Chaleira"
+    ],
+    "correctAnswer": 3,
+    "explanation": "O bico da chaleira orienta o líquido ao verter.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-d68afce45deea9",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Tenho um círculo com dentes, mas não sou uma boca; encaixo noutro círculo dentado para transmitir movimento. O que sou?",
+    "options": [
+      "Engrenagem",
+      "Moeda",
+      "Anel liso",
+      "Prato"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Os dentes das engrenagens encaixam entre si.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-4f04f191fe215a",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Sou uma concha sem molusco, levo sopa do tacho ao prato. O que sou?",
+    "options": [
+      "Régua",
+      "Garfo",
+      "Concha de servir",
+      "Casca de ovo"
+    ],
+    "correctAnswer": 2,
+    "explanation": "A concha culinária é o utensílio para servir líquidos.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-5184ef860ddc21",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Posso ter braços e uma cruz, mas a minha função é pendurar roupa, não abraçar. O que sou?",
+    "options": [
+      "Cabide",
+      "Chaleira",
+      "Vassoura",
+      "Balcão"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Os braços sustentam as peças de roupa.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-4ca2b690be5ffb",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Tenho nervuras e abro-me sobre a cabeça quando chove, mas não sou uma folha da árvore. O que sou?",
+    "options": [
+      "Chapéu de chuva fechado",
+      "Guarda-chuva",
+      "Mochila",
+      "Botina"
+    ],
+    "correctAnswer": 1,
+    "explanation": "As varetas e nervuras do guarda-chuva sustentam a cobertura aberta.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-45158fc07b5d64",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Tenho rodas para indicar números, mas não percorro a estrada. Sirvo para medir a quilometragem de um veículo. O que sou?",
+    "options": [
+      "Conta-quilómetros mecânico",
+      "Volante",
+      "Travão",
+      "Motor"
+    ],
+    "correctAnswer": 0,
+    "explanation": "As rodas dentadas ou numeradas mostram a distância no aparelho mecânico.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-65c4279ca03e5c",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Tenho um esqueleto de arame, mas não tenho ossos. Posso sustentar um desenho tridimensional. O que sou?",
+    "options": [
+      "Bicicleta completa",
+      "Pote de cerâmica maciço",
+      "Esqueleto humano",
+      "Estrutura de uma escultura"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Uma armadura de arame é o suporte estrutural de uma escultura.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-ba930346a260d1",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Tenho rasto, mas não sou um animal nem tenho pés. Apareço no céu atrás de certos aviões. O que sou?",
+    "options": [
+      "Estrada",
+      "Rasto de condensação",
+      "Pegada",
+      "Vento invisível"
+    ],
+    "correctAnswer": 1,
+    "explanation": "A condensação pode formar uma faixa visível atrás de aeronaves.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-404c62b87e50b0",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Tenho banda sonora e histórias, mas não sou uma pessoa que fale. Sou desenrolado num projetor antigo. O que sou?",
+    "options": [
+      "Mapa de estradas",
+      "Fita de embrulho",
+      "Livro impresso",
+      "Filme cinematográfico"
+    ],
+    "correctAnswer": 3,
+    "explanation": "A película é projetada para reproduzir imagens e a banda sonora.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-71612c63c1fa3a",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Tenho dedos e sou feita de tecido, mas não consigo pegar em nada sem uma mão por dentro. O que sou?",
+    "options": [
+      "Meia",
+      "Cachecol",
+      "Luva",
+      "Cinto"
+    ],
+    "correctAnswer": 2,
+    "explanation": "As partes da luva envolvem os dedos quando é usada.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-7cee57e9775cbc",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "O alfaiate disse que o cliente tinha «medidas por tomar». Um vereador apareceu com um projeto de lei. O que confundiu?",
+    "options": [
+      "Cores com sons",
+      "Roupa com alimentação",
+      "Medidas corporais com medidas administrativas",
+      "Fita de costura com jornal"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Medida pode indicar dimensão física ou uma ação a adotar.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-6bb4c296693091",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "A professora distribuiu «matéria para estudar». O físico perguntou se era sólida, líquida ou gasosa. Qual sentido de matéria era usado pela professora?",
+    "options": [
+      "Substância física",
+      "Estado líquido",
+      "Conteúdo de estudo",
+      "Um produto químico"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Matéria pode ser conteúdo de uma disciplina.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-fc0ca90de60685",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "Um amigo diz que comprou «bilhetes de volta». O outro pergunta quantas piruetas vêm incluídas. Que significado de volta estava em causa?",
+    "options": [
+      "Passeio circular obrigatório",
+      "Uma dança",
+      "Regresso",
+      "Rotação física"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Bilhetes de volta permitem o percurso de regresso.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-87f450cc4e766d",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "A mãe pede «trata do jantar». O filho quer chamar um médico para a sopa. Que sentido de tratar era pretendido?",
+    "options": [
+      "Regar uma planta",
+      "Preparar ou cuidar da refeição",
+      "Curar uma panela",
+      "Prestar tratamento médico à sopa"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Tratar de algo significa também ocupar-se da sua realização.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-acbc4670e1ab10",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "Uma turista ouviu «o comboio sai da linha dois» e procurou um caderno. O que significava linha?",
+    "options": [
+      "Via ferroviária",
+      "Linha escrita de um caderno",
+      "Fio de costura",
+      "Linha telefónica"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Linha, no contexto ferroviário, designa uma via ou serviço.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-ecdff634028bd4",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "O chefe diz «dá uma vista de olhos ao relatório». O colega pergunta se é para entregar os olhos. Que tarefa é pedida?",
+    "options": [
+      "Medir a visão",
+      "Entregar um órgão do corpo",
+      "Comprar óculos",
+      "Ler ou examinar rapidamente"
+    ],
+    "correctAnswer": 3,
+    "explanation": "A expressão significa fazer uma leitura ou inspeção rápida.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-81cb05abbc9a2a",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "O DJ pediu «mais graves», e o humorista decidiu contar uma notícia triste. O que queria o DJ no contexto do som?",
+    "options": [
+      "Menos música",
+      "Um público preocupado",
+      "Mais notícias sérias",
+      "Mais intensidade nas frequências baixas"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Graves designa também a região baixa das frequências sonoras.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-9d315856aa6790",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "A professora afirma que o aluno «tem ouvido para música». O colega pergunta onde guarda o instrumento. Que qualidade elogia?",
+    "options": [
+      "Aptidão para perceber e reproduzir música",
+      "Forma de uma orelha",
+      "Compra de um instrumento",
+      "Volume da sala"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Ter ouvido para música descreve sensibilidade musical.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-19cf24883ab135",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "A vizinha «correu o mundo» durante as férias. O treinador perguntou-lhe a distância de corrida diária. O que quis dizer a vizinha?",
+    "options": [
+      "Viajou por muitos lugares",
+      "Usou uma passadeira",
+      "Competiu numa maratona",
+      "Correu a pé sem parar pelo planeta"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Correr o mundo é uma expressão de viajar amplamente.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-599468b5acc048",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "Um editor disse «corta esse parágrafo». O assistente procura uma tesoura para cortar a página. O que foi pedido?",
+    "options": [
+      "Medir o comprimento da folha",
+      "Partir o computador",
+      "Eliminar o parágrafo do texto",
+      "Cortar todos os papéis"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Cortar um trecho durante edição significa removê-lo do texto.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-641b53a8138f1d",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "A professora pediu aos alunos «uma redação». O rapaz apareceu com uma redação de jornal inteira. Que sentido era pretendido?",
+    "options": [
+      "Um texto escrito pelo aluno",
+      "Uma equipa editorial",
+      "Uma emissão televisiva",
+      "O espaço onde trabalham jornalistas"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Redação pode ser composição escrita.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-48823a5ea93d80",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "O atendente disse «perdeu a ligação». O cliente procurou um fio partido, mas estava a falar de viagem. O que perdeu?",
+    "options": [
+      "O transporte de correspondência",
+      "A energia elétrica",
+      "Um cabo de carregamento",
+      "Um parafuso"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Ligação, em transportes, refere-se a uma correspondência para outro percurso.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-9e48e43a58ecb7",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "Um jogador termina uma ronda em primeiro, mas a tabela mostra apenas a classificação da ronda anterior. A tabela não o mostra primeiro. Qual explicação é suficiente?",
+    "options": [
+      "O resultado atual é falso obrigatoriamente",
+      "A tabela é um objeto físico destruído",
+      "A tabela refere resultados anteriores",
+      "O jogador nunca venceu"
+    ],
+    "correctAnswer": 2,
+    "explanation": "A comparação é entre momentos diferentes.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-1885b7212d5da8",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "Uma escola oferece uma turma exclusivamente para iniciantes. Um candidato já tem experiência mas nunca fez aquele curso. Que informação é decisiva para saber se é iniciante?",
+    "options": [
+      "Se tem os conhecimentos prévios relevantes",
+      "Se já viu o edifício",
+      "Se tem a fotografia da escola",
+      "Se conhece o horário"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Ser iniciante diz respeito ao nível de experiência ou conhecimentos relevantes.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-75e8fb55dce8c8",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "Uma loja publica «em breve» junto a um produto e indica um preço. O produto aparece à venda mas a encomenda ainda está desativada. Que ação não está disponível?",
+    "options": [
+      "Observar o produto no catálogo",
+      "Ler o preço",
+      "Comprar diretamente nesse momento",
+      "Ver a indicação de em breve"
+    ],
+    "correctAnswer": 2,
+    "explanation": "A presença de preço não garante que a venda esteja ativa.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-d6e557d34e40ef",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "O jogador tem duas contas com o mesmo nome visível, mas cada uma tem identificador único. Qual dado distingue inequivocamente as contas?",
+    "options": [
+      "Nome repetido",
+      "Cor do botão de entrada",
+      "Identificador único",
+      "Nome do jogo"
+    ],
+    "correctAnswer": 2,
+    "explanation": "O nome é partilhado; o identificador é único.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-7a8fe8c490866a",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "O utilizador compra uma imagem digital de uma moldura. O ficheiro aparece no telemóvel. A partir disso, qual propriedade física não fica demonstrada?",
+    "options": [
+      "Que possui uma imagem",
+      "Que pode vê-la no ecrã",
+      "Que possui uma moldura material",
+      "Que o ficheiro foi apresentado"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Uma imagem digital não é o objeto físico representado.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-3310d74ca6ed78",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 4,
+    "question": "A máquina recebe «A CASA E O JARDIM». Conserva apenas as palavras com mais de uma letra, na mesma ordem. Qual fica?",
+    "options": [
+      "A E O JARDIM",
+      "CASA JARDIM",
+      "CASA E O",
+      "A CASA O"
+    ],
+    "correctAnswer": 1,
+    "explanation": "As palavras de uma só letra são removidas.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-1a7b94ce663ffc",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 4,
+    "question": "Num código, AVE recebe o símbolo de asa, MAR recebe onda e LUA recebe lua. Que sequência corresponde a «LUA MAR AVE»?",
+    "options": [
+      "Lua, onda, asa",
+      "Asa, onda, lua",
+      "Lua, asa, onda",
+      "Onda, lua, asa"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Os símbolos seguem a ordem das palavras dadas.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-ec0330d4fdb58a",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 5,
+    "question": "A senha exige que, depois de retirar todas as vogais, fiquem exatamente os caracteres S e L. Qual destas palavras cumpre?",
+    "options": [
+      "Selo",
+      "Salto",
+      "Solo",
+      "Solares"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Ambas Solo e Selo; eliminada.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-d8d6316a94ca69",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 4,
+    "question": "O puzzle aceita uma palavra cujas letras são exatamente as da palavra «RIMA», mas rearranjadas e com sentido diferente em português. Qual é?",
+    "options": [
+      "BRIMA",
+      "MIRAS",
+      "RAMPA",
+      "Mira"
+    ],
+    "correctAnswer": 3,
+    "explanation": "MIRA usa M, I, R e A e tem significado diferente de rima.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-12b2db3844a280",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 4,
+    "question": "Só é aceite uma palavra cujo par de letras iniciais é também um elemento químico simbolizado por duas letras no modo de jogo. A tabela fornecida associa Fe a ferro, Na a sódio e Cl a cloro. Que palavra começa pelo símbolo de ferro?",
+    "options": [
+      "Rosa",
+      "Navio",
+      "Festa",
+      "Claro"
+    ],
+    "correctAnswer": 2,
+    "explanation": "FE corresponde ao símbolo Fe na tabela fornecida.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-cbeb5859b78d97",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 4,
+    "question": "A instrução manda retirar apenas as letras R de «CARREIRA». Qual resultado obténs?",
+    "options": [
+      "CAEIA",
+      "CAREIA",
+      "CAEIRA",
+      "CARRIA"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Ao apagar os três R restam C, A, E, I, A.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-789c681036a1ac",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 4,
+    "question": "Um código mantém as sílabas de «CA-DEI-RA» intactas e ordena-as por ordem inversa. Qual resultado?",
+    "options": [
+      "RACDEIA",
+      "DEICARA",
+      "RADEICA",
+      "CADEIRA"
+    ],
+    "correctAnswer": 2,
+    "explanation": "A ordem inversa das sílabas é RA-DEI-CA.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-2372cc9e568629",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 5,
+    "question": "A máquina aceita uma cadeia de quatro letras que tenha cada uma das letras P, E, L e O uma única vez, e exige L antes de P. Qual é válida?",
+    "options": [
+      "LEPO",
+      "PELO",
+      "POLE",
+      "ELLO"
+    ],
+    "correctAnswer": 0,
+    "explanation": "LEPO contém todas as letras uma vez e L surge antes de P.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-9799b5ba2a83b5",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 4,
+    "question": "A senha tem de incluir apenas letras da palavra «NORTE», podendo cada uma aparecer uma vez. Qual serve?",
+    "options": [
+      "Terreno",
+      "Terno",
+      "Norteño",
+      "Torneio"
+    ],
+    "correctAnswer": 1,
+    "explanation": "TERNO usa T, E, R, N, O uma vez cada; as restantes incluem letras novas ou repetem letras.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-5cd499f068f0ea",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 4,
+    "question": "Uma lista está ordenada pela última letra de cada palavra, de A a Z. Qual palavra deve surgir primeiro entre «MAR», «SOL», «LUA» e «MEL»?",
+    "options": [
+      "MEL",
+      "MAR",
+      "LUA",
+      "SOL"
+    ],
+    "correctAnswer": 2,
+    "explanation": "LUA termina em A, anterior a L e R.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-3ca143205a6de6",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 4,
+    "question": "A instrução manda deslocar a última letra de «VELA» para a primeira posição, sem inverter as restantes. Qual o resultado?",
+    "options": [
+      "ALEV",
+      "AVEL",
+      "ELAV",
+      "VALE"
+    ],
+    "correctAnswer": 1,
+    "explanation": "A sai do fim e passa para a frente de VEL.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-dbee4ec7408b91",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 4,
+    "question": "Um código verbal aceita apenas pares de palavras em que a primeira designa um objeto e a segunda uma ação. Qual é válido?",
+    "options": [
+      "Correr, mesa",
+      "Mesa, correr",
+      "Saltar, andar",
+      "Lápis, cadeira"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Mesa designa um objeto; correr designa uma ação.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-01078c05978e8a",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 5,
+    "question": "A senha tem duas palavras em que as letras da segunda são todas distintas, mas cada letra aparece na primeira. Qual par cumpre?",
+    "options": [
+      "Pedra, par",
+      "Mesa, mala",
+      "Gato, rato",
+      "Chave, cheia"
+    ],
+    "correctAnswer": 0,
+    "explanation": "P, A e R aparecem em PEDRA; os outros pares contêm letras inexistentes na primeira ou repetem letras.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-6f7a2d16fa45bf",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 4,
+    "question": "A máquina troca os grupos «ch» e «lh», mas deixa a restante palavra intacta. Que saída dá a «chave»?",
+    "options": [
+      "Lhave",
+      "Chale",
+      "Chavlh",
+      "Have"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A sequência CH é substituída por LH, mantendo AVE.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-4ed376a402ef18",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 4,
+    "question": "A máquina escreve as duas primeiras letras e depois as duas últimas, ignorando as interiores. Que resultado obtém de «PORTUGAL»?",
+    "options": [
+      "POAL",
+      "PORT",
+      "PTGL",
+      "UGAL"
+    ],
+    "correctAnswer": 0,
+    "explanation": "PO vem do início e AL do fim.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-ad1fb0271752d7",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 5,
+    "question": "Uma senha precisa de três palavras: animal, ação e local. Qual frase segue essa estrutura sem incluir outras palavras?",
+    "options": [
+      "Gato jardim corre",
+      "Gato corre jardim",
+      "Jardim gato corre",
+      "Corre gato jardim"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Gato é animal, corre ação e jardim local.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-52576f14a54f4e",
+    "category": "Modo Maluco",
+    "subcategory": "Desafios Rápidos",
+    "difficulty": 3,
+    "question": "Que palavra pode significar uma publicação periódica e ainda uma inspeção efetuada para verificar o que alguém transporta?",
+    "options": [
+      "Jornal",
+      "Prova",
+      "Caderno",
+      "Revista"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Revista é tanto publicação como ato de revistar.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-209e0ed7271716",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "O arquivo de uma biblioteca apresenta a ficha de empréstimo vazia para um livro novo. Qual facto não pode deduzir apenas da ficha vazia?",
+    "options": [
+      "Que não tem registos escritos",
+      "Que a ficha não contém nomes de leitores",
+      "Que ninguém leu o livro em circunstância alguma",
+      "Que não há empréstimo anotado ali"
+    ],
+    "correctAnswer": 2,
+    "explanation": "O livro poderia ter sido consultado sem empréstimo ou lido noutro lugar.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-8d8782775e2d82",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "Numa sala escura, um sensor de presença avisa que alguém entrou. Não reconhece rostos. Qual dado falta para distinguir duas pessoas?",
+    "options": [
+      "A indicação de presença",
+      "A identidade da pessoa",
+      "O estado ativo do sensor",
+      "A hora do sinal, se anotada"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Um sensor não identificador só indica presença.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-4f7edda1e4cc1b",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "Uma calculadora mostra o resultado e depois apaga-se. O utilizador não o escreveu. Qual informação não pode recuperar apenas olhando para o ecrã desligado?",
+    "options": [
+      "A forma exterior do aparelho",
+      "Que o ecrã está desligado",
+      "O resultado exibido antes",
+      "Que nenhuma cifra está visível"
+    ],
+    "correctAnswer": 2,
+    "explanation": "O resultado deixou de estar apresentado.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-96f150419322ae",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "O padeiro escreveu «aberto» numa placa. Uma rajada virou a placa ao contrário, mas a loja continua a funcionar. Que facto não muda apenas por causa da placa virada?",
+    "options": [
+      "A posição da placa",
+      "O estado real de funcionamento da loja",
+      "Qual face da placa é visível",
+      "A apresentação do aviso"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Virar um aviso não altera por si o funcionamento do estabelecimento.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-ed30929dfb261e",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "Um guia de áudio descreve uma escultura num museu que não tem iluminação nesse instante. Que informação consegues obter sem a veres?",
+    "options": [
+      "A forma vista diretamente",
+      "A descrição fornecida pelo áudio",
+      "A luminosidade refletida pela escultura",
+      "A cor observada diretamente com os olhos"
+    ],
+    "correctAnswer": 1,
+    "explanation": "A descrição sonora pode ser ouvida sem inspeção visual.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-46adc3c6572d36",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "Um ecrã tátil fica partido e não aceita toques, mas apresenta corretamente a imagem. Qual função falhou segundo a descrição?",
+    "options": [
+      "Volume do som necessariamente",
+      "Entrada de comandos por toque",
+      "Apresentação visual",
+      "Armazenamento de ficheiros necessariamente"
+    ],
+    "correctAnswer": 1,
+    "explanation": "O defeito descrito afeta a entrada tátil, não a imagem.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-93c94a2ea6b654",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "Alguém afirma que o livro «passou de mãos». Vês a mesma pessoa a segurá-lo com a mão esquerda depois de o ter na direita. Qual leitura é literalmente sustentada?",
+    "options": [
+      "Mudou da mão direita para a esquerda",
+      "Foi abandonado",
+      "Foi vendido obrigatoriamente",
+      "Foi publicado novamente"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A descrição dá uma troca física entre as mãos da mesma pessoa.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-82eb710c85016e",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "Uma expedição recebe um mapa marcado «hipótese». O trilho está desenhado, mas ainda ninguém o percorreu. Que facto não foi verificado no terreno?",
+    "options": [
+      "Que a rota foi proposta",
+      "Que o trilho é transitável",
+      "Que o mapa se apresenta como hipótese",
+      "Que existe um desenho no mapa"
+    ],
+    "correctAnswer": 1,
+    "explanation": "A proposta gráfica não constitui verificação de transitabilidade.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-a0cc750cb20343",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "Um leitor ouve uma música que já desconhecia numa reprodução mais rápida. O aparelho mostra o título e a duração original. O que não passa a ser automaticamente mais curto?",
+    "options": [
+      "A duração do ficheiro original guardado",
+      "O tempo de reprodução acelerada",
+      "A duração da audição atual",
+      "O tempo necessário para terminar esta reprodução"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A velocidade de reprodução não altera necessariamente o ficheiro de origem.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-d92ea1540e9e23",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "Num catálogo, cada produto tem uma fotografia de exemplo que pode incluir objetos não vendidos. Vês uma chávena ao lado do produto. Que facto não está garantido?",
+    "options": [
+      "Que a chávena aparece na fotografia",
+      "Que a imagem mostra outro objeto",
+      "Que a chávena está incluída na compra",
+      "Que a imagem é visível no catálogo"
+    ],
+    "correctAnswer": 2,
+    "explanation": "A presença numa fotografia ilustrativa não equivale à inclusão no produto.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-d2ba9e54edf1a6",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "Um mapa do tesouro usa o símbolo X em vez da palavra «tesouro». Que problema surge se desconheceres a legenda?",
+    "options": [
+      "Não sabes o significado pretendido do símbolo",
+      "O mapa fica automaticamente rasgado",
+      "O tesouro muda obrigatoriamente de lugar",
+      "O símbolo deixa de estar desenhado"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A legenda explica o significado da convenção simbólica.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-05c8eca39fdf3a",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Absurdas",
+    "difficulty": 3,
+    "question": "O dragão do correio só entrega cartas em caixas vermelhas. Pinta a caixa verde de vermelho sem mudar o local. Que requisito passou a satisfazer?",
+    "options": [
+      "A cor da caixa",
+      "A data de envio",
+      "O tamanho da carta",
+      "O nome do destinatário"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A cor vermelha é a condição mencionada.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-5a83dbc3b59dc7",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Absurdas",
+    "difficulty": 3,
+    "question": "Um fantasma quer ficar invisível num filme sem desaparecer da sala real. Que ação serve ao editor sem alterar a presença física do ator?",
+    "options": [
+      "Mudar a mobília fisicamente",
+      "Retirá-lo digitalmente das imagens",
+      "Apagar o nome da sala",
+      "Destruir os sapatos do ator"
+    ],
+    "correctAnswer": 1,
+    "explanation": "A edição afeta a representação gravada.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-6dcc19d929ad4e",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Absurdas",
+    "difficulty": 3,
+    "question": "O robot do teatro chama «fogo» a uma luz laranja fria. Que sinal não basta para concluir que existe combustão real?",
+    "options": [
+      "A cor e o nome da luz",
+      "Uma verificação de chama",
+      "A inspeção por um técnico",
+      "A deteção de produtos de combustão"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A cor laranja e a palavra fogo podem pertencer apenas à representação.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-595be276f94753",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Absurdas",
+    "difficulty": 3,
+    "question": "O carteiro encantado só entrega mensagens que tenham destinatário. Recebe um envelope sem qualquer identificação nem outro meio de descobrir para quem é. O que lhe falta?",
+    "options": [
+      "Conhecer a cor do envelope",
+      "Saber o destinatário",
+      "Possuir um saco",
+      "Aprender a escrever a palavra carta"
+    ],
+    "correctAnswer": 1,
+    "explanation": "A condição de destinatário não pode ser verificada.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-6b6138fcf21ee6",
+    "category": "Modo Maluco",
+    "subcategory": "Efeitos Especiais",
+    "difficulty": 3,
+    "question": "O ecrã de um filme fica momentaneamente preto, mas o diálogo continua audível. Qual faixa se manteve acessível?",
+    "options": [
+      "Movimento das personagens visível",
+      "Cores do cenário",
+      "Som",
+      "Imagem visível"
+    ],
+    "correctAnswer": 2,
+    "explanation": "O áudio pode continuar enquanto a imagem não é apresentada.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-caacba047c9407",
+    "category": "Modo Maluco",
+    "subcategory": "Efeitos Especiais",
+    "difficulty": 3,
+    "question": "O técnico grava aplausos numa sala vazia e acrescenta-os ao vídeo de um palco sem público. Que impressão pode criar?",
+    "options": [
+      "Que o palco é maior de verdade",
+      "Que as cadeiras mudaram de material",
+      "Que o vídeo foi gravado no futuro",
+      "Que existe público a aplaudir"
+    ],
+    "correctAnswer": 3,
+    "explanation": "O áudio acrescentado pode sugerir uma audiência que não estava presente nessa imagem.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-d697fa0c2ed4dc",
+    "category": "Modo Maluco",
+    "subcategory": "Efeitos Especiais",
+    "difficulty": 3,
+    "question": "Uma maqueta minúscula é filmada muito de perto, sem objetos de tamanho conhecido ao lado. Que propriedade pode ficar difícil de avaliar?",
+    "options": [
+      "A escala física real",
+      "A cor captada pela câmara",
+      "A posição de um pormenor no quadro",
+      "A presença de uma imagem"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Sem referência de escala, um modelo pode parecer maior.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-0eea6c72a0d69c",
+    "category": "Modo Maluco",
+    "subcategory": "Efeitos Especiais",
+    "difficulty": 3,
+    "question": "Um ator é iluminado por luz de fundo e aparece como contorno escuro, sem detalhes faciais. Que efeito visual se pretendeu?",
+    "options": [
+      "Zoom de áudio",
+      "Dobragem",
+      "Animação de texto",
+      "Silhueta"
+    ],
+    "correctAnswer": 3,
+    "explanation": "A luz posterior destaca o contorno contra o fundo iluminado.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-d688857a67ec22",
+    "category": "Modo Maluco",
+    "subcategory": "Efeitos Especiais",
+    "difficulty": 3,
+    "question": "Uma personagem de desenho animado mexe a boca ao ritmo da gravação vocal. Que tarefa alinha imagem e som?",
+    "options": [
+      "Corte de madeira",
+      "Medição de temperatura",
+      "Tratamento de água",
+      "Sincronização"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Sincronizar associa os movimentos à temporalidade do áudio.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-a09d2228a943f2",
+    "category": "Modo Maluco",
+    "subcategory": "Cultura Popular Insólita",
+    "difficulty": 3,
+    "question": "O conselho «antes só do que mal acompanhado» privilegia o quê?",
+    "options": [
+      "Rejeitar qualquer tipo de amizade",
+      "Aumentar o número de conhecidos a todo o custo",
+      "Evitar companhias prejudiciais, mesmo que se fique só",
+      "Fugir de todos os lugares públicos"
+    ],
+    "correctAnswer": 2,
+    "explanation": "O provérbio valoriza a qualidade das companhias face à quantidade.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-7b8a2a248f4e6f",
+    "category": "Modo Maluco",
+    "subcategory": "Cultura Popular Insólita",
+    "difficulty": 3,
+    "question": "«Filho de peixe sabe nadar» costuma associar capacidades a quê?",
+    "options": [
+      "Treino de todos os animais por igual",
+      "Obrigação de viver debaixo de água",
+      "Influência ou semelhança familiar",
+      "Proibição de aprender com a família"
+    ],
+    "correctAnswer": 2,
+    "explanation": "O provérbio sugere transmissão de hábitos ou aptidões familiares, não uma regra biológica absoluta.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-018eb5d80ba3df",
+    "category": "Modo Maluco",
+    "subcategory": "Cultura Popular Insólita",
+    "difficulty": 3,
+    "question": "«Quem semeia ventos colhe tempestades» avisa para que relação?",
+    "options": [
+      "O vento é uma árvore",
+      "Ações imprudentes podem trazer consequências negativas",
+      "As tempestades são plantadas em canteiros",
+      "Nunca há consequências para ações"
+    ],
+    "correctAnswer": 1,
+    "explanation": "É uma metáfora sobre efeitos das ações.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-d70bd3866d3ed7",
+    "category": "Modo Maluco",
+    "subcategory": "Cultura Popular Insólita",
+    "difficulty": 3,
+    "question": "«Quem tudo quer, tudo perde» alerta contra quê?",
+    "options": [
+      "Aprender algo novo",
+      "Pedir informações",
+      "Qualquer esforço",
+      "Ambição excessiva"
+    ],
+    "correctAnswer": 3,
+    "explanation": "O provérbio sugere que o desejo desmedido pode comprometer o que se possui.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-fe2d4469bc0607",
+    "category": "Modo Maluco",
+    "subcategory": "Cultura Popular Insólita",
+    "difficulty": 3,
+    "question": "«Não há bela sem senão» lembra que realidade?",
+    "options": [
+      "Não se pode apreciar qualquer coisa",
+      "Todas as coisas bonitas são perfeitas",
+      "Algo atraente pode ter imperfeições",
+      "Cada defeito é uma virtude obrigatoriamente"
+    ],
+    "correctAnswer": 2,
+    "explanation": "O ditado reconhece que mesmo algo bom pode ter inconvenientes.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-0ff9da5e1d97cd",
+    "category": "Modo Maluco",
+    "subcategory": "Cultura Popular Insólita",
+    "difficulty": 3,
+    "question": "«O hábito não faz o monge» alerta para que avaliação enganadora?",
+    "options": [
+      "Distinguir roupa de alimentos",
+      "Conhecer alguém por convivência",
+      "Julgar pessoas apenas pela aparência exterior",
+      "Reconhecer uma profissão pelo trabalho efetivo"
+    ],
+    "correctAnswer": 2,
+    "explanation": "A roupa ou aparência não prova a natureza ou qualidade de uma pessoa.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-fff0db2cacf201",
+    "category": "Modo Maluco",
+    "subcategory": "Cultura Popular Insólita",
+    "difficulty": 3,
+    "question": "«Santos da casa não fazem milagres» pode criticar qual tendência?",
+    "options": [
+      "Desvalorizar talentos ou ajudas de quem é próximo",
+      "Procurar sempre objetos antigos",
+      "Nunca sair de casa",
+      "Evitar conhecer os vizinhos"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A frase exprime que, por vezes, os próximos são menos valorizados.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-98d8658cbb13bd",
+    "category": "Modo Maluco",
+    "subcategory": "Cultura Popular Insólita",
+    "difficulty": 3,
+    "question": "«Em casa de ferreiro, espeto de pau» descreve que contradição?",
+    "options": [
+      "Faltar a alguém, na própria casa, aquilo que sabe fazer profissionalmente",
+      "Um ferreiro ser obrigado a trabalhar só com madeira",
+      "Toda a ferramenta ser metálica",
+      "Todos os ofícios serem iguais"
+    ],
+    "correctAnswer": 0,
+    "explanation": "O provérbio aponta para a falta doméstica de uma competência que se exerce para os outros.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-389ba798e39944",
+    "category": "Modo Maluco",
+    "subcategory": "Cultura Popular Insólita",
+    "difficulty": 3,
+    "question": "«Grão a grão enche a galinha o papo» ensina principalmente o quê?",
+    "options": [
+      "Pequenas contribuições acumulam-se",
+      "Só é útil agir uma vez",
+      "Os grãos são sempre descartados",
+      "O progresso lento é impossível"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A acumulação gradual é o centro da metáfora.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-bb04d89165a639",
+    "category": "Modo Maluco",
+    "subcategory": "Cultura Popular Insólita",
+    "difficulty": 3,
+    "question": "«De noite, todos os gatos são pardos» sugere que efeito da falta de luz?",
+    "options": [
+      "Todos os gatos desaparecem",
+      "A noite só deixa ver olhos azuis",
+      "Dificulta distinguir características",
+      "Transforma fisicamente todos os gatos na mesma cor"
+    ],
+    "correctAnswer": 2,
+    "explanation": "A pouca luz torna diferenças visuais menos percetíveis; a frase também tem uso figurado.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-3c692c52ab689e",
+    "category": "Modo Maluco",
+    "subcategory": "Cultura Popular Insólita",
+    "difficulty": 3,
+    "question": "«Quem conta um conto acrescenta um ponto» avisa para que risco?",
+    "options": [
+      "Uma história mudar à medida que é transmitida",
+      "As histórias não poderem ser contadas",
+      "Os números serem proibidos em livros",
+      "Todos os relatos terem exatamente uma palavra"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A transmissão de relatos pode introduzir novos detalhes.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-11b1012509597d",
+    "category": "Modo Maluco",
+    "subcategory": "Cultura Popular Insólita",
+    "difficulty": 3,
+    "question": "«Para bom entendedor meia palavra basta» refere-se a que capacidade?",
+    "options": [
+      "Escrever textos incompletos obrigatoriamente",
+      "Contar letras em voz alta",
+      "Falar sempre em meias sílabas",
+      "Compreender uma mensagem com poucas indicações"
+    ],
+    "correctAnswer": 3,
+    "explanation": "A expressão sugere compreensão rápida sem explicação longa.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-cec8a227c64058",
+    "category": "Modo Maluco",
+    "subcategory": "Cultura Popular Insólita",
+    "difficulty": 3,
+    "question": "«Quem ri por último ri melhor» aconselha qual atitude?",
+    "options": [
+      "Rir sempre depois de dormir",
+      "Ignorar os resultados finais",
+      "Não declarar vitória cedo demais",
+      "Celebrar uma derrota como vitória"
+    ],
+    "correctAnswer": 2,
+    "explanation": "A vantagem pode só ser determinada no fim da situação.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-8b07c3be982f18",
+    "category": "Modo Maluco",
+    "subcategory": "Cultura Popular Insólita",
+    "difficulty": 3,
+    "question": "«Não há duas sem três» é uma expressão usada para sugerir o quê?",
+    "options": [
+      "Obrigação legal de repetir ações",
+      "Regra matemática verdadeira em todas as situações",
+      "Impossibilidade de acontecer algo duas vezes",
+      "Expectativa de uma terceira repetição"
+    ],
+    "correctAnswer": 3,
+    "explanation": "É uma expectativa ou brincadeira cultural, não uma lei da natureza.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-e2a8b7cc039990",
+    "category": "Modo Maluco",
+    "subcategory": "Cultura Popular Insólita",
+    "difficulty": 3,
+    "question": "«A bom porto» numa frase sobre um projeto indica que este chegou a quê?",
+    "options": [
+      "Um navio físico",
+      "Uma conclusão ou resultado satisfatório",
+      "Uma tempestade",
+      "Obrigatoriamente ao mar"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Levar a bom porto significa concluir bem algo.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-7356bbf0095e90",
+    "category": "Modo Maluco",
+    "subcategory": "Cultura Popular Insólita",
+    "difficulty": 3,
+    "question": "«Pôr cá para fora» durante uma conversa de desabafo significa quê?",
+    "options": [
+      "Mover fisicamente toda a mobília",
+      "Exprimir sentimentos guardados",
+      "Viajar para fora do país",
+      "Abrir todas as janelas"
+    ],
+    "correctAnswer": 1,
+    "explanation": "A expressão descreve verbalizar aquilo que estava retido.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-6c75a721785e79",
+    "category": "Modo Maluco",
+    "subcategory": "Cultura Popular Insólita",
+    "difficulty": 3,
+    "question": "«Quando a esmola é muita, o pobre desconfia» transmite qual atitude?",
+    "options": [
+      "Suspeitar de propostas inesperadamente generosas",
+      "Proibir qualquer presente",
+      "Rejeitar sempre ajuda",
+      "Acreditar que toda a ajuda é falsa"
+    ],
+    "correctAnswer": 0,
+    "explanation": "O provérbio alerta para possíveis interesses ocultos perante algo demasiado vantajoso.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-bd8d857678f880",
+    "category": "Modo Maluco",
+    "subcategory": "Cultura Popular Insólita",
+    "difficulty": 3,
+    "question": "«Cada cabeça, cada sentença» refere-se a quê?",
+    "options": [
+      "Uma pena legal por cada pensamento",
+      "Diversidade de opiniões entre pessoas",
+      "Contar cabeças numa fila",
+      "Todas as pessoas pensarem igual"
+    ],
+    "correctAnswer": 1,
+    "explanation": "O provérbio reconhece maneiras diferentes de pensar.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-0cadbb4efc0eab",
+    "category": "Modo Maluco",
+    "subcategory": "Modo Caos",
+    "difficulty": 5,
+    "question": "A biblioteca do caos aceita uma senha composta pelo contrário da primeira palavra e pela cor que a segunda designa. Recebe «NOITE AZUL». Qual resposta serve?",
+    "options": [
+      "NOITE AZUL",
+      "DIA VERDE",
+      "DIA AZUL",
+      "NOITE VERDE"
+    ],
+    "correctAnswer": 2,
+    "explanation": "O contrário de noite é dia, e azul é mantido como cor.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-2658c051ee0226",
+    "category": "Modo Maluco",
+    "subcategory": "Modo Caos",
+    "difficulty": 5,
+    "question": "Uma criatura tem duas vozes: uma fala sempre em perguntas e a outra sempre em afirmações. Diz «Onde está a saída?». Qual voz foi usada?",
+    "options": [
+      "A das afirmações",
+      "Nenhuma porque é uma ordem",
+      "A das perguntas",
+      "Ambas obrigatoriamente"
+    ],
+    "correctAnswer": 2,
+    "explanation": "A frase é interrogativa.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-c601ec6fed0b06",
+    "category": "Modo Maluco",
+    "subcategory": "Modo Caos",
+    "difficulty": 5,
+    "question": "A personagem misteriosa muda de voz quando diz o seu próprio nome. Chama-se Vento, mas menciona um vento atmosférico durante uma conversa. Que condição da mudança não foi claramente demonstrada?",
+    "options": [
+      "Que usou a palavra como nome próprio",
+      "Que mencionou um fenómeno",
+      "Que participou numa conversa",
+      "Que a palavra vento foi ouvida"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A mesma palavra pode ser usada como nome próprio ou substantivo comum.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-9ec9c3df45663d",
+    "category": "Modo Maluco",
+    "subcategory": "Modo Caos",
+    "difficulty": 5,
+    "question": "O labirinto mágico tem placas onde as setas indicam sempre a sala que acabaste de sair, não o próximo destino. Acabaste de sair da sala Azul. Que sala identifica a seta?",
+    "options": [
+      "Verde necessariamente",
+      "A sala de saída obrigatoriamente",
+      "Um destino ainda não visitado",
+      "Azul"
+    ],
+    "correctAnswer": 3,
+    "explanation": "A seta aponta para a sala anterior segundo a regra.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-25e9a7c2618549",
+    "category": "Modo Maluco",
+    "subcategory": "Modo Caos",
+    "difficulty": 5,
+    "question": "O mapa encantado transmite instruções durante a chuva, mas o receptor é impermeável e continua a funcionar sem chuva. Quando a chuva para, qual componente perde a condição de emitir instruções?",
+    "options": [
+      "O mapa",
+      "O receptor necessariamente",
+      "A pessoa que lê",
+      "A estrada"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A chuva é condição de funcionamento do mapa, não do receptor.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-a1b6a539311cf9",
+    "category": "Modo Maluco",
+    "subcategory": "Modo Caos",
+    "difficulty": 4,
+    "question": "Uma carta de baralho do caos tem um ponto numa face e uma estrela na outra. O jogador vê o ponto e vira a carta uma vez. Que símbolo passa a ver?",
+    "options": [
+      "Ponto",
+      "Nenhum dos símbolos",
+      "Dois pontos",
+      "Estrela"
+    ],
+    "correctAnswer": 3,
+    "explanation": "A rotação revela a face oposta.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-065dec12995bd1",
+    "category": "Modo Maluco",
+    "subcategory": "Modo Caos",
+    "difficulty": 4,
+    "question": "O feiticeiro promete trocar apenas nomes, mas troca também o tamanho de um objeto. Que parte da promessa foi violada?",
+    "options": [
+      "Limitar as mudanças aos nomes",
+      "A possibilidade de medir tamanho",
+      "A existência de um objeto",
+      "A existência de nomes"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A alteração de tamanho está fora da mudança prometida.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-fc4a5406989b51",
+    "category": "Modo Maluco",
+    "subcategory": "Modificadores de Jogo",
+    "difficulty": 4,
+    "question": "Uma habilidade atribui um escudo ao alvo escolhido antes do ataque. O jogador escolhe a própria personagem, mas o adversário é atacado. Quem recebeu o escudo pela escolha?",
+    "options": [
+      "O adversário",
+      "Todos os participantes",
+      "Ninguém",
+      "O próprio jogador"
+    ],
+    "correctAnswer": 3,
+    "explanation": "A habilidade protege o alvo selecionado; o ataque posterior não muda o destinatário.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-a71e5ff1d1ed43",
+    "category": "Modo Maluco",
+    "subcategory": "Modificadores de Jogo",
+    "difficulty": 5,
+    "question": "Um bilhete permite entrar numa ronda e outro permite saltar uma pergunta nessa ronda. Gastaste o segundo sem usares o primeiro, mas ainda estás no menu. O que continua necessário para entrar?",
+    "options": [
+      "Outro bilhete de salto",
+      "Um resultado de uma ronda futura",
+      "Um prémio da partida",
+      "Um bilhete de entrada"
+    ],
+    "correctAnswer": 3,
+    "explanation": "O direito de saltar uma pergunta não substitui o de entrar.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-0ba33cf737afa4",
+    "category": "Modo Maluco",
+    "subcategory": "Modificadores de Jogo",
+    "difficulty": 4,
+    "question": "O item de pausa para o cronómetro de jogo não interrompe um vídeo de fundo. Ativas o item enquanto ambos estão em execução. Que elemento continua segundo a regra?",
+    "options": [
+      "O cronómetro obrigatoriamente acelerado",
+      "O cronómetro de jogo",
+      "O vídeo de fundo",
+      "A contagem pausada"
+    ],
+    "correctAnswer": 2,
+    "explanation": "A pausa foi definida apenas para o cronómetro.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-2d9209d95f034c",
+    "category": "Modo Maluco",
+    "subcategory": "Modificadores de Jogo",
+    "difficulty": 4,
+    "question": "A regra diz que ganhar uma medalha permite desbloquear um item, sem o equipar automaticamente. O jogador ganha a medalha. Que ação pode continuar a ser necessária para usar a aparência do item?",
+    "options": [
+      "Perder a medalha",
+      "Apagar a conta",
+      "Equipá-lo",
+      "Ganhar necessariamente outra medalha"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Desbloquear disponibiliza o item, não equivale a equipá-lo.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-2fc3773c500750",
+    "category": "Modo Maluco",
+    "subcategory": "Modificadores de Jogo",
+    "difficulty": 4,
+    "question": "Um jogo usa a primeira resposta registada para a pontuação. Antes do fim, o jogador altera a opção que aparece selecionada, mas não volta a enviar. Que resposta avalia o jogo pela regra?",
+    "options": [
+      "A opção escolhida pelo adversário",
+      "A última opção visível não registada",
+      "A opção mais longa",
+      "A primeira registada"
+    ],
+    "correctAnswer": 3,
+    "explanation": "O critério é o primeiro registo, não a apresentação local.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-0faf32e5defdcd",
+    "category": "Modo Maluco",
+    "subcategory": "Modificadores de Jogo",
+    "difficulty": 4,
+    "question": "Um desafio desbloqueia recompensas após o adversário aceitar o convite. O convite foi enviado mas ainda não aceite. Qual fase não ocorreu?",
+    "options": [
+      "Existência do destinatário",
+      "Aceitação",
+      "Criação do convite",
+      "Envio"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Enviar não equivale a obter aceitação.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-57009677e95236",
+    "category": "Modo Maluco",
+    "subcategory": "Modificadores de Jogo",
+    "difficulty": 4,
+    "question": "Um jogador ativa um modificador visual que substitui a imagem do seu avatar, sem alterar a identidade da conta. Qual dado deve permanecer constante?",
+    "options": [
+      "Identificador da conta",
+      "Imagem do avatar",
+      "Aspeto da foto",
+      "Cor visível da moldura"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A alteração é cosmética e não envolve a identidade do jogador.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-65fc707b72abd1",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "Uma gravura mostra a frase «Sou a única frase desta gravura». Existe outra frase ao lado na mesma gravura. Qual é a avaliação correta da primeira frase?",
+    "options": [
+      "Uma ordem, não uma afirmação",
+      "Sem significado possível",
+      "Verdadeira",
+      "Falsa"
+    ],
+    "correctAnswer": 3,
+    "explanation": "A gravura tem pelo menos duas frases.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-3040312dcc974c",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "O selo vermelho de uma carta significa «urgente». O selo verde significa «lida». A carta tem os dois selos. O que indicam em conjunto?",
+    "options": [
+      "Não é urgente e foi lida",
+      "É urgente e foi lida",
+      "É urgente mas não foi lida",
+      "Não é urgente nem foi lida"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Cada selo fornece informação diferente e ambos estão presentes.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-9a66902a580665",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "Uma placa fora de uma oficina afirma que está aberta aos sábados, sem mencionar outros dias. Encontras a oficina aberta numa terça. Qual interpretação é compatível?",
+    "options": [
+      "Pode abrir também noutros dias",
+      "A placa diz que fecha todos os dias",
+      "A afirmação sobre sábado exclui terça necessariamente",
+      "A oficina deixa de existir à terça"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A placa não contém uma restrição de exclusividade.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-3d4767fb868d8b",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "Num mapa há uma seta que aponta para «norte» e uma nota que diz «seta não está desenhada à escala». O que continua a indicar a seta por convenção?",
+    "options": [
+      "Distância exata",
+      "Direção",
+      "Velocidade",
+      "Tempo de percurso"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Uma seta de direção não precisa de ter comprimento proporcional a uma distância.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-c37d593b8e4502",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "Duas pessoas descrevem o mesmo café, uma diz «forte» e outra «fraco», sem indicar medidas objetivas. Porque podem discordar sem mentir?",
+    "options": [
+      "Podem usar critérios pessoais diferentes",
+      "Uma delas nunca bebe café",
+      "O líquido tem duas temperaturas obrigatoriamente",
+      "O café deixou de existir"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A intensidade percebida pode depender do critério individual.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-e64c364cff2a98",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "Uma mensagem de voz diz que começou a chover «aqui»; recebes a mensagem de outra cidade. Que lugar é designado normalmente por «aqui» nessa gravação?",
+    "options": [
+      "O local de onde fala o remetente",
+      "A cidade onde o telemóvel foi fabricado",
+      "O teu local atual necessariamente",
+      "A sede do serviço de mensagens"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A palavra aqui depende do contexto de quem fala.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-465a220b2248f6",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "Uma placa informa que as bicicletas devem ser estacionadas na zona A. Uma trotineta está na zona B. Que proibição específica da placa foi violada?",
+    "options": [
+      "Nenhuma referente à trotineta",
+      "A proibição de todos os objetos na zona B",
+      "A obrigação de bicicletas na zona A",
+      "A obrigação de automóveis na zona A"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A instrução menciona bicicletas e não define a regra para trotinetas.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-b4007cf148eaf4",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "Um jogo apresenta a opção «nenhuma das anteriores» como terceira de quatro respostas. A quarta opção é correta. Qual alcance literal tem «anteriores» nessa terceira opção?",
+    "options": [
+      "A primeira e a segunda",
+      "Todas as quatro",
+      "A quarta apenas",
+      "A primeira, segunda e quarta"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Anteriores são aquelas apresentadas antes da terceira.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-813f2b8628bf60",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "O cartaz diz «Temos mais de uma opção», e a pessoa pergunta qual é a opção única. Qual pressuposto da pergunta entra em conflito com o aviso?",
+    "options": [
+      "Existir pelo menos uma opção",
+      "Haver informação escrita",
+      "Existir apenas uma opção",
+      "Existir um cartaz"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Mais de uma exclui a unicidade.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-bee319e6b11aa1",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "A máquina recebe perguntas de duas pessoas. Cada resposta é enviada apenas a quem fez essa pergunta. Não sabes quem fez a última pergunta. Que informação falta para prever o destinatário?",
+    "options": [
+      "O material da parede",
+      "O dia da semana",
+      "A cor da máquina",
+      "A identidade de quem fez a última pergunta"
+    ],
+    "correctAnswer": 3,
+    "explanation": "O destinatário depende da pessoa que colocou a questão.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-95ca705df780cb",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "Num ecrã há dois botões «Eliminar». Um pertence à foto e outro à mensagem. Queres apagar só a foto. Que elemento além do nome ajuda decidir o botão certo?",
+    "options": [
+      "O texto igual nos botões",
+      "O número de letras em eliminar",
+      "A fonte usada igualmente nos dois",
+      "A associação do botão à foto"
+    ],
+    "correctAnswer": 3,
+    "explanation": "O contexto de cada botão distingue a ação.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-b1de801a1b2f4f",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "Um grupo compromete-se a decidir por unanimidade entre mudar ou manter uma sala. Uma pessoa vota mudar e outra vota manter. Qual resultado ainda não se consegue?",
+    "options": [
+      "Divergência de opiniões",
+      "Pelo menos uma preferência por manter",
+      "Pelo menos uma preferência por mudar",
+      "Unanimidade"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Unanimidade exige coincidência de todas as preferências.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-111ea6428876b2",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "Um aviso diz «fica atento ao chão», e alguém fixa apenas os olhos no piso durante a caminhada. O que a expressão normalmente pretende?",
+    "options": [
+      "Parar de ler sinais",
+      "Adivinhar a cor do teto",
+      "Olhar sempre para baixo sem ver o resto",
+      "Cuidado com obstáculos no caminho"
+    ],
+    "correctAnswer": 3,
+    "explanation": "A intenção é aumentar atenção à segurança do percurso.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-2bb9470908b209",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "Um assistente automático escreve «não encontrado» após pesquisar um nome. Que conclusão não é demonstrada unicamente pela mensagem?",
+    "options": [
+      "Que foi mostrado esse aviso",
+      "Que a pesquisa não encontrou o resultado",
+      "Que aquele resultado esteve ausente nessa busca",
+      "Que a pessoa não existe no mundo"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Não encontrar num sistema ou com uma consulta não prova inexistência universal.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-4292d9832495af",
+    "category": "Modo Maluco",
+    "subcategory": "Desafios Rápidos",
+    "difficulty": 4,
+    "question": "Só é aceite um par de palavras com o mesmo início de três letras, mas final diferente. Qual cumpre?",
+    "options": [
+      "Ramo e ramo",
+      "Casa e caça",
+      "Pato e prato",
+      "Porta e porte"
+    ],
+    "correctAnswer": 3,
+    "explanation": "PORTA e PORTE começam por POR e diferem no final.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-4e60976bcd4770",
+    "category": "Modo Maluco",
+    "subcategory": "Desafios Rápidos",
+    "difficulty": 4,
+    "question": "A máquina pede uma cadeia de quatro letras em que só a letra central esquerda se repete, no último lugar. Qual é válida?",
+    "options": [
+      "ABCC",
+      "AABC",
+      "ABCA",
+      "ABCB"
+    ],
+    "correctAnswer": 3,
+    "explanation": "A segunda letra B repete-se na quarta posição e as outras são distintas.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-d7197fc36d5555",
+    "category": "Modo Maluco",
+    "subcategory": "Desafios Rápidos",
+    "difficulty": 4,
+    "question": "A instrução «copia só a palavra antes de BOM» é aplicada ao texto «UM DIA BOM CHEGOU». Qual palavra fica?",
+    "options": [
+      "DIA",
+      "UM",
+      "BOM",
+      "CHEGOU"
+    ],
+    "correctAnswer": 0,
+    "explanation": "DIA precede imediatamente BOM.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-2a4825b5ed315d",
+    "category": "Modo Maluco",
+    "subcategory": "Desafios Rápidos",
+    "difficulty": 4,
+    "question": "Um código verbal pede uma palavra com o início de «PRATO» e o fim de «CANTO», usando duas letras de cada. Que cadeia obténs?",
+    "options": [
+      "PRTO",
+      "PRNO",
+      "PATO",
+      "PRCA"
+    ],
+    "correctAnswer": 0,
+    "explanation": "As duas primeiras são PR e as duas últimas TO.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-3068908c1224c3",
+    "category": "Modo Maluco",
+    "subcategory": "Desafios Rápidos",
+    "difficulty": 4,
+    "question": "A senha combina a primeira letra de «CASA», a letra central de «SOL» e a última de «MAR». Que sequência resulta?",
+    "options": [
+      "CAR",
+      "COM",
+      "COR",
+      "SOR"
+    ],
+    "correctAnswer": 2,
+    "explanation": "C, O e R vêm das respetivas posições.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-673655b9239bf1",
+    "category": "Modo Maluco",
+    "subcategory": "Desafios Rápidos",
+    "difficulty": 4,
+    "question": "Uma regra remove apenas as letras duplas que aparecem em sequência, removendo ambas de cada par. Qual fica de «CARRO»?",
+    "options": [
+      "CARO",
+      "CARR",
+      "CAO",
+      "CAR"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Os dois R são eliminados.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-68f5ed14f2e56d",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "O vendedor perguntou se o cliente queria uma «fatura com contribuinte» e o cliente trouxe um amigo para contribuir para a compra. O que queriam saber?",
+    "options": [
+      "Se havia alguém para dividir as compras",
+      "Se tinha dinheiro trocado",
+      "O número de identificação fiscal",
+      "Se o amigo podia transportar os sacos"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Nesse contexto, contribuinte refere-se aos dados fiscais.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-9fef2609888a57",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "O jogador foi eliminado na «morte súbita». Um espectador chamou uma ambulância para as personagens digitais. Que sentido tem aqui o nome do modo?",
+    "options": [
+      "A interrupção definitiva do computador",
+      "Um diagnóstico médico",
+      "Uma regra competitiva de eliminação ou desempate",
+      "Uma morte física comprovada"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Morte súbita é um termo figurado usado em competição.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-fc902dcf9fbb32",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "A lavandaria oferece «passagem a ferro». O cliente perguntou se havia bilhetes para o comboio. Que serviço era oferecido?",
+    "options": [
+      "Comprar um ferro velho",
+      "Engomar roupa",
+      "Viajar de comboio",
+      "Transportar roupa para uma estação"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Passar a ferro é alisar roupa com um ferro de engomar.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-b2c2add6081946",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "O casal decidiu «fazer um pé-de-meia». Um vendedor apresentou um catálogo de meias. Que objetivo tinham?",
+    "options": [
+      "Aprender a tricotar",
+      "Poupar dinheiro",
+      "Comprar apenas uma meia",
+      "Fazer uma corrida"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Pé-de-meia designa uma reserva de dinheiro.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-642564fa869553",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "O João diz que vai «levantar a encomenda» e o outro traz um guindaste. Que ação significa geralmente levantar uma encomenda?",
+    "options": [
+      "Recolhê-la",
+      "Abrir um armazém",
+      "Suspendê-la no ar",
+      "Vender a encomenda a outro"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Levantar encomenda significa recolhê-la no local de entrega.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-5259ab5fb7892c",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "O professor «chamou a atenção» ao aluno e o colega perguntou o número de telefone da atenção. Qual ação ocorreu?",
+    "options": [
+      "Fez uma chamada para uma pessoa chamada Atenção",
+      "Pediu um telefone emprestado",
+      "Desligou o intercomunicador",
+      "O professor advertiu ou fez notar algo"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Chamar a atenção pode significar advertir ou suscitar atenção.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-d9d08ba205a4e0",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "Uma associação fala de «membros ativos». O médico perguntou se todos os braços e pernas se mexiam. Que sentido de membros era usado?",
+    "options": [
+      "Partes anatómicas",
+      "Instrumentos de exercício",
+      "Pessoas pertencentes à associação",
+      "Todos os animais do edifício"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Membro pode ser pessoa integrante de uma organização.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-28c571ae3d6c70",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "A notícia refere «uma onda de solidariedade». Um surfista procurou a praia. Que fenómeno estava realmente descrito?",
+    "options": [
+      "Uma competição de surf",
+      "Uma inundação",
+      "Uma vaga oceânica real",
+      "Grande aumento de manifestações solidárias"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Onda pode representar figuradamente um movimento crescente coletivo.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-60b003a6422d10",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "Ao ouvir «vamos fechar o negócio», o serralheiro trouxe uma fechadura. Qual era a intenção?",
+    "options": [
+      "Impedir toda a venda",
+      "Fechar uma caixa de ferramentas",
+      "Concluir o acordo comercial",
+      "Trancar fisicamente a loja"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Fechar negócio significa chegar a acordo ou finalizar a transação.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-1d3927ac821170",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "O político «perdeu terreno» numa sondagem. Um agrimensor oferece-se para medir a propriedade. Que perda é figurada?",
+    "options": [
+      "Perda de um documento cadastral",
+      "Perda de equipamentos de medição",
+      "Perda de uma parcela de terra obrigatoriamente",
+      "Perda de posição ou apoio relativo"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Perder terreno pode significar recuar em vantagem ou influência.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-a3bb6cf467fabb",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "O cozinheiro experimenta um molho e diz que lhe falta «corpo». Um ator aparece à procura da sua personagem. Que característica falta ao molho?",
+    "options": [
+      "Um torso humano",
+      "Consistência ou estrutura",
+      "Uma personagem de ficção",
+      "Uma fotografia"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Corpo, no contexto alimentar, pode referir-se à consistência ou sensação na boca.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-fe997bfd1171f0",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "Uma gerente «deu um passo atrás» após analisar os dados. Ninguém a viu deslocar-se. Que ação figurada pode ter ocorrido?",
+    "options": [
+      "Recuou fisicamente no corredor",
+      "Mudou o comprimento dos pés",
+      "Perdeu a capacidade de andar",
+      "Reconsiderou ou recuou numa decisão"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Dar um passo atrás pode significar reconsiderar uma posição.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-b8bd4fd4d856de",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "Num jogo, alguém «virou o resultado». Um estafeta rodou o quadro de pontuação. Que mudança desportiva se quis dizer?",
+    "options": [
+      "Mudou a direção da arena",
+      "Rodou o quadro fisicamente",
+      "Reverteu a situação competitiva",
+      "Colocou o marcador de cabeça para baixo"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Virar o resultado significa recuperar de desvantagem e alterar a situação do marcador.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-52217ca4889d70",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "A orquestra ficou «sem fôlego» no fim de um concerto. Um ouvinte perguntou quantos balões haviam rebentado. Que estado descreve a expressão?",
+    "options": [
+      "O número de instrumentos",
+      "A ausência total de som necessariamente",
+      "Perda de todos os balões",
+      "Grande cansaço ou falta de ar"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Sem fôlego refere falta de ar ou exaustão, não a balões.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-99083e240e6b49",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "Um empregado do café «deitou a mão ao dinheiro» e explicou que tinha finalmente recebido o pagamento. Que sentido tem a expressão?",
+    "options": [
+      "Perdeu os dedos",
+      "Comprou uma mão artificial",
+      "Atirou uma mão para uma moeda",
+      "Conseguiu obter o dinheiro"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Deitar a mão a algo significa conseguir obtê-lo.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-f1d71abb30ed9d",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "A expressão «vou tomar uma posição» levou um treinador a procurar um assento. Que decisão é referida normalmente numa discussão?",
+    "options": [
+      "Deitar-se no chão",
+      "Mudar um móvel",
+      "Sentar-se fisicamente",
+      "Assumir uma opinião"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Tomar posição é manifestar ou definir uma postura perante um assunto.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-b4ce8e68491d44",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "O convidado diz que vai «fazer sala» e o carpinteiro aparece com tábuas. Que atividade significa normalmente a expressão?",
+    "options": [
+      "Conversar ou entreter quem está numa sala",
+      "Pintar paredes",
+      "Construir uma divisão",
+      "Entregar chaves da casa"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Fazer sala significa manter convívio ou receber visitas.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-5d4bbd541a6faf",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "O vizinho «perdeu a cabeça» com a discussão. Alguém procura um capacete no chão. Que interpretação figurada é apropriada?",
+    "options": [
+      "Perdeu o controlo emocional",
+      "Esqueceu um número",
+      "Perdeu um boné necessariamente",
+      "Ficou sem cabeça fisicamente"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Perder a cabeça refere agir sem controlo ou ponderação.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-19e2488c0f4303",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "Uma pessoa diz «tenho um peso na consciência». O outro traz uma balança. Que sentimento está descrito?",
+    "options": [
+      "Remorso",
+      "Falta de equilíbrio físico",
+      "Problema de calçado",
+      "Peso corporal"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A expressão indica culpa ou inquietação moral.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-8be03ed49a151f",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "Uma equipa promete «atacar o problema de frente». O vizinho imagina uma batalha. Que ação era proposta?",
+    "options": [
+      "Construir um muro",
+      "Declarar uma guerra",
+      "Enfrentar diretamente a dificuldade",
+      "Ferir alguém"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Atacar um problema significa abordá-lo para o resolver.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-c167da9202cd16",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "A escritora diz que está «com as mãos atadas» por uma obrigação contratual. O amigo traz uma tesoura. Qual o sentido figurado?",
+    "options": [
+      "Precisa de cortar tecido",
+      "Foi praticar nós",
+      "Tem pouca liberdade para agir",
+      "Está necessariamente presa por cordas"
+    ],
+    "correctAnswer": 2,
+    "explanation": "A expressão representa falta de margem de decisão.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-f2b95ce0c6415f",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "O ator perdeu «o papel» numa peça. O assistente procura uma folha esquecida. Que outra coisa pode ter perdido?",
+    "options": [
+      "A personagem ou função que iria interpretar",
+      "Uma caneta",
+      "Um pedaço de papel obrigatoriamente",
+      "Um cartão de identidade"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Papel é também a função dramática atribuída a um intérprete.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-18631b0e96a064",
+    "category": "Modo Maluco",
+    "subcategory": "Efeitos Especiais",
+    "difficulty": 3,
+    "question": "O vídeo exibe um letreiro que está parado no mesmo lugar do ecrã mesmo quando a câmara muda de direção. O que sugere isso sobre o letreiro?",
+    "options": [
+      "Voou fisicamente para seguir a câmara",
+      "Pode ter sido sobreposto digitalmente ao vídeo",
+      "A câmara nunca mexeu",
+      "Está obrigatoriamente pregado às paredes filmadas"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Uma sobreposição pode manter posição fixa no ecrã independentemente da cena.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-9f7b57352beeb7",
+    "category": "Modo Maluco",
+    "subcategory": "Efeitos Especiais",
+    "difficulty": 3,
+    "question": "Durante uma animação, uma personagem fica congelada enquanto as restantes se mexem. Que forma de edição permitiria isso?",
+    "options": [
+      "Manter a imagem da personagem e animar as outras separadamente",
+      "Desligar completamente o ecrã",
+      "Interromper a projeção inteira",
+      "Eliminar a faixa sonora toda"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Elementos podem ter animação independente.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-57a90ac4eeb8bf",
+    "category": "Modo Maluco",
+    "subcategory": "Efeitos Especiais",
+    "difficulty": 3,
+    "question": "O apresentador grava uma fala diante de um relógio cenográfico cujo ponteiro está pintado. Qual indicação não muda só porque a gravação continua?",
+    "options": [
+      "A hora desenhada no relógio",
+      "A contagem de fotogramas",
+      "O tempo real de gravação",
+      "O número de palavras ditas"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Um ponteiro pintado não se desloca como um mecanismo funcional.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-2ef0eba63090f1",
+    "category": "Modo Maluco",
+    "subcategory": "Efeitos Especiais",
+    "difficulty": 3,
+    "question": "A câmara filma uma porta a partir de um corredor. Depois corta para um quarto filmado noutro edifício. Que continuidade a edição pode sugerir?",
+    "options": [
+      "Que o corredor e o quarto são espaços contíguos",
+      "Que foram necessariamente filmados na mesma morada",
+      "Que as paredes trocaram de lugar fisicamente",
+      "Que existe um túnel entre edifícios"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A junção dos planos pode construir uma ligação espacial aparente.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-af5172742c55a6",
+    "category": "Modo Maluco",
+    "subcategory": "Efeitos Especiais",
+    "difficulty": 3,
+    "question": "Num palco, a sombra de uma pessoa vê-se num pano antes de a própria pessoa aparecer à vista do público. Qual elemento transporta a projeção da sombra?",
+    "options": [
+      "O bilhete de entrada",
+      "O pano iluminado",
+      "O microfone",
+      "A banda sonora"
+    ],
+    "correctAnswer": 1,
+    "explanation": "A sombra é visível por contraste na superfície do pano.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-5f8db402fd46ac",
+    "category": "Modo Maluco",
+    "subcategory": "Efeitos Especiais",
+    "difficulty": 3,
+    "question": "Uma máscara com sobrancelhas fixas é colocada sobre o rosto. Ao franzir as sobrancelhas verdadeiras, quais permanecem necessariamente inalteradas se a máscara não se deformar?",
+    "options": [
+      "As sobrancelhas verdadeiras",
+      "As sobrancelhas desenhadas da máscara",
+      "A tensão facial",
+      "Os músculos do rosto"
+    ],
+    "correctAnswer": 1,
+    "explanation": "A representação rígida da máscara não acompanha o movimento dos músculos.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-0893661cc40520",
+    "category": "Modo Maluco",
+    "subcategory": "Efeitos Especiais",
+    "difficulty": 3,
+    "question": "O realizador cria uma ilusão de movimento mostrando desenhos ligeiramente diferentes em sucessão. O que o público percebe?",
+    "options": [
+      "Peso menor do ecrã",
+      "Movimento aparente",
+      "Mudança física de todas as folhas em conjunto",
+      "Temperatura maior da sala"
+    ],
+    "correctAnswer": 1,
+    "explanation": "A sucessão temporal de imagens produz a perceção de movimento.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-bde92f2bbfd379",
+    "category": "Modo Maluco",
+    "subcategory": "Efeitos Especiais",
+    "difficulty": 3,
+    "question": "Um apresentador lê frases num ecrã fora do campo de visão da câmara. No vídeo, não se vê o texto que o orienta. Que vantagem tem esse enquadramento?",
+    "options": [
+      "Duplica os fotogramas automaticamente",
+      "Pode ocultar a ajuda de leitura ao espectador",
+      "Impede o apresentador de ler",
+      "Elimina toda a gravação da voz"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Um texto fora da imagem não aparece ao público.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-2b021426a5b1ea",
+    "category": "Modo Maluco",
+    "subcategory": "Efeitos Especiais",
+    "difficulty": 3,
+    "question": "Uma animação mostra um objeto a atravessar outro, sem filmagem física. Que condição da representação permite isso?",
+    "options": [
+      "O público mudou a gravidade",
+      "Não depende de colisões materiais reais",
+      "A matéria real deixou de existir",
+      "O ecrã atravessa todos os obstáculos"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Uma animação pode representar movimentos impossíveis na física real.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-cc44d8ac692369",
+    "category": "Modo Maluco",
+    "subcategory": "Efeitos Especiais",
+    "difficulty": 3,
+    "question": "Uma personagem de marioneta move a mão porque o operador puxa um fio escondido. O que transmite fisicamente a força do operador?",
+    "options": [
+      "A pintura do cenário",
+      "O bilhete do espetáculo",
+      "O fio da marioneta",
+      "A voz da personagem"
+    ],
+    "correctAnswer": 2,
+    "explanation": "O fio serve de ligação mecânica entre operador e marioneta.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-0944eb666a5f16",
+    "category": "Modo Maluco",
+    "subcategory": "Efeitos Especiais",
+    "difficulty": 3,
+    "question": "Uma imagem é projetada numa superfície ondulada. O texto fica visualmente deformado, embora o ficheiro digital esteja intacto. Que fator influenciou a deformação?",
+    "options": [
+      "A geometria da superfície de projeção",
+      "O significado das palavras",
+      "A idade da fonte tipográfica",
+      "A cor do cabo de alimentação"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A superfície irregular distorce a geometria da projeção.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-aabeedbaaca546",
+    "category": "Modo Maluco",
+    "subcategory": "Efeitos Especiais",
+    "difficulty": 3,
+    "question": "O animador fotografa um boneco, altera a posição e tira outra foto, repetindo o procedimento. Que processo dá movimento ao boneco ao reproduzir as fotos?",
+    "options": [
+      "Animação fotograma a fotograma",
+      "Escrita de legendas",
+      "Gravação só de áudio",
+      "Escultura em mármore"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A sucessão de fotografias de posições diferentes produz animação.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-a603017c97d2af",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Absurdas",
+    "difficulty": 3,
+    "question": "Uma aranha robotizada desenha uma teia feita de luz numa superfície. Uma mosca pousa nela e não fica presa. Que propriedade de uma teia funcional falta à teia desenhada?",
+    "options": [
+      "A organização visual",
+      "A aparência de fios",
+      "Visibilidade",
+      "A capacidade material de prender"
+    ],
+    "correctAnswer": 3,
+    "explanation": "A representação luminosa não constitui uma rede física que retenha a mosca.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-9db597f2ec7de1",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Absurdas",
+    "difficulty": 3,
+    "question": "Uma personagem de um jogo diz que está presa atrás do ecrã, mas é uma animação. O que não se deduz dessa fala?",
+    "options": [
+      "Que existe uma representação no ecrã",
+      "Que a animação tem uma personagem",
+      "Que existe uma pessoa realmente presa dentro do telemóvel",
+      "Que a personagem fala no jogo"
+    ],
+    "correctAnswer": 2,
+    "explanation": "A situação representada não implica que exista uma pessoa física presa no dispositivo.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-859547bcc540bd",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "O leitor vê «última edição» num jornal acabado de publicar. Que interpretação não é obrigatória?",
+    "options": [
+      "Que é a edição mais recente",
+      "Que se trata de uma edição",
+      "Que nunca mais haverá jornal",
+      "Que há uma publicação"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Última pode significar mais recente, não necessariamente final para sempre.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-8ac3bd5e996cdf",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "Um teste de internet apresenta excelente velocidade, mas o utilizador tem um site específico indisponível. Qual conclusão não é demonstrada unicamente pela velocidade?",
+    "options": [
+      "Que a rede conseguiu medir velocidade",
+      "Que a ligação tinha determinada capacidade no teste",
+      "Que o teste teve um resultado",
+      "Que todos os sites estão disponíveis"
+    ],
+    "correctAnswer": 3,
+    "explanation": "A disponibilidade de cada site depende de outros fatores além da velocidade da ligação.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-8682e5dfb66567",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "Uma pessoa manda um postal com o texto «feliz aniversário» antes do dia da festa. Isto prova que a festa já aconteceu?",
+    "options": [
+      "Sim, porque a frase é impossível antes do aniversário",
+      "Sim, se tem selo",
+      "Não",
+      "Sim, qualquer postal prova uma festa anterior"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Uma saudação pode ser enviada antecipadamente.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-08cb7e7794f3ac",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "Num clube é obrigatório apresentar cartão de sócio para entrar. O cartão fotografado tem um nome ilegível, mas a pessoa mostra o cartão físico legível. Qual nova informação pode confirmar-se pelo físico?",
+    "options": [
+      "A cor da fotografia original obrigatoriamente",
+      "O tamanho exato da sala",
+      "A lista de todos os sócios",
+      "O nome registado"
+    ],
+    "correctAnswer": 3,
+    "explanation": "O cartão físico legível permite consultar o nome.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-e31725fe67a5e2",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "Uma embalagem diz «sabor a morango», mas não afirma conter morangos verdadeiros. O que não é garantido apenas pelo nome do sabor?",
+    "options": [
+      "Que anuncia sabor a morango",
+      "Que descreve um sabor",
+      "Que tem texto na embalagem",
+      "Que contém o fruto como ingrediente"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Uma indicação de sabor não prova por si a lista de ingredientes.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-072e95672384f0",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "Um escritor entrega um manuscrito sem título. O texto começa com uma frase de diálogo. Que conclusão sobre essa primeira frase é válida?",
+    "options": [
+      "Não pode fazer parte da história",
+      "Não contém palavras",
+      "Tem de ser o título",
+      "Não é necessariamente um título"
+    ],
+    "correctAnswer": 3,
+    "explanation": "A posição inicial não transforma uma frase de diálogo em título.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-afdb7c99edb0da",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "Uma loja expõe uma peça com a etiqueta «amostra sem valor comercial». Um cliente pega nela e pergunta o preço. Que informação a etiqueta comunica?",
+    "options": [
+      "É obrigatoriamente feita de matéria sem valor",
+      "A amostra não é destinada a venda comercial",
+      "Todos os artigos da loja são gratuitos",
+      "Não pode ter qualquer utilidade"
+    ],
+    "correctAnswer": 1,
+    "explanation": "A etiqueta refere o estatuto comercial da amostra.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-52a9caa3db54f1",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "Uma aplicação mostra o botão «repetir», mas a regra diz que só permite repetir depois de concluir a tentativa atual. A tentativa continua aberta. Qual condição ainda não satisfez?",
+    "options": [
+      "Conhecer a palavra repetir",
+      "Possuir uma conta ativa necessariamente",
+      "Terminar a tentativa atual",
+      "Ter um botão desenhado"
+    ],
+    "correctAnswer": 2,
+    "explanation": "A existência do botão não cumpre o requisito temporal.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-1761a7a326fe94",
+    "category": "Modo Maluco",
+    "subcategory": "Modificadores de Jogo",
+    "difficulty": 4,
+    "question": "Um jogador equipou uma moldura animada, mas desativou efeitos visuais nas definições. Que estado pode coexistir?",
+    "options": [
+      "A conta eliminada",
+      "A moldura equipada sem animação apresentada",
+      "O item vendido automaticamente",
+      "O jogo deixa de ter perfis"
+    ],
+    "correctAnswer": 1,
+    "explanation": "O efeito pode ser desativado sem retirar o item equipado.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-0cdf923b73f6c3",
+    "category": "Modo Maluco",
+    "subcategory": "Modificadores de Jogo",
+    "difficulty": 4,
+    "question": "Num duelo, o aviso de início chega antes de os dois estarem preparados. A partida só se inicia após a confirmação de ambos. Qual elemento ainda é necessário se só um confirmou?",
+    "options": [
+      "Apagar o duelo",
+      "Mudar a imagem do jogo",
+      "A confirmação do outro",
+      "Outro aviso a todos"
+    ],
+    "correctAnswer": 2,
+    "explanation": "O aviso não substitui a confirmação de ambos.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-06490fd66133c5",
+    "category": "Modo Maluco",
+    "subcategory": "Modificadores de Jogo",
+    "difficulty": 4,
+    "question": "Uma carta fornece uma pista extra, sem marcar por ti a opção correta. O utilizador leu a pista e saiu sem responder. O que não foi registado necessariamente?",
+    "options": [
+      "A disponibilidade de ajuda",
+      "A apresentação da pista",
+      "Uma resposta à pergunta",
+      "A leitura da pista"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Ler uma pista não equivale a selecionar uma resposta.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-60549bb765bd10",
+    "category": "Modo Maluco",
+    "subcategory": "Modificadores de Jogo",
+    "difficulty": 4,
+    "question": "A função de partilha permite exportar uma imagem da pontuação, mas não transferir os pontos para outra conta. Que ação não é permitida pela partilha?",
+    "options": [
+      "Enviar uma imagem da pontuação",
+      "Atribuir os pontos ao destinatário",
+      "Exportar o registo visual",
+      "Mostrar o resultado"
+    ],
+    "correctAnswer": 1,
+    "explanation": "A partilha está restrita à representação dos pontos.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-61b65d348a50ca",
+    "category": "Modo Maluco",
+    "subcategory": "Modificadores de Jogo",
+    "difficulty": 4,
+    "question": "O jogo guarda a escolha do tema e depois descarrega as perguntas. A ligação falha antes de descarregar. O que foi concluído segundo a descrição?",
+    "options": [
+      "O descarregamento completo",
+      "A partida inteira",
+      "O cálculo de XP final",
+      "A escolha do tema"
+    ],
+    "correctAnswer": 3,
+    "explanation": "O tema foi guardado antes da falha de ligação.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-bf7d01e16c7e6c",
+    "category": "Modo Maluco",
+    "subcategory": "Modificadores de Jogo",
+    "difficulty": 4,
+    "question": "Uma personagem ganha acesso a uma sala secreta, mas o acesso não revela automaticamente o conteúdo. Qual ação ainda pode ser necessária?",
+    "options": [
+      "Alterar o nome da sala",
+      "Eliminar a própria personagem",
+      "Entrar na sala",
+      "Provar que nunca ganhou acesso"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Ter autorização não equivale a visitar a sala.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-c9772eb07dd59f",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "Um convite usa a frase «A receção não começa antes das 18h». Uma pessoa interpreta que a receção começa exatamente às 18h. Que possibilidade ignorou?",
+    "options": [
+      "Pode começar depois das 18h",
+      "A receção é de manhã",
+      "A receção começa antes das 18h",
+      "A frase exige cancelamento"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Não começar antes de uma hora permite começar nessa hora ou mais tarde.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-8e3dd6c9113863",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "O João diz que «nunca faltou a uma aula»; a Maria ouviu «nunca chegou atrasado». Qual é a diferença entre as duas afirmações?",
+    "options": [
+      "Não chegar atrasado significa faltar sempre",
+      "Uma pessoa pode assistir a todas as aulas e chegar atrasada",
+      "Faltar e atrasar-se significam exatamente o mesmo",
+      "Assistir a uma aula obriga a faltar"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Presença e pontualidade são propriedades distintas.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-851f20d3db7888",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "O barulho misterioso só pode vir de uma das duas colunas, A ou B. A coluna A produz som apenas quando recebe eletricidade. Neste instante A não recebe eletricidade, mas o som continua. Qual é a fonte?",
+    "options": [
+      "Nenhuma das colunas",
+      "Ambas",
+      "A",
+      "B"
+    ],
+    "correctAnswer": 3,
+    "explanation": "A não pode emitir som sem eletricidade; sob as hipóteses dadas resta B.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-7d20d7dbcaf82a",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "Num saco há cartões de nomes reais ou inventados. Todos os nomes inventados são escritos em papel azul, mas alguns nomes reais também. Um cartão branco tem um nome. Que classificação pode ter?",
+    "options": [
+      "Real",
+      "Inventado e obrigatoriamente azul",
+      "Inventado",
+      "Sem nome necessariamente"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Os inventados são todos azuis, pelo que o cartão branco não pode ser inventado.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-071b15d66abe6b",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "Uma pessoa diz: «Se acabar o puzzle, telefono-te». O amigo recebe uma chamada sobre outro assunto antes de o puzzle acabar. Isso contradiz a frase?",
+    "options": [
+      "Sim, qualquer chamada prova que o puzzle acabou",
+      "Sim, era proibido ligar antes do puzzle",
+      "Sim, porque a frase tornou a chamada impossível",
+      "Não, não excluía outras chamadas"
+    ],
+    "correctAnswer": 3,
+    "explanation": "A condição prometida não é uma proibição absoluta de chamadas anteriores.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-f19a0d4e50b8bd",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "O guarda de um museu sabe que todas as luzes apagadas correspondem a salas vazias, mas há salas vazias com a luz acesa. Vê a luz acesa. Qual conclusão é possível sobre a sala?",
+    "options": [
+      "Pode estar vazia ou ocupada",
+      "Está obrigatoriamente ocupada",
+      "Está obrigatoriamente vazia",
+      "Nunca teve luz"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Luz acesa não distingue as duas possibilidades descritas.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-9b58bf23fa06fd",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "Uma pessoa levanta todas as caixas marcadas A. Um amigo retira uma caixa e escreve A depois de ela já estar no chão. A regra garante que essa caixa foi levantada anteriormente?",
+    "options": [
+      "Sim, mudar a etiqueta prova uma ação anterior",
+      "Sim, porque está no chão",
+      "Não",
+      "Sim, qualquer caixa marcada agora foi sempre marcada"
+    ],
+    "correctAnswer": 2,
+    "explanation": "O estado da etiqueta pode ter mudado depois da ação original.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-e0622726a0cbb1",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "Um molde de chocolate imprime o número 1, e outro molde imprime a letra I. A peça vista de longe parece uma linha vertical. Que informação pode ser necessária para distinguir a origem?",
+    "options": [
+      "A presença de uma loja",
+      "O tamanho da mesa",
+      "A existência de chocolate",
+      "Qual molde foi usado"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Quando os traços aparentes são indistinguíveis, a origem não é determinável só pela aparência.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-740119e917785b",
+    "category": "Modo Maluco",
+    "subcategory": "Modo Caos",
+    "difficulty": 4,
+    "question": "Uma campainha eletrónica grava qualquer voz, mas só reproduz a última gravada. Grava primeiro «Olá» e depois «Adeus». Que frase reproduz?",
+    "options": [
+      "Olá Adeus",
+      "Olá",
+      "Adeus",
+      "Nenhuma"
+    ],
+    "correctAnswer": 2,
+    "explanation": "A última gravação é Adeus.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-a04cde19517c62",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Tenho vários furos e separo a massa cozida da água. O que sou?",
+    "options": [
+      "Escorredor",
+      "Panela sem furos",
+      "Colher lisa",
+      "Tábua de cozinha"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A água atravessa os furos e a massa fica retida.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-b87781720ce336",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "De um lado estou liso e do outro raspo queijo em pequenos pedaços. O que sou?",
+    "options": [
+      "Garfo",
+      "Caneca",
+      "Ralador",
+      "Prato"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Os orifícios cortantes do ralador fragmentam o queijo.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-7e9b049db849df",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Fecho-me à volta do cabelo para o prender, mas não sou uma mão. O que sou?",
+    "options": [
+      "Touca de banho",
+      "Elástico de cabelo",
+      "Cola para papel",
+      "Pente"
+    ],
+    "correctAnswer": 1,
+    "explanation": "O elástico mantém o cabelo reunido por pressão.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-2b13dd4d2abcda",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Recebo líquido de cima e devolvo-o por uma abertura inferior mais pequena. Ajudo a encher uma garrafa sem entornar. O que sou?",
+    "options": [
+      "Espátula",
+      "Rolo de massa",
+      "Funil",
+      "Balde fechado"
+    ],
+    "correctAnswer": 2,
+    "explanation": "O funil orienta a passagem do líquido para uma abertura estreita.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-5a7ca77a48111d",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Ando por cima de uma mesa, deixo farinha para trás, mas nunca a como. Sou usado para estender massa. O que sou?",
+    "options": [
+      "Tacho",
+      "Rolo da massa",
+      "Escumadeira",
+      "Peneira"
+    ],
+    "correctAnswer": 1,
+    "explanation": "O rolo achata e estende a massa.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-aca3a3c8116f2d",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Passo o dia a segurar a porta sem ter braços, ficando entre a porta e o chão. O que sou?",
+    "options": [
+      "Peitoril",
+      "Batente de porta",
+      "Maçaneta",
+      "Chave"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Um batente colocado junto ao chão pode impedir a porta de se mexer.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-e4cce6cbf6d575",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Uno duas folhas por meio de um pequeno metal dobrado, mas não costuro com linha. O que sou?",
+    "options": [
+      "Agrafador",
+      "Dobra de papel",
+      "Tesoura",
+      "Furador"
+    ],
+    "correctAnswer": 0,
+    "explanation": "O agrafador aplica agrafos para prender folhas.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-75ecd87ddd2aae",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Tenho um pequeno recipiente para aparas e ajudo a dar ponta a um lápis. O que sou?",
+    "options": [
+      "Afia-lápis com depósito",
+      "Caneta",
+      "Compasso",
+      "Borracha"
+    ],
+    "correctAnswer": 0,
+    "explanation": "O afia-lápis remove madeira e grafite, que ficam no depósito.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-00fb7697fbe69d",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Sou uma pequena roda com lâmina e deslizo sobre a pizza para a dividir. O que sou?",
+    "options": [
+      "Faca de manteiga",
+      "Roda de carrinho",
+      "Cortador de pizza",
+      "Rolo de fita-cola"
+    ],
+    "correctAnswer": 2,
+    "explanation": "O utensílio tem uma lâmina circular rotativa.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-6f73a024986648",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Giro uma pequena peça dentada e separo a tampa metálica de uma conserva. O que sou?",
+    "options": [
+      "Saca-rolhas",
+      "Tesoura de papel",
+      "Descascador de legumes",
+      "Abre-latas"
+    ],
+    "correctAnswer": 3,
+    "explanation": "O abre-latas corta a tampa junto à borda.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-5e554c173f32aa",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Passo a vida a comparar a inclinação com uma bolha num líquido. O que sou?",
+    "options": [
+      "Cronómetro",
+      "Bússola",
+      "Termómetro",
+      "Nível de bolha"
+    ],
+    "correctAnswer": 3,
+    "explanation": "A posição da bolha indica se a superfície está nivelada.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-1da4bbae040f97",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Tenho uma bolinha que percorre o papel enquanto distribuo tinta. O que sou?",
+    "options": [
+      "Pincel",
+      "Marcador de quadro",
+      "Lápis de grafite",
+      "Caneta esferográfica"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Uma esfera na ponta da caneta transfere tinta ao rolar.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-602a7174aba941",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Não tenho asas, mas o ar quente que produzo seca o cabelo depois do banho. O que sou?",
+    "options": [
+      "Secador de cabelo",
+      "Ventoinha de teto desligada",
+      "Toalha seca",
+      "Frigorífico"
+    ],
+    "correctAnswer": 0,
+    "explanation": "O aparelho dirige ar quente ao cabelo.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-faa98090989c2f",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Sustento o prato quente sem o pôr diretamente sobre a toalha, mas não cozinho nada. O que sou?",
+    "options": [
+      "Cadeira",
+      "Panela",
+      "Base para tachos",
+      "Rolo da massa"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Uma base resistente ao calor protege a superfície.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-fb8092cb4829fe",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Tenho uma pega e uma lâmina lisa, mas sirvo para espalhar glacé sem perfurar o bolo. O que sou?",
+    "options": [
+      "Espátula de pasteleiro",
+      "Chave de fendas",
+      "Garfo de mesa",
+      "Serra"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A lâmina lisa distribui uniformemente o glacé.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-7a172d1b135959",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Sou uma peça removível do lavatório e retenho a água quando estou no encaixe correto. O que sou?",
+    "options": [
+      "Saboneteira",
+      "Escova",
+      "Torneira",
+      "Tampão do ralo"
+    ],
+    "correctAnswer": 3,
+    "explanation": "O tampão impede o escoamento da água.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-3c950e380f63fb",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Tenho uma superfície rugosa, e torno a ponta das unhas mais lisa. O que sou?",
+    "options": [
+      "Pincel",
+      "Pente",
+      "Lima de unhas",
+      "Toalha"
+    ],
+    "correctAnswer": 2,
+    "explanation": "A lima desgasta pequenas irregularidades.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-5840522e00679b",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 2,
+    "question": "Sou encostado a uma garrafa e retiro a rolha rodando uma espiral. O que sou?",
+    "options": [
+      "Saca-rolhas",
+      "Abre-latas",
+      "Furador",
+      "Ralador"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A espiral entra na rolha e permite puxá-la.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-4a79bf3b52f612",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "O chef apresenta um pão feito com receita tradicional, mas usa um forno moderno. Qual afirmação é compatível?",
+    "options": [
+      "Todos os equipamentos são necessariamente antigos",
+      "A receita foi inventada naquele instante",
+      "O pão não pode ser tradicional por causa do forno",
+      "A receita pode ser tradicional mesmo com equipamento moderno"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Receita e instrumento de preparação são aspetos distintos.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-cf5728b1c14473",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "Um programa apresenta canções em ordem alfabética por título, não por intérprete. Queres saber qual artista surge primeiro em ordem alfabética. O que falta fazer?",
+    "options": [
+      "Apagar as canções",
+      "Ordenar novamente pelos títulos",
+      "Ordenar pelos nomes dos intérpretes",
+      "Aumentar o volume das canções"
+    ],
+    "correctAnswer": 2,
+    "explanation": "O critério de título não determina a ordem alfabética dos artistas.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-124396e3a48251",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "Um filme está classificado como dobrado em português. Vês legendas em francês. Qual conclusão não é contraditória?",
+    "options": [
+      "O áudio pode ser português e as legendas francesas",
+      "Todas as legendas têm obrigatoriamente de ser portuguesas",
+      "O filme passou a ser francês por causa das legendas",
+      "A dobragem só pode existir sem legendas"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Áudio dobrado e idioma das legendas podem ser selecionados separadamente.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-a2b44324857513",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "O nome de um ficheiro termina em «final», mas alguém escreveu um documento posterior que o corrige. O que o nome final não prova?",
+    "options": [
+      "Que esse nome foi escolhido",
+      "Que contém texto se foi descrito como documento",
+      "Que o ficheiro tem uma identificação",
+      "Que não existe revisão posterior"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Um nome de ficheiro não garante que o trabalho tenha cessado.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-53601652405466",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "Um texto está assinado por uma personagem fictícia num romance. Qual identidade não fica provada por essa assinatura?",
+    "options": [
+      "Que há uma assinatura impressa",
+      "O nome que figura no texto",
+      "A pessoa real que escreveu o romance",
+      "A personagem apresentada na história"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Uma assinatura narrativa não comprova autoria real.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-70f97acd53869c",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Inesperadas",
+    "difficulty": 3,
+    "question": "Uma pessoa diz «tenho lugar reservado». Na lista, o lugar aparece confirmado mas ainda não ocupado. Qual estado pode ser verdadeiro ao mesmo tempo?",
+    "options": [
+      "Sem reserva comprovada",
+      "Ocupado por todas as pessoas",
+      "Necessariamente cancelado",
+      "Reservado e desocupado"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Um lugar reservado pode estar vazio até à chegada da pessoa.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-f8c85856471686",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 4,
+    "question": "A regra pede uma palavra que possa designar a ação de ouvir sem mencionar necessariamente som musical. Qual serve?",
+    "options": [
+      "Compor",
+      "Escutar",
+      "Tocar",
+      "Cantar"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Escutar é prestar atenção ao que se ouve, musical ou não.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-14af68c764d03f",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 4,
+    "question": "Uma caixa de mensagens aceita apenas frases que indiquem explicitamente uma condição, introduzida por «se». Qual frase serve?",
+    "options": [
+      "Abre a janela.",
+      "Está a chover.",
+      "Fiquei em casa ontem.",
+      "Se chover, fico em casa."
+    ],
+    "correctAnswer": 3,
+    "explanation": "A conjunção se introduz a condição.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-a9315d5ad97af7",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 4,
+    "question": "A senha requer uma frase em que duas palavras sejam repetidas em ordem inversa, formando quatro palavras. Qual serve?",
+    "options": [
+      "Dia noite sol lua",
+      "Dia noite dia noite",
+      "Dia noite noite dia",
+      "Noite dia dia sol"
+    ],
+    "correctAnswer": 2,
+    "explanation": "As duas segundas palavras reconstituem a ordem inversa das primeiras.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-6b147dcf2bb037",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 4,
+    "question": "Uma regra aceita uma palavra exclusivamente se designar simultaneamente uma ação e o resultado dessa ação enquanto nome. Qual serve?",
+    "options": [
+      "Janela",
+      "Avião",
+      "Corte",
+      "Mesa"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Corte pode designar o ato de cortar e a marca ou efeito produzido.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-50bc6559ab248a",
+    "category": "Modo Maluco",
+    "subcategory": "Regras Aleatórias",
+    "difficulty": 4,
+    "question": "Um código verbal só aceita uma indicação que significa «não fazer ainda», mas admite que a ação possa ocorrer depois. Qual corresponde?",
+    "options": [
+      "Concluir já",
+      "Adiar",
+      "Destruir",
+      "Proibir para sempre"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Adiar desloca uma ação para um momento posterior.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-b4f8b6c2a24d4f",
+    "category": "Modo Maluco",
+    "subcategory": "Modo Caos",
+    "difficulty": 5,
+    "question": "O relógio fantasma continua a mostrar uma hora inventada até ser reiniciado. O utilizador ajusta o relógio de pulso real, mas não toca no fantasma. Qual hora permanece no relógio fantasma?",
+    "options": [
+      "A inventada anterior",
+      "A nova hora do relógio de pulso necessariamente",
+      "Uma hora impossível de indicar",
+      "A hora do nascer do sol"
+    ],
+    "correctAnswer": 0,
+    "explanation": "O relógio fantasma não foi reiniciado.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-a6b45776136f5b",
+    "category": "Modo Maluco",
+    "subcategory": "Modo Caos",
+    "difficulty": 4,
+    "question": "A roda dos nomes só gira quando recebe o nome verdadeiro da equipa jogadora. Recebeu a palavra correta para outra equipa. Por que razão não cumpre a condição?",
+    "options": [
+      "O nome não contém palavras",
+      "É o nome da equipa errada",
+      "A roda não existe",
+      "A palavra está necessariamente em inglês"
+    ],
+    "correctAnswer": 1,
+    "explanation": "A equipa certa é parte da condição.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-19f5d4e4ed0d47",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "O cavaleiro pediu «um casco novo» para o cavalo. Um marinheiro trouxe o casco de um barco. Que palavra teve dois sentidos diferentes?",
+    "options": [
+      "Barco",
+      "Cavaleiro",
+      "Cavalo",
+      "Casco"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Casco pode ser o invólucro do pé de um animal ou a estrutura exterior de uma embarcação.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-bed6a7c8d369e7",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "O turista pediu «uma reserva» ao chegar ao restaurante. Um ambientalista levou-lhe um mapa de uma reserva natural. Que outro sentido de reserva interessava ao turista?",
+    "options": [
+      "Permissão para acampar",
+      "Área de natureza protegida",
+      "Mapa de montanha",
+      "Marcação de uma mesa"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Reserva num restaurante é uma marcação prévia.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-60ba5609f10d82",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "O alpinista ouviu um taxista dizer «vou carregar». Apareceu com uma mochila. O taxista referia-se a uma bateria elétrica. Que diferença distingue os sentidos?",
+    "options": [
+      "A bateria ser uma peça de roupa",
+      "Transportar peso e repor energia na bateria",
+      "O alpinista não saber andar",
+      "Mochila e estrada terem sempre a mesma cor"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Carregar pode significar transportar algo ou repor energia elétrica.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-8ba610d3deb53c",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "A investigadora disse que uma hipótese «não se sustenta». Um carpinteiro trouxe um pilar. Que falha pretendia indicar?",
+    "options": [
+      "Peso excessivo de um móvel",
+      "Falta de evidências ou fundamentação",
+      "Falta de paredes numa casa",
+      "Falta de madeira física"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Sustentar uma hipótese significa apresentar evidência que a defenda.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-7990850b7580da",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "O organizador disse que o plano «está de pé». Um mecânico preparou-se para lhe montar pernas. Que estado do plano significa a expressão?",
+    "options": [
+      "Perdeu todas as tarefas",
+      "Já possui pernas",
+      "Continua válido ou previsto",
+      "Foi colocado fisicamente vertical"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Estar de pé, referido a um plano, pode indicar que continua a manter-se.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-f5d557b57c6c1e",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "O Pereira «deu-se por vencido» numa discussão. Um padeiro procurou o prazo de validade de uma embalagem. O que queria dizer Pereira?",
+    "options": [
+      "Mudou o rótulo de uma embalagem",
+      "Passou a data de validade",
+      "Aceitou que não conseguiu vencer",
+      "Comprou um produto fora do prazo"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Vencido também significa derrotado.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-fd11bc3c86606a",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "O cozinheiro «assinou o prato» com uma criação muito própria. O empregado procurou tinta na comida. Qual significado figurado pode ter a frase?",
+    "options": [
+      "O prato apresenta uma criação reconhecível do cozinheiro",
+      "Foi necessariamente escrito com caneta na comida",
+      "É uma loiça de plástico",
+      "A comida passou a ser documento oficial"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A assinatura pode ser figuradamente um estilo ou marca de autoria.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-17eb22b56b0433",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "O organizador anunciou que os concorrentes deviam «tomar a palavra». Um aluno tentou pegar nela com a mão. Que ação era solicitada?",
+    "options": [
+      "Começar a falar perante o grupo",
+      "Pegar fisicamente num objeto chamado palavra",
+      "Comprar um livro",
+      "Apagar o texto do cartaz"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Tomar a palavra é assumir a intervenção oral.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-b23ec701d88cd9",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "O colega comentou «isso cabe-me a mim». Um alfaiate quis verificar as medidas da tarefa. Qual sentido tinha a expressão?",
+    "options": [
+      "É demasiado pequeno",
+      "É minha responsabilidade",
+      "Tem dimensões de roupa",
+      "É uma peça de vestuário"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Caber a alguém significa competir-lhe ou ser da sua responsabilidade.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-0bafbe974ffff5",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "O treinador reconheceu que a equipa «deu o litro». Um barista procurou um copo medidor. Que elogio figurado fez?",
+    "options": [
+      "Que entregou uma bebida",
+      "Que comprou um litro de óleo",
+      "Que se esforçou intensamente",
+      "Que mediu a água do campo"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Dar o litro significa empenhar-se ao máximo.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-8f6ad0ef6ad5ea",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "O vendedor perguntou se queria «uma segunda via» do comprovativo. O engenheiro procurou um projeto de autoestrada. Que via foi pedida?",
+    "options": [
+      "Uma cópia do documento",
+      "Uma linha de comboio",
+      "Uma faixa de rodagem",
+      "Um trilho pedonal"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Segunda via designa uma cópia ou duplicado de um documento.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-5c678906f89e6d",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "A pessoa disse que a questão «tem dois lados». Um geómetra tentou desenhá-la com régua. O que queria salientar?",
+    "options": [
+      "A forma de um polígono",
+      "A existência de perspetivas diferentes",
+      "O comprimento da folha",
+      "O tamanho físico da pergunta"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Os lados representam posições ou pontos de vista.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-9599056517b87e",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "Uma conversa «pegou fogo». O bombeiro perguntou onde estavam as chamas. Que uso figurado é possível?",
+    "options": [
+      "Houve necessariamente incêndio real",
+      "Todas as palavras arderam",
+      "Tornou-se muito intensa ou acesa",
+      "O debate ficou mudo"
+    ],
+    "correctAnswer": 2,
+    "explanation": "A intensidade de uma discussão pode ser expressa com metáforas de calor ou fogo.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-874715d2beedbe",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "O editor pediu «um título forte» e o halterofilista tentou pesá-lo. Que propriedade era desejada?",
+    "options": [
+      "Impacto comunicativo",
+      "Massa física elevada",
+      "Letras feitas de metal",
+      "Um título desportivo obrigatoriamente"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Forte aplicado ao título refere impacto ou expressividade.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-91e543934c1a46",
+    "category": "Modo Maluco",
+    "subcategory": "Humor & Rir",
+    "difficulty": 3,
+    "question": "A funcionária «passou à frente» num assunto e continuou a trabalhar noutro. O colega procura uma fila. Que ação figurada ocorreu?",
+    "options": [
+      "Mudou de edifício",
+      "Saltou sobre uma mesa",
+      "Deixou o assunto de lado e avançou",
+      "Ultrapassou fisicamente outra pessoa necessariamente"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Passar à frente pode indicar prosseguir sem tratar um ponto.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-6b37ba64664faa",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "Um leitor de bilhetes exige a assinatura do portador, independentemente do nome impresso. O bilhete tem nome correto e assinatura de outra pessoa. Que requisito falha?",
+    "options": [
+      "Nome impresso correto",
+      "Presença de texto",
+      "Assinatura do portador",
+      "Existência do bilhete"
+    ],
+    "correctAnswer": 2,
+    "explanation": "A assinatura tem de pertencer a quem apresenta o bilhete.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-880ae1a04e2652",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "A frase «não todos, mas alguns» descreve um grupo de participantes com determinada característica. Qual hipótese está excluída?",
+    "options": [
+      "Que uma parte a tenha",
+      "Que alguns tenham e outros não",
+      "Que nenhum tenha essa característica",
+      "Que existam participantes sem essa característica"
+    ],
+    "correctAnswer": 2,
+    "explanation": "A palavra alguns afirma a existência de casos positivos e não todos exclui universalidade.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-c30fe1f7bdccf6",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "Uma lista só inclui obras já concluídas. Um projeto ainda em execução não aparece. Que conclusão sobre a sua existência é válida?",
+    "options": [
+      "Não existe de forma alguma",
+      "Está concluído obrigatoriamente",
+      "Pode existir como projeto sem aparecer na lista",
+      "Foi necessariamente cancelado"
+    ],
+    "correctAnswer": 2,
+    "explanation": "O critério da lista é conclusão, não existência.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-15c36820b611ed",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas com Lógica Diferente",
+    "difficulty": 5,
+    "question": "O sinal vermelho de uma máquina indica paragem; o amarelo indica avaria. Os dois sinais podem estar acesos em simultâneo. Vês apenas o amarelo porque o vermelho está tapado. Que estado não podes excluir?",
+    "options": [
+      "Que o vermelho também esteja aceso",
+      "Que a avaria é indicada",
+      "Que há um sinal visível",
+      "Que o amarelo está aceso"
+    ],
+    "correctAnswer": 0,
+    "explanation": "A ocultação do vermelho impede verificar o seu estado.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-5f22f3d8bedc91",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Absurdas",
+    "difficulty": 3,
+    "question": "O vendedor oferece duas capas de chuva, uma de papel e outra verdadeiramente impermeável. A personagem do jogo escolhe a de papel porque parece um desenho de um guarda-chuva. Qual característica ignorou?",
+    "options": [
+      "Formato visual de proteção",
+      "Aparência exterior",
+      "Existência do objeto",
+      "Resistência à passagem de água"
+    ],
+    "correctAnswer": 3,
+    "explanation": "A aparência de um protetor não prova impermeabilidade.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-debdcae8193f6a",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Absurdas",
+    "difficulty": 3,
+    "question": "O dragão do restaurante quer apagar a sua fome riscando a palavra FOME do menu. Qual efeito real pode resultar diretamente do gesto?",
+    "options": [
+      "A palavra fica riscada no menu",
+      "A digestão de comida já aconteceu",
+      "A fome biológica desaparece necessariamente",
+      "A cozinha passa a produzir comida sozinha"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Riscar a palavra altera o texto, não a necessidade de alimento.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-7b1d72e164d811",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Absurdas",
+    "difficulty": 3,
+    "question": "O inventor cria uma escada que parece infinita apenas num desenho em perspetiva. A personagem quer fechar o desenho num envelope. O que permite fazê-lo?",
+    "options": [
+      "O suporte do desenho tem dimensões finitas",
+      "A escada real ficou infinita no envelope",
+      "A perspetiva altera as dimensões físicas do papel",
+      "O envelope cresce automaticamente"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Representar algo infinito não exige papel com dimensões infinitas.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-5e67e269c75df7",
+    "category": "Modo Maluco",
+    "subcategory": "Perguntas Absurdas",
+    "difficulty": 3,
+    "question": "Um cão de papel recebe uma coleira desenhada com tinta. O veterinário pergunta onde está o fecho. Qual facto distingue a coleira desenhada de uma real?",
+    "options": [
+      "Um fecho real deixa de funcionar sempre que é desenhado",
+      "Não existe um mecanismo físico para abrir e fechar no desenho",
+      "A tinta transforma-se automaticamente em metal",
+      "Há sempre uma coleira por baixo da fotografia"
+    ],
+    "correctAnswer": 1,
+    "explanation": "A representação gráfica não possui o mecanismo representado.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-f4cd1a4b127389",
+    "category": "Modo Maluco",
+    "subcategory": "Modificadores de Jogo",
+    "difficulty": 4,
+    "question": "Uma carta de troca permite substituir um item visual por outro com o mesmo preço, mas não permite obter moedas. O jogador troca um item por outro. Que recurso não recebe através dessa troca?",
+    "options": [
+      "A substituição cosmética",
+      "O novo aspeto que o item oferece",
+      "O novo item visual",
+      "Moedas"
+    ],
+    "correctAnswer": 3,
+    "explanation": "A troca foi definida como item por item, não como pagamento em moeda.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-e7cdccf63ca4fb",
+    "category": "Modo Maluco",
+    "subcategory": "Modificadores de Jogo",
+    "difficulty": 4,
+    "question": "Num evento, o jogador escolhe antecipadamente um conjunto de temas e não pode acrescentar temas depois do começo. O tema História não foi escolhido. O que não pode fazer agora nesse evento iniciado?",
+    "options": [
+      "Jogar temas já escolhidos",
+      "Ler o nome História no menu",
+      "Acrescentar História",
+      "Terminar o evento"
+    ],
+    "correctAnswer": 2,
+    "explanation": "A escolha do conjunto ficou bloqueada no começo.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-96aa29b48a2900",
+    "category": "Modo Maluco",
+    "subcategory": "Modificadores de Jogo",
+    "difficulty": 4,
+    "question": "Uma pista especial revela o tema de uma pergunta, mas não revela a solução. O jogador encontrou o tema. Qual informação não foi dada pela pista?",
+    "options": [
+      "O assunto geral",
+      "A categoria",
+      "O tema revelado",
+      "A opção correta"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Conhecer o tema não identifica necessariamente a resposta correta.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-aabf1b5e1c2130",
+    "category": "Modo Maluco",
+    "subcategory": "Modificadores de Jogo",
+    "difficulty": 4,
+    "question": "O inventário regista cada ajuda como consumida apenas após utilização bem-sucedida. O pedido falha antes de a ajuda atuar. Pela regra, qual estado deve manter?",
+    "options": [
+      "Ajuda duplicada",
+      "Ajuda consumida",
+      "Ajuda disponível",
+      "Ajuda transferida"
+    ],
+    "correctAnswer": 2,
+    "explanation": "A utilização bem-sucedida não ocorreu.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-f7e37ee636521f",
+    "category": "Modo Maluco",
+    "subcategory": "Modificadores de Jogo",
+    "difficulty": 4,
+    "question": "Numa competição, o símbolo dourado mostra que uma missão foi concluída e o cinzento indica pendente. Um participante vê uma missão cinzenta. Qual estado está marcado?",
+    "options": [
+      "Premiada necessariamente",
+      "Eliminada",
+      "Pendente",
+      "Concluída"
+    ],
+    "correctAnswer": 2,
+    "explanation": "A cor cinzenta foi definida como pendência.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-8705f8f34db4d9",
+    "category": "Modo Maluco",
+    "subcategory": "Cultura Popular Insólita",
+    "difficulty": 3,
+    "question": "A professora comentou que era «uma pescadinha de rabo na boca». Que tipo de situação descrevia?",
+    "options": [
+      "Uma receita de peixe obrigatória",
+      "Um exercício de natação",
+      "Uma situação circular em que causas e efeitos se alimentam",
+      "Um resultado final sem obstáculos"
+    ],
+    "correctAnswer": 2,
+    "explanation": "A expressão descreve um círculo vicioso ou lógica circular.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-b011c55984b3c8",
+    "category": "Modo Maluco",
+    "subcategory": "Cultura Popular Insólita",
+    "difficulty": 3,
+    "question": "O avô avisou «quem vai ao mar avia-se em terra». Que conselho pretendia dar?",
+    "options": [
+      "Comprar exclusivamente peixe",
+      "Fazer planos só após a viagem",
+      "Evitar qualquer deslocação marítima",
+      "Preparar-se antes de enfrentar uma tarefa"
+    ],
+    "correctAnswer": 3,
+    "explanation": "O ditado recomenda preparar recursos antes de partir ou agir.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-0d7389739b1921",
+    "category": "Modo Maluco",
+    "subcategory": "Cultura Popular Insólita",
+    "difficulty": 3,
+    "question": "«A ignorância é atrevida» critica qual comportamento?",
+    "options": [
+      "Reconhecer uma dúvida honesta",
+      "Opinar com excessiva confiança sem conhecimentos suficientes",
+      "Procurar aprender antes de decidir",
+      "Pedir informações a especialistas"
+    ],
+    "correctAnswer": 1,
+    "explanation": "A expressão associa desconhecimento a atrevimento ou presunção.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-46a9eab57449b5",
+    "category": "Modo Maluco",
+    "subcategory": "Cultura Popular Insólita",
+    "difficulty": 3,
+    "question": "«A fome é a melhor cozinheira» sugere o quê?",
+    "options": [
+      "Ter fome pode aumentar a apreciação de uma refeição",
+      "A fome prepara literalmente alimentos",
+      "A comida não precisa de ser cozinhada",
+      "Todos os cozinheiros devem passar fome"
+    ],
+    "correctAnswer": 0,
+    "explanation": "O provérbio relaciona apetite e sabor percebido, não uma pessoa ou utensílio real.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-7bccaa3ff3bff5",
+    "category": "Modo Maluco",
+    "subcategory": "Cultura Popular Insólita",
+    "difficulty": 3,
+    "question": "«Quando um burro fala, o outro baixa as orelhas» é uma maneira coloquial de pedir quê?",
+    "options": [
+      "Que todos falem ao mesmo tempo",
+      "Que a conversa termine necessariamente",
+      "Que os outros ouçam sem interromper",
+      "Que os animais sejam treinados"
+    ],
+    "correctAnswer": 2,
+    "explanation": "A expressão é usada para pedir silêncio enquanto uma pessoa fala.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
+  },
+  {
+    "id": "mm-chaos-v3-5e553641022164",
+    "category": "Modo Maluco",
+    "subcategory": "Cultura Popular Insólita",
+    "difficulty": 3,
+    "question": "«A mentira tem perna curta» associa a mentira a quê?",
+    "options": [
+      "Dificuldade de a sustentar por muito tempo",
+      "Uma deformação física inevitável",
+      "Uma prova desportiva",
+      "Uma vantagem garantida"
+    ],
+    "correctAnswer": 0,
+    "explanation": "O ditado evoca a ideia de que mentiras acabam por ser descobertas.",
+    "tema": "Modo Maluco",
+    "temaSlug": "modo-maluco",
+    "status": "approved",
+    "ativa": true,
+    "versao": 3
   }
 ]
