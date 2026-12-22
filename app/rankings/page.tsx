@@ -55,10 +55,11 @@ function Podium({players,mode,uid,onSelect}:{players:RankingPlayer[];mode:ArenaM
         const tint=['#ffdc89','#b5deff','#ff9e72'][i];
         return <article key={rank} className="ap-finalist" data-rank={rank} data-vacant={!p} style={{'--ap-metal':tint} as React.CSSProperties}>
           <div className="ap-finalist-back" aria-hidden="true"/>
-          <span className="ap-rank-watermark" aria-hidden="true">0{rank}</span>
-          <div className="ap-finalist-label"><span>{rank===1?'CAMPEÃO':rank===2?'VICE-CAMPEÃO':'TERCEIRO LUGAR'}</span><b>#{String(rank).padStart(2,'0')}</b></div>
+          
+          <div className="ap-finalist-label"><span>{rank===1?'CAMPEÃO':rank===2?'VICE-CAMPEÃO':'TERCEIRO LUGAR'}</span></div>
           <div className="ap-portrait-scene">
             <div className="ap-energy-plane" aria-hidden="true"><i/><i/><i/></div>
+            <svg className="ap-laurel" viewBox="0 0 160 120" aria-hidden="true"><g fill="currentColor">{[0,1].map(side=><g key={side} transform={side?"translate(160 0) scale(-1 1)":undefined}><path d="M56 108Q7 82 22 17" fill="none" stroke="currentColor" strokeWidth="1.5"/>{[0,1,2,3,4,5].map(j=><g key={j} transform={`translate(${22+j*j*1.1} ${24+j*12}) rotate(${-25+j*9})`}><path d="M0 0Q-16 -4 -13 -18Q0 -14 0 0Z"/><path d="M0 0Q14 -4 12 -15Q1 -13 0 0Z"/></g>)}</g>)}</g></svg>
             <div className="ap-avatar-orbit">
               {p?<UserAvatar playerId={p.uid} src={p.photoURL} name={p.displayName} equippedFrame={p.equippedFrame} rank={rank} size={rank===1?'lg':'md'} className="ap-portrait" isCurrentUser={current} showBadge={false}/>:<div className="ap-empty-portrait"><Shield size={29}/></div>}
             </div>
@@ -157,6 +158,64 @@ function FinalsStyles(){
     .${s.arena} .${s.tabs}{background:#111823;border:1px solid #ffffff20;box-shadow:none}
     .${s.arena} .${s.tabActive}{background:#21382f;border-color:#76d8ad;box-shadow:none}
     .${s.arena} .${s.boardCount}{background:#17222e;border-color:#ffffff20;box-shadow:none}
+
+    /* AAA Hall of Glory — ranking content only. */
+    .ap-finals{background:radial-gradient(ellipse at 2% 12%,#126b574d,transparent 46%),radial-gradient(ellipse at 100% 50%,#5a236333,transparent 45%),linear-gradient(145deg,#102d37,#07151c 65%,#0a2427);border:1px solid #68e7d486;box-shadow:inset 0 1px 0 #b5fff86b,0 0 20px #28e6bb20,0 16px 38px #0008}
+    .ap-finals-head h3{color:#fff9e8;text-shadow:0 2px 0 #53635b,0 0 15px #8cf7d039}
+    .ap-kicker,.ap-finals-caption{color:#b4d7d4}
+    .ap-finals-unit{background:linear-gradient(145deg,#393019,#10191d);border-color:#eac36e88;box-shadow:inset 0 1px 0 #ffe2a554}
+    .ap-finalist,.ap-finalist[data-rank="1"]{--ap-metal-deep:#76501a;border-color:var(--ap-metal);background:radial-gradient(ellipse at 24% 26%,color-mix(in srgb,var(--ap-metal) 20%,transparent),transparent 57%),radial-gradient(ellipse at 100% 95%,#0c8b6555,transparent 48%),linear-gradient(145deg,#15303a,#07151d 63%,#092b2a);box-shadow:inset 0 1px 0 #fff8,inset 0 0 18px color-mix(in srgb,var(--ap-metal) 15%,transparent),0 0 15px color-mix(in srgb,var(--ap-metal) 23%,transparent),0 8px 18px #0008}
+    .ap-finalist[data-rank="2"]{--ap-metal-deep:#235c91;background:radial-gradient(ellipse at 24% 26%,#3679be55,transparent 62%),linear-gradient(145deg,#173e51,#081521 70%)}
+    .ap-finalist[data-rank="3"]{--ap-metal-deep:#8d3e1a;background:radial-gradient(ellipse at 24% 26%,#b9673155,transparent 62%),linear-gradient(145deg,#382c29,#101720 70%)}
+    .ap-finalist-back{z-index:-1;mask-image:none;opacity:.8;background:linear-gradient(125deg,transparent 15%,#7affd31c 29%,transparent 31%,transparent 62%,#ca79f82a 64%,transparent 67%),radial-gradient(circle at 17% 21%,#fff5cd 0 1px,transparent 2px),radial-gradient(circle at 76% 75%,var(--ap-metal) 0 1px,transparent 2px);background-size:auto,53px 61px,79px 87px}
+    .ap-finalist::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(112deg,transparent 32%,#ffffff22 48%,transparent 60%);transform:translateX(-105%);animation:apLuxurySweep 8s ease-in-out infinite}
+    .ap-finalist[data-rank="2"]::after{animation-delay:-2.7s}.ap-finalist[data-rank="3"]::after{animation-delay:-5.4s}
+    .ap-finalist-label{color:var(--ap-metal);text-shadow:0 0 9px color-mix(in srgb,var(--ap-metal) 45%,transparent)}
+    .ap-avatar-orbit{border:2px solid var(--ap-metal);background:#091820;box-shadow:0 0 0 4px var(--ap-metal-deep),0 0 0 5px var(--ap-metal),0 0 24px color-mix(in srgb,var(--ap-metal) 55%,transparent),inset 0 0 12px var(--ap-metal)}
+    .ap-avatar-orbit::before{inset:-9px;border-width:2px;filter:drop-shadow(0 0 4px var(--ap-metal))}
+    .ap-avatar-orbit::after{content:"";position:absolute;inset:-12px;border:1px dashed var(--ap-metal);border-radius:50%;opacity:.6;animation:apOrbit 13s linear infinite reverse;pointer-events:none}
+    .ap-laurel{position:absolute;width:min(100%,170px);height:auto;z-index:1;top:3%;color:var(--ap-metal);filter:drop-shadow(0 2px 1px var(--ap-metal-deep)) drop-shadow(0 0 6px var(--ap-metal));pointer-events:none;opacity:.9}
+    .ap-finalist[data-rank="1"] .ap-laurel{width:min(115%,230px);top:0}
+    .ap-finalist[data-vacant="true"] .ap-laurel{opacity:.2}
+    .ap-finalist[data-vacant="true"]::after,.ap-finalist[data-vacant="true"] .ap-avatar-orbit::after{animation:none}
+    .ap-prism{filter:drop-shadow(0 8px 5px #000b) drop-shadow(0 0 9px color-mix(in srgb,var(--ap-metal) 60%,transparent))}
+    .ap-finalist-score strong{color:#fff9df;text-shadow:0 2px 0 var(--ap-metal-deep),0 0 12px color-mix(in srgb,var(--ap-metal) 52%,transparent)}
+    .ap-finalist-foot{border-top-color:color-mix(in srgb,var(--ap-metal) 35%,transparent)}
+    .ap-finalist-foot button{border-color:color-mix(in srgb,var(--ap-metal) 55%,transparent);background:linear-gradient(145deg,#254145,#09161d)}
+    .${s.arena} .${s.hero}{border:1px solid #ffdb86;box-shadow:inset 0 0 0 2px #e6b95038,inset 0 0 25px #f4bc4c1f,0 0 20px #efc76b30,0 10px 24px #0008}
+    .${s.arena} .${s.heroImage}{background:linear-gradient(90deg,#061721ef 0%,#091d24a8 42%,#09262722 100%),url('/images/lobby-armilar-landscape.webp') center/cover}
+    .${s.arena} .${s.hero}::before{background:radial-gradient(ellipse at 85% 30%,#ffbe5e70,transparent 45%),linear-gradient(120deg,transparent 25%,#32ffc22d 43%,transparent 47%,#f769ac20 74%,transparent 80%);animation:apLuxuryAura 6s ease-in-out infinite alternate}
+    .${s.arena} .${s.hero}::after{width:55%;height:2px;background:linear-gradient(90deg,transparent,#48ffcb,#ffe6a1,transparent);box-shadow:0 0 12px #fff0a0;animation:apLuxuryEdge 5s ease-in-out infinite alternate;pointer-events:none}
+    .${s.arena} .${s.hero} h1 em{background:linear-gradient(#fff9dc,#ffe3a1 38%,#e0a13c 72%,#fff0ac);background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 9px #f8b84080)}
+    .${s.arena} .${s.heroArt} .${s.heroTrophy}{filter:drop-shadow(0 0 18px #ffd36ba0) drop-shadow(0 10px 9px #0009)}
+    .${s.arena} .${s.shareAction}{background:linear-gradient(120deg,#4fffc6,#aaff87)!important;border-color:#d1ffb7!important;box-shadow:inset 0 1px 0 #fff9,0 0 15px #42fbc75c!important}
+    .${s.arena} .${s.tabs},.${s.arena} .${s.boardCount}{background:linear-gradient(145deg,#153c40,#071820);border-color:#6ce4d56e;box-shadow:inset 0 1px 0 #d9ffec35,0 0 12px #50e8bb1a}
+    .${s.arena} .${s.tabActive}{background:radial-gradient(ellipse at 50% 100%,#1bdc8d66,transparent 75%),linear-gradient(145deg,#185947,#07382d);border-color:#74ffcb;box-shadow:inset 0 0 12px #40ffc350,0 0 10px #33ff9d30;color:#e5fff0}
+    .${s.arena} .${s.tabActive} svg{color:#85ffcd}
+    .${s.arena} .${s.tabActive}::after{background:#a1ffdb;box-shadow:0 0 12px #7bffbe}
+    .${s.arena} .${s.personal},.${s.arena} .${s.table},.${s.arena} .${s.districtPreview}{background:radial-gradient(ellipse at 95% 0%,#13734c48,transparent 49%),linear-gradient(145deg,#102e36,#061820 70%);border:1px solid #60d9c67a;box-shadow:inset 0 1px 0 #baffec40,0 0 16px #2bfbb71a,0 10px 24px #0007}
+    .${s.arena} .${s.personalIdentity}{background:linear-gradient(105deg,#164759,#0a252f 60%,#16473a);border:1px solid #62e4e6ab;box-shadow:inset 0 1px 0 #c6fffb48,0 0 13px #40d9ea29}
+    .${s.arena} .${s.personalIdentity}::before{display:block;animation:apLuxurySweep 6s ease-in-out infinite}
+    .${s.arena} .${s.personalStats}>div{background:radial-gradient(ellipse at 50% 100%,var(--tileDeep),transparent 80%),linear-gradient(145deg,#18313b,#081820);border:1px solid var(--tile);box-shadow:inset 0 1px 0 #fff4,0 0 12px color-mix(in srgb,var(--tile) 25%,transparent),0 4px 0 #050d13;min-height:100px}
+    .${s.arena} .${s.personalStats}>div::after{display:block}
+    .${s.arena} .${s.personalStats}>div svg{animation:gloryFloat 4s ease-in-out infinite;filter:drop-shadow(0 0 6px var(--tile))}
+    .${s.arena} .${s.tableTitle}{background:radial-gradient(ellipse at 50% 0%,#b88c3838,transparent 70%),linear-gradient(100deg,#123b3b,#081c24);border-color:#d0ad6666}
+    .${s.arena} .${s.tableTitle} strong{color:#fff1c6;text-shadow:0 0 10px #f9d07142}
+    .${s.arena} .${s.tableTools},.${s.arena} .${s.tableLegend}{background:#091e27;border-color:#5ad8c52b}
+    .${s.arena} .${s.viewButtons},.${s.arena} .${s.search}{background:#08222b;border-color:#68d5e174;box-shadow:inset 0 1px 0 #eafffb17}
+    .${s.arena} .${s.viewButtons} button[aria-pressed=true]{background:linear-gradient(125deg,#197b5d,#0c493c);box-shadow:inset 0 0 0 1px #8affca,0 0 9px #37eab750}
+    .${s.arena} .${s.rows}{padding:5px 8px 9px;display:grid;gap:7px}
+    .${s.arena} .${s.row},.${s.arena} .${s.row}:nth-child(even){isolation:isolate;border:1px solid #cbb57a9c;border-radius:12px;overflow:hidden;background:linear-gradient(125deg,#173b42,#091d26 64%,#16362e);box-shadow:inset 0 1px 0 #ffe7b33d,0 3px 8px #0006}
+    .${s.arena} .${s.row}::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(118deg,transparent 28%,#62ffe418 47%,transparent 52%,#de64ff20 70%,transparent 75%);opacity:.8}
+    .${s.arena} .${s.row}:hover,.${s.arena} .${s.currentRow},.${s.arena} .${s.currentRow}:nth-child(even){border-color:#72ffd0;background:linear-gradient(110deg,#1d5145,#0b2530);box-shadow:inset 3px 0 #6affc5,0 0 10px #40e9ac33}
+    .${s.arena} .${s.rowRank}{border-color:#e2c47a75;background:linear-gradient(145deg,#2c4e51,#0c202a);box-shadow:inset 0 1px 0 #fff4;color:#edf8ec}
+    .${s.arena} .${s.rowScore} strong{color:#ffe49d;text-shadow:0 0 8px #e9b64d40}
+    .${s.arena} .${s.rowAvatar}{filter:drop-shadow(0 0 3px #63efd275)}
+    @keyframes apLuxurySweep{0%,22%{transform:translateX(-105%)}70%,100%{transform:translateX(105%)}}
+    @keyframes apLuxuryAura{from{opacity:.55}to{opacity:1}}
+    @keyframes apLuxuryEdge{from{transform:translateX(-55%);opacity:.6}to{transform:translateX(15%);opacity:1}}
+    @media(max-width:380px){.${s.arena} .${s.rows}{padding-inline:4px}.${s.arena} .${s.row}{gap:6px;padding-inline:6px}.ap-laurel{width:min(100%,145px)}}
+    @media(prefers-reduced-motion:reduce){.${s.arena} *, .${s.arena} *::before,.${s.arena} *::after{animation:none!important;transition:none!important}}
   `}</style>
 }
 
@@ -252,7 +311,7 @@ export default function RankingsPage() {
   }
 
   return <div className={s.shell}><SiteHeader/>
-    <main className={s.arena} data-ranking-design="hall-finals-v4"><FinalsStyles/>
+    <main className={s.arena} data-ranking-design="hall-finals-aaa-v5"><FinalsStyles/>
       <header className={s.hero}>
         <div className={s.heroImage} aria-hidden="true"/>
         <div className={s.flagRail} aria-hidden="true"/>
