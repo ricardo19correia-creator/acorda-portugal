@@ -21,5 +21,6 @@ scripts/*
 !scripts/test-title-art.cjs
 !scripts/test_future_play_stage.cjs
 !scripts/test-result-themes.cjs
+!scripts/test-retired-future-competition.cjs
 *.log
 public/downloads/*.apk
