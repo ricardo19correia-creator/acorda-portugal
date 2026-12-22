@@ -1,0 +1,41 @@
+/** Materialise the versioned visual quiz image archive, verifying every asset. */
+const fs = require('node:fs')
+const path = require('node:path')
+const { createHash } = require('node:crypto')
+const assert = require('node:assert/strict')
+const root = path.join(__dirname, '..')
+const archive = path.join(root, 'data', 'visual-assets-20261222')
+const index = JSON.parse(fs.readFileSync(path.join(archive, 'index.json'), 'utf8'))
+const sha = bytes => createHash('sha256').update(bytes).digest('hex')
+const parts = index.parts.map((part) => {
+  assert.match(part.filename, /^part-\d{2}\.bin$/)
+  const bytes = fs.readFileSync(path.join(archive, part.filename))
+  assert.equal(bytes.length, part.length)
+  assert.equal(sha(bytes), part.sha256)
+  return bytes
+})
+const payload = Buffer.concat(parts)
+const seen = new Set()
+const manifest = JSON.parse(fs.readFileSync(path.join(root,'lib','data','visual-photos.json'),'utf8'))
+assert.equal(index.images.length, 383)
+assert.equal(manifest.length, 473)
+let nextOffset=0
+for(const image of index.images) {
+  assert.match(image.filename,/^apv-\d{3}\.webp$/)
+  assert.ok(!seen.has(image.filename))
+  assert.equal(image.offset,nextOffset)
+  assert.ok(image.length>12)
+  const bytes=payload.subarray(image.offset,image.offset+image.length)
+  assert.equal(bytes.length,image.length)
+  assert.equal(sha(bytes),image.sha256)
+  assert.equal(bytes.subarray(0,4).toString(),'RIFF')
+  assert.equal(bytes.subarray(8,12).toString(),'WEBP')
+  assert.ok(manifest.some(p=>p.image==='/visual/'+image.filename))
+  const dest=path.join(root,'public','visual',image.filename)
+  fs.mkdirSync(path.dirname(dest), {recursive:true})
+  fs.writeFileSync(dest,bytes)
+  nextOffset+=image.length
+  seen.add(image.filename)
+}
+assert.equal(nextOffset,payload.length)
+console.log('PASS: materialized 383 licensed visual image assets')

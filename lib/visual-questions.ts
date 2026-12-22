@@ -2,7 +2,10 @@
  * Keep these IDs and image paths stable: completed offline matches are validated server-side.
  */
 import type { Question } from '@/src/types/quiz'
-import photos from '@/lib/data/visual-photos.json'
+import rawPhotos from '@/lib/data/visual-photos.json'
+
+type VisualPhoto = { id: string; subcategory: string; answer: string; image: string; sourceUrl: string; difficulty?: Question['difficulty']; alternatives?: string[]; prompt?: string; verifiedAt?: string }
+const photos = rawPhotos as VisualPhoto[]
 
 export const VISUAL_CATEGORY = 'desafio-visual'
 export const VISUAL_SUBTHEMES = ['que-lugar-e-este', 'bandeiras', 'gastronomia-visual', 'monumentos-visual', 'onde-fica-visual', 'imagens-animais'] as const
@@ -61,9 +64,9 @@ export function sequenceChallenge(index: number) {
   return { directions, choices, answer: choices.indexOf(directions[3]) + 1, shape: Math.floor(index / 8) }
 }
 
-function question(id: string, subcategory: string, prompt: string, answer: string, alternatives: string[], image: string, seed: number, source: string): Question {
+function question(id: string, subcategory: string, prompt: string, answer: string, alternatives: string[], image: string, seed: number, source: string, difficulty: Question['difficulty'] = 2, verifiedAt = '2026-12-06'): Question {
   const options = visualShuffle([answer, ...visualShuffle([...new Set(alternatives.filter(a => a !== answer))], seed).slice(0, 3)], seed + 175) as Question['options']
-  return { id: `ap-visual-${id}`, category: VISUAL_CATEGORY, subcategory, question: prompt, options, correctAnswer: options.indexOf(answer), difficulty: 2, explanation: `Resposta correta: ${answer}.`, image, type: 'visual', source, verifiedAt: '2026-12-06', active: true, version: 1, status: 'published' }
+  return { id: `ap-visual-${id}`, category: VISUAL_CATEGORY, subcategory, question: prompt, options, correctAnswer: options.indexOf(answer), difficulty, explanation: `Resposta correta: ${answer}.`, image, type: 'visual', source, verifiedAt, active: true, version: 1, status: 'published' }
 }
 
 const prompts: Record<string, string> = {
@@ -74,10 +77,12 @@ const prompts: Record<string, string> = {
   'bandeiras': 'De que país é esta bandeira?',
 }
 
+// Keep the original answer order stable for matches begun before the expansion.
+const originalPhotos = photos.filter(photo => Number(photo.id.split('-').pop()) <= 94)
 const photoQuestions = photos.map((photo, index) => question(
-  photo.id, photo.subcategory, prompts[photo.subcategory], photo.answer,
-  photos.filter(p => p.subcategory === photo.subcategory).map(p => p.answer),
-  photo.image, 1000 + index * 17, photo.sourceUrl,
+  photo.id, photo.subcategory, photo.prompt || prompts[photo.subcategory], photo.answer,
+  photo.alternatives || originalPhotos.filter(p => p.subcategory === photo.subcategory).map(p => p.answer),
+  photo.image, 1000 + index * 17, photo.sourceUrl, photo.difficulty, photo.verifiedAt,
 ))
 
 const mapQuestions = [

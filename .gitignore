@@ -40,3 +40,7 @@ presenter-runtime/
 
 # Neural presenter recordings built from the pinned voice model
 public/assets/presenter/neural-v3/
+
+# Generated from the versioned visual quiz archive before every build.
+/public/visual/apv-09[5-9].webp
+/public/visual/apv-[1-9][0-9][0-9].webp
