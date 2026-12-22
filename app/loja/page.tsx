@@ -13,6 +13,7 @@ import { updateProfile } from 'firebase/auth'
 import { savePlayerIdentity } from '@/lib/profile-identity'
 import { cn } from '@/lib/utils'
 import { avatarShopList, type AvatarItem, type AvatarRarity, AVATAR_18_CATEGORIES } from '@/data/shopAvatars'
+import { TechnicianPortrait } from '@/components/ui/TechnicianPortrait'
 import {
   getAvatarById,
   getAvatarImage,
@@ -123,8 +124,9 @@ const AVATAR_SHOP_ITEMS: ShopItem[] = avatarShopList.map((av) => ({
   avatarCategoryLabel: av.categoryTitle,
   rarity: av.rarity,
   description: av.description,
-  price: av.price !== null ? (av.price === 0 ? 'GRÁTIS' : `${av.price.toLocaleString('pt-PT')} Acordas`) : 'POR MÉRITO',
+  price: av.priceEur !== undefined ? `${av.priceEur.toFixed(2).replace('.', ',')} €` : av.price !== null ? (av.price === 0 ? 'GRÁTIS' : `${av.price.toLocaleString('pt-PT')} Acordas`) : 'POR MÉRITO',
   priceValue: av.price ?? 0,
+  isRealMoney: av.priceEur !== undefined,
   isExclusive: av.isExclusive,
   unlockCondition: av.unlockCondition,
   icon: av.icon,
@@ -1413,7 +1415,7 @@ function LojaContent() {
     if (shopQuery && !foldShopSearch([item.name,item.description,item.rarity,item.avatarCategoryLabel].filter(Boolean).join(' ')).includes(foldShopSearch(shopQuery))) return false
     const owned = isItemUnlocked(item)
     if (shopAvailability === 'por-adquirir' && owned) return false
-    if (shopAvailability === 'acessivel' && !owned && (item.isExclusive || (!signedIn && item.priceValue>0) || item.priceValue>userBalance)) return false
+    if (shopAvailability === 'acessivel' && !owned && (item.isExclusive || item.isRealMoney || (!signedIn && item.priceValue>0) || item.priceValue>userBalance)) return false
     if (activeTab === 'todos') return true
     if (activeTab === 'avatars') {
       if (item.category !== 'avatars') return false
@@ -1911,7 +1913,9 @@ function LojaContent() {
                       </div>{eligibleGoal(item)&&!isUnlocked&&<GoalButton id={item.id} name={item.name} selected={goalId===item.id} onSelect={selectGoal}/>}</div>
 
                       {/* Image / Preview de Molduras Vivas AAA */}
-                      {item.category === 'molduras' ? (
+                      {item.id === 'avatar_15' ? (
+                        <div className="relative aspect-square w-full overflow-hidden rounded-full mb-3"><TechnicianPortrait alt={item.name} /></div>
+                      ) : item.category === 'molduras' ? (
                         <div className={storeStyles.frameStage}>
                           <div className={storeStyles.framePortrait}>
                             <UserAvatar avatarUrl={previewAvatarId === 'equipped' ? equippedAvatar : REAL_AVATARS.find(a=>a.id===previewAvatarId)?.image || equippedAvatar} activeFrame={item.id} size="xl" showBadge={false}/>
@@ -2102,7 +2106,7 @@ function LojaContent() {
 
                           <button
                             type="button"
-                            disabled={signedIn && !isUnlocked && item.priceValue>0 && (!walletLoaded || userBalance<item.priceValue)}
+                            disabled={!isUnlocked && (item.isRealMoney || (signedIn && item.priceValue>0 && (!walletLoaded || userBalance<item.priceValue)))}
                             onClick={() => signedIn ? handleAction(item) : router.push('/entrar')}
                             className={`cursor-pointer rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wider transition-all duration-200 active:scale-95 z-20 ${
                               isEquipped
@@ -2114,7 +2118,7 @@ function LojaContent() {
                                 : 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-[0_0_10px_rgba(245,158,11,0.3)]'
                             }`}
                           >
-                            {!signedIn ? 'Iniciar sessão' : isEquipped ? 'Equipado' : isUnlocked ? 'Equipar' : item.price === 'GRÁTIS' ? 'Ativar grátis' : !walletLoaded ? 'A carregar…' : userBalance<item.priceValue ? 'Saldo insuficiente' : 'Comprar'}
+                            {!isUnlocked && item.isRealMoney ? 'Em breve' : !signedIn ? 'Iniciar sessão' : isEquipped ? 'Equipado' : isUnlocked ? 'Equipar' : item.price === 'GRÁTIS' ? 'Ativar grátis' : !walletLoaded ? 'A carregar…' : userBalance<item.priceValue ? 'Saldo insuficiente' : 'Comprar'}
                           </button>
                         </div>
                       )}
