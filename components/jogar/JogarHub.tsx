@@ -134,7 +134,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
   }, [])
 
   const handleAction = useCallback((route: string, isMatchAction = false, actionId = 'action') => {
-    if (!user && !route.startsWith('/jogar/competitivo')) { requireSignIn(route); return }
+    if (!user) { requireSignIn(route); return }
     setLoadingAction(actionId)
     if (isMatchAction && onStartClassicMatch && route.includes('desafio-nacional')) {
       onStartClassicMatch(safeRandomUUID())

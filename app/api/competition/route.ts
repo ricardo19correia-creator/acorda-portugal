@@ -1,25 +1,23 @@
-import { matchStartBlock } from '@/lib/admin-game-settings'
 import { NextResponse } from 'next/server'
 import { getAdminFirestore } from '@/lib/firebase-admin'
 import { verifyPlayerSession } from '@/lib/exclusive-session'
-import { competitionBoard, matchmaking, operateMatch, daily, clubs, claimWeek, friendship } from '@/lib/competition-server'
+import { matchmaking, operateMatch, daily, clubs, claimWeek, friendship } from '@/lib/competition-server'
 export const dynamic='force-dynamic'
 export const runtime='nodejs'
 const headers={'Cache-Control':'private, no-store'}
 export async function GET(){
-  try{return NextResponse.json(await competitionBoard(getAdminFirestore()),{headers})}
-  catch{return NextResponse.json({error:'Competições temporariamente indisponíveis.'},{status:503,headers})}
+  return NextResponse.json({error:'A Competição Nacional deixou de estar disponível.'},{status:410,headers})
 }
 export async function POST(req:Request){
   try{
+    const body=await req.json()
+    // No new entries in this retired competition. Existing games, cancellations and earned claims remain settleable.
+    if(!body || body.mode==='board' || (body.mode==='queue'&&['search','create','join'].includes(body.action)) || (body.mode==='daily'&&body.action==='start') || (body.mode==='clubs'&&['create','join'].includes(body.action)) || (body.mode==='friends'&&['add'].includes(body.action)))return NextResponse.json({error:'A Competição Nacional deixou de estar disponível.'},{status:410,headers})
     const identity=await verifyPlayerSession(req)
     if(!identity)return NextResponse.json({error:'Inicia sessão para participar.'},{status:401,headers})
-    const body=await req.json()
-    if((body.mode==='queue'&&['search','create','join'].includes(body.action))||(body.mode==='daily'&&body.action==='start')){const blocked=await matchStartBlock(body.mode==='queue');if(blocked)return NextResponse.json({error:blocked},{status:503,headers})}
     const db=getAdminFirestore(),uid=identity.uid
     let result:any
     switch(body.mode){
-      case 'board':result=await competitionBoard(db,uid);break
       case 'queue':if(!['search','cancel','create','join','resume'].includes(body.action))throw new Error('Ação inválida.');result=await matchmaking(db,uid,body.action,body);break
       case 'match':if(!['poll','answer','surrender'].includes(body.action))throw new Error('Ação inválida.');result=await operateMatch(db,uid,body);break
       case 'daily':if(!['start','answer'].includes(body.action))throw new Error('Ação inválida.');result=await daily(db,uid,body);break

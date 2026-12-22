@@ -99,7 +99,7 @@ export default function PlayerProfileModal({player,isOpen,onClose,onChallenge}:P
         <div className={s.infoGrid}><Metric icon={<Trophy/>} label="Ranking nacional" value={rankLabel(rank)}/><Metric icon={<MapPin/>} label="Ranking do distrito" value={rankLabel(districtRank)}/><Metric icon={<CalendarDays/>} label="Entrada no jogo" value={joined}/><Metric icon={<Medal/>} label="Moldura equipada" value={player.equippedFrame?<span className={s.miniFrame}><UserAvatar playerId={player.id} src={player.avatarUrl} name={player.username} equippedFrame={player.equippedFrame} size="sm"/></span>:'Padrão'}/></div>
         {player.rankingPartial&&<p className={s.fine}>Posições provisórias: classificação parcial.</p>}
       </div>
-      <footer className={s.footer}>{self?<Link className={s.cta} href="/perfil"><Shield size={20}/> O meu perfil</Link>:onChallenge?<button className={s.cta} onClick={()=>onChallenge(player.id)}><Swords size={20}/> Desafiar para duelo 1v1</button>:<Link className={s.cta} href="/jogar/competitivo"><Swords size={20}/> Desafiar para duelo 1v1</Link>}{!self&&!onChallenge&&<small>Cria uma sala privada e partilha o convite com o jogador.</small>}</footer>
+      <footer className={s.footer}>{self?<Link className={s.cta} href="/perfil"><Shield size={20}/> O meu perfil</Link>:onChallenge?<button className={s.cta} onClick={()=>onChallenge(player.id)}><Swords size={20}/> Desafiar para duelo 1v1</button>:<Link className={s.cta} href="/jogadores"><Swords size={20}/> Procurar adversários 1v1</Link>}{!self&&!onChallenge&&<small>Escolhe um jogador disponível na lista de adversários.</small>}</footer>
     </div>
   </div>
 }

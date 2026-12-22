@@ -257,7 +257,7 @@ export default function RankingsPage() {
         <div className={s.heroImage} aria-hidden="true"/>
         <div className={s.flagRail} aria-hidden="true"/>
         <div className={s.heroContent}>
-          <div className={s.eyebrow}><span className={s.liveDot}/> DESAFIO NACIONAL <span className={s.heroDivider}/> LIGA OFICIAL</div>
+          <div className={s.eyebrow}><span className={s.liveDot}/> DESAFIO NACIONAL <span className={s.heroDivider}/> CLASSIFICAÇÃO OFICIAL</div>
           <h1><span>HALL DA</span> <em>GLÓRIA</em></h1>
           <p>Conquista o topo. Deixa a tua marca.</p>
         </div>
@@ -268,7 +268,6 @@ export default function RankingsPage() {
             <button type="button" onClick={()=>setSharing(true)} className={s.shareAction} aria-label="Partilhar o meu progresso" title="Partilhar o meu progresso"><Share2 size={18}/><span>Partilhar glória</span></button>
         </div>
       </header>
-      <div className={s.heroActions} style={{position:'relative',bottom:'auto',left:'auto',margin:'12px 0',display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',maxWidth:'none'}}><Link className={s.goldButton} href="/competicao?tab=liga"><Swords size={16}/> Liga Portuguesa</Link><Link className={s.outlineButton} href="/competicao?tab=distritos"><Flag size={16}/> Guerra semanal</Link></div>
       <nav className={s.tabs} aria-label="Modalidades de ranking">
         {tabs.map(({id,label,icon:Icon})=><button key={id} type="button" aria-pressed={mode===id} className={mode===id?s.tabActive:s.tab} onClick={()=>switchMode(id)}><Icon/><span>{label}</span></button>)}
       </nav>
@@ -279,7 +278,7 @@ export default function RankingsPage() {
         <div className={s.layout}>
           <div className={s.competition}>
             {mode==='distrito'&&<TerritoryConquest cards={districts} selected={district} own={own} home={home} signedIn={!!user} authResolved={authResolved} partial={board.partial} stale={error} timestamp={board.timestamp} onSelect={chooseDistrict} onPlayer={selectPlayer} onStandings={()=>standingsRef.current?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'})}/>}
-            <div className={s.boardHeader} ref={standingsRef} style={{scrollMarginTop:90}}><div><span className={s.smallCaps}>{mode==='duelos'?'ARENA 1V1':mode==='distrito'?'LIGA DISTRITAL':'CAMPEONATO PORTUGUÊS'}</span><h2>{mode==='duelos'?'Mestres do Duelo':mode==='distrito'?district:'Elite Nacional'}</h2></div><div className={s.boardCount}><span className={s.boardCountIcon}><Users size={18}/></span><div><strong>{amount(ranked.length)}</strong><small>Jogadores</small></div></div></div>
+            <div className={s.boardHeader} ref={standingsRef} style={{scrollMarginTop:90}}><div><span className={s.smallCaps}>{mode==='duelos'?'DUELOS HISTÓRICOS':mode==='distrito'?'CLASSIFICAÇÃO DISTRITAL':'CLASSIFICAÇÃO NACIONAL'}</span><h2>{mode==='duelos'?'Mestres do Duelo':mode==='distrito'?district:'Elite Nacional'}</h2></div><div className={s.boardCount}><span className={s.boardCountIcon}><Users size={18}/></span><div><strong>{amount(ranked.length)}</strong><small>Jogadores</small></div></div></div>
             {!searching&&!nearby&&ranked.length>0&&<Podium players={ranked.slice(0,3)} mode={mode} uid={user?.uid} onSelect={selectPlayer}/>}
             <div className={s.personalMobile}><PersonalCard own={own} ownRegional={ownRegional} ownDuel={ownDuel} personal={personal} rival={rival} distance={distance} mode={mode} signedIn={!!user} authResolved={authResolved} onNearby={()=>{setNearby(true);setQuery('');setVisible(12)}} partial={board.partial}/></div>
             <section className={s.table} aria-label="Classificação de jogadores">
@@ -313,7 +312,7 @@ function PersonalCard({own,ownRegional,ownDuel,personal,rival,distance,mode,sign
   return <section className={s.personal}>
     <div className={s.personalHeading}><span className={s.personalIcon}><Target size={20}/></span><div><strong>A tua posição</strong><small>O teu percurso na liga</small></div>{own&&<Movement player={own}/>}</div>
     {!authResolved?<div className={s.join}><p>A sincronizar a tua conta…</p></div>:!signedIn?<div className={s.join}><div><strong>Faz história.</strong><p>Entra para ver a tua classificação.</p></div><Link className={s.goldButton} href="/entrar?redirect=/rankings">Entrar <ArrowRight size={15}/></Link></div>:
-      !own?<div className={s.join}><div><strong>Ainda sem posição disponível</strong><p>Joga uma partida e volta à liga.</p></div><Link className={s.goldButton} href="/jogar">Jogar <ArrowRight size={15}/></Link></div>:
+      !own?<div className={s.join}><div><strong>Ainda sem posição disponível</strong><p>Joga uma partida e volta à classificação.</p></div><Link className={s.goldButton} href="/jogar">Jogar <ArrowRight size={15}/></Link></div>:
       <>
         <div className={s.personalIdentity}><UserAvatar playerId={own.uid} src={own.photoURL} name={own.displayName} size="sm" equippedFrame={own.equippedFrame} isCurrentUser showBadge={false}/><div><strong>{own.displayName}</strong><small>{own.district||'Portugal'} · NV. {own.level}</small>{own.title&&<LivingTitle title={own.title}/>}</div><span className={s.yourScore}>{amount(own.xp)} <small>XP</small></span></div>
         <div className={s.personalStats}><div><Trophy size={16}/><span>NACIONAL</span><strong>{formatPosition(own.pos)}</strong></div><div><Flag size={16}/><span>DISTRITO</span><strong>{formatPosition(ownRegional?.pos)}</strong></div><div><Swords size={16}/><span>DUELOS</span><strong>{formatPosition(ownDuel?.pos)}</strong></div></div>

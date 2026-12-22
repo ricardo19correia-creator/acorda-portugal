@@ -30,9 +30,9 @@ function load(id, from) {
   assert.equal(response.status, 200)
   const body = await response.json()
   assert.equal(body.success, true)
-  assert.equal(body.categories['desafia-o-futuro'], 0)
+  assert.ok(!Object.hasOwn(body.categories,'desafia-o-futuro'))
   assert.ok(body.categories['desafio-visual'] > 0)
-  assert.equal(Object.keys(body.categories).length, MAIN_CATEGORIES.length + 1)
+  assert.equal(Object.keys(body.categories).length, MAIN_CATEGORIES.length)
   for (const {slug} of MAIN_CATEGORIES) {
     const pool = registry.getTemaCompleto(slug)
     const playable = isVisualCategory(slug) ? visualQuestionPool(undefined, pool) : pool.filter(q => !isVisualCategory(q.category))
@@ -44,6 +44,6 @@ function load(id, from) {
   }
   const sample = registry.getTemaCompleto('portugal').find(q=>eligibleQuestion(q))
   assert.equal(uniquePlayableQuestions([sample, sample, {...sample,id:'draft',status:'draft'}, {...sample,id:'expired',validUntil:'2000-01-01'}]).length, 1)
-  console.log('PASS: catalog shows the official eligible set, excluding expired and duplicate questions; Future has zero available predictions.')
+  console.log('PASS: catalog shows the official eligible set, excluding expired and duplicate questions; Future is no longer a playable category.')
   console.log(JSON.stringify(body.categories))
 })().catch(err=>{console.error(err);process.exitCode=1})

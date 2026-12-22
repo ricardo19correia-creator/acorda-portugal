@@ -310,7 +310,7 @@ function JogarContainer() {
   }
 
   if(futureCategory) return <main className="grid min-h-[50dvh] place-items-center text-white">
-    <a href={FUTURE_CATEGORY.href}>Abrir Desafia o Futuro</a>
+    <a href={FUTURE_CATEGORY.href}>Ver o próximo evento</a>
   </main>
 
   if(isMatch&&user&&(gameGate?.key!==gateKey||gameGate.blocked)){

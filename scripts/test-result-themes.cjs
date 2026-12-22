@@ -5,7 +5,7 @@ for(const mode of ['district','city','visual','academy','event','duel','competit
 assert(!stage.includes('Trophy'))
 assert(stage.includes('data-theme={theme}'))
 assert(solo.includes('theme={theme}')&&duel.includes('theme="duel"'))
-assert(competitive.includes('theme="competitive"')&&future.includes('theme="future"'))
+assert(competitive.includes("redirect('/jogar/duelo')")&&future.includes('theme="future"'))
 assert(css.includes('prefers-reduced-motion')&&css.includes('100dvh'))
 for(const art of ['national-crest','laurel'])assert(read('public/images/results/'+art+'.svg').startsWith('<svg'))
 console.log('PASS: shared result-stage theme coverage, no central trophy, local heraldic assets and reduced-motion support')
