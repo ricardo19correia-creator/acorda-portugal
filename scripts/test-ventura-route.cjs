@@ -49,14 +49,14 @@ async function run(){
   const setup={mode:'solo',matchId:'archive-live',index:0,contactId:'AID_019',
     question:{...q,category:'portugal-politico'}}
   const originalFetch=global.fetch
-  let mockCalls=0, noSpeech=false
+  let mockCalls=0, noSpeech=false, heardPhrase='Qual é a resposta?'
   global.fetch=async (url,options)=>{
     mockCalls++
     if(noSpeech&&url.endsWith('/v4/ai/transcription-model'))return Response.json({text:''})
     assert.match(url,/\/v1\/chat\/completions$/)
     const request=JSON.parse(options.body)
     assert.equal(request.messages[1].content[0].type,'input_audio')
-    return Response.json({choices:[{message:{content:JSON.stringify({heard:noSpeech?'':'Qual é a resposta?',intent:'help'})}}]})
+    return Response.json({choices:[{message:{content:JSON.stringify({heard:noSpeech?'':heardPhrase,intent:'help'})}}]})
   }
   try{
     const prep=await request({action:'prepare-live',...setup})
@@ -82,10 +82,13 @@ async function run(){
     const explain=await request({action:'live-turn',callId:first.callId,text:'Porque essa opção?'})
     assert.match(explain.text,/Lisboa é a capital/)
     assert.equal(explain.audio,undefined);assert.equal(explain.archiveClip,'nao-sei-dizer')
+    heardPhrase='Achas que vou ganhar?'
+    const joke=await request({action:'live-turn',callId:first.callId,audio:pcm.toString('base64')})
+    assert.equal(joke.archiveClip,'o-futuro-o-dira');assert.equal(joke.audio,undefined)
     const bye=await request({action:'live-turn',callId:first.callId,text:'Até logo'})
     assert.equal(bye.finished,true)
     assert.equal(bye.audio,undefined);assert.equal(bye.archiveClip,'so-para-terminar')
-    assert.equal(mockCalls,3)
+    assert.equal(mockCalls,4)
   }finally{global.fetch=originalFetch}
   console.log('Passou: preparação, voz do jogador transcrita, nenhuma fala sintetizada, pista e despedida, uma única ajuda descontada.')
 }

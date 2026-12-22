@@ -58,7 +58,18 @@ export function venturaArchiveForIntent(intent:CallIntent, morning=false): Ventu
 }
 // A standalone original letter is selected by the quiz engine, never represented
 // as an answer actually given by the speaker. Never concatenate archived words.
-export function venturaArchiveForGameHint(intent:CallIntent,advice:CallAdvice): VenturaArchiveClip|null {
+const VENTURA_BANTER_EXACT: Record<string,VenturaArchiveClip> = {
+  'achas que vou ganhar':'o-futuro-o-dira',
+  'posso fugir a pergunta':'nao-gosto-de-fugir',
+  'vais facilitar me a vida':'provavelmente',
+  'posso pedir desconto':'nao-concordo',
+}
+export function venturaBanterArchive(input:string):VenturaArchiveClip|undefined {
+  const key=fold(input)
+  return Object.hasOwn(VENTURA_BANTER_EXACT,key)?VENTURA_BANTER_EXACT[key]:undefined
+}
+export function venturaArchiveForGameHint(intent:CallIntent,advice:CallAdvice,heard=''): VenturaArchiveClip|null {
+  if(intent==='banter')return venturaBanterArchive(heard)??venturaArchiveForIntent(intent)
   if(intent==='reason')return 'nao-sei-dizer'
   if(intent==='help'||intent==='confirm'){
     const letters:Record<string,VenturaArchiveClip>={A:'letra-a',B:'letra-b',C:'letra-c',D:'letra-d'}
@@ -179,6 +190,10 @@ export const VENTURA_CALL_GUIDE: readonly { label:string; example:string; intent
   {label:'Pedir a escolha',example:'Qual escolherias?',intent:'help'},
   {label:'Confirmar uma pista',example:'Tens a certeza?',intent:'confirm'},
   {label:'Brincar',example:'Achas que tenho sorte?',intent:'banter'},
+  {label:'Brincar com a vitória',example:'Achas que vou ganhar?',intent:'banter'},
+  {label:'Fugir à pergunta',example:'Posso fugir à pergunta?',intent:'banter'},
+  {label:'Pedir uma facilidade',example:'Vais facilitar-me a vida?',intent:'banter'},
+  {label:'Pedir desconto na brincadeira',example:'Posso pedir desconto?',intent:'banter'},
   {label:'Questionar a escolha',example:'Porque essa opção?',intent:'reason'},
   {label:'Agradecer',example:'Obrigado pela ajuda!',intent:'thanks'},
   {label:'Despedir-se',example:'Até logo!',intent:'goodbye'},
@@ -188,6 +203,7 @@ export const VENTURA_CALL_GUIDE: readonly { label:string; example:string; intent
 export function quickCallIntent(text:string):CallIntent|undefined {
   const t=fold(text)
   if(text===CALL_QUESTION_SHORTCUT)return 'help'
+  if(venturaBanterArchive(text))return 'banter'
   if(/^(?:e |qual e |qual delas |qual escolhes )?a b c (?:ou )?d$/.test(t))return 'help'
   if(/^(adeus|xau|chau|ate logo|ate ja|ate a proxima|desliga|vou desligar|obrigad[oa] adeus|obrigad[oa] ate logo|obrigad[oa] xau|obrigad[oa] chau|obrigad[oa] um abraco|abraco|um abraco|beijinho|ate breve)$/.test(t))return 'goodbye'
   if(/^(ola|viva|bom dia|boa tarde|boa noite|tudo bem|tudo bem contigo|como estas|como vais|como andas|como tens andado|estas bem|eu estou bem|estou bem|estou bem e tu|bem e tu|ola tudo bem|ola tudo bem contigo|ola como estas)$/.test(t))return 'greeting'

@@ -167,7 +167,7 @@ export async function POST(req:Request) {
           tx.update(callRef,{turns:current.turns+1,pendingTurn:null,advice,conversationFinished:response.finished,voicePipeline:response.pipeline,history:[...history,{role:'user',content:response.heard},{role:'assistant',content:response.text}].slice(-6)})
           return LIVE_MAX_TURNS-current.turns-1
         })
-        return NextResponse.json({success:true,heard:response.heard,text:response.text,audio:response.audio,mode:'ai',turnsLeft,finished:response.finished,archiveClip:classified?venturaArchiveForGameHint(classified.intent,advice):undefined})
+        return NextResponse.json({success:true,heard:response.heard,text:response.text,audio:response.audio,mode:'ai',turnsLeft,finished:response.finished,archiveClip:classified?venturaArchiveForGameHint(classified.intent,advice,classified.heard):undefined})
       }catch(error){
         await db.runTransaction(async(tx:any)=>{const c=(await tx.get(callRef)).data();if(c?.pendingTurn?.nonce===nonce)tx.update(callRef,{pendingTurn:null})})
         if(error instanceof CallError)throw error
@@ -190,7 +190,7 @@ export async function POST(req:Request) {
       const advice=resolveCallAdvice(call.question,contact,callId,call.advice)
       tx.update(callRef,{turns:call.turns+1,advice})
       const intent=quickCallIntent(typeof body.text==='string'?body.text.slice(0,500):'')||'help'
-      return {...(isVenturaArchive(contact.id)?{text:venturaGameReply(call.question,advice,intent),archiveClip:venturaArchiveForGameHint(intent,advice)}:recordedCallReply(call.question,contact,advice)),turnsLeft:LUNA_MAX_TURNS-call.turns-1,finished:intent==='goodbye'||call.turns+1>=LUNA_MAX_TURNS}
+      return {...(isVenturaArchive(contact.id)?{text:venturaGameReply(call.question,advice,intent),archiveClip:venturaArchiveForGameHint(intent,advice,typeof body.text==='string'?body.text.slice(0,500):'')}:recordedCallReply(call.question,contact,advice)),turnsLeft:LUNA_MAX_TURNS-call.turns-1,finished:intent==='goodbye'||call.turns+1>=LUNA_MAX_TURNS}
     })
     return NextResponse.json({success:true,mode:'local',...turnData})
   }catch(error){
