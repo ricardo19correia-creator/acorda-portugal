@@ -302,16 +302,16 @@ function LojaContent() {
   }, [])
 
   const [activeTab, setActiveTab] = useState<Category>(() => {
-    if (isStoreTab(tabParam)) {
+    if (isStoreTab(tabParam) && tabParam !== 'destaques') {
       return tabParam
     }
-    return 'destaques'
+    return 'todos'
   })
 
   useEffect(() => {
-    if (isStoreTab(tabParam)) {
+    if (isStoreTab(tabParam) && tabParam !== 'destaques') {
       setActiveTab(tabParam)
-    } else { setActiveTab('destaques') }
+    } else { setActiveTab('todos') }
   }, [tabParam])
 
   const [shopQuery, setShopQuery] = useState('')
@@ -329,7 +329,8 @@ function LojaContent() {
     } catch { setSavedGoal(null) }
   }, [ownerId])
 
-  const navigateShop = (tab: StoreTab, query = '') => {
+  const navigateShop = (requestedTab: StoreTab, query = '') => {
+    const tab = requestedTab === 'destaques' ? 'todos' : requestedTab
     setActiveTab(tab)
     setShopQuery(query)
     setShopSort('catalogo')
@@ -1500,6 +1501,14 @@ function LojaContent() {
         </aside>}
 
 
+        {activeTab === 'todos' && !shopQuery.trim() && (featuredArena || featuredAvatar) && <section aria-label="Peças de destaque diárias">
+            <StoreSectionTitle title="Peças de destaque" description="Novas peças todos os dias, à meia-noite."/>
+            <div className={storeStyles.featureGrid}>
+              {featuredArena && <FeaturedCollection item={featuredArena} eyebrow={featuredArena.rarity || "Arena"} description="Experimenta a arena antes de a adquirir." image={getArenaPresentation(featuredArena.image || featuredArena.shopImage).stage} onOpen={()=>openProduct(featuredArena)} selected={goalId===featuredArena.id} onSelect={selectGoal}/>}
+              {featuredAvatar && <FeaturedCollection item={featuredAvatar} eyebrow={featuredAvatar.rarity || "Avatar"} description="Uma identidade para o teu perfil e as tuas partidas." onOpen={()=>openProduct(featuredAvatar)} selected={goalId===featuredAvatar.id} onSelect={selectGoal}/>}
+            </div>
+        </section>}
+
         {categoryCopy[activeTab] && <>
           <StoreSectionTitle title={categoryCopy[activeTab]!.title} description={categoryCopy[activeTab]!.description}/>
           <StoreSearch query={shopQuery} setQuery={setShopQuery} sort={shopSort} setSort={setShopSort} availability={shopAvailability} setAvailability={setShopAvailability} count={filteredItems.length}/>
@@ -1822,21 +1831,6 @@ function LojaContent() {
               </p>
             </div>
           </div>
-        ) : activeTab === 'destaques' ? (
-          <section aria-label="Destaques da loja">
-            <StoreSectionTitle eyebrow="IDENTIDADE & PRESTÍGIO" title="Peças de destaque" description="Personaliza a tua presença no jogo com artigos permanentes." onMore={()=>navigateShop('todos')} moreLabel="Ver coleção"/>
-            <div className={storeStyles.featureGrid}>
-              {featuredArena && <FeaturedCollection item={featuredArena} eyebrow={featuredArena.rarity || "Arena"} description="Experimenta a arena antes de a adquirir." image={getArenaPresentation(featuredArena.image || featuredArena.shopImage).stage} onOpen={()=>openProduct(featuredArena)} selected={goalId===featuredArena.id} onSelect={selectGoal}/>}
-              {featuredAvatar && <FeaturedCollection item={featuredAvatar} eyebrow={featuredAvatar.rarity || "Avatar"} description="Uma identidade para o teu perfil e as tuas partidas." onOpen={()=>openProduct(featuredAvatar)} selected={goalId===featuredAvatar.id} onSelect={selectGoal}/>}
-            </div>
-            <div className={storeStyles.prestigeLinks}>
-              <button type="button" onClick={()=>navigateShop('molduras')}><Sparkles size={24}/><span><b>Molduras vivas</b><small>Experimenta os efeitos no teu avatar</small></span><ChevronRight size={17}/></button>
-              <button type="button" onClick={()=>navigateShop('titulos')}><Trophy size={24}/><span><b>Títulos e mérito</b><small>Distingue-te no perfil e ranking</small></span><ChevronRight size={17}/></button>
-            </div>
-            <StoreSectionTitle eyebrow="ARSENAL" title="Prepara a tua partida" description="Ajudas consumíveis para o modo clássico e duelos 1v1." onMore={()=>navigateShop('ajudas')}/>
-            {aidCards}
-            <div className={storeStyles.earnBar}><Trophy size={22}/><div><b>Conquista em jogo</b><p>Joga partidas, completa missões diárias e recolhe recompensas no cofre.</p></div><Link href="/jogar?tab=missoes">Missões diárias <ChevronRight size={15}/></Link><Link href="/cofre">Cofre <ChevronRight size={15}/></Link></div>
-          </section>
         ) : activeTab === 'contactos' ? (
           <div className={storeStyles.contactWrap}>
             <StoreSectionTitle title="Linha Nacional" description="Escolhe um especialista por tema e guarda as chamadas no teu inventário."/>

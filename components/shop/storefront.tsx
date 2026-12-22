@@ -44,7 +44,6 @@ export function StoreHeader({ tab, navigate, signedIn, authResolved }: {
   const isCollection = collectionTabs.some(id=>id===tab)
   const isAid = tab==='ajudas'||tab==='contactos'
   const groups = [
-    {id:'destaques' as const,label:'Montra',icon:Compass,active:tab==='destaques'},
     {id:'todos' as const,label:'Coleções',icon:Crown,active:isCollection},
     {id:'ajudas' as const,label:'Arsenal',icon:Zap,active:isAid},
     {id:'comprar_acordas' as const,label:'Acordas',icon:Coins,active:tab==='comprar_acordas'},
