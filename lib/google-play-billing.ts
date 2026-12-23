@@ -197,13 +197,16 @@ class GooglePlayBillingService {
       const { PURCHASE_TYPE } = await import('@capgo/native-purchases')
 
       // Obfuscated Account Token para segurança e antifraude (UID do jogador)
-      const appAccountToken = userId ? userId.substring(0, 64) : undefined
+      if (!userId) throw new Error('É necessário iniciar sessão para comprar.')
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(userId))
+      const appAccountToken = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
 
       // 2. Inicia o diálogo nativo da Google Play
       const purchaseResult = await this.nativePurchasesPlugin.purchaseProduct({
         productIdentifier: productId,
         productType: PURCHASE_TYPE.INAPP,
         quantity: 1,
+        autoAcknowledgePurchases: false,
         appAccountToken,
       })
 
@@ -264,7 +267,10 @@ class GooglePlayBillingService {
       // Obter Firebase ID Token do utilizador atual
       const authModule = await import('@/lib/firebase')
       const currentUser = authModule.auth.currentUser
-      const idToken = currentUser ? await currentUser.getIdToken(true).catch(() => null) : null
+      if (!currentUser || currentUser.uid !== userId) {
+        return { success: false, productId, acordasGranted: 0, state: 'ERROR', message: 'Inicia sessão na conta que efetuou a compra para a recuperar.' }
+      }
+      const idToken = await currentUser.getIdToken(true).catch(() => null)
 
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
@@ -337,13 +343,13 @@ class GooglePlayBillingService {
     const errors: string[] = []
 
     try {
-      // 1. Invoca restorePurchases nativo
-      await this.nativePurchasesPlugin.restorePurchases().catch(() => null)
+      // Não invocar restorePurchases: em Android pode confirmar compras antes de validarmos a entrega no servidor.
 
       // 2. Consulta compras pendentes via getPurchases / queryPurchases
       let activePurchases: any[] = []
       if (typeof this.nativePurchasesPlugin.getPurchases === 'function') {
-        const res = await this.nativePurchasesPlugin.getPurchases({}).catch(() => null)
+        const { PURCHASE_TYPE } = await import('@capgo/native-purchases')
+        const res = await this.nativePurchasesPlugin.getPurchases({ productType: PURCHASE_TYPE.INAPP })
         if (res && Array.isArray(res.purchases)) {
           activePurchases = res.purchases
         }

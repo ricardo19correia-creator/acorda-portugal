@@ -25,6 +25,7 @@ export interface GooglePlayValidationResult {
   quantity: number
   errorCode?: string
   errorMessage?: string
+  obfuscatedExternalAccountId?: string
   rawResponse?: Record<string, any>
 }
 
@@ -162,82 +163,14 @@ export async function verifyGooglePlayPurchaseToken(params: {
     }
   }
 
-  // 2. Suporte a testes automatizados controlados (Ambiente QA / Test Suite)
-  if (
-    process.env.NODE_ENV !== 'production' &&
-    (purchaseToken.startsWith('test-token-') || purchaseToken.startsWith('mock-token-'))
-  ) {
-    const isPending = purchaseToken.includes('pending')
-    const isCanceled = purchaseToken.includes('canceled')
-
-    if (isPending) {
-      return {
-        valid: false,
-        purchaseState: 'PENDING',
-        orderId: `GPA.TEST-PENDING-${Date.now()}`,
-        consumptionState: 0,
-        acknowledgementState: 0,
-        purchaseTimeMillis: Date.now(),
-        quantity: 1,
-        errorCode: 'PURCHASE_PENDING',
-        errorMessage: 'Pagamento pendente na Google Play Store.',
-      }
-    }
-
-    if (isCanceled) {
-      return {
-        valid: false,
-        purchaseState: 'CANCELED',
-        orderId: `GPA.TEST-CANCELED-${Date.now()}`,
-        consumptionState: 0,
-        acknowledgementState: 0,
-        purchaseTimeMillis: Date.now(),
-        quantity: 1,
-        errorCode: 'PURCHASE_CANCELED',
-        errorMessage: 'A compra foi cancelada pelo utilizador.',
-      }
-    }
-
-    return {
-      valid: true,
-      purchaseState: 'PURCHASED',
-      orderId: `GPA.TEST-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
-      consumptionState: 0,
-      acknowledgementState: 0,
-      purchaseTimeMillis: Date.now(),
-      quantity: 1,
-      rawResponse: { testMode: true, validatedAt: new Date().toISOString() },
-    }
-  }
-
   // 3. Validação Real com a Google Play Developer API
   const authClient = getGooglePlayAuthClient()
   if (!authClient) {
-    // Se em produção as credenciais da API não estiverem carregadas, rejeitar a compra com erro seguro
-    if (process.env.NODE_ENV === 'production') {
-      return {
-        valid: false,
-        purchaseState: 'UNSPECIFIED',
-        orderId: null,
-        consumptionState: 0,
-        acknowledgementState: 0,
-        purchaseTimeMillis: 0,
-        quantity: 0,
-        errorCode: 'API_CREDENTIALS_MISSING',
-        errorMessage: 'As credenciais da Google Play Developer API não estão configuradas no servidor.',
-      }
-    }
-
-    // Em ambiente de desenvolvimento local sem credenciais Google Play reais
-    console.warn('[GOOGLE_PLAY_DEV_WARN] Credenciais de Service Account ausentes em ambiente local. Compra simulada em DEV.')
     return {
-      valid: true,
-      purchaseState: 'PURCHASED',
-      orderId: `GPA.DEV-${Date.now()}`,
-      consumptionState: 0,
-      acknowledgementState: 0,
-      purchaseTimeMillis: Date.now(),
-      quantity: 1,
+      valid: false, purchaseState: 'UNSPECIFIED', orderId: null,
+      consumptionState: 0, acknowledgementState: 0, purchaseTimeMillis: 0, quantity: 0,
+      errorCode: 'API_CREDENTIALS_MISSING',
+      errorMessage: 'As credenciais da Google Play Developer API não estão configuradas no servidor.',
     }
   }
 
@@ -286,7 +219,7 @@ export async function verifyGooglePlayPurchaseToken(params: {
       quantity: Number(data.quantity) || 1,
       errorCode: isValid ? undefined : `PURCHASE_STATE_${mappedState}`,
       errorMessage: isValid ? undefined : `Estado da compra na Google Play: ${mappedState}`,
-      rawResponse: data,
+      obfuscatedExternalAccountId: typeof data.obfuscatedExternalAccountId === 'string' ? data.obfuscatedExternalAccountId : undefined,
     }
   } catch (err: any) {
     const status = err?.response?.status
@@ -327,14 +260,9 @@ export async function consumeGooglePlayPurchase(params: {
 }): Promise<{ success: boolean; error?: string }> {
   const { packageName, productId, purchaseToken } = params
 
-  // Em modo de testes locais
-  if (purchaseToken.startsWith('test-token-') || purchaseToken.startsWith('mock-token-')) {
-    return { success: true }
-  }
-
   const authClient = getGooglePlayAuthClient()
   if (!authClient) {
-    return { success: true } // Não bloquear em ambiente dev sem credenciais
+    return { success: false, error: 'API_CREDENTIALS_MISSING' }
   }
 
   try {

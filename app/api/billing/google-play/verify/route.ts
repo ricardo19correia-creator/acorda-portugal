@@ -1,12 +1,10 @@
 import { verifyPlayerSession } from '@/lib/exclusive-session'
 import { NextRequest, NextResponse } from 'next/server'
-import { getAdminFirestore, getAdminAuth } from '@/lib/firebase-admin'
+import { getAdminFirestore } from '@/lib/firebase-admin'
 import { FieldValue } from 'firebase-admin/firestore'
 import { createHash } from 'crypto'
 import {
   getGooglePlayProductById,
-  isValidGooglePlayProduct,
-  getAcordasForGooglePlayProduct,
   GOOGLE_PLAY_PACKAGE_NAME,
 } from '@/config/google-play-products'
 import {
@@ -33,6 +31,31 @@ function getPurchaseDocId(purchaseToken: string): string {
  */
 async function resolveAuthenticatedUserId(req: NextRequest): Promise<string | null> {
   return (await verifyPlayerSession(req))?.uid || null
+}
+
+function reject(code: string, message: string, status = 400) {
+  return NextResponse.json({ success: false, error: { code, message } }, { status })
+}
+
+function receiptBelongsToAccount(googleAccountId: string | undefined, uid: string): boolean {
+  const digest = createHash('sha256').update(uid).digest('hex')
+  // Compatibility with older Android builds that sent the exact opaque Firebase UID.
+  return Boolean(googleAccountId && (googleAccountId === digest || (uid.length <= 64 && googleAccountId === uid)))
+}
+
+async function finalizeConsumption(params: { packageName: string; productId: string; purchaseToken: string }, purchaseRef: any) {
+  const result = await consumeGooglePlayPurchase(params)
+  if (result.success) {
+    await purchaseRef.set({ consumptionConfirmed: true, consumedAt: FieldValue.serverTimestamp() }, { merge: true })
+    return true
+  }
+  // An earlier attempt may already have consumed at Google but failed to save its result.
+  const verified = await verifyGooglePlayPurchaseToken(params)
+  if (verified.valid && verified.consumptionState === 1) {
+    await purchaseRef.set({ consumptionConfirmed: true, consumedAt: FieldValue.serverTimestamp() }, { merge: true })
+    return true
+  }
+  return false
 }
 
 export async function POST(req: NextRequest) {
@@ -73,9 +96,16 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    if (clientUserId !== undefined && clientUserId !== userId) {
+      return reject('ACCOUNT_MISMATCH', 'A compra tem de ser validada na conta que a efetuou.', 403)
+    }
     const cleanProductId = productId.trim()
     const cleanToken = purchaseToken.trim()
     const cleanPackageName = (packageName && typeof packageName === 'string') ? packageName.trim() : GOOGLE_PLAY_PACKAGE_NAME
+    if (cleanPackageName !== GOOGLE_PLAY_PACKAGE_NAME) {
+      return reject('PACKAGE_MISMATCH', 'Aplicação não reconhecida.')
+    }
+    if (!cleanToken) return reject('INVALID_PAYLOAD', 'Recibo inválido.')
     const masked = maskToken(cleanToken)
 
     logGooglePlayEvent('GOOGLE_PLAY_PURCHASE_RECEIVED', {
@@ -104,6 +134,10 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    if (product.type !== 'CONSUMABLE' || product.acordas <= 0) {
+      return reject('UNSUPPORTED_PRODUCT', 'Este artigo ainda não está disponível para compra.')
+    }
+
     // 4. Verificação de Idempotência PREVENTIVA (Fast-path)
     const db = getAdminFirestore()
     const purchaseDocId = getPurchaseDocId(cleanToken)
@@ -111,26 +145,17 @@ export async function POST(req: NextRequest) {
 
     const existingCheck = await purchaseRef.get().catch(() => null)
     if (existingCheck && existingCheck.exists && existingCheck.data()?.processed === true) {
-      logGooglePlayEvent('GOOGLE_PLAY_PURCHASE_ALREADY_PROCESSED', {
-        userId,
-        productId: cleanProductId,
-        maskedToken: masked,
-        orderId: existingCheck.data()?.orderId,
-      })
-
-      // Ler saldo atual do utilizador para devolver na resposta
-      const userDoc = await db.collection('users').doc(userId).get().catch(() => null)
-      const currentBalance = userDoc?.exists ? extractUserCoins(userDoc.data()) : 0
-
-      return NextResponse.json({
-        success: true,
-        alreadyProcessed: true,
-        productId: cleanProductId,
-        orderId: existingCheck.data()?.orderId || null,
-        acordasGranted: 0,
-        newBalance: currentBalance,
-        message: 'Esta compra já foi processada e as Acordas foram entregues anteriormente.',
-      })
+      const prior = existingCheck.data()!
+      if (prior.userId !== userId || prior.productId !== cleanProductId || prior.packageName !== cleanPackageName) {
+        return reject('RECEIPT_MISMATCH', 'Este recibo não pertence à conta ou ao artigo indicado.', 403)
+      }
+      if (!prior.consumptionConfirmed && !await finalizeConsumption({ packageName: cleanPackageName, productId: cleanProductId, purchaseToken: cleanToken }, purchaseRef)) {
+        return reject('CONSUMPTION_PENDING', 'A compra está registada. A confirmação da Google ainda está pendente. Tenta restaurar a compra.', 503)
+      }
+      const userDoc = await db.collection('users').doc(userId).get()
+      return NextResponse.json({ success: true, alreadyProcessed: true, productId: cleanProductId,
+        orderId: prior.orderId || null, acordasGranted: 0, newBalance: userDoc.exists ? extractUserCoins(userDoc.data()) : 0,
+        message: 'Esta compra já foi entregue anteriormente.' })
     }
 
     // 5. Validação com a Google Play Developer API (Android Publisher v3)
@@ -179,6 +204,13 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    if (!receiptBelongsToAccount(googleResult.obfuscatedExternalAccountId, userId)) {
+      return reject('RECEIPT_OWNER_MISMATCH', 'Não foi possível confirmar o titular da compra. Contacta o suporte.', 403)
+    }
+    if (googleResult.consumptionState !== 0 || googleResult.quantity !== 1) {
+      return reject('RECEIPT_REVIEW_REQUIRED', 'Este recibo necessita de verificação pelo suporte antes de poder ser processado.', 409)
+    }
+
     logGooglePlayEvent('GOOGLE_PLAY_PURCHASE_VALIDATED', {
       userId,
       productId: cleanProductId,
@@ -193,12 +225,15 @@ export async function POST(req: NextRequest) {
 
     const acordasToGrant = product.acordas
     let finalNewBalance = 0
+    let receiptMismatch = false
 
     await db.runTransaction(async (transaction: any) => {
       // 6.1. Verificação Estrita de Idempotência dentro da Transação
       const pDoc = await transaction.get(purchaseRef)
       if (pDoc.exists && pDoc.data()?.processed === true) {
-        finalNewBalance = -1 // Sinalizador de que já estava processada
+        const prior = pDoc.data()
+        receiptMismatch = prior.userId !== userId || prior.productId !== cleanProductId || prior.packageName !== cleanPackageName
+        finalNewBalance = -1
         return
       }
 
@@ -224,6 +259,7 @@ export async function POST(req: NextRequest) {
         quantity: googleResult.quantity || 1,
         purchaseState: googleResult.purchaseState,
         processed: true,
+        consumptionConfirmed: false,
         acordasGranted: acordasToGrant,
         priceEur: product.referencePriceEur,
         createdAt: FieldValue.serverTimestamp(),
@@ -245,7 +281,12 @@ export async function POST(req: NextRequest) {
     })
 
     // Se a transação determinou que já havia sido processada por concorrência
+    if (receiptMismatch) return reject('RECEIPT_MISMATCH', 'Este recibo não pertence à conta ou ao artigo indicado.', 403)
     if (finalNewBalance === -1) {
+      const currentReceipt = await purchaseRef.get()
+      if (!currentReceipt.data()?.consumptionConfirmed && !await finalizeConsumption({ packageName: cleanPackageName, productId: cleanProductId, purchaseToken: cleanToken }, purchaseRef)) {
+        return reject('CONSUMPTION_PENDING', 'A compra está registada. A confirmação da Google ainda está pendente. Tenta restaurar a compra.', 503)
+      }
       logGooglePlayEvent('GOOGLE_PLAY_PURCHASE_ALREADY_PROCESSED', {
         userId,
         productId: cleanProductId,
@@ -268,11 +309,8 @@ export async function POST(req: NextRequest) {
     // 7. Consumo do produto consumível na Google Play Store
     // Conforme as boas práticas, consome DEPOIS da concessão no Firestore
     if (product.type === 'CONSUMABLE') {
-      await consumeGooglePlayPurchase({
-        packageName: cleanPackageName,
-        productId: cleanProductId,
-        purchaseToken: cleanToken,
-      })
+      const confirmed = await finalizeConsumption({ packageName: cleanPackageName, productId: cleanProductId, purchaseToken: cleanToken }, purchaseRef)
+      if (!confirmed) return reject('CONSUMPTION_PENDING', 'As Acordas foram registadas. A confirmação da Google ainda está pendente. Tenta restaurar a compra.', 503)
     }
 
     logGooglePlayEvent('GOOGLE_PLAY_PURCHASE_GRANTED', {
