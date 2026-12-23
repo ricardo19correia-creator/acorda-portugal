@@ -73,3 +73,14 @@ await check('parallel validation credits only once',async()=>{const id=token('pa
 await check('legacy exact opaque UID receipt',async()=>{assert.equal((await call(token('legacy','playerA',{obfuscatedExternalAccountId:'playerA'}))).status,200);assert.equal(balance(),2000)})
 await check('unauthenticated payment rejected',async()=>{assert.equal((await call('paid',null)).status,401)})
 console.log(cases+' simulated cases passed; no Google or Firebase calls.')
+await check('all five coin packs credit their canonical amount',async()=>{
+  for (const [sku,amount] of [['acordas_500',500],['acordas_1200',1200],['acordas_3000',3000],['acordas_7000',7000],['acordas_15000',15000]]) {
+    const uid='pack-'+sku
+    const id=token('test-'+sku,uid)
+    const result=await call(id,uid,{productId:sku})
+    assert.equal(result.status,200)
+    assert.equal(balance(uid),amount)
+    assert.equal(result.body.acordasGranted,amount)
+  }
+})
+console.log(cases+' simulated scenario groups passed.')
