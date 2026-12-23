@@ -16,6 +16,7 @@ export interface GooglePlayProduct {
   subtitle?: string
   description: string
   type: GooglePlayProductType
+  avatarId?: string // Artigo permanente entregue após validação
   acordas: number // Moedas virtuais concedidas no jogo
   referencePriceEur: number // Preço em Euros (ex: 4.99)
   referencePriceString: string // Preço de referência para fallback web/offline
@@ -87,6 +88,17 @@ export const GOOGLE_PLAY_PRODUCTS: GooglePlayProduct[] = [
     referencePriceString: '€19,99',
     icon: '🟡',
     badgeText: 'Supremo',
+  },
+  {
+    productId: 'avatar_15',
+    name: 'O Técnico',
+    description: 'Avatar animado permanente do Técnico.',
+    type: 'NON_CONSUMABLE',
+    avatarId: 'avatar_15',
+    acordas: 0,
+    referencePriceEur: 0.99,
+    referencePriceString: '€0,99',
+    icon: '💻',
   },
   // ─── Produtos Não Consumíveis (Arquitetura Pronta para Lançamento Futuro) ───
   {
@@ -172,3 +184,6 @@ export function getAcordasForGooglePlayProduct(productId: string): number {
  */
 export const GOOGLE_PLAY_PACKAGE_NAME =
   process.env.GOOGLE_PLAY_PACKAGE_NAME || 'pt.acordaportugal.app'
+
+/** Only products with an implemented entitlement may be offered. */
+export const GOOGLE_PLAY_DELIVERABLE_PRODUCT_IDS = GOOGLE_PLAY_PRODUCTS.filter(p => p.type === 'CONSUMABLE' && p.acordas > 0 || p.type === 'NON_CONSUMABLE' && Boolean(p.avatarId)).map(p => p.productId)

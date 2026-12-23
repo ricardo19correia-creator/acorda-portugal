@@ -289,3 +289,19 @@ export async function consumeGooglePlayPurchase(params: {
     }
   }
 }
+
+/** Acknowledge a permanent article after its entitlement is recorded. */
+export async function acknowledgeGooglePlayPurchase(params: {
+  packageName: string; productId: string; purchaseToken: string
+}): Promise<{ success: boolean; error?: string }> {
+  const authClient = getGooglePlayAuthClient()
+  if (!authClient) return { success: false, error: 'API_CREDENTIALS_MISSING' }
+  const { packageName, productId, purchaseToken } = params
+  try {
+    const url = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(packageName)}/purchases/products/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(purchaseToken)}:acknowledge`
+    const response = await authClient.request<any>({ url, method: 'POST', data: {} })
+    return { success: response.status >= 200 && response.status < 300 }
+  } catch {
+    return { success: false, error: 'ACKNOWLEDGEMENT_FAILED' }
+  }
+}

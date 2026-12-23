@@ -433,6 +433,7 @@ function LojaContent() {
       )
 
       if (result.success) {
+        window.dispatchEvent(new Event('inventory_updated'))
         setPurchaseModalState({
           open: true,
           state: 'SUCCESS',
@@ -441,7 +442,7 @@ function LojaContent() {
           acordasGranted: result.acordasGranted,
           orderId: result.orderId || undefined,
         })
-        showToast(`+${result.acordasGranted.toLocaleString('pt-PT')} Acordas adicionadas com sucesso!`)
+        showToast(result.message || 'Compra concluída!')
       } else if (result.state === 'CANCELED') {
         setPurchaseModalState(null)
         showToast('Compra cancelada pelo utilizador.')
@@ -1208,7 +1209,12 @@ function LojaContent() {
     } else {
       // COMPRAR COSMÉTICO (VIA SERVIDOR COM TRANSAÇÃO ATÓMICA)
       if (item.isRealMoney) {
-        showToast(`Acesso antecipado em breve!`)
+        const prod = billingProducts.find(p => p.productId === item.id && p.isNativePrice)
+        if (!REAL_MONEY_PURCHASES_ENABLED || !prod || !googlePlayBillingService.isNativeAndroid()) {
+          showToast(REAL_MONEY_PURCHASES_UNAVAILABLE, 'error')
+          return
+        }
+        await handleBuyCoinPack(prod)
         return
       }
 
@@ -1808,7 +1814,7 @@ function LojaContent() {
               <StoreSectionTitle eyebrow="MOEDA VIRTUAL" title="Recarregar Acordas" description="Também podes ganhar Acordas gratuitamente nas partidas, missões e cofre diário."/>
               <div className={storeStyles.billingStatus}><ShieldCheck size={19}/><div><b>{REAL_MONEY_PURCHASES_ENABLED?'Compras pela Google Play':'Compras com dinheiro real em breve'}</b><p>{REAL_MONEY_PURCHASES_ENABLED?'Confirma o preço final na aplicação Android.':'Preços indicativos durante o teste fechado do Google Play.'}</p></div><button type="button" onClick={handleRestorePurchases} disabled={isRestoring}><RotateCw className={isRestoring?'animate-spin':''} size={15}/>{isRestoring?'A restaurar…':'Restaurar'}</button></div>
               <div className={storeStyles.coinGrid}>
-                {billingProducts.map(prod => <article key={prod.productId} className={storeStyles.coinCard} data-pack={prod.productId}>
+                {billingProducts.filter(p => p.acordas > 0).map(prod => <article key={prod.productId} className={storeStyles.coinCard} data-pack={prod.productId}>
                   <div className={storeStyles.coinArt}>
                     {ACORDAS_CHEST_IMAGES[prod.productId] ? <img src={ACORDAS_CHEST_IMAGES[prod.productId]} alt="" loading="lazy" width={512} height={512}/> : <Coins size={48}/>}
                   </div>
@@ -2066,7 +2072,7 @@ function LojaContent() {
                               <div className="flex flex-col">
                                 <div className="flex items-center gap-1 font-mono text-sm font-black text-amber-400">
                                   {item.priceValue > 0 && <Coins className="w-3.5 h-3.5 text-amber-400 shrink-0" />}
-                                  <span>{item.priceValue > 0 ? formatAcordas(item.priceValue)+' Acordas' : item.price}</span>
+                                  <span>{item.isRealMoney && REAL_MONEY_PURCHASES_ENABLED ? (billingProducts.find(p => p.productId === item.id && p.isNativePrice)?.priceString || item.price) : item.priceValue > 0 ? formatAcordas(item.priceValue)+' Acordas' : item.price}</span>
                                 </div>
                                 <span className="text-[11px] font-bold text-slate-400 mt-0.5">
                                   Tens: <strong className={isStockFull ? 'text-amber-400 font-black' : 'text-cyan-400'}>{aidStock}</strong>{!isCallContact(item.id) && <> / {maxLimit}</>}
@@ -2101,12 +2107,12 @@ function LojaContent() {
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1 font-mono text-sm font-black text-amber-400">
                             {item.priceValue > 0 && <Coins className="w-3.5 h-3.5 text-amber-400 shrink-0" />}
-                            <span>{item.priceValue > 0 ? formatAcordas(item.priceValue)+' Acordas' : item.price}</span>
+                            <span>{item.isRealMoney && REAL_MONEY_PURCHASES_ENABLED ? (billingProducts.find(p => p.productId === item.id && p.isNativePrice)?.priceString || item.price) : item.priceValue > 0 ? formatAcordas(item.priceValue)+' Acordas' : item.price}</span>
                           </div>
 
                           <button
                             type="button"
-                            disabled={!isUnlocked && (item.isRealMoney || (signedIn && item.priceValue>0 && (!walletLoaded || userBalance<item.priceValue)))}
+                            disabled={!isUnlocked && (item.isRealMoney ? (!REAL_MONEY_PURCHASES_ENABLED || !billingProducts.some(p => p.productId === item.id && p.isNativePrice) || Boolean(isPurchasingId)) : (signedIn && item.priceValue>0 && (!walletLoaded || userBalance<item.priceValue)))}
                             onClick={() => signedIn ? handleAction(item) : router.push('/entrar')}
                             className={`cursor-pointer rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wider transition-all duration-200 active:scale-95 z-20 ${
                               isEquipped
@@ -2118,7 +2124,7 @@ function LojaContent() {
                                 : 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-[0_0_10px_rgba(245,158,11,0.3)]'
                             }`}
                           >
-                            {!isUnlocked && item.isRealMoney ? 'Em breve' : !signedIn ? 'Iniciar sessão' : isEquipped ? 'Equipado' : isUnlocked ? 'Equipar' : item.price === 'GRÁTIS' ? 'Ativar grátis' : !walletLoaded ? 'A carregar…' : userBalance<item.priceValue ? 'Saldo insuficiente' : 'Comprar'}
+                            {!isUnlocked && item.isRealMoney ? (REAL_MONEY_PURCHASES_ENABLED && billingProducts.some(p => p.productId === item.id && p.isNativePrice) ? (isPurchasingId === item.id ? 'A processar…' : 'Comprar') : 'Em breve') : !signedIn ? 'Iniciar sessão' : isEquipped ? 'Equipado' : isUnlocked ? 'Equipar' : item.price === 'GRÁTIS' ? 'Ativar grátis' : !walletLoaded ? 'A carregar…' : userBalance<item.priceValue ? 'Saldo insuficiente' : 'Comprar'}
                           </button>
                         </div>
                       )}

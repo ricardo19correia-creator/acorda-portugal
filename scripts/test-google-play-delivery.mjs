@@ -9,9 +9,10 @@ const root = new URL('../', import.meta.url)
 const hash = (s) => createHash('sha256').update(s).digest('hex')
 const docs = new Map()
 const receipts = new Map()
-let consumeFailures = 0, consumed = 0
+let consumeFailures = 0, consumed = 0, ackFailures = 0, acknowledged = 0
+function merge(old, val) { const result={...old}; for(const [k,v] of Object.entries(val)) { if(v && typeof v === 'object' && '__union' in v) result[k]=[...new Set([...(old?.[k]||[]), ...v.__union])]; else if(v && typeof v === 'object' && !Array.isArray(v)) result[k]=merge(old?.[k],v); else result[k]=v } return result }
 const snap = (key) => ({ exists: docs.has(key), data: () => docs.get(key) })
-function ref(key) { return { key, collection: (name) => ({ doc: (id) => ref(key+'/'+name+'/'+id) }), get: async () => snap(key), set: async (value, opts) => { docs.set(key, opts?.merge ? {...docs.get(key),...value} : value) } } }
+function ref(key) { return { key, collection: (name) => ({ doc: (id) => ref(key+'/'+name+'/'+id) }), get: async () => snap(key), set: async (value, opts) => { docs.set(key, opts?.merge ? merge(docs.get(key),value) : value) } } }
 let transactionQueue = Promise.resolve()
 const db = {
   collection: (name) => ({ doc: (id) => ref(name+'/'+id) }),
@@ -35,7 +36,7 @@ const modules = {
   '@/lib/exclusive-session':stub({verifyPlayerSession:async(req)=>req.uid?{uid:req.uid}:null}),
   'next/server':stub({NextRequest:class{},NextResponse:{json:(body,options)=>({status:options?.status??200,body})}}),
   '@/lib/firebase-admin':stub({getAdminFirestore:()=>db}),
-  'firebase-admin/firestore':stub({FieldValue:{serverTimestamp:()=>0}}),
+  'firebase-admin/firestore':stub({FieldValue:{serverTimestamp:()=>0,arrayUnion:(...values)=>({__union:values})}}),
   'crypto':stub({createHash}),
   '@/config/google-play-products':config,
   '@/lib/google-play-server':stub({
@@ -46,6 +47,12 @@ const modules = {
       if(!receipt?.valid) return {success:false}
       if(receipt.consumptionState===1) return {success:false}
       receipt.consumptionState=1; consumed++; return {success:true}
+    },
+    acknowledgeGooglePlayPurchase:async({purchaseToken})=>{
+      if(ackFailures>0){ackFailures--;return {success:false}}
+      const receipt=receipts.get(purchaseToken);if(!receipt?.valid) return {success:false}
+      if(receipt.acknowledgementState===1) return {success:false}
+      receipt.acknowledgementState=1;acknowledged++;return {success:true}
     },
     logGooglePlayEvent(){},maskToken:()=>'*'
   }),
@@ -82,5 +89,28 @@ await check('all five coin packs credit their canonical amount',async()=>{
     assert.equal(balance(uid),amount)
     assert.equal(result.body.acordasGranted,amount)
   }
+})
+console.log(cases+' simulated scenario groups passed.')
+
+await check('a paid Technician goes to inventory and preserves previous assets and balance',async()=>{
+  docs.set('users/tech',{coins:150,inventory:{avatars:['avatar_01'],frames:['frame_1']},unlockedAvatars:['avatar_01']})
+  const id=token('tech-purchase','tech')
+  const result=await call(id,'tech',{productId:'avatar_15'})
+  assert.equal(result.status,200);assert.equal(result.body.avatarGranted,'avatar_15');assert.equal(balance('tech'),150)
+  assert.deepEqual([...docs.get('users/tech').inventory.avatars],['avatar_01','avatar_15'])
+  assert.deepEqual(docs.get('users/tech').inventory.frames,['frame_1']);assert.equal(acknowledged,1)
+  assert.equal((await call(id,'tech',{productId:'avatar_15'})).status,200)
+  assert.equal(acknowledged,1);assert.equal((await call(id,'playerB',{productId:'avatar_15'})).status,403)
+})
+await check('direct paid item acknowledgement retry keeps original entitlement',async()=>{
+  docs.set('users/tech2',{coins:250,inventory:{avatars:[]}})
+  ackFailures=1
+  const id=token('tech-retry','tech2')
+  const r=await call(id,'tech2',{productId:'avatar_15'})
+  assert.equal(r.status,503)
+  assert.deepEqual([...docs.get('users/tech2').inventory.avatars],['avatar_15'])
+  assert.equal((await call(id,'tech2',{productId:'avatar_15'})).status,200)
+  assert.deepEqual([...docs.get('users/tech2').inventory.avatars],['avatar_15'])
+  assert.equal((await call(token('tech-duplicate','tech2'),'tech2',{productId:'avatar_15'})).status,409)
 })
 console.log(cases+' simulated scenario groups passed.')

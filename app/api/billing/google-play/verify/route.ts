@@ -10,6 +10,7 @@ import {
 import {
   verifyGooglePlayPurchaseToken,
   consumeGooglePlayPurchase,
+  acknowledgeGooglePlayPurchase,
   logGooglePlayEvent,
   maskToken,
 } from '@/lib/google-play-server'
@@ -43,15 +44,15 @@ function receiptBelongsToAccount(googleAccountId: string | undefined, uid: strin
   return Boolean(googleAccountId && (googleAccountId === digest || (uid.length <= 64 && googleAccountId === uid)))
 }
 
-async function finalizeConsumption(params: { packageName: string; productId: string; purchaseToken: string }, purchaseRef: any) {
-  const result = await consumeGooglePlayPurchase(params)
+async function finalizeDelivery(params: { packageName: string; productId: string; purchaseToken: string }, purchaseRef: any, permanent: boolean) {
+  const result = permanent ? await acknowledgeGooglePlayPurchase(params) : await consumeGooglePlayPurchase(params)
   if (result.success) {
     await purchaseRef.set({ consumptionConfirmed: true, consumedAt: FieldValue.serverTimestamp() }, { merge: true })
     return true
   }
   // An earlier attempt may already have consumed at Google but failed to save its result.
   const verified = await verifyGooglePlayPurchaseToken(params)
-  if (verified.valid && verified.consumptionState === 1) {
+  if (verified.valid && (permanent ? verified.acknowledgementState === 1 : verified.consumptionState === 1)) {
     await purchaseRef.set({ consumptionConfirmed: true, consumedAt: FieldValue.serverTimestamp() }, { merge: true })
     return true
   }
@@ -134,7 +135,8 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    if (product.type !== 'CONSUMABLE' || product.acordas <= 0) {
+    const permanent = product.type === 'NON_CONSUMABLE' && Boolean(product.avatarId)
+    if (!permanent && (product.type !== 'CONSUMABLE' || product.acordas <= 0)) {
       return reject('UNSUPPORTED_PRODUCT', 'Este artigo ainda não está disponível para compra.')
     }
 
@@ -149,7 +151,7 @@ export async function POST(req: NextRequest) {
       if (prior.userId !== userId || prior.productId !== cleanProductId || prior.packageName !== cleanPackageName) {
         return reject('RECEIPT_MISMATCH', 'Este recibo não pertence à conta ou ao artigo indicado.', 403)
       }
-      if (!prior.consumptionConfirmed && !await finalizeConsumption({ packageName: cleanPackageName, productId: cleanProductId, purchaseToken: cleanToken }, purchaseRef)) {
+      if (!prior.consumptionConfirmed && !await finalizeDelivery({ packageName: cleanPackageName, productId: cleanProductId, purchaseToken: cleanToken }, purchaseRef, permanent)) {
         return reject('CONSUMPTION_PENDING', 'A compra está registada. A confirmação da Google ainda está pendente. Tenta restaurar a compra.', 503)
       }
       const userDoc = await db.collection('users').doc(userId).get()
@@ -226,6 +228,7 @@ export async function POST(req: NextRequest) {
     const acordasToGrant = product.acordas
     let finalNewBalance = 0
     let receiptMismatch = false
+    let alreadyOwned = false
 
     await db.runTransaction(async (transaction: any) => {
       // 6.1. Verificação Estrita de Idempotência dentro da Transação
@@ -240,13 +243,22 @@ export async function POST(req: NextRequest) {
       // 6.2. Leitura do perfil do utilizador
       const uDoc = await transaction.get(userRef)
       const uData = uDoc.exists ? uDoc.data() : {}
+      if (permanent && !uDoc.exists) throw new Error('Perfil não encontrado para entregar o artigo.')
+      if (permanent && (uData.inventory?.avatars?.includes?.(product.avatarId) || uData.unlockedAvatars?.includes?.(product.avatarId) || uData.inventory?.[product.avatarId!] > 0)) {
+        alreadyOwned = true
+        return
+      }
       const previousBalance = extractUserCoins(uData)
 
       finalNewBalance = previousBalance + acordasToGrant
 
       // 6.3. Atualização Canónica de Saldo no Firestore
       const balancePayload = getCanonicalBalancePayload(finalNewBalance, () => FieldValue.serverTimestamp())
-      transaction.set(userRef, balancePayload, { merge: true })
+      if (permanent) {
+        transaction.set(userRef, { inventory: { avatars: FieldValue.arrayUnion(product.avatarId!), [product.avatarId!]: 1 }, unlockedAvatars: FieldValue.arrayUnion(product.avatarId!), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+      } else {
+        transaction.set(userRef, balancePayload, { merge: true })
+      }
 
       // 6.4. Registo Permanente e Exclusivo do purchaseToken
       transaction.set(purchaseRef, {
@@ -261,6 +273,7 @@ export async function POST(req: NextRequest) {
         processed: true,
         consumptionConfirmed: false,
         acordasGranted: acordasToGrant,
+        avatarGranted: product.avatarId || null,
         priceEur: product.referencePriceEur,
         createdAt: FieldValue.serverTimestamp(),
         processedAt: FieldValue.serverTimestamp(),
@@ -273,6 +286,7 @@ export async function POST(req: NextRequest) {
         productId: cleanProductId,
         productName: product.name,
         acordasGranted: acordasToGrant,
+        avatarGranted: product.avatarId || null,
         priceEur: product.referencePriceEur,
         orderId: googleResult.orderId || null,
         status: 'Concluída',
@@ -281,10 +295,11 @@ export async function POST(req: NextRequest) {
     })
 
     // Se a transação determinou que já havia sido processada por concorrência
+    if (alreadyOwned) return reject('ARTICLE_ALREADY_OWNED', 'Já tens este artigo. Contacta o suporte para verificar este pagamento e eventual reembolso.', 409)
     if (receiptMismatch) return reject('RECEIPT_MISMATCH', 'Este recibo não pertence à conta ou ao artigo indicado.', 403)
     if (finalNewBalance === -1) {
       const currentReceipt = await purchaseRef.get()
-      if (!currentReceipt.data()?.consumptionConfirmed && !await finalizeConsumption({ packageName: cleanPackageName, productId: cleanProductId, purchaseToken: cleanToken }, purchaseRef)) {
+      if (!currentReceipt.data()?.consumptionConfirmed && !await finalizeDelivery({ packageName: cleanPackageName, productId: cleanProductId, purchaseToken: cleanToken }, purchaseRef, permanent)) {
         return reject('CONSUMPTION_PENDING', 'A compra está registada. A confirmação da Google ainda está pendente. Tenta restaurar a compra.', 503)
       }
       logGooglePlayEvent('GOOGLE_PLAY_PURCHASE_ALREADY_PROCESSED', {
@@ -308,9 +323,9 @@ export async function POST(req: NextRequest) {
 
     // 7. Consumo do produto consumível na Google Play Store
     // Conforme as boas práticas, consome DEPOIS da concessão no Firestore
-    if (product.type === 'CONSUMABLE') {
-      const confirmed = await finalizeConsumption({ packageName: cleanPackageName, productId: cleanProductId, purchaseToken: cleanToken }, purchaseRef)
-      if (!confirmed) return reject('CONSUMPTION_PENDING', 'As Acordas foram registadas. A confirmação da Google ainda está pendente. Tenta restaurar a compra.', 503)
+    {
+      const confirmed = await finalizeDelivery({ packageName: cleanPackageName, productId: cleanProductId, purchaseToken: cleanToken }, purchaseRef, permanent)
+      if (!confirmed) return reject('CONSUMPTION_PENDING', 'A entrega foi registada. A confirmação da Google ainda está pendente. Tenta restaurar a compra.', 503)
     }
 
     logGooglePlayEvent('GOOGLE_PLAY_PURCHASE_GRANTED', {
@@ -330,7 +345,8 @@ export async function POST(req: NextRequest) {
       orderId: googleResult.orderId,
       acordasGranted: acordasToGrant,
       newBalance: finalNewBalance,
-      message: `Compra concluída com sucesso! +${acordasToGrant.toLocaleString('pt-PT')} Acordas adicionadas.`,
+      avatarGranted: product.avatarId || null,
+      message: permanent ? `Compra concluída! ${product.name} está no teu inventário.` : `Compra concluída com sucesso! +${acordasToGrant.toLocaleString('pt-PT')} Acordas adicionadas.`,
     })
   } catch (err: any) {
     console.error('[GOOGLE_PLAY_VERIFY_ENDPOINT_EXCEPTION]', err)

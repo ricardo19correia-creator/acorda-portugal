@@ -13,7 +13,7 @@
 
 import {
   GOOGLE_PLAY_PRODUCTS,
-  GOOGLE_PLAY_COIN_PRODUCT_IDS,
+  GOOGLE_PLAY_DELIVERABLE_PRODUCT_IDS,
   GOOGLE_PLAY_PACKAGE_NAME,
   getGooglePlayProductById,
   type GooglePlayProduct,
@@ -107,7 +107,7 @@ class GooglePlayBillingService {
 
     // Mapeamento inicial com valores padrão canónicos
     const displays: BillingProductDisplay[] = GOOGLE_PLAY_PRODUCTS
-      .filter((p) => p.type === 'CONSUMABLE')
+      .filter((p) => GOOGLE_PLAY_DELIVERABLE_PRODUCT_IDS.includes(p.productId))
       .map((p) => ({
         productId: p.productId,
         name: p.name,
@@ -128,7 +128,7 @@ class GooglePlayBillingService {
       try {
         const { PURCHASE_TYPE } = await import('@capgo/native-purchases')
         const { products } = await this.nativePurchasesPlugin.getProducts({
-          productIdentifiers: GOOGLE_PLAY_COIN_PRODUCT_IDS,
+          productIdentifiers: GOOGLE_PLAY_DELIVERABLE_PRODUCT_IDS,
           productType: PURCHASE_TYPE.INAPP,
         })
 
@@ -195,6 +195,11 @@ class GooglePlayBillingService {
       }
 
       const { PURCHASE_TYPE } = await import('@capgo/native-purchases')
+      if (!GOOGLE_PLAY_DELIVERABLE_PRODUCT_IDS.includes(productId)) throw new Error('Artigo indisponível.')
+      const catalog = await this.getProductCatalog()
+      if (!catalog.some(p => p.productId === productId && p.isNativePrice)) {
+        throw new Error('Artigo ainda indisponível na Google Play.')
+      }
 
       // Obfuscated Account Token para segurança e antifraude (UID do jogador)
       if (!userId) throw new Error('É necessário iniciar sessão para comprar.')
@@ -221,7 +226,7 @@ class GooglePlayBillingService {
       const verifyResult = await this.verifyPurchaseWithBackend(productId, purchaseToken, userId)
 
       if (verifyResult.success) {
-        if (onStateChange) onStateChange('SUCCESS', `+${verifyResult.acordasGranted.toLocaleString('pt-PT')} Acordas adicionadas!`)
+        if (onStateChange) onStateChange('SUCCESS', verifyResult.message || 'Compra concluída!')
       } else {
         if (onStateChange) onStateChange('ERROR', verifyResult.message || 'Não foi possível validar a compra.')
       }
