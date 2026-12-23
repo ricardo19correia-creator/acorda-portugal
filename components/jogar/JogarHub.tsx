@@ -14,6 +14,7 @@ import { calculateLevelProgress } from '@/lib/progression'
 import { UserAvatar } from '@/components/UserAvatar'
 import { AuthWallModal } from '@/components/auth-wall-modal'
 import { safeRandomUUID } from '@/lib/utils'
+import { guestTrialUrl } from '@/lib/guest-trial'
 import { useDailyMissions } from '@/hooks/use-daily-missions'
 import styles from './JogarHub.module.css'
 import { CategoryCatalog } from './CategoryCatalog'
@@ -150,7 +151,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
   const handleStartClassic = useCallback(() => {
     const gameId = safeRandomUUID()
     const target = '/jogar?gameType=normal&cat=desafio-nacional&game=' + gameId
-    if (!user) { router.push('/jogar/treino'); return }
+    if (!user) { setLoadingAction('classic'); router.push(guestTrialUrl(gameId)); return }
     setLoadingAction('classic')
     if (onStartClassicMatch) onStartClassicMatch(gameId)
     else router.push(target)
@@ -178,7 +179,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
         <section aria-label="Partida clássica" className={styles.hero}>
           <div className={styles.heroArtwork} aria-hidden="true"/>
           <div className={styles.heroCopy}>
-            <span className={styles.heroBadge}><i/> Modo principal</span>
+            <span className={styles.heroBadge}><i/> {user ? 'Modo principal' : 'Partida experimental'}</span>
             <h2>Desafio<br/><em>Nacional</em></h2>
             <p>Testa o teu conhecimento sobre Portugal.</p>
             <div className={styles.matchMeta}><span><Brain size={14}/> 10 perguntas</span><span><Clock size={14}/> 60s / pergunta</span></div>
@@ -187,7 +188,7 @@ export function JogarHub({ onStartClassicMatch }: JogarHubProps) {
               {loadingAction === 'classic' ? 'A iniciar…' : user ? 'Jogar clássico' : 'Experimentar sem conta'} <ArrowRight size={18}/>
             </button>
           </div>
-          <div className={styles.heroEmblem} aria-hidden="true"><Trophy size={14}/> Ranking oficial</div>
+          <div className={styles.heroEmblem} aria-hidden="true"><Trophy size={14}/> {user ? 'Ranking oficial' : 'Sem registo'}</div>
         </section>
 
         <section aria-label="Modos de jogo" className={styles.modeSection}>

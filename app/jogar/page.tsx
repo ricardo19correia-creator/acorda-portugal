@@ -2,6 +2,7 @@
 
 import { FUTURE_CATEGORY, isFutureCategory } from '@/lib/future-entry'
 import { canUseMeritArena } from '@/lib/merit-arenas'
+import { isGuestTrial } from '@/lib/guest-trial'
 
 import React, { useState, useEffect, useRef, useMemo, useCallback, Suspense, Component, type ReactNode, type ErrorInfo } from 'react'
 import Link from 'next/link'
@@ -128,6 +129,7 @@ function JogarContainer() {
   const searchParams = useSearchParams()
   const { user, profile, authResolved } = useAuth()
   const isFresh = searchParams?.get('fresh') === 'true'
+  const guestTrial = !!searchParams && isGuestTrial(searchParams)
 
   const gameParam = searchParams?.get('game') ?? searchParams?.get('gameId') ?? null
 
@@ -177,7 +179,7 @@ function JogarContainer() {
   const [gameGate,setGameGate]=useState<{key:string;blocked:string|null}|null>(null)
   const [gateRetry,setGateRetry]=useState(0)
   useEffect(()=>{
-    if(!isMatch||!user)return
+    if(!isMatch||(!user&&(!authResolved||!guestTrial)))return
     const controller=new AbortController()
     const timeout=setTimeout(()=>controller.abort(),6000)
     let active=true
@@ -187,7 +189,7 @@ function JogarContainer() {
       if(active)setGameGate({key:gateKey,blocked:data.maintenanceMode===true?(data.maintenanceMessage||'Novas partidas temporariamente suspensas.'):null})
     }).catch(()=>{if(active)setGameGate({key:gateKey,blocked:'Não foi possível verificar o estado do jogo. Tenta novamente.'})}).finally(()=>clearTimeout(timeout))
     return ()=>{active=false;controller.abort();clearTimeout(timeout)}
-  },[gateKey,isMatch,user?.uid,gateRetry])
+  },[gateKey,isMatch,user?.uid,gateRetry,authResolved,guestTrial])
 
   // Limpeza de resíduos de partida se estiver na Central de Jogo (evita retoma acidental)
   useEffect(() => {
@@ -271,7 +273,7 @@ function JogarContainer() {
         return PORTO_LISBOA_OFFICIAL_ARENA
       }
 
-      const effectiveEquipped =
+      const effectiveEquipped = guestTrial ? undefined :
         equippedArena ||
         (profile as any)?.equippedArena ||
         profile?.equipped?.arena ||
@@ -287,14 +289,14 @@ function JogarContainer() {
       console.warn('[JogarContainer] Aviso ao resolver arena:', e)
       return null
     }
-  }, [arenaParam, effectiveCategory, equippedArena, profile, rawCategoryParam, eventId, rawEventId, user])
+  }, [arenaParam, effectiveCategory, equippedArena, profile, rawCategoryParam, eventId, rawEventId, user, guestTrial])
 
   if (!authResolved && !user) {
     return isMatch ? null : <SiteHeader />
   }
 
   // 🔒 BLOQUEIO DE VISITANTES DURANTE UMA PARTIDA ATIVA
-  if (isMatch && !user) {
+  if (isMatch && !user && !guestTrial) {
     const currentTarget = typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '/jogar'
     return (
       <div className="relative min-h-[100dvh] w-full isolate overflow-x-hidden bg-transparent text-white flex flex-col justify-between">
@@ -313,7 +315,7 @@ function JogarContainer() {
     <a href={FUTURE_CATEGORY.href}>Ver o próximo evento</a>
   </main>
 
-  if(isMatch&&user&&(gameGate?.key!==gateKey||gameGate.blocked)){
+  if(isMatch&&(user||guestTrial)&&(gameGate?.key!==gateKey||gameGate.blocked)){
     return <div className="min-h-[100dvh] grid place-items-center bg-slate-950 text-white p-5"><div className="max-w-md rounded-3xl border border-white/15 bg-slate-900 p-6 text-center space-y-4">
       {gameGate?.key===gateKey&&gameGate.blocked?<><AlertTriangle className="mx-auto text-amber-300" size={36}/><h1 className="text-xl font-black">Partida temporariamente indisponível</h1><p className="text-sm text-slate-300">{gameGate.blocked}</p><button onClick={()=>{setGameGate(null);setGateRetry(v=>v+1)}} className="rounded-xl bg-emerald-500 text-slate-950 font-bold p-3 w-full">Tentar novamente</button><button onClick={()=>router.push('/jogar')} className="text-slate-300 text-sm">Voltar à central</button></>:<><RefreshCw className="animate-spin mx-auto text-emerald-400" size={32}/><p>A preparar a arena…</p></>}
     </div></div>
@@ -333,6 +335,7 @@ function JogarContainer() {
             eventId={eventId}
             eventSlug={eventSlug}
             categorySlug={effectiveCategory}
+            guestTrial={guestTrial}
           />
         </main>
       </div>

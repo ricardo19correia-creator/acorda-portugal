@@ -7,6 +7,7 @@ import { QuizScreen } from '@/components/quiz/quiz-screen'
 import { safeRandomUUID } from '@/lib/utils'
 import { useAuth } from '@/components/auth-provider'
 import { AuthWallView } from '@/components/auth-wall-modal'
+import { isGuestTrial } from '@/lib/guest-trial'
 
 interface ErrorBoundaryProps {
   children: ReactNode
@@ -58,6 +59,7 @@ export class QuizErrorBoundary extends Component<ErrorBoundaryProps, ErrorBounda
 }
 
 export interface QuizPageProps {
+  guestTrial?: boolean
   gameType?: 'normal' | 'event' | '1v1' | 'multiplayer'
   eventId?: string | null
   eventSlug?: string | null
@@ -69,6 +71,7 @@ function QuizPageContent(props: QuizPageProps) {
   const router = useRouter()
   const { user, profile, authResolved } = useAuth()
   const isFresh = searchParams.get('fresh') === 'true'
+  const guestTrial = props.guestTrial === true && isGuestTrial(searchParams)
 
   // Limpeza apenas se explicitamente solicitado via fresh=true
   useEffect(() => {
@@ -141,7 +144,7 @@ function QuizPageContent(props: QuizPageProps) {
   const gameId = gameIdFromUrl || generatedGameId
 
   // 🔒 Bloqueio apenas se já resolveu auth e não há utilizador
-  if (authResolved && !user) {
+  if (authResolved && !user && !guestTrial) {
     const currentTarget = typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : `/jogar?cat=${encodeURIComponent(categorySlug)}`
     return <AuthWallView targetUrl={currentTarget} />
   }
@@ -150,7 +153,8 @@ function QuizPageContent(props: QuizPageProps) {
     <QuizErrorBoundary categorySlug={categorySlug}>
       <div className="relative h-full w-full bg-transparent overflow-hidden flex flex-col">
         <QuizScreen
-          key={gameId}
+          key={`${gameId}:${guestTrial ? 'trial' : 'official'}`}
+          guestTrial={guestTrial}
           gameType={gameType}
           categorySlug={categorySlug}
           subcategorySlug={subcategorySlug}
@@ -162,8 +166,8 @@ function QuizPageContent(props: QuizPageProps) {
           eventId={eventId}
           eventSlug={eventSlug}
           isFresh={true}
-          userId={user?.uid}
-          accountProfile={profile}
+          userId={guestTrial ? undefined : user?.uid}
+          accountProfile={guestTrial ? null : profile}
         />
       </div>
     </QuizErrorBoundary>

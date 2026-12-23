@@ -47,6 +47,7 @@ import { logGameFlow } from '@/lib/game-session'
 import { useAuth } from '@/components/auth-provider'
 import { auth } from '@/lib/firebase'
 import { AuthWallView } from '@/components/auth-wall-modal'
+import { guestTrialUrl } from '@/lib/guest-trial'
 import { useEconomy } from '@/context/economy-context'
 import { useGameTheme } from '@/context/game-theme-context'
 import {
@@ -354,6 +355,7 @@ export function QuizScreen({
   isFresh = false,
   userId,
   accountProfile,
+  guestTrial = false,
 }: {
   categorySlug: string
   subcategorySlug?: string | null
@@ -368,6 +370,7 @@ export function QuizScreen({
   isFresh?: boolean
   userId?: string
   accountProfile?: any
+  guestTrial?: boolean
 }) {
   const router = useRouter()
 
@@ -400,9 +403,9 @@ export function QuizScreen({
   const { setCurrentStreak } = useGameTheme()
 
   // 1. GESTÃO ESTRITA DE AUTENTICAÇÃO
-  const effectiveUserId = userId || user?.uid || ''
-  const effectiveDisplayName = user?.displayName || profile?.displayName || 'Explorador'
-  const effectiveAnsweredIds = (accountProfile as any)?.answeredQuestionIds || profile?.answeredQuestionIds || []
+  const effectiveUserId = guestTrial ? '' : userId || user?.uid || ''
+  const effectiveDisplayName = guestTrial ? 'Convidado' : user?.displayName || profile?.displayName || 'Explorador'
+  const effectiveAnsweredIds = guestTrial ? [] : (accountProfile as any)?.answeredQuestionIds || profile?.answeredQuestionIds || []
 
   // 2. ESTADOS DA PARTIDA (DECLARADOS NO TOPO PARA EVITAR QUALQUER TDZ REFERENCEERROR)
   const [step, setStep] = useState(0)
@@ -451,6 +454,7 @@ export function QuizScreen({
 
   // Limpeza autoritativa de sessões anteriores
   const cleanOldSessionStorage = useCallback(() => {
+    if (guestTrial) return
     try {
       if (typeof window !== 'undefined') {
         localStorage.removeItem('active_game_session')
@@ -502,7 +506,7 @@ export function QuizScreen({
     } catch (cleanErr) {
       console.warn('[QuizScreen] Erro na limpeza segura de storage:', cleanErr)
     }
-  }, [gameId])
+  }, [gameId, guestTrial])
 
   // Limpeza única e segura ao montar a partida
   useEffect(() => {
@@ -528,7 +532,7 @@ export function QuizScreen({
   // Sincronização reactiva: quando o utilizador autenticado carrega o perfil do Firestore
   // e o jogador ainda está na pergunta 1 sem ter dado respostas, atualiza a pool com o histórico completo
   useEffect(() => {
-    if (gameType !== 'event' && !authSyncDoneRef.current && user?.uid && profile?.answeredQuestionIds?.length) {
+    if (!guestTrial && gameType !== 'event' && !authSyncDoneRef.current && user?.uid && profile?.answeredQuestionIds?.length) {
       authSyncDoneRef.current = true
       if (step === 0 && phase === 'answering' && recordedAnswersRef.current.length === 0) {
         const fresh = createGameQuestions(
@@ -622,7 +626,7 @@ export function QuizScreen({
         return { arena: PORTO_LISBOA_OFFICIAL_ARENA, isExplicit: true, isFallback: false }
       }
 
-      const effectiveEquipped =
+      const effectiveEquipped = guestTrial ? undefined :
         equippedArenaId ||
         (accountProfile as any)?.equippedArena ||
         accountProfile?.equipped?.arena ||
@@ -640,7 +644,7 @@ export function QuizScreen({
       console.warn('[QuizScreen] Erro na resolução da arena:', err)
       return { arena: CANONICAL_ARENAS[0], isExplicit: false, isFallback: true }
     }
-  }, [arenaParam, categorySlug, eventId, equippedArenaId, accountProfile, profile, user])
+  }, [arenaParam, categorySlug, eventId, equippedArenaId, accountProfile, profile, user, guestTrial])
 
   const activeArena = arenaResolution?.arena || CANONICAL_ARENAS[0]
 
@@ -763,17 +767,17 @@ export function QuizScreen({
           category: q.category,
         }
       : null,
-    disabled: gameType === 'event' || phase !== 'answering' || selected !== null || !visualReady,
+    disabled: guestTrial || gameType === 'event' || phase !== 'answering' || selected !== null || !visualReady,
     onFreezeApplied: () => {
       // Congela o cronómetro durante 15s sem somar segundos ao relógio
     },
   })
 
-  const luna = useLunaCall(user?.uid, 'solo', gameId, step, q ? {
+  const luna = useLunaCall(guestTrial ? undefined : user?.uid, 'solo', gameId, step, q ? {
     id:q.id, question:q.question || q.pergunta, options:q.options, category:q.category, subcategory:q.subcategory,
     correct:q.correct || (['A','B','C','D'][q.correctAnswer ?? 0]), explanation:q.explanation || q.explicacao || '',
   } : null, gameType !== 'event' && phase === 'answering' && selected === null && visualReady && !isFrozen && seconds>0)
-  const { playCue, stopCue } = useMatchSoundscape(Boolean(user && q) && eventReady && phase !== 'finished' && !isFinalizingMatch, luna.blocked || !visualReady || showCinematicIntro ? 'quiet' : phase === 'revealed' ? 'revealed' : selected !== null ? 'locking' : seconds <= WARNING_TIME_THRESHOLD && !isFrozen ? 'urgent' : 'thinking')
+  const { playCue, stopCue } = useMatchSoundscape(Boolean((user || guestTrial) && q) && eventReady && phase !== 'finished' && !isFinalizingMatch, luna.blocked || !visualReady || showCinematicIntro ? 'quiet' : phase === 'revealed' ? 'revealed' : selected !== null ? 'locking' : seconds <= WARNING_TIME_THRESHOLD && !isFrozen ? 'urgent' : 'thinking')
   const lunaPauseStart = useRef<number|null>(null)
   useEffect(()=>{
     if (luna.blocked && lunaPauseStart.current===null) lunaPauseStart.current=Date.now()
@@ -849,7 +853,7 @@ export function QuizScreen({
       if (rewardOutcome && !rewardOutcome.alreadyProcessed && !rewardSyncError) return
 
       // Apenas utilizadores autenticados podem processar partidas e receber recompensas
-      if (!user?.uid) {
+      if (guestTrial || !user?.uid) {
         return
       }
 
@@ -1039,6 +1043,7 @@ export function QuizScreen({
       }
     },
     [
+      guestTrial,
       user,
       gameType,
       categorySlug,
@@ -1061,6 +1066,7 @@ export function QuizScreen({
     advancingStepRef.current = step
     cancelReveal()
     if (step + 1 >= total) {
+      if (guestTrial) { setPhase('finished'); return }
       setIsFinalizingMatch(true)
       try {
         await processMatchCompletion(gameId, result)
@@ -1077,7 +1083,7 @@ export function QuizScreen({
     setSeconds(60)
     questionStartTimeRef.current = Date.now()
     setPhase('answering')
-  }, [step, total, gameId, result, processMatchCompletion, resetQuestionAids, cancelReveal])
+  }, [step, total, gameId, result, processMatchCompletion, resetQuestionAids, cancelReveal, guestTrial])
 
   const handleSkipQuestion = useCallback(() => {
     if (phase !== 'answering' || !q || !visualReady || selected !== null || isLockingInRef.current || luna.blocked || advancingStepRef.current === step) return
@@ -1267,6 +1273,7 @@ export function QuizScreen({
     eventInitDoneRef.current = false
     if (gameType === 'event') { router.replace('/eventos'); return }
     const nextGameId = safeRandomUUID()
+    if (guestTrial) { router.replace(guestTrialUrl(nextGameId)); return }
     router.replace(
       `/jogar?cat=${encodeURIComponent(categorySlug)}&gameType=normal&game=${nextGameId}`
     )
@@ -1345,7 +1352,7 @@ export function QuizScreen({
   }
 
   // 🔒 BLOQUEIO DEFINITIVO DE CONVIDADO / NÃO AUTENTICADO
-  if (!user) {
+  if (!user && !guestTrial) {
     const currentTarget = typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '/jogar'
     return <AuthWallView targetUrl={currentTarget} />
   }
@@ -1391,6 +1398,7 @@ export function QuizScreen({
     return (
       <ResultScreen
         result={result}
+        guestTrial={guestTrial}
         gameId={gameId}
         onRestart={restart}
         categoryTitle={category?.name || 'Desafio Nacional'}
@@ -1425,9 +1433,9 @@ export function QuizScreen({
     return 'muted'
   }
 
-  const safeXp = typeof profile?.xp === 'number' ? profile.xp : (typeof userProfile?.xp === 'number' ? userProfile.xp : 0)
+  const safeXp = guestTrial ? 0 : typeof profile?.xp === 'number' ? profile.xp : (typeof userProfile?.xp === 'number' ? userProfile.xp : 0)
   const levelInfo = calculateLevelProgress(safeXp)
-  const playerLevel = profile?.level || userProfile?.level || levelInfo?.currentLevel?.level || 1
+  const playerLevel = guestTrial ? 1 : profile?.level || userProfile?.level || levelInfo?.currentLevel?.level || 1
   const playerProgressPercent = Math.min(100, Math.max(0, Math.round(levelInfo?.progressPercentage || 0)))
 
   const qPrompt = q?.question || q?.pergunta || ''
@@ -1460,9 +1468,9 @@ export function QuizScreen({
             <div className={matchStyles.player}>
               <div className={matchStyles.avatar}>
                 <PlayerAvatar
-                  profile={profile || userProfile}
-                  isCurrentUser={Boolean(user?.uid)}
-                  photoURL={profile?.photoURL || user?.photoURL || undefined}
+                  profile={guestTrial ? null : profile || userProfile}
+                  isCurrentUser={!guestTrial && Boolean(user?.uid)}
+                  photoURL={guestTrial ? undefined : profile?.photoURL || user?.photoURL || undefined}
                   size="sm"
                   showBadge={false}
                   className="w-full h-full object-cover rounded-full"
@@ -1470,7 +1478,7 @@ export function QuizScreen({
               </div>
               <div className={matchStyles.playerData}>
                 <b>{effectiveDisplayName}</b>
-                <small>Nível {playerLevel}</small>
+                <small>{guestTrial ? 'Partida experimental' : `Nível ${playerLevel}`}</small>
                 <div className={matchStyles.xpTrack} role="progressbar" aria-label="Progresso de nível" aria-valuenow={playerProgressPercent} aria-valuemin={0} aria-valuemax={100}>
                   <i style={{ width: `${playerProgressPercent}%` }} />
                 </div>
@@ -1586,13 +1594,14 @@ export function QuizScreen({
               {gameType === 'event' ? <div className={matchStyles.aidArea}><p className="text-center text-xs text-amber-200 font-semibold">Competição justa · Ajudas desativadas</p></div> : <div className={matchStyles.aidArea}>
                 {(aidToast || luna.error) && <div className={matchStyles.toast} role="status">{luna.error || aidToast}</div>}
                 <QuizPowerUpsBar
-                  stockLuna={luna.stock} lunaUsed={luna.used} onUseLuna={luna.open}
-                  stock5050={aidStocks.stock5050} stockFreeze={aidStocks.stockFreeze} stockPublicVote={aidStocks.stockPublicVote}
+                  stockLuna={guestTrial ? 0 : luna.stock} lunaUsed={luna.used} onUseLuna={luna.open}
+                  stock5050={guestTrial ? 0 : aidStocks.stock5050} stockFreeze={guestTrial ? 0 : aidStocks.stockFreeze} stockPublicVote={guestTrial ? 0 : aidStocks.stockPublicVote}
                   used5050={eliminatedOptions.length > 0} usedPublicVote={publicVoteResults !== null}
                   isFrozen={isFrozen} freezeTimeLeft={freezeTimeLeft} isProcessing={isHelpProcessing || luna.pending}
-                  disabled={phase !== 'answering' || selected !== null || !visualReady || luna.blocked}
+                  disabled={guestTrial || phase !== 'answering' || selected !== null || !visualReady || luna.blocked}
                   onUse5050={() => executeUseAid('5050')} onUseFreeze={() => executeUseAid('freeze')} onUsePublicVote={() => executeUseAid('publicVote')}
                 />
+                {guestTrial && <p className="text-center text-[10px] text-amber-200">Cria uma conta gratuita para desbloquear ajudas e guardar progresso.</p>}
               </div>}
             </section>
           </main>

@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 import { ArrowRight, Play } from 'lucide-react'
 import { safeRandomUUID } from '@/lib/utils'
+import { guestTrialUrl } from '@/lib/guest-trial'
 import styles from './Lobby.module.css'
 
 interface HomeHeroProps {
@@ -34,11 +35,11 @@ export function HomeHero({ onStartGame, isAuthenticated, children }: HomeHeroPro
         {children}
       </div>
       <div className={styles.primaryWrap}>
-        <p className={styles.tagline}>{isAuthenticated ? 'Partida clássica · 10 perguntas' : 'Cria a tua conta gratuita'}</p>
-        <button type="button" className={styles.primary} onClick={() => onStartGame(`/jogar?cat=desafio-nacional&gameType=normal&game=${safeRandomUUID()}`)}>
+        <p className={styles.tagline}>{isAuthenticated ? 'Partida clássica · 10 perguntas' : 'Experimenta gratuitamente · sem conta'}</p>
+        <button type="button" className={styles.primary} onClick={() => onStartGame(isAuthenticated ? `/jogar?cat=desafio-nacional&gameType=normal&game=${safeRandomUUID()}` : guestTrialUrl(safeRandomUUID()))}>
           <span className={styles.primaryFill} aria-hidden="true" />
           <Play className={styles.playIcon} aria-hidden="true" fill="currentColor" />
-          <span>{isAuthenticated?'JOGAR AGORA':'COMEÇAR A JOGAR'}</span>
+          <span>{isAuthenticated?'JOGAR AGORA':'EXPERIMENTAR SEM CONTA'}</span>
           <ArrowRight className={styles.arrowIcon} aria-hidden="true" />
         </button>
       </div>

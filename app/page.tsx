@@ -6,6 +6,7 @@ import { SiteHeader } from '@/components/site-header'
 import { useAuth } from '@/components/auth-provider'
 import { AuthWallModal } from '@/components/auth-wall-modal'
 import { logGameFlow } from '@/lib/game-session'
+import { isGuestTrial } from '@/lib/guest-trial'
 import { resetGlobalArenaState } from '@/lib/game-active-state'
 
 // Módulos Oficiais do Menu Principal Vivo do Acorda Portugal
@@ -34,7 +35,7 @@ export default function HomePage() {
     })
 
     // Se o jogador não estiver autenticado e a ação exigir conta (jogar partidas, 1v1 ou aceder a perfil)
-    if (!user && (gameRoute.startsWith('/jogar') || gameRoute.startsWith('/perfil'))) {
+    if (!user && ((gameRoute.startsWith('/jogar') && !isGuestTrial(new URLSearchParams(gameRoute.split('?')[1]))) || gameRoute.startsWith('/perfil'))) {
       setAuthWallTarget(gameRoute)
       setAuthWallOpen(true)
       return

@@ -69,7 +69,7 @@ const nextConfig = {
   async redirects() {
     return [
       { source: '/jogar/royale/:path*', destination: '/jogar', permanent: false },
-      { source: '/jogar/treino/:path*', destination: '/jogar', permanent: false },
+      { source: '/jogar/treino/:path*', destination: '/jogar?gameType=normal&cat=desafio-nacional&trial=1', permanent: false },
       { source: '/comunidade/:path*', destination: '/', permanent: false },
       {
         source: '/privacidade',
